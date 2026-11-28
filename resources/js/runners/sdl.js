@@ -520,7 +520,11 @@ const network = {
 };
 
 // Lo que trae la plataforma para los juegos (se lee como un archivo más: TTF_OpenFont("assets/fonts/DejaVuSans.ttf")).
-const GAME_ASSETS = { 'assets/fonts/DejaVuSans.ttf': '/games/assets/fonts/DejaVuSans.ttf' };
+const GAME_ASSETS = Object.fromEntries([
+    'fonts/DejaVuSans.ttf',
+    'images/latita.png', 'images/ficha.png',   // propios: scripts/videojuegos/assets.py (R09 · La caja de herramientas)
+    'sounds/ficha.wav', 'music/arcadia.wav',
+].map((file) => [`assets/${file}`, `/games/assets/${file}`]));
 
 async function loadAssets(code) {
     const wanted = Object.entries(GAME_ASSETS).filter(([path]) => code.includes(path.split('/').pop()));

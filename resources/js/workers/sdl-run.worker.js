@@ -141,7 +141,32 @@ function testFrameDone() {
         post({ type: 'test', report: testReport(false) });
         return new Promise(() => {}); // el juego queda quieto: la página lo corta
     }
-    return pause(0);
+    return pause(0).then((value) => {
+        fireVirtualTimers();
+        return value;
+    });
+}
+
+/**
+ * En la prueba, los temporizadores (SDL_AddTimer) siguen el reloj de mentira y no el de la compu: se disparan al final
+ * del cuadro en que les toca, en orden. Así la prueba da siempre lo mismo, ande rápido o lento.
+ */
+function fireVirtualTimers() {
+    for (;;) {
+        let id = 0;
+        let timer = null;
+        for (const [key, entry] of timers) if (entry.due <= virtualMs && (!timer || entry.due < timer.due)) [id, timer] = [key, entry];
+        if (!timer) return;
+        let next = 0;
+        try {
+            next = fn(timer.callback)(timer.userdata, id, timer.interval) >>> 0;
+        } catch (error) {
+            crash(error);
+            return;
+        }
+        if (!next || !timers.has(id)) timers.delete(id);
+        else [timer.interval, timer.due] = [next, timer.due + next];
+    }
 }
 
 /**
@@ -870,7 +895,12 @@ const sdl = {
     timer_add(interval, callback, userdata) {
         if (!callback) return 0;
         const id = ++timerSeq;
-        const timer = { callback, userdata, interval: Math.max(1, interval >>> 0), handle: 0 };
+        const timer = { callback, userdata, interval: Math.max(1, interval >>> 0), handle: 0, due: 0 };
+        if (test) {
+            timer.due = virtualMs + timer.interval;   // se dispara con el reloj de la prueba (fireVirtualTimers)
+            timers.set(id, timer);
+            return id;
+        }
         const fire = () => {
             if (!timers.has(id)) return;
             let next = 0;

@@ -1697,6 +1697,7 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Cómo se la vence:** creando cada textura una sola vez, reusándola y liberándola con `SDL_DestroyTexture` al terminar.
 - **Qué es:** una **niebla de imágenes repetidas** que llena la memoria de a poco, hasta que la máquina se ahoga.
 - **Primera aparición:** Videojuegos, R01-N08.
+- **La Gran Fuga de Texturas** (jefe de R09, la caja de herramientas): todo lo que nadie liberó en Ciudad Arcadia en treinta años, junto. Una **nube violeta enorme con forma de ficha**, con una lengua de humo y ojitos golosos; se disfraza de ficha y crece con cada ficha que se pierde. Golosa, no mala: apta para chicos. Cuando se queda con hambre, se encoge y devuelve el **Destornillador de Cristal** del Vidriero. Imágenes: faltan.
 
 ### El Campeón Invicto
 - **Rol:** el jefe de R02 de Videojuegos, en el fondo de la Cancha de las Paletas.

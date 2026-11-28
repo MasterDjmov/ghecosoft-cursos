@@ -238,7 +238,7 @@ return [
                         'text' => 'Un laberinto oscuro con cuatro fantasmas que tienen sus propias reglas.'],
                     ['code' => 'montana-rusa', 'name' => 'La Montaña Rusa', 'node' => 'R08-N01', 'level' => 9, 'creatures' => ['ogro', 'troll'], 'x' => 78, 'y' => 33,
                         'text' => 'Subir, saltar y caer. La gravedad acá tiene reglas propias.'],
-                    ['code' => 'castillo-del-vidriero', 'name' => 'El Castillo del Vidriero', 'node' => 'R09-N01', 'level' => 10, 'creatures' => ['troll', 'dragon'], 'x' => 54, 'y' => 38,
+                    ['code' => 'castillo-del-vidriero', 'name' => 'El Castillo del Vidriero', 'node' => 'R11-N01', 'level' => 10, 'creatures' => ['troll', 'dragon'], 'x' => 54, 'y' => 38,
                         'text' => 'El centro de la ciudad, de vidrio de colores. Ahí está el último pedazo del mapa.'],
                 ],
             ],

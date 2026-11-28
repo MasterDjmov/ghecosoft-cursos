@@ -169,7 +169,7 @@ un curso, y si pide créditos) y anotarlo en una página de créditos del curso:
 
 Los assets van a la plataforma (para la web) y adentro del .zip para bajar.
 
-### 4.4 La caja de herramientas de SDL (pedido del docente, 2026-11-25, a revisar)
+### 4.4 La caja de herramientas de SDL (pedido del docente, 2026-11-25; hecha como R09 el 2026-11-28)
 
 Que el alumno conozca **todas las bibliotecas** que acompañan a SDL, para que después pueda hacer lo que quiera por su
 cuenta. En FullCursos casi no están: `SDL_image` solo para `IMG_Load`, `SDL_mixer` y `SDL_ttf` nombradas una vez, y
@@ -320,6 +320,13 @@ Se comparó cada función de SDL que usan los capítulos 14–23 y los 8 juegos 
 - El curso se llama **«Videojuegos: Ciudad Arcadia»**.
 - Los lugares del mapa (§ 2.1) quedan así; como es un juego, pueden cambiar más adelante.
 - **Pixelia** queda reservado para un futuro curso de **pixel art**.
+- **El final de la escalera (2026-11-28):** después de la Montaña Rusa van **R09 · La caja de herramientas** (§ 4.4),
+  **R10 · Pong para dos compus** (la red de mentira) y, como gran final, **R11 · El Castillo del Vidriero**. El
+  Castillo rehace en C **«El Guardián de las Gemas»** de FullCursos (que está en C++ con clases) como rama guiada con
+  micro-misiones, y al cierre suma un **juego propio opcional** que corrige el docente. Su último pedazo de mapa
+  **suma una parte más** del misterio del portal sin cerrarlo (como en los demás cursos): el portal es como un juego,
+  un bucle que escucha y espera que alguien del otro lado apriete «empezar»; vuelve el «para quien llegue» de la
+  Plantilla de HTML.
 
 ## 9. Fase 1: el prototipo (hecho el 2026-11-25, a probar)
 
@@ -554,7 +561,35 @@ pruebas del jefe, el robot cruza el nivel con un recorrido fijo (`ARENA` en `r08
 salta el escalón y el pozo, sube a la plataforma de los pinches (abajo no se puede saltar: hay techo) y salta a la
 arena; con 30 disparos le gana. **Faltan (esperan Stitch):** el cuerpo y la hoja del Robot Maestro (y Latita y un
 Resortín de referencia; después, sus renglones en `chars`), la Enciclopedia, la imagen del Resorte Dorado y las 28
-escenas. Sigue **el Castillo del Vidriero** (el proyecto final), con el OK del docente.
+escenas.
+
+**R09 · La caja de herramientas: las bibliotecas de SDL, completa** (`cursos/videojuegos/09-la-caja-de-herramientas.md`,
+6 nodos y 24 micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojuegos/escalera/r09/`). Es
+§ 4.4 hecha rama: la caja de herramientas del Vidriero, en el Banco de Pruebas, con un cajón por biblioteca. Un solo
+juego crece de nodo en nodo, **«Fichas al vuelo»** (Latita atrapa fichas que caen), y cada nodo dice cómo se instala
+en Linux y en Windows:
+1. Imágenes de verdad: SDL3_image (`IMG_LoadTexture` una vez, la textura en una caja, recortar un cuadro de la hoja,
+   animar con `tiempo * 8 % 3`, espejar con `SDL_RenderTextureRotated`).
+2. Letras de verdad: SDL3_ttf (texto → superficie → textura, centrar con `titulo->w`, el reloj que se rehace solo
+   cuando cambia el número, la sombra con `SDL_SetTextureColorMod`).
+3. Música y efectos: SDL3_mixer (la mesa de mezcla, el efecto con `MIX_PlayAudio`, la música con su pista y
+   `MIX_PROP_PLAY_LOOPS_NUMBER = -1`, pausa y volumen).
+4. Guardar el récord: archivos (`SDL_GetPrefPath`, escribir y leer como texto, guardar solo si es récord, borrar
+   guardando un 0; para que el robot lo vea, el récord se vuelve a leer del archivo en cada partida nueva).
+5. Dos cosas a la vez (`SDL_AddTimer` con un evento propio de `SDL_RegisterEvents`, apagarlo, un hilo que prepara las
+   estrellas con un `SDL_AtomicInt` y `SDL_WaitThread`).
+6. Jefe: La Gran Fuga de Texturas (fichas falsas teñidas, que restan y suenan con `MIX_CreateSineWaveAudio`, la Fuga
+   que crece con cada ficha perdida, el cartel final con TTF armado una vez y «¿Y ahora qué?»): el **Destornillador
+   de Cristal** y el cajón «la red», con un candado de dos cerraduras (el gancho de R10).
+
+**Los archivos que trae la plataforma** (propios, sin licencias de terceros: los dibuja y sintetiza
+`scripts/videojuegos/assets.py`; están en `public/games/assets/` y en `GAME_ASSETS` de `resources/js/runners/sdl.js`):
+`assets/images/latita.png` (hoja de 4 cuadros de 32 × 40), `assets/images/ficha.png`, `assets/sounds/ficha.wav` y
+`assets/music/arcadia.wav`, además de la fuente DejaVu. **Arreglo de la plataforma (2026-11-28):** en la prueba, los
+temporizadores (`SDL_AddTimer`) andaban con el reloj de la compu y no con el de la prueba, así que daban distinto según
+la velocidad; ahora siguen el reloj de la prueba (`fireVirtualTimers` en `sdl-run.worker.js`). Fuera de la prueba,
+igual que antes. **Faltan:** la Gran Fuga en Stitch (cuerpo y hoja), la imagen del Destornillador de Cristal y las 24
+escenas. Sigue **R10 · Pong para dos compus** (la red de mentira), con el OK del docente; después, el Castillo (R11).
 
 **Falta (fase 4):**
 - Escenas: las 49 hechas (2026-11-26); las de cada nodo nuevo, con `pendientes.py cursos/videojuegos`.

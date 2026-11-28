@@ -248,6 +248,7 @@ alcance: compartido
 - juegos.guardado · Guardar partidas y récords · archivos o base de datos
 - juegos.sonido · Sonido · efectos y música
 - juegos.fisica · Física simple · gravedad, saltos, rebotes
+- juegos.red · Juegos en red · cliente y servidor, mensajes de texto, quién decide la partida
 
 ## graf · Bibliotecas gráficas y de juegos
 alcance: compartido

@@ -187,7 +187,7 @@ Linux y en Windows, y **en qué juego de la escalera se usa** (así no queda sue
 | **SDL3_image** | cargar PNG y JPG como texturas (`IMG_LoadTexture`) | lo decodifica el navegador | R01 · Imágenes y sprites; todos los juegos con dibujos |
 | **SDL3_ttf** | texto con fuentes de verdad, **con tildes y ñ** (`TTF_OpenFont`, `TTF_RenderText_Blended`) | con las fuentes que vienen en el curso | menús y puntajes desde Arkanoid (lo que el texto de 8 × 8 no puede) |
 | **SDL3_mixer** | música de fondo y muchos efectos a la vez (`Mix_LoadMUS`, `Mix_PlayChannel`) | con el audio del navegador | la música de Tetris y Pac-Man |
-| **SDL3_net** | jugar entre dos compus por la red (TCP y UDP) | **sin red real** (regla de la plataforma): una **red de mentira** entre dos ventanas del mismo juego en la página, como el Puerto simulado de JavaScript | rama final opcional: **Pong para dos compus** (se juega de verdad al bajarlo) |
+| **SDL3_net** | jugar entre dos compus por la red (TCP y UDP) | **sin red real** (regla de la plataforma): una **red de mentira** entre dos ventanas del mismo juego en la página, como el Puerto simulado de JavaScript | **R10 · Pong para dos compus** (hecha el 2026-11-28; se juega de verdad al bajarlo) |
 | Otras, para saber que existen | `SDL_gpu` (dibujo con la placa de video, el puente a OpenGL), `SDL3_rtf`, `SDL_shadercross` | solo explicadas | nodo de lectura «¿Y ahora qué?» |
 
 - **Dónde se ve todo junto:** una rama **«La caja de herramientas»** (lectura + micro-misiones cortas), y en la
@@ -589,7 +589,33 @@ en Linux y en Windows:
 temporizadores (`SDL_AddTimer`) andaban con el reloj de la compu y no con el de la prueba, así que daban distinto según
 la velocidad; ahora siguen el reloj de la prueba (`fireVirtualTimers` en `sdl-run.worker.js`). Fuera de la prueba,
 igual que antes. **Faltan:** la Gran Fuga en Stitch (cuerpo y hoja), la imagen del Destornillador de Cristal y las 24
-escenas. Sigue **R10 · Pong para dos compus** (la red de mentira), con el OK del docente; después, el Castillo (R11).
+escenas.
+
+**R10 · Pong para dos compus: la red, completa** (`cursos/videojuegos/10-pong-para-dos-compus.md`, 5 nodos y 20
+micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojuegos/escalera/r10/`). Vuelve a la Cancha
+de las Paletas: dos máquinas gemelas unidas por un cable y el cajón «la red» de R09, con su candado de dos cerraduras.
+En la página, «la otra compu» es un hilo del mismo juego (así el robot la prueba); con **Otra ventana** se juega de a
+dos, y al bajarlo, entre dos compus (`pong servidor` y `pong cliente 192.168.1.5`). Cada nodo dice cómo se instala
+SDL3_net en Linux (cmake) y en Windows (`mingw-w64-ucrt-x86_64-sdl3-net`). Tema nuevo del universo: `juegos.red`.
+1. La puerta y el timbre: servidor y cliente (`NET_CreateServer`, `NET_AcceptClient` sin esperar, `NET_ResolveHostname`,
+   `NET_CreateClient`, mandar y leer bytes; 0 es «nada todavía» y -1, «se fue»).
+2. El buzón: los mensajes llegan en pedazos (TCP es un río de letras: el buzón antes del bucle, sacar líneas hasta el
+   `'\n'`, `SDL_sscanf` para leer números de una línea, el -1).
+3. El mismo partido en dos pantallas (el anfitrión simula y manda `S …` en cada cuadro, el invitado copia y pide `I -1`,
+   y el anfitrión recorta lo que pide con `SDL_clamp`: la travesura de Gheco; en una franja de abajo, lo que ve el
+   invitado).
+4. Dos ventanas, dos compus (un solo programa para los dos papeles: el menú, `paso` para cualquier rol, «NO HAY NADIE»,
+   el puerto ocupado, «EL OTRO SE FUE» y practicar contra Arcadia de anfitrión o de invitado).
+5. Jefe: El Campeón Invicto, del otro lado (el final a 5 lo decide el anfitrión, GANASTE o PERDISTE según quién sos y la
+   revancha de dos cerraduras, con la línea `R`): el **Cable de las Dos Puntas** y la nota del Vidriero («Dejé una
+   puerta abierta, escuchando en un puerto»), que lleva al Castillo.
+
+**Arreglos de la plataforma (2026-11-28):** si el servidor es del mismo juego (un hilo que hace de la otra compu), la
+red de mentira conecta adentro del worker, sin pasar por la página (`peer` en `sdl-run.worker.js`): así la prueba da
+siempre lo mismo. Y en la prueba, un hilo que duerme (`SDL_Delay`) espera a que el reloj del juego llegue, sin
+adelantarlo (salvo que el juego esté parado en `SDL_WaitThread`); por eso se volvieron a llenar cuatro salidas de R09.
+**Faltan:** la imagen del Cable de las Dos Puntas y las 20 escenas (`pendientes.py`). Sigue **R11 · El Castillo del
+Vidriero**, con el OK del docente.
 
 **Falta (fase 4):**
 - Escenas: las 49 hechas (2026-11-26); las de cada nodo nuevo, con `pendientes.py cursos/videojuegos`.

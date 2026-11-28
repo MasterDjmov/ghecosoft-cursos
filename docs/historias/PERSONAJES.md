@@ -1707,6 +1707,7 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Cómo termina:** cuando por fin pierde, dice «LE GANASTE AL CAMPEON», muestra otro pedazo del mapa del Vidriero (un muro de ladrillos de colores) y deja la **Paleta del Campeón**.
 - **Imágenes:** cuerpo entero `91ec10cbb0bb4b55a1bd331740e76815` y hoja de 8 ángulos `13b3706d66f8442cbba0f712285a8171` en el proyecto de Stitch de Ciudad Arcadia.
 - **Primera aparición:** Videojuegos, R02-N07.
+- **Vuelve:** en R10-N05 (jefe de «Pong para dos compus»): Arcadia conecta su máquina al cable del piso y juega **desde la otra máquina**, pillo (le pega con la punta de la paleta). El error, ahora, es el del juego en red: que el invitado decida el final, el mismo cartel para los dos y la revancha con una sola cerradura. Al segundo de terminar aprieta su R, y cuando Kira aprieta la suya se abre el cajón «la red»: el **Cable de las Dos Puntas** y la nota del Vidriero.
 
 ### El Muro Gruñón
 - **Rol:** el jefe de R03 de Videojuegos: el paredón de ladrillos de vidrio de la plaza del Muro de Ladrillos.

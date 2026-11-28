@@ -411,6 +411,7 @@ REFS = {
             '07-el-tren-fantasma.md': 'en el Tren Fantasma: una estación vieja de noche y un túnel oscuro con un tren de madera pintado de violeta, faroles colgantes y, adentro del túnel, una máquina de juegos vieja con un laberinto azul en la pantalla; nada da miedo, es un paseo simpático',
             '09-la-caja-de-herramientas.md': 'en el Banco de Pruebas de Arcadia, de noche: un galpón de taller con luces de neón violeta y cian, mesas con pantallitas y, en el medio, un gran cajón de madera del Vidriero lleno de cajoncitos con etiquetas (sin letras legibles), al lado de una máquina de juegos',
             '08-la-montana-rusa.md': 'al pie de la Montaña Rusa: una montaña rusa de madera altísima al atardecer, con rieles rojos que suben hasta las nubes, banderitas en cada curva, plataformas de madera y, al pie, una máquina de juegos vieja con un botón grande y redondo para saltar',
+            '10-pong-para-dos-compus.md': 'en el fondo de la Cancha de las Paletas, de noche: dos máquinas de juegos gemelas en las dos puntas de un salón largo con el piso pintado como una cancha de neón, unidas por un cable que brilla y corre por el piso, y la máquina vieja de madera oscura del Campeón Invicto al costado',
             '05-la-torre-que-no-para.md': 'al pie de la Torre que no para: una torre altísima de noche, hecha de bloques de colores apilados, que se pierde entre las nubes, con bloques que caen despacio desde arriba y, al pie, una máquina de juegos vieja de madera con la pantalla angosta y alta',
         },
         'chars': [

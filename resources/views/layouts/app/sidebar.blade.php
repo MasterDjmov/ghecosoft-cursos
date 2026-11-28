@@ -150,6 +150,9 @@
                             <flux:sidebar.item icon="bookmark-square" :href="route('student.grimoire')" :current="request()->routeIs('student.grimoire')" wire:navigate data-test="menu-grimoire">
                                 Grimorio
                             </flux:sidebar.item>
+                            <flux:sidebar.item icon="link" :href="route('student.references')" :current="request()->routeIs('student.references')" wire:navigate data-test="menu-references">
+                                Referencias
+                            </flux:sidebar.item>
                         </flux:sidebar.group>
                     </div>
                 @endif

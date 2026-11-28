@@ -79,6 +79,9 @@ class Edit extends Component
 
     public string $common_errors = '';
 
+    /** D127: links y textos para saber más (markdown); el alumno los ve en Referencias al terminar el nodo. */
+    public string $references = '';
+
     public string $beast_key = '';
 
     /** Prueba del sello: [['question' => '', 'answer' => '']]. */
@@ -181,6 +184,7 @@ class Edit extends Component
         $this->content = (string) $node->content;
         $this->use_cases = (string) $node->use_cases;
         $this->common_errors = (string) $node->common_errors;
+        $this->references = (string) $node->references;
         $this->beast_key = (string) $node->beast_key;
         $this->selfCheck = $node->selfCheckItems();
         $this->teacher_solutions = (string) $node->teacher_solutions;
@@ -211,6 +215,7 @@ class Edit extends Component
             'content' => ['nullable', 'string', 'max:65000'],
             'use_cases' => ['nullable', 'string', 'max:10000'],
             'common_errors' => ['nullable', 'string', 'max:20000'],
+            'references' => ['nullable', 'string', 'max:20000'],
             'beast_key' => ['nullable', 'string', 'max:60', 'regex:/^beast\.[a-z0-9_.]+$/'],
             'selfCheck' => ['array', 'max:20'],
             'selfCheck.*.question' => ['nullable', 'string', 'max:1000'],
@@ -223,7 +228,7 @@ class Edit extends Component
         ], [], [
             'parent_id' => 'requisito', 'video_url' => 'video', 'branch_id' => 'rama', 'badge_id' => 'insignia',
             'chronicle' => 'crónica', 'objectives' => 'objetivos', 'before_you_start' => 'antes de empezar',
-            'use_cases' => '¿para qué sirve?', 'common_errors' => 'errores habituales', 'beast_key' => 'criatura',
+            'use_cases' => '¿para qué sirve?', 'common_errors' => 'errores habituales', 'references' => 'referencias', 'beast_key' => 'criatura',
             'selfCheck.*.question' => 'pregunta', 'selfCheck.*.answer' => 'respuesta', 'teacher_solutions' => 'soluciones',
         ]);
 
@@ -247,6 +252,7 @@ class Edit extends Component
                 'content' => $this->content ?: null,
                 'use_cases' => $this->use_cases ?: null,
                 'common_errors' => $this->common_errors ?: null,
+                'references' => $this->references ?: null,
                 'beast_key' => $this->beast_key ?: null,
                 'self_check' => $this->cleanSelfCheck() ?: null,
                 'teacher_solutions' => $this->teacher_solutions ?: null,

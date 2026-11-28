@@ -133,6 +133,7 @@ Secciones (todas opcionales; el alumno ve solo las que tienen texto, en este ord
 | `### Salida esperada` | Lo que tiene que mostrar el ejemplo | — |
 | `### ¿Para qué sirve?` | Usos reales fuera del juego | Bron (`companion.uses`) |
 | `### Errores habituales` | El error típico y cómo leer el traceback | Zed (`companion.errors`) + la criatura |
+| `### Referencias` | (D127, opcional; también `### Para saber más`) Links y textos que explican más, en markdown: `- [Título](https://…): para qué sirve`. El alumno los ve en *Referencias* (como el grimorio) cuando **termina el nodo**; los links abren en otra pestaña. También se escriben en *Admin → Árbol → nodo* | — |
 | `### Prueba del sello` | Preguntas `####` con su respuesta debajo (autoevaluación **sin nota**) | — |
 | `### Soluciones` | **Solo el docente**: soluciones, tiempos y dificultades | — |
 

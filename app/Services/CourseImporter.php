@@ -419,6 +419,7 @@ class CourseImporter
                 'expected_output' => $fields['expected_output'] ?? null,
                 'use_cases' => $fields['use_cases'] ?? null,
                 'common_errors' => $fields['common_errors'] ?? null,
+                'references' => $fields['references'] ?? null,
                 'beast_key' => $beast ?: null,
                 'topics' => $this->topics($meta['temas'] ?? '', $where, 'temas'),
                 'uses' => $this->topics($meta['usa'] ?? '', $where, 'usa'),

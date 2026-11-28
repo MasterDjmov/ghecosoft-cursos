@@ -177,6 +177,14 @@
             </div>
 
             <div class="panel flex flex-col gap-4 p-5 sm:p-6">
+                <div>
+                    <flux:heading>Referencias</flux:heading>
+                    <flux:text class="mt-1">Links y textos para saber más (markdown). El alumno los ve en <strong>Referencias</strong> cuando termina el nodo, como las cartas del grimorio. Ejemplo: <code>- [Lista de interrupciones](https://…): qué hace cada INT, para consultar.</code></flux:text>
+                </div>
+                <flux:textarea wire:model="references" rows="5" class="font-mono text-sm" aria-label="Referencias" data-test="node-references" />
+            </div>
+
+            <div class="panel flex flex-col gap-4 p-5 sm:p-6">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <flux:heading>Prueba del sello</flux:heading>

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['course_id', 'code', 'branch_id', 'parent_id', 'type', 'title', 'position', 'price', 'price_currency_id', 'badge_id', 'video_url', 'chronicle', 'objectives', 'before_you_start', 'content', 'example_code', 'example_language', 'example_runnable', 'example_reference_mobile', 'example_reference_desktop', 'expected_output', 'sample_input', 'use_cases', 'common_errors', 'beast_key', 'topics', 'uses', 'self_check', 'teacher_solutions', 'pos_x', 'pos_y', 'is_published'])]
+#[Fillable(['course_id', 'code', 'branch_id', 'parent_id', 'type', 'title', 'position', 'price', 'price_currency_id', 'badge_id', 'video_url', 'chronicle', 'objectives', 'before_you_start', 'content', 'example_code', 'example_language', 'example_runnable', 'example_reference_mobile', 'example_reference_desktop', 'expected_output', 'sample_input', 'use_cases', 'common_errors', 'references', 'beast_key', 'topics', 'uses', 'self_check', 'teacher_solutions', 'pos_x', 'pos_y', 'is_published'])]
 class Node extends Model
 {
     /** Mismos valores por defecto que la base. */

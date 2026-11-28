@@ -159,6 +159,13 @@ es de 16 bits: aparece un goblin, `Operands must be the same size: 2 - 1`. Lo qu
 **Ogro: el dígito sin `'0'`.** `mov dl, 5` y función 02h muestra un símbolo raro (el carácter de código 5),
 no un 5.
 
+### Referencias
+
+- [Lista de interrupciones del DOS y de la BIOS](https://dosasm.github.io/docs/references/list_Interrupt.en) (en inglés):
+  qué hace cada `INT` y cada servicio de `INT 21h`, según el número que se pone en `AH`. Sirve para consultar cuando
+  aparece una que no conocés. En este curso usamos, sobre todo, `INT 21h` con `AH = 09h` (mostrar un texto terminado
+  en `$`), `AH = 02h` (mostrar una letra), `AH = 01h` (leer una tecla) y `AH = 4Ch` (terminar el programa).
+
 ### Micro-misión R01-N01-P1 · El ojo se enciende
 
 ```meta

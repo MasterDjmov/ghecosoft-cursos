@@ -36,6 +36,9 @@ class CourseFileParser
         'salida esperada' => 'expected_output',
         'para que sirve' => 'use_cases',
         'errores habituales' => 'common_errors',
+        // D127: links y textos para saber más; el alumno los ve en *Referencias* al terminar el nodo.
+        'referencias' => 'references',
+        'para saber mas' => 'references',
         'prueba del sello' => 'self_check',
         'soluciones' => 'teacher_solutions',
         'soluciones para el docente' => 'teacher_solutions',

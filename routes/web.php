@@ -40,6 +40,7 @@ use App\Livewire\Student\Encyclopedia as StudentEncyclopedia;
 use App\Livewire\Student\Expeditions;
 use App\Livewire\Student\GameTool;
 use App\Livewire\Student\Grimoire;
+use App\Livewire\Student\References;
 use App\Livewire\Student\Hero;
 use App\Livewire\Student\Heroes;
 use App\Livewire\Student\Inventory as StudentInventory;
@@ -100,6 +101,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     // El juego (D89): los protagonistas y el grimorio.
     Route::livewire('heroes', Heroes::class)->name('student.heroes');
     Route::livewire('grimorio', Grimoire::class)->name('student.grimoire');
+    // D127: los links y textos para saber más de cada nodo terminado.
+    Route::livewire('referencias', References::class)->name('student.references');
     // La Gran Enciclopedia del Código (D104): para todos los alumnos, también los que solo prueban.
     Route::livewire('enciclopedia', StudentEncyclopedia::class)->name('student.encyclopedia');
     Route::livewire('mochila', StudentInventory::class)->name('student.inventory');

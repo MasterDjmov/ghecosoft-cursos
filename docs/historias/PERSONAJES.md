@@ -1752,6 +1752,15 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Imágenes:** faltan (cuerpo entero y hoja de 8 ángulos de los cuatro juntos, en el proyecto de Stitch de Ciudad Arcadia).
 - **Primera aparición:** Videojuegos, R07-N03 (como fantasmas del laberinto); jefe en R07-N06.
 
+### El Robot Maestro
+- **Rol:** el jefe de R08 de Videojuegos: el que cuida la Montaña Rusa y enseña a saltar. Su aprendiz es **Latita**, el robotito de lata que se maneja en el juego, y sus ayudantes son los **Resortines**, robotitos rosados con un resorte en lugar de piernas, distraídos, que patrullan las plataformas.
+- **Qué error representa:** un nivel sin final ni examen: se llega a la bandera y no pasa nada, sin un rival que use las mismas reglas que el jugador.
+- **Cómo se lo vence:** entrando a la arena (la puerta se cierra detrás), esquivando sus saltos cada 2 segundos (tiene la misma gravedad que Latita) y las tuercas de goma que rueda al aterrizar, y sacándole las 20 vidas de su barra con las burbujas de luz; el cartel final centrado.
+- **Qué es:** un **robot enorme, gris y prolijo**, del doble de alto que una persona, con **ojos dorados**, un **bigote de tornillos** y un **moño**. Habla como un profesor amable («Buenas tardes, señorita») y numera las lecciones. Tira **tuercas violetas de goma**, que rebotan y no lastiman. Apto para chicos: exigente, nunca malo.
+- **Cómo termina:** cuando le sacan la última vida, la máquina dice «EL MAESTRO TE APLAUDE», aplaude con sus manos de metal, le revuelve la antena a Latita, le da a Kira el **Resorte Dorado** y la pantalla muestra el último pedazo del mapa del Vidriero (el Castillo del Vidriero).
+- **Imágenes:** faltan (cuerpo entero y hoja de 8 ángulos, y Latita y un Resortín de referencia, en el proyecto de Stitch de Ciudad Arcadia).
+- **Primera aparición:** Videojuegos, R08-N01 (Latita); el Maestro, jefe en R08-N07.
+
 ## Las Crónicas en Inglés (Primaria y Secundaria)
 
 La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágenes generadas en Stitch el 2026-10-13, en el proyecto de los Talleres (`9229721314509917104`); los archivos, en `publicidad/logos cursos/personajes/Crónicas en Inglés/`.

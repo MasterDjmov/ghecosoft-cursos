@@ -525,7 +525,36 @@ casillas de 20 píxeles dibujado con letras (`#`, `.`, `o`), simétrico y sin ri
 Los fantasmas son simpáticos y muy educados (sombrero de copa, reverencias): nada da miedo. Comerse un fantasma
 asustado no tiene prueba propia (huyen y el robot no los alcanza con la semilla fija); la prueba de esa micro-misión
 mira que huyan. **Faltan (esperan Stitch):** el cuerpo y la hoja de los Cuatro Fantasmas (y su renglón en `chars`),
-la Enciclopedia, la imagen del Boleto Dorado y las 24 escenas. Sigue **la Montaña Rusa (plataformas)**, R08.
+la Enciclopedia, la imagen del Boleto Dorado y las 24 escenas.
+
+**R08 · La Montaña Rusa: plataformas, completa** (`cursos/videojuegos/08-la-montana-rusa.md`, 7 nodos y 28
+micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojuegos/escalera/r08/`). Se maneja a
+**Latita**, la aprendiz de lata del Robot Maestro, en un nivel de 40 × 15 casillas de 32 píxeles (el doble de ancho que
+la ventana) dibujado con letras (`#` bloque, `f` ficha, `E` Resortín, `^` pinches, `M` bandera), con paredes a los dos
+costados:
+1. La gravedad y el salto (una velocidad `vy` que crece con `GRAVEDAD * dt`, caminar con `vx`, saltar con
+   `vy = -SALTO` solo si `enSuelo` y el salto corto al soltar el espacio).
+2. El nivel de letras (la función `toca(caja, letra)`, moverse de a un eje: de costado y volver, de arriba a abajo y
+   aterrizar justo arriba de la fila o cabezazo; `enSuelo` con una rayita debajo de los pies; el pozo devuelve al
+   principio).
+3. La cámara (un número que se resta solo al dibujar, `SDL_clamp` para no ver afuera, las torres lejanas que se corren
+   la mitad y las fichas en una matriz de `bool`, con el contador pegado al vidrio).
+4. Los Resortines (salen de las `E` del mapa a un arreglo de `struct`, caminan, media vuelta al chocar y al ver que
+   adelante del pie no hay piso, el choque que saca energía con el parpadeo `herida`).
+5. El cañoncito (`mira`, una pileta de tres balas con `break`, apagarlas al salir de la **ventana** o chocar, dormir a
+   los Resortines con dos `for`).
+6. Menú, pinches y la cima (`dt = 0` fuera de la partida, `toca(latita, '^')`, perder al caerse o sin energía, ganar
+   con la bandera, la barra de energía, la función `ponerEnemigos` para la revancha con la R y el sonido).
+7. Jefe: El Robot Maestro (la arena con la puerta que se cierra, el jefe con la misma gravedad que salta cada 2 s hacia
+   Latita, la tuerca de goma al aterrizar de un salto, 20 vidas con su barra y el cartel centrado): el último pedazo
+   del mapa (el Castillo del Vidriero) y el **Resorte Dorado**.
+
+Las burbujas de luz duermen a los Resortines (una siesta) y las tuercas son de goma: apto para chicos. Para las
+pruebas del jefe, el robot cruza el nivel con un recorrido fijo (`ARENA` en `r08/n07.py`): duerme a dos Resortines,
+salta el escalón y el pozo, sube a la plataforma de los pinches (abajo no se puede saltar: hay techo) y salta a la
+arena; con 30 disparos le gana. **Faltan (esperan Stitch):** el cuerpo y la hoja del Robot Maestro (y Latita y un
+Resortín de referencia; después, sus renglones en `chars`), la Enciclopedia, la imagen del Resorte Dorado y las 28
+escenas. Sigue **el Castillo del Vidriero** (el proyecto final), con el OK del docente.
 
 **Falta (fase 4):**
 - Escenas: las 49 hechas (2026-11-26); las de cada nodo nuevo, con `pendientes.py cursos/videojuegos`.

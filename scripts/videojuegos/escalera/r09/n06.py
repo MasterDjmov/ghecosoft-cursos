@@ -211,7 +211,7 @@ NODO = dict(
              pasos=['Buscá `/* acá: las fichas de la Fuga, teñidas de violeta oscuro */` (en el `for` que dibuja las fichas).',
                     'Debajo, escribí el `if` de la sugerencia.',
                     'Tocá **Jugar**: algunas fichas tienen que caer violetas. Después, **Comprobar**.'],
-             eventos='cuadros 800', estado='pixel 471 198',
+             eventos='cuadros 800', estado='pixel 420 200',
              superarla='''
              Las fichas falsas caen violetas, sin brillo, y ya no engañan a nadie. Arriba, la Gran Fuga las mira con la boca
              abierta. —Ahora sí te veo —le dice Kira.

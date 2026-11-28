@@ -16,7 +16,7 @@ sys.path.insert(0, HERE)
 import motor
 
 args = sys.argv[1:]
-if args and args[0].startswith('r0'):
+if args and args[0][:1] == 'r' and args[0][1:].isdigit():
     rama = args.pop(0)
     sys.path.insert(0, os.path.join(HERE, rama))
     cabecera = importlib.import_module('cabecera')

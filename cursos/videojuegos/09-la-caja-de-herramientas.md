@@ -9364,7 +9364,7 @@ buscar #c8c8ff
 #### Salida esperada
 ```
 ── Estado ──
-buscar #c8c8ff: x 8, y 0, ancho 626, alto 429
+buscar #c8c8ff: x 14, y 0, ancho 620, alto 429
 ```
 
 #### Solución
@@ -11181,13 +11181,13 @@ cuadros 800
 
 #### Estado
 ```
-pixel 471 198
+pixel 420 200
 ```
 
 #### Salida esperada
 ```
 ── Estado ──
-pixel 471 198: #5a264b
+pixel 420 200: #5a2013
 ```
 
 #### Solución
@@ -11942,7 +11942,7 @@ textos
 #### Salida esperada
 ```
 ── Estado ──
-textos: FICHAS 2 | VOLUMEN | RECORD 0 | VELOCIDAD 270 | ARCHIVO: prefs/GhecoSoft/FichasAlVuelo/record.txt
+textos: FICHAS 0 | VOLUMEN | RECORD 0 | VELOCIDAD 255 | ARCHIVO: prefs/GhecoSoft/FichasAlVuelo/record.txt
 ```
 
 #### Solución
@@ -12700,7 +12700,7 @@ pixel 350 125
 #### Salida esperada
 ```
 ── Estado ──
-pixel 350 125: #280d0e
+pixel 350 125: #250a05
 ```
 
 #### Solución

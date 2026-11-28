@@ -41,6 +41,7 @@ let filesTimer = 0;
 // Los hilos emulados (SDL_CreateThread): cada uno es otra «pila» de JSPI sobre la misma memoria, con su propio pedazo
 // de pila de C. Se turnan en cada pausa; `fiber` dice quién corre (0 = el juego) y cada pausa repone su pila al volver.
 let fiber = 0;
+let mainWaiting = false; // el juego está parado en SDL_WaitThread esperando un hilo
 let threadSeq = 0;
 const threads = new Map(); // id → { done, result, promise }
 const timers = new Map(); // id → { callback, userdata, interval, handle }
@@ -61,7 +62,9 @@ const mixTracks = new Map(); // id → { audio, playingUntil, paused }
 let mixSeq = 0;
 // SDL3_net, la red de mentira: la página conecta los juegos por número de puerto.
 const netServers = new Map(); // id → { port, pending: [socket ids] }
-const netSockets = new Map(); // id → { status, conn, inbox: [Uint8Array], closed, waiters: [] }
+// Si el servidor es de este mismo juego (un hilo que hace de la otra compu), la conexión queda acá adentro: `peer` es
+// el socket de la otra punta y los bytes pasan directo, sin la página (así la prueba da siempre lo mismo).
+const netSockets = new Map(); // id → { status, conn, peer, inbox: [Uint8Array], closed, waiters: [] }
 let netSeq = 0;
 
 // La prueba de una micro-misión (D126, fase 4): el «robot de Arcadia» juega solo. Con un reloj de mentira (cada cuadro
@@ -442,8 +445,16 @@ const sdl = {
     }),
     delay: suspending(async (ms) => {
         if (test) {
-            virtualMs += ms >>> 0;
-            return pause(0);
+            // El reloj de la prueba lo mueve el juego. Un hilo que duerme espera a que el reloj llegue, sin adelantarlo
+            // (si no, dos que duermen a la vez sumarían el doble); salvo que el juego esté parado esperándolo.
+            if (fiber === 0 || mainWaiting) {
+                virtualMs += ms >>> 0;
+                return pause(0);
+            }
+            const until = virtualMs + (ms >>> 0);
+            while (virtualMs < until && !mainWaiting) await pause(0);
+            virtualMs = Math.max(virtualMs, until);
+            return;
         }
         await pause(Math.min(ms >>> 0, 1000));
     }),
@@ -788,6 +799,15 @@ const sdl = {
     },
     net_connect(port) {
         const id = ++netSeq;
+        const local = [...netServers.values()].find((server) => server.port === port);
+        if (local) {
+            // «localhost» de verdad: el servidor es de este mismo juego.
+            const other = ++netSeq;
+            netSockets.set(id, { status: 1, conn: 0, peer: other, inbox: [], closed: false, waiters: [] });
+            netSockets.set(other, { status: 1, conn: 0, peer: id, inbox: [], closed: false, waiters: [] });
+            local.pending.push(other);
+            return id;
+        }
         netSockets.set(id, { status: 0, conn: 0, inbox: [], closed: false, waiters: [] });
         netSend({ op: 'connect', port, sock: id });
         return id;
@@ -809,6 +829,11 @@ const sdl = {
     net_write(id, pointer, length) {
         const sock = netSockets.get(id);
         if (!sock || sock.status !== 1 || sock.closed) return 0;
+        if (sock.peer) {
+            const other = netSockets.get(sock.peer);
+            if (other && length > 0) other.inbox.push(bytes().slice(pointer, pointer + length));
+            return 1;
+        }
         if (length > 0) netSend({ op: 'data', conn: sock.conn, sock: id, data: bytes().slice(pointer, pointer + length) });
         return 1;
     },
@@ -831,6 +856,7 @@ const sdl = {
         const sock = netSockets.get(id);
         if (!sock) return;
         netSockets.delete(id);
+        if (sock.peer && netSockets.has(sock.peer)) netSockets.get(sock.peer).closed = true;
         if (sock.conn) netSend({ op: 'close', conn: sock.conn, sock: id });
     },
     net_wait_input: suspending((ids, count, timeout) => {
@@ -887,7 +913,10 @@ const sdl = {
     thread_wait: suspending((id) => {
         const thread = threads.get(id);
         if (!thread) return 0;
-        return thread.done ? thread.result : thread.promise;
+        if (thread.done) return thread.result;
+        if (fiber !== 0) return thread.promise;
+        mainWaiting = true;
+        return thread.promise.finally(() => { mainWaiting = false; });
     }),
     thread_current() {
         return BigInt(fiber + 1);

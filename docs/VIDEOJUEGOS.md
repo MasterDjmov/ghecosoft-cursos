@@ -502,7 +502,30 @@ micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojueg
 Los globos son de juguete y la Nodriza moja, no lastima (apto para chicos). Para la prueba del jefe, el robot
 esconde el biplano en la esquina izquierda: con la semilla fija, ahí llega vivo a los 20 segundos.
 **Faltan (esperan Stitch):** el cuerpo y la hoja de la Nodriza (y su renglón en `chars`), sus imágenes de la
-Enciclopedia, la imagen de la Hélice de Plata y las 24 escenas. Sigue **el Tren Fantasma (Pac-Man)**, R07.
+Enciclopedia, la imagen de la Hélice de Plata y las 24 escenas.
+
+**R07 · El Tren Fantasma: el laberinto, completa** (`cursos/videojuegos/07-el-tren-fantasma.md`, 6 nodos y 24
+micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojuegos/escalera/r07/`). Laberinto de 21 × 21
+casillas de 20 píxeles dibujado con letras (`#`, `.`, `o`), simétrico y sin rincones aislados (201 chispas y 4 grandes):
+1. El laberinto (las paredes desde el mapa, las chispas en una matriz de `bool`, las flechas, preguntar antes de
+   avanzar y el túnel con `%`).
+2. Comer chispas (comer y sumar, la flecha que espera con `qdx`/`qdy` y dobla apenas puede, la boca que mira hacia
+   donde va, contar las que quedan).
+3. Los fantasmas educados (un arreglo de `struct Fantasma`, un puntero `g` a cada uno, elegir al azar sin media vuelta,
+   el rojo que persigue con la distancia `SDL_abs`, el choque que cuesta una vida y devuelve todos a la casa con
+   `fantasmas[k] = casa[k]`).
+4. Las chispas grandes (otra matriz, el susto de 6 s con `dt`, azules, huir con la misma cuenta al revés, comerlos por
+   200 y el parpadeo de los últimos 2 s).
+5. Menú, fin y revancha (`dt = 0` fuera de la partida, perder sin vidas o ganar sin chispas, la R rearma todo desde el
+   mapa, el plin y el buuu).
+6. Jefe: Los Cuatro Fantasmas (la función `hacia` para no repetir la cuenta, la rosa que se adelanta 4 casillas, el
+   naranja tímido, salir de la casa de a uno con `continue`, el cartel centrado): el octavo pedazo del mapa (la Montaña
+   Rusa) y el **Boleto Dorado**.
+
+Los fantasmas son simpáticos y muy educados (sombrero de copa, reverencias): nada da miedo. Comerse un fantasma
+asustado no tiene prueba propia (huyen y el robot no los alcanza con la semilla fija); la prueba de esa micro-misión
+mira que huyan. **Faltan (esperan Stitch):** el cuerpo y la hoja de los Cuatro Fantasmas (y su renglón en `chars`),
+la Enciclopedia, la imagen del Boleto Dorado y las 24 escenas. Sigue **la Montaña Rusa (plataformas)**, R08.
 
 **Falta (fase 4):**
 - Escenas: las 49 hechas (2026-11-26); las de cada nodo nuevo, con `pendientes.py cursos/videojuegos`.

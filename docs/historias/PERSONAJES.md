@@ -1743,6 +1743,15 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Imágenes:** faltan (cuerpo entero y hoja de 8 ángulos en el proyecto de Stitch de Ciudad Arcadia).
 - **Primera aparición:** Videojuegos, R06-N06.
 
+### Los Cuatro Fantasmas
+- **Rol:** el jefe de R07 de Videojuegos: los dueños del Tren Fantasma, cuatro hermanos que el Vidriero hizo distintos para que el laberinto nunca se jugara igual.
+- **Qué error representa:** enemigos sin personalidad: todos iguales, todos juntos, sin una manera propia de jugar.
+- **Cómo se los vence:** con una función que elige el pasillo hacia cualquier casilla (`hacia`), el rojo que va derecho, la rosa que se adelanta cuatro casillas, el celeste al azar, el naranja tímido, la salida de a uno y el cartel final centrado (iluminando todo el tren).
+- **Qué son:** **cuatro fantasmas redondos y simpáticos**, rojo, rosa, celeste y naranja, con **sombrero de copa**, **guantes blancos** y ojitos redondos; la rosa lleva un lazo. **Muy educados**: saludan con reverencias, piden permiso y se disculpan cuando atrapan a alguien. Nada da miedo: apto para chicos. El rojo habla como un mayordomo; el naranja es tímido y se pone colorado.
+- **Cómo termina:** cuando alguien ilumina el tren entero, la máquina dice «LOS FANTASMAS APLAUDEN», los cuatro aplauden con sus guantes y el tren da una vuelta de honor; el rojo le da a Kira el **Boleto Dorado** y la pantalla muestra otro pedazo del mapa del Vidriero (la Montaña Rusa).
+- **Imágenes:** faltan (cuerpo entero y hoja de 8 ángulos de los cuatro juntos, en el proyecto de Stitch de Ciudad Arcadia).
+- **Primera aparición:** Videojuegos, R07-N03 (como fantasmas del laberinto); jefe en R07-N06.
+
 ## Las Crónicas en Inglés (Primaria y Secundaria)
 
 La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágenes generadas en Stitch el 2026-10-13, en el proyecto de los Talleres (`9229721314509917104`); los archivos, en `publicidad/logos cursos/personajes/Crónicas en Inglés/`.

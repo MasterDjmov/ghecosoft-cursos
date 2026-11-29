@@ -47,8 +47,8 @@ do not reuse an existing one. Copy the first image exactly… one change: … br
 woman has no bracer». Revisar cada una al lado de la original (se pierden objetos, Arcadia sale sin mangas o con
 brazal, aparecen letras en carteles o el pedido negativo escrito al pie).
 
-- Hechas: R00-N01-P1 a P4; R01-N01-P2, N01-P3, N02-P3, N02-P4, N03-P1, N03-P3.
-- Faltan de R01: N03-P2, N03-P4 (hay una versión nueva sin revisar: pantalla `b85bd5e3…`), N04-P1, N04-P2, N04-P3,
+- Hechas: R00-N01-P1 a P4; R01-N01-P2, N01-P3, N02-P3, N02-P4, N03-P1 a P4, N04-P2, N04-P3.
+- Faltan de R01: N04-P1,
   N05-P2, N07-P2, N07-P3, N08-P1, N08-P3, N08-P4, N09-P1, N09-P4, N10-P4.
 - Después, de a poco: R02 a R04-N01 (desde R04-N02 los pedidos ya nombran el brazal).
 - R04-N05-P4 (escena nueva): sacada porque Kira salió de manga corta y sin brazal; está pendiente en `pendientes.py`.

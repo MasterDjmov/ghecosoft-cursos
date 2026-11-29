@@ -51,7 +51,13 @@
                     {{-- La imagen o el lugar vacío --}}
                     <div class="flex shrink-0 flex-col gap-2 sm:w-64">
                         @if ($url = $step->imageUrl())
-                            <img src="{{ $url }}" alt="" class="aspect-[16/9] w-full rounded-lg border border-outline object-cover" loading="lazy">
+                            {{-- Tocarla la muestra en grande; con las flechas se pasa a la siguiente (x-image-lightbox). --}}
+                            <button type="button" class="group relative cursor-zoom-in" x-data
+                                x-on:click="$dispatch('zoom-image', { gallery: 'scenes', src: @js($url) })" aria-label="Ver {{ $step->code }} en grande"
+                                data-zoom-gallery="scenes" data-zoom-src="{{ $url }}" data-zoom-caption="{{ $step->code }} · {{ $step->title }}" data-test="scene-zoom">
+                                <img src="{{ $url }}" alt="" class="aspect-[16/9] w-full rounded-lg border border-outline object-cover" loading="lazy">
+                                <span class="absolute right-2 top-2 rounded-md bg-surface/80 p-1 text-white opacity-70 transition group-hover:opacity-100"><flux:icon name="magnifying-glass-plus" variant="micro" /></span>
+                            </button>
                         @else
                             <div class="flex aspect-[16/9] w-full items-center justify-center rounded-lg border border-dashed border-warning/60 text-xs text-warning">Falta la imagen</div>
                         @endif
@@ -106,4 +112,6 @@
             <flux:callout.text>¡No falta ninguna imagen en este curso!</flux:callout.text>
         </flux:callout>
     @endif
+
+    <x-image-lightbox />
 </div>

@@ -98,6 +98,8 @@ def node(n):
              '### ¿Para qué sirve?\n\n' + para(n['para_que']), '### Errores habituales\n\n' + para(n['errores'])]
     lugar = n.get('lugar', 'La Cancha de las Paletas')
     parts += [mission(n['codigo'], k, m, n['plantilla'], lugar) for k, m in enumerate(n['misiones'], 1)]
+    if n.get('encargo'):
+        parts.append(para(n['encargo']))   # un Encargo (optativo, lo corrige el docente), ya escrito en markdown
     return '\n\n'.join(parts)
 
 

@@ -1763,6 +1763,15 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Imágenes:** faltan (cuerpo entero y hoja de 8 ángulos, y Latita y un Resortín de referencia, en el proyecto de Stitch de Ciudad Arcadia).
 - **Primera aparición:** Videojuegos, R08-N01 (Latita); el Maestro, jefe en R08-N07.
 
+### El Guardián de Vidrio
+- **Rol:** el jefe de R11 de Videojuegos, el último de Ciudad Arcadia: cuida la puerta redonda del Castillo del Vidriero (el portal) en su último juego, **El Guardián de las Gemas**.
+- **Qué error representa:** un jefe que no sabe parar ni cambiar: el Vidriero le enseñó a cuidar la puerta hasta que llegara alguien que supiera jugar, y nunca le enseñó a terminar.
+- **Cómo se lo vence:** aprendiendo su patrón: camina despacio y, cada tanto, fija la dirección y **embiste** derecho (si Kira se corre, pasa de largo; si la choca, se frena); diez espadazos de luz, uno por espadazo; con la mitad de la vida se pone **naranja** y embiste más seguido.
+- **Qué es:** una **estatua viva de vidrio transparente**, alta como dos Kiras, con los **bordes de plomo** como un vitral, ojos de vidrio azul oscuro y una luz adentro que se enciende naranja cuando se enoja. Habla poco, con voz de campana. Apto para chicos: solemne y leal, nunca malo.
+- **Cómo termina:** se arrodilla, apoya la frente en el piso, dice «Gracias. Ya puedo descansar» y deja el **Corazón de Vitral** (un vidrio redondo rojo y violeta que late). Con las diez gemas, la puerta se enciende como una pantalla: «EMPEZAR» y, debajo, «para quien llegue».
+- **Imágenes:** faltan (cuerpo entero y hoja de 8 ángulos, en el proyecto de Stitch de Ciudad Arcadia).
+- **Primera aparición:** Videojuegos, R11-N06.
+
 ## Las Crónicas en Inglés (Primaria y Secundaria)
 
 La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágenes generadas en Stitch el 2026-10-13, en el proyecto de los Talleres (`9229721314509917104`); los archivos, en `publicidad/logos cursos/personajes/Crónicas en Inglés/`.

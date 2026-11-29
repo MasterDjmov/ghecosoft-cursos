@@ -720,6 +720,7 @@ class GameItems extends Command
         'videojuegos-ladrillo-arcoiris' => 'Un ladrillo rectangular de vidrio biselado que brilla desde adentro con remolinos rosa, naranja, verde y violeta, con chispitas violetas y cian.',
         'videojuegos-fotograma-congelado' => 'Un cuadrito de vidrio celeste translúcido con la silueta de un fantasma redondo quieta adentro, sin copias.',
         'videojuegos-cable-de-las-dos-puntas' => 'Un cable antiguo trenzado de cobre y vidrio, enrollado, con un enchufe de bronce en cada punta y una chispa cian que corre por adentro.',
+        'videojuegos-corazon-de-vitral' => 'Un vidrio redondo de vitral rojo y violeta unido con plomo, con forma de corazón, que late con una luz suave desde adentro.',
         // Ensamblador: el Corazón del Gólem (bronce, pátina verde, engranajes y luz cian)
         'llave-de-palanca' => 'Una llave inglesa grande de bronce con pátina verde, del largo de un brazo, con un remache brillante en el mango.',
         'martillo-de-remaches' => 'Un martillo de herrero de cabeza cuadrada de bronce, con remaches incrustados en la cabeza y polvo dorado.',

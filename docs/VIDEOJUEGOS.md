@@ -614,8 +614,36 @@ SDL3_net en Linux (cmake) y en Windows (`mingw-w64-ucrt-x86_64-sdl3-net`). Tema 
 red de mentira conecta adentro del worker, sin pasar por la página (`peer` en `sdl-run.worker.js`): así la prueba da
 siempre lo mismo. Y en la prueba, un hilo que duerme (`SDL_Delay`) espera a que el reloj del juego llegue, sin
 adelantarlo (salvo que el juego esté parado en `SDL_WaitThread`); por eso se volvieron a llenar cuatro salidas de R09.
-**Faltan:** la imagen del Cable de las Dos Puntas y las 20 escenas (`pendientes.py`). Sigue **R11 · El Castillo del
-Vidriero**, con el OK del docente.
+**Faltan:** la imagen del Cable de las Dos Puntas y las 20 escenas (`pendientes.py`).
+
+**R11 · El Castillo del Vidriero: el proyecto final, completa** (`cursos/videojuegos/11-el-castillo-del-vidriero.md`,
+6 nodos y 24 micro-misiones, todas comprobadas por el robot, más un Encargo optativo; plantillas en
+`scripts/videojuegos/escalera/r11/`). Es **El Guardián de las Gemas** de FullCursos (`08-ProyectoFinal`, en C++ con
+clases) rehecho en C, con estructuras y arreglos: el último juego del Vidriero, en su castillo. Las diez gemas son las
+piezas que le faltan al vitral de la puerta redonda (el portal).
+1. Un castillo más grande que la pantalla (normalizar la diagonal, la cámara que sigue y se recorta, el mapa chiquito).
+2. Paredes de vidrio y gemas (los choques de a un eje contra un arreglo de paredes, juntar una vez, el vitral de la
+   puerta con sus diez huecos).
+3. Los Glitches del castillo (un arreglo de `Bicho` con puntero, ver y perseguir, el golpe con un segundo invulnerable,
+   el parpadeo con `SDL_fmodf`, perder).
+4. La espada de luz (el espadazo con su duración y su enfriamiento, la caja adelante para donde mira, un toque por
+   espadazo con `golpeado` y el empujón, un Glitch nuevo cada 7 segundos en el primer lugar libre).
+5. El castillo entero (los estados INICIO, JUGANDO, PAUSA y FIN, la partida nueva con `empezarDeNuevo`, ganar con las
+   diez gemas y los pitidos). La pantalla del inicio dice «ENTER: EMPEZAR».
+6. Jefe: El Guardián de Vidrio (camina y embiste con la flecha fija, se frena al chocar a Kira, diez espadazos con su
+   barra, se enoja a la mitad, y al caer la puerta escucha): el **Corazón de Vitral**. Con las diez gemas, la puerta se
+   enciende como una pantalla con «EMPEZAR» y «para quien llegue».
+   **Encargo R11-N06-E1 · Tu propio juego** (optativo, lo corrige el docente; arranca con el Guardián entero): tres
+   cambios de una lista (un enemigo nuevo, un premio, otro nivel, el récord, un menú, la caja de herramientas o jugar de
+   a dos) y un comentario arriba con qué cambió y cómo se juega.
+
+Juntar las diez gemas (ganar) no tiene prueba propia: es para jugarlo; el robot prueba lo demás, y le gana al Guardián
+con 16 espadazos mirando para arriba (`r11/n06.py`). **El misterio (2026-11-28, decidido por el docente):** el portal es
+un juego, un bucle que nunca deja de escuchar, esperando que alguien **del otro lado** apriete «empezar» (como un
+servidor con la puerta abierta); vuelve el «para quien llegue» de la Plantilla de HTML. No se cierra: ¿quién está del
+otro lado? **Faltan:** el Guardián de Vidrio en Stitch (cuerpo y hoja), la imagen del Corazón de Vitral y las 24 escenas.
+La escalera de SDL3 está completa; siguen la fase 6 (bajar y correr en la compu) y las alas (fase 7), con el OK del
+docente.
 
 **Falta (fase 4):**
 - Escenas: las 49 hechas (2026-11-26); las de cada nodo nuevo, con `pendientes.py cursos/videojuegos`.

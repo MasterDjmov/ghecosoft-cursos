@@ -52,6 +52,8 @@ El **portal** por el que llegó Kira es un **vitral**. En el centro del Mundo de
 
 El vitral está quieto: brilla, pero no se mueve. **Lo que lo hace moverse se aprende en la Feria de las Luces** (JavaScript), la región que sigue. Ahí llega **Nima**, la arquera del Valle, siguiendo las luces del Vidriero ([historias/javascript.md](historias/javascript.md)); una flecha de luz suya, soltada sin querer, es el rayo que despertó a **Nova** dentro del Gólem, y al final ella hace que el vitral se mueva por primera vez. Cada líder sabe una parte del misterio: un curso solo cierra su historia; varios juntan las piezas.
 
+En **Ciudad Arcadia** (Videojuegos), la ciudad que construyó el Vidriero, el último juego de su castillo deja otra pieza: con las diez gemas, la puerta redonda se enciende como una pantalla con una sola palabra, **EMPEZAR**, y debajo, «para quien llegue». El portal es **un juego**: un bucle que nunca deja de escuchar, esperando que alguien **del otro lado** apriete «empezar». Quién está del otro lado, todavía no se sabe.
+
 ## El bestiario (los errores de programación)
 
 | Criatura | Qué error representa |

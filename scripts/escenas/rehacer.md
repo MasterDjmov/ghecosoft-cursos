@@ -51,5 +51,8 @@ brazal, aparecen letras en carteles o el pedido negativo escrito al pie).
 - Falta **R01-N04-P1** (Kira y Arcadia con el reloj de bolsillo): tres intentos fallidos (sin brazal porque Gheco
   tapa el brazo; una segunda cabeza de Kira; Gheco sin cuerpo). Probar sacando a Gheco de la mesa o a mano con PIL.
 - Ojo: Stitch a veces pone el brazal en el antebrazo derecho (el que se ve) o en los dos; los de dos se rehicieron.
-- Después, de a poco: R02 a R04-N01 (desde R04-N02 los pedidos ya nombran el brazal).
+- R02 (2026-11-29): ya lo tenían N02-P2, N02-P4, N03-P1 a P3, N06-P1, N06-P4, N07-P2 y N07-P3 (N06-P2 y P3 no
+  tienen a Kira); corregidas las otras 16. Falta **R02-N07-P4** (un chico del fondo salió como mini-Kira con brazal;
+  el segundo intento se cortó por tiempo). Las pantallas con letras se desenfocaron con `borronear.py`.
+- Después, de a poco: R03 y R04-N01 (desde R04-N02 los pedidos ya nombran el brazal).
 - R04-N05-P4 (escena nueva): sacada porque Kira salió de manga corta y sin brazal; está pendiente en `pendientes.py`.

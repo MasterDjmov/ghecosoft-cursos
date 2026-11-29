@@ -47,8 +47,9 @@ do not reuse an existing one. Copy the first image exactly… one change: … br
 woman has no bracer». Revisar cada una al lado de la original (se pierden objetos, Arcadia sale sin mangas o con
 brazal, aparecen letras en carteles o el pedido negativo escrito al pie).
 
-- Hechas: R00-N01-P1 a P4; R01-N01-P2, N01-P3, N02-P3, N02-P4, N03-P1 a P4, N04-P2, N04-P3.
-- Faltan de R01: N04-P1,
-  N05-P2, N07-P2, N07-P3, N08-P1, N08-P3, N08-P4, N09-P1, N09-P4, N10-P4.
+- Hechas (2026-11-29): la Clase 0 (R00-N01-P1 a P4) y R01 entero salvo N04-P1.
+- Falta **R01-N04-P1** (Kira y Arcadia con el reloj de bolsillo): tres intentos fallidos (sin brazal porque Gheco
+  tapa el brazo; una segunda cabeza de Kira; Gheco sin cuerpo). Probar sacando a Gheco de la mesa o a mano con PIL.
+- Ojo: Stitch a veces pone el brazal en el antebrazo derecho (el que se ve) o en los dos; los de dos se rehicieron.
 - Después, de a poco: R02 a R04-N01 (desde R04-N02 los pedidos ya nombran el brazal).
 - R04-N05-P4 (escena nueva): sacada porque Kira salió de manga corta y sin brazal; está pendiente en `pendientes.py`.

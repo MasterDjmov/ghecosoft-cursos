@@ -287,6 +287,7 @@ REFS = {
             (r'\bRigel\b', 'Rigel', ['169e526ab4394f6793be264a45ee772d'], 'Rigel aparece UNA sola vez. Es un chico de 16 años, flaco, de estatura mediana, con la ropa cerrada.'),
             (r'Astrea', 'Astrea', ['f12c34b10e3348159724c81fc31afe3b'], 'Astrea es una lechuza de verdad, más alta que una persona (nunca una mujer).'),
             (r'Fuelle', 'Fuelle', ['20837fe312b54dd19a0a612521802fe3'], 'Fuelle es un zorro mecánico del tamaño de un perro mediano.'),
+            (r'Torre que no para|la Torre\b', 'la Torre que no para', ['39c6d347d7f840da93ee006187350165'], 'La Torre que no para es un gigante bonachón de bloques de vidrio de colores, altísimo: le saca tres veces la altura a Kira; ojos de ventana medio dormidos y una pieza en T que gira arriba de la cabeza como sombrero.'),
             (r'Gheco|gecko', 'Gheco', ['10934227677483509139'], 'Gheco es un gecko chiquito, que cabe en la palma de una mano, exactamente como en su referencia: mascota de caricatura FLACA y ALARGADA (cuello largo, torso angosto, patas finas, cola larga y fina; nunca gordito ni chibi), aguamarina claro translúcido y liso con brillo cian, finas líneas de circuito, antiparras de aviador con lente redondo y visor holográfico al costado, sin manchas.'),
             (r'P[eé]ndulo', 'Don Péndulo', ['ea76e5e1acb34f2d86b92b72bae7c7fb'], 'Don Péndulo es bajo, muy viejo y encorvado: más bajo que Rigel.'),
             (r'[Ff]ogonera', 'la fogonera', ['14eb2a0086b54b6aa1c8c13eaffae6b7'], 'La fogonera es alta y fuerte, más alta que Rigel.'),

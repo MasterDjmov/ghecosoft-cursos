@@ -488,9 +488,8 @@ micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojueg
    Pista de los Biplanos) y la **Pieza Dorada**.
 
 La Torre que no para tiene ficha en `PERSONAJES.md` y el pedido de imagen de la Pieza Dorada en `GameItems`.
-**Faltan (esperan el cupo de Stitch):** el cuerpo entero y la hoja de 8 ángulos de la Torre (después, su renglón en
-`chars` de `pendientes.py`, con la imagen, y en `hojas.json`), sus imágenes de la Enciclopedia, la imagen de la Pieza
-Dorada y las 24 escenas.
+**Hechos (2026-11-30):** el cuerpo entero (`39c6d347…`) y la hoja (`ad1f52df…`) de la Torre (en `chars` de
+`pendientes.py` y en `hojas.json`), sus imágenes de la Enciclopedia y la de la Pieza Dorada. **Faltan:** las 24 escenas.
 
 **R06 · La Pista de los Biplanos: naves, completa** (`cursos/videojuegos/06-la-pista-de-los-biplanos.md`, 6 nodos y 24
 micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojuegos/escalera/r06/`):

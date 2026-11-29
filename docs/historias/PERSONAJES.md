@@ -1733,7 +1733,7 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Cómo se la vence:** mostrando la pieza siguiente, aguantando los escombros que empuja desde abajo cada 10 segundos, con la caída que se acelera cada 20 y el cartel final centrado (borrando 10 líneas).
 - **Qué es:** un **gigante bonachón hecho de bloques de colores** (celestes, amarillos, violetas, verdes, rojos, azules y naranjas, como las piezas), con **dos ventanas encendidas por ojos**, siempre medio dormidas, y una **pieza que gira arriba de la cabeza como un sombrero**. Bosteza con ruido de piedras. Apto para chicos: cansado, no malo.
 - **Cómo termina:** cuando alguien borra diez líneas, la máquina dice «LA TORRE SE DETIENE», la Torre se sienta, apoya la cabeza en las nubes y se duerme por primera vez en treinta años; de su sombrero cae la **Pieza Dorada**, y la pantalla muestra otro pedazo del mapa del Vidriero (la Pista de los Biplanos).
-- **Imágenes:** faltan (cuerpo entero y hoja de 8 ángulos en el proyecto de Stitch de Ciudad Arcadia, cuando vuelva el cupo).
+- **Imágenes:** cuerpo entero `39c6d347d7f840da93ee006187350165` y hoja de 8 ángulos `ad1f52df603e41fe828ba046be423ed8` en el proyecto de Stitch de Ciudad Arcadia.
 - **Primera aparición:** Videojuegos, R05-N06.
 
 ### La Nave Nodriza

@@ -17,7 +17,6 @@ Al rehacerlas, Nova va siempre con su hoja (`66dcc917…`, diseño recatado de c
 | R02-N02-P5 | El pulso | Kira le agarra la mano al ogro, pero aparecen dedos del otro lado |
 | R02-N04-P3 | La deuda de Gheco | Gheco tiene muchas piernas |
 | R02-N04-P5 | Justo en cero | Gheco sale con varias piernas, no es como el original |
-| R02-N09-P2 | Las noches heladas | Nova tiene varias manos |
 | R02-N11-P2 | Tres lugares | ni Nova ni Gheco son iguales |
 | R03-N01-P5 | El plato de abajo | Nova está metida dentro de una tira de platos |
 | R03-N02-P3 | El plato olvidado | el otro está raramente metido en las piernas de Nova |
@@ -36,7 +35,7 @@ Al rehacerlas, Nova va siempre con su hoja (`66dcc917…`, diseño recatado de c
 | R04-N02-P4 | Lo que no cuenta | Nova con una mano de más en la cintura |
 | R04-N03-P3 | Las barras de vida | Nova deforme y no es su traje |
 
-Hechas: R01-N05-P3 «Las monedas que dan la vuelta» (Kira con un tercer brazo; 2026-11-29) y R02-N05-P4 «La muralla» (2026-11-30: se le pidió a Stitch sacar justo la mano que agarraba la manija del resorte; nombrar cuál mano sobra fue lo que anduvo).
+Hechas: R01-N05-P3 «Las monedas que dan la vuelta» (Kira con un tercer brazo; 2026-11-29) y R02-N05-P4 «La muralla» (2026-11-30: se le pidió a Stitch sacar justo la mano que agarraba la manija del resorte; nombrar cuál mano sobra fue lo que anduvo) y R02-N09-P2 «Las noches heladas» (2026-11-30: sin el puño contra el pecho).
 
 ## Videojuegos: el brazal de Kira (decidido el 2026-11-29: Clase 0 y R01 primero)
 

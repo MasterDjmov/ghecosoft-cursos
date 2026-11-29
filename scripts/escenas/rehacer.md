@@ -21,13 +21,10 @@ Al rehacerlas, Nova va siempre con su hoja (`66dcc917…`, diseño recatado de c
 | R03-N05-P4 | La etiqueta repetida | Nova distinta |
 | R03-N06-P3 | El nombre que se pisa | Nova distinta |
 | R03-N07-P3 | Deshacer | todo es distinto |
-| R04-N01-P2 | La suma que se pasó | Nova distinta |
-| R04-N01-P3 | La resta negativa | Nova distinta |
 | R04-N01-P4 | La multiplicación gigante | Nova distinta |
-| R04-N01-P5 | Nunca por cero | Nova distinta |
 | R04-N03-P3 | Las barras de vida | Nova deforme y no es su traje |
 
-Hechas: R01-N05-P3 «Las monedas que dan la vuelta» (Kira con un tercer brazo; 2026-11-29) y R02-N05-P4 «La muralla» (2026-11-30: se le pidió a Stitch sacar justo la mano que agarraba la manija del resorte; nombrar cuál mano sobra fue lo que anduvo) y R02-N09-P2 «Las noches heladas» (2026-11-30: sin el puño contra el pecho) y R03-N05-P3 «El precio que se cortó» (2026-11-30: sin el brazo que tocaba el cartel) y R04-N02-P3 «Siete intentos» (2026-11-30: sin la mano en la cintura) y R04-N02-P4 «Lo que no cuenta» (2026-11-30: tenía cuatro manos; se nombró cada una), R02-N04-P5 «Justo en cero» y R03-N09-P4 «La mano que deja, en otra torre» (2026-11-30: ya no estaban en Stitch; se hicieron de nuevo desde las hojas, la mano mecánica ahora sale de una compuerta de la torre) y R02-N02-P5 «El pulso» (2026-11-30: el agarre, mano con mano) y R03-N02-P5 «El cartel» (2026-11-30: el robot con sus dos manos) y R02-N04-P3 «La deuda de Gheco» (2026-11-30: pidiéndole una pose nueva, sentado; si se le pide solo «sacá patas», Stitch lo copia igual).
+Hechas: R01-N05-P3 «Las monedas que dan la vuelta» (Kira con un tercer brazo; 2026-11-29) y R02-N05-P4 «La muralla» (2026-11-30: se le pidió a Stitch sacar justo la mano que agarraba la manija del resorte; nombrar cuál mano sobra fue lo que anduvo) y R02-N09-P2 «Las noches heladas» (2026-11-30: sin el puño contra el pecho) y R03-N05-P3 «El precio que se cortó» (2026-11-30: sin el brazo que tocaba el cartel) y R04-N02-P3 «Siete intentos» (2026-11-30: sin la mano en la cintura) y R04-N02-P4 «Lo que no cuenta» (2026-11-30: tenía cuatro manos; se nombró cada una), R02-N04-P5 «Justo en cero» y R03-N09-P4 «La mano que deja, en otra torre» (2026-11-30: ya no estaban en Stitch; se hicieron de nuevo desde las hojas, la mano mecánica ahora sale de una compuerta de la torre) y R02-N02-P5 «El pulso» (2026-11-30: el agarre, mano con mano) y R03-N02-P5 «El cartel» (2026-11-30: el robot con sus dos manos) y R02-N04-P3 «La deuda de Gheco» (2026-11-30: pidiéndole una pose nueva, sentado; si se le pide solo «sacá patas», Stitch lo copia igual) y R04-N01-P2, P3 y P5 (2026-11-30: Nova redibujada con su hoja en el mismo lugar y pose).
 
 ## Videojuegos: el brazal de Kira (decidido el 2026-11-29: Clase 0 y R01 primero)
 

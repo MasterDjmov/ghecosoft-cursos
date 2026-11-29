@@ -22,7 +22,6 @@ Al rehacerlas, Nova va siempre con su hoja (`66dcc917…`, diseño recatado de c
 | R03-N02-P3 | El plato olvidado | el otro está raramente metido en las piernas de Nova |
 | R03-N02-P5 | El cartel | al robot le falta una mano (en la siguiente la tiene) |
 | R03-N05-P2 | El atajo del renglón | Nova y Gheco distintos a los originales |
-| R03-N05-P3 | El precio que se cortó | Nova tiene varios brazos de más |
 | R03-N05-P4 | La etiqueta repetida | Nova distinta |
 | R03-N06-P3 | El nombre que se pisa | Nova distinta |
 | R03-N07-P3 | Deshacer | todo es distinto |
@@ -35,7 +34,7 @@ Al rehacerlas, Nova va siempre con su hoja (`66dcc917…`, diseño recatado de c
 | R04-N02-P4 | Lo que no cuenta | Nova con una mano de más en la cintura |
 | R04-N03-P3 | Las barras de vida | Nova deforme y no es su traje |
 
-Hechas: R01-N05-P3 «Las monedas que dan la vuelta» (Kira con un tercer brazo; 2026-11-29) y R02-N05-P4 «La muralla» (2026-11-30: se le pidió a Stitch sacar justo la mano que agarraba la manija del resorte; nombrar cuál mano sobra fue lo que anduvo) y R02-N09-P2 «Las noches heladas» (2026-11-30: sin el puño contra el pecho).
+Hechas: R01-N05-P3 «Las monedas que dan la vuelta» (Kira con un tercer brazo; 2026-11-29) y R02-N05-P4 «La muralla» (2026-11-30: se le pidió a Stitch sacar justo la mano que agarraba la manija del resorte; nombrar cuál mano sobra fue lo que anduvo) y R02-N09-P2 «Las noches heladas» (2026-11-30: sin el puño contra el pecho) y R03-N05-P3 «El precio que se cortó» (2026-11-30: sin el brazo que tocaba el cartel).
 
 ## Videojuegos: el brazal de Kira (decidido el 2026-11-29: Clase 0 y R01 primero)
 

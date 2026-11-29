@@ -44,6 +44,10 @@ if [[ ! -d public/toolchains/cpp ]]; then
     exit 1
 fi
 
+if [[ ! -f public/toolchains/sdl3-kit/windows.zip ]]; then
+    echo "Falta public/toolchains/sdl3-kit (el SDL3 de «Para la compu» de los juegos). Corré scripts/build-sdl3-kit.sh antes de subir." >&2
+    exit 1
+fi
 if [[ ! -d public/toolchains/csharp ]]; then
     echo "Falta public/toolchains/csharp (ejecutar C# en el navegador). Corré scripts/build-csharp-toolchain.sh antes de subir." >&2
     exit 1
@@ -62,7 +66,7 @@ tar czf - -C public build | $SSH "$HOST" "set -e; cd ~/$APP_DIR/public && rm -rf
          for f in build.new/assets/*; do n=\$(basename \"\$f\"); grep -q \"\$n\" build.new/manifest.json || find \"\$f\" -mtime +3 -delete; done; fi \
     && if [ -d build ]; then mv build build.old; fi && mv build.new build && rm -rf build.old"
 
-# 3b. public/toolchains (ejecutores en el navegador: C/C++ D66, PHP D68, C# D119, TypeScript D115): C/C++ y C# se arman con
+# 3b. public/toolchains (ejecutores en el navegador: C/C++ D66, PHP D68, C# D119, TypeScript D115, el kit de SDL3 D126): C/C++ y C# se arman con
 #     scripts/build-cpp-toolchain.sh y scripts/build-csharp-toolchain.sh (PHP, en el paso 2); se sube solo si cambió (pesa ~27 MB).
 LOCAL_SUM=$(cd public && find toolchains -type f | sort | xargs -r sha1sum | sha1sum | cut -d' ' -f1)
 REMOTE_SUM=$($SSH "$HOST" "cat ~/$APP_DIR/public/toolchains/.sum 2>/dev/null || true")

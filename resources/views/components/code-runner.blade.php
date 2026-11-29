@@ -142,7 +142,7 @@
         @elseif ($canRun && $isJs)
             <x-js-board class="border-t border-outline" />
         @elseif ($canRun && $game)
-            <x-game-board class="border-t border-outline" />
+            <x-game-board class="border-t border-outline" :name="$name.'.c'" />
         @elseif ($canRun && $language === 'asm')
             <x-asm-board class="border-t border-outline" />
         @elseif ($canRun)

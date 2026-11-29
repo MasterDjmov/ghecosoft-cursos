@@ -526,7 +526,7 @@ const GAME_ASSETS = Object.fromEntries([
     'sounds/ficha.wav', 'music/arcadia.wav',
 ].map((file) => [`assets/${file}`, `/games/assets/${file}`]));
 
-async function loadAssets(code) {
+export async function loadAssets(code) {
     const wanted = Object.entries(GAME_ASSETS).filter(([path]) => code.includes(path.split('/').pop()));
     const loaded = await Promise.all(wanted.map(async ([path, url]) => {
         try {

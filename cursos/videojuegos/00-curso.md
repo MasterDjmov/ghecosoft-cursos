@@ -158,10 +158,18 @@ return 0;
 - **Cerrar el juego** es como tocar la cruz de la ventana.
 
 #### Y en tu compu
-El mismo archivo compila con SDL3 de verdad (más adelante el curso trae un paquete para bajar con todo listo):
-- **Linux:** instalá SDL3 (`sudo apt install libsdl3-dev` en Ubuntu 25.04 o más nuevo) y compilá con
+El mismo archivo compila con SDL3 de verdad. Lo más fácil: **Para la compu**, arriba del juego, te baja un `.zip` con tu
+juego, SDL3 y sus bibliotecas (no hay que instalarlas) y un lanzador que lo compila y lo abre:
+- **Windows:** descomprimí el `.zip` (botón derecho → Extraer todo) y hacé doble clic en **Jugar.bat**. Usa el `gcc` de
+  la Clase 0 de C (MSYS2, Code::Blocks o ZinjaI): si no lo encuentra, te dice cómo instalarlo.
+- **Linux:** descomprimilo, abrí una terminal en la carpeta y escribí `./jugar.sh` (hace falta `gcc`:
+  `sudo apt install gcc`).
+- Si cambiás el código en tu editor, volvé a abrir el lanzador: compila de nuevo. El `LEEME.txt` del `.zip` lo explica.
+
+Sin el `.zip`, con SDL3 instalado en tu compu:
+- **Linux:** `sudo apt install libsdl3-dev` (Ubuntu 25.04 o más nuevo) y
   `gcc -Wall -Wextra -std=c11 main.c -o juego $(pkg-config --cflags --libs sdl3)`; se abre con `./juego`.
-- **Windows:** con MSYS2 (el de la Clase 0 de C), en la terminal **UCRT64**: `pacman -S mingw-w64-ucrt-x86_64-sdl3` y
+- **Windows:** con MSYS2, en la terminal **UCRT64**: `pacman -S mingw-w64-ucrt-x86_64-sdl3` y
   `gcc -Wall -Wextra -std=c11 main.c -o juego.exe $(pkg-config --cflags --libs sdl3)`; se abre con `juego.exe`.
 
 ### Código de ejemplo

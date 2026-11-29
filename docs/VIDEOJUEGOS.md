@@ -1,4 +1,4 @@
-# Videojuegos: Ciudad Arcadia (D126) — fases 1, 2 y 3 hechas; fase 4: el robot, la Clase 0 y R01 hechos, a probar
+# Videojuegos: Ciudad Arcadia (D126) — fases 1 a 5 hechas; fase 6 (bajar y correr en la compu) hecha el 2026-11-29, a probar
 
 Pedido del docente (2026-11-25): un curso de **videojuegos** que arranque con **SDL3** y siga con SFML, Phaser y algo de
 OpenGL. Es pedagógico ante todo: que el alumno aprenda a hacer juegos de verdad, de a poco, con juegos simples y
@@ -272,6 +272,7 @@ Se comparó cada función de SDL que usan los capítulos 14–23 y los 8 juegos 
   **Windows** (como el Ejecutor de Java, D85). Doble clic: compila y abre la ventana.
 - **El mismo archivo compila igual** en la web y en la compu: esa es la prueba de que el SDL de la plataforma está bien.
 - Instrucciones siempre para los dos sistemas (regla de siempre).
+- **Hecho (fase 6, 2026-11-29, a probar):** ver § 12.
 
 ## 6. Requisitos entre cursos (sirve para todos)
 
@@ -675,4 +676,38 @@ propia protagonista (`protagonists.videojuegos`: Kira, Forjadora de Mundos, con 
 con el primer nodo de cada rama (R03-N01 Arkanoid … R09-N01 el Castillo); los que todavía no existen quedan cerrados.
 - Las imágenes de referencia de cada juego para la Clase 0 (§ 1).
 - Recorrer ALTA-DE-CURSOS-Y-PERSONAJES.md (PERSONAJES.md, enciclopedia, Mis Crónicas, juego, universo, inglés).
+
+## 12. Fase 6: bajar y correr en la compu (hecha el 2026-11-29, a probar)
+
+Decidido con el docente (2026-11-29): en Windows se usa **el `gcc` del curso de C** (MSYS2, Code::Blocks o ZinjaI; el
+.zip no trae compilador), y el botón va en **todo editor de juego** (micro-misiones, ejemplos, Herramientas y Mis
+prácticas).
+
+- **Para la compu**, en la barra del juego (`components/game-board`): un menú con **Bajar para Windows** y **Bajar para
+  Linux** (marca el de esta compu). El .zip se arma **en el navegador** (`resources/js/runners/sdl-zip.js`): el código
+  del alumno no pasa por el servidor. Se llama como el archivo (`pong-windows.zip`) y trae una carpeta con:
+  - el `.c` (o los `.c` y `.h` si el ejemplo tiene solapas);
+  - `assets/` con lo de la plataforma que use el juego (`DejaVuSans.ttf`, `latita.png`…: lo mismo que se carga en la
+    web, `loadAssets` de `runners/sdl.js`), y su crédito en el LEEME;
+  - `sdl3/`: SDL3 3.4.20, SDL3_image 3.4.8, SDL3_ttf 3.2.2, SDL3_mixer 3.2.4 y SDL3_net 3.2.0 (las mismas versiones que
+    FullCursos), con sus licencias (zlib);
+  - el lanzador y un `LEEME.txt` (`resources/sdl3-kit/`).
+- **El kit** (`scripts/build-sdl3-kit.sh` → `public/toolchains/sdl3-kit/windows.zip` y `linux.zip`, unos 5 MB cada
+  uno; lo sube `deploy.sh` con los demás toolchains y corta si falta): Windows, los «devel mingw» oficiales de
+  libsdl-org (x86_64); Linux, las bibliotecas armadas de FullCursos (solo se leen), una copia por soname. Las de Linux
+  piden glibc 2.38 (Ubuntu 24.04 o más nuevo); para uno más viejo, el LEEME explica cómo compilar con el SDL3 del sistema.
+- **Jugar.bat** (Windows): busca `gcc` en el PATH y en `C:\msys64\ucrt64\bin`, `C:\msys64\mingw64\bin`, Code::Blocks y
+  ZinjaI; si no hay, dice cómo instalarlo (como la Clase 0 de C); si es de 32 bits, lo avisa. Compila todos los `.c`
+  con las cinco bibliotecas, copia las `.dll` al lado del `.exe`, abre el juego (pasa los argumentos: `servidor`,
+  `cliente IP` de R10) y, si algo falla, queda abierto con `pause`.
+- **jugar.sh** (Linux): si se abre con doble clic, se abre en una terminal; compila contra las `.so` del kit con
+  `rpath $ORIGIN/sdl3/lib` (DT_RPATH, así lo encuentran también las que abre SDL3_mixer) y abre el juego.
+- La Clase 0 (`#### Y en tu compu`) y *Herramientas → Juegos con SDL3* lo explican; la forma con SDL3 instalado sigue
+  como alternativa.
+- **Prueba:** `node scripts/videojuegos/probar-zip.mjs [juego.c …]` (Chrome, con la plataforma local en el puerto 8123
+  y el kit armado): baja los dos .zip con los botones, los descomprime, corre `jugar.sh` (compila sin avisos y el juego
+  queda abierto, sin pantalla), compila para Windows con mingw igual que Jugar.bat y lo abre con wine. Probado con el
+  Pong, R09 (con imágenes y letra) y R11. Jugar.bat se probó además con el `cmd` de wine: con `gcc` en el PATH, en la
+  carpeta de MSYS2 y sin compilador.
+- **Falta probar en una compu real con Windows** (Code::Blocks, ZinjaI y MSYS2) y el doble clic en Linux.
 

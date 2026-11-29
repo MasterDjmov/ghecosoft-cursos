@@ -1,0 +1,35 @@
+{titulo}
+========
+
+Tu juego de la Ciudad Arcadia, para jugarlo en tu compu con SDL3 de verdad.
+Es el mismo código que jugaste en la página.
+
+Qué trae esta carpeta
+- {archivo}: el código del juego (lo podés cambiar con tu editor de siempre).
+- sdl3/: SDL3 y sus bibliotecas (image, ttf, mixer y net), así no tenés que instalarlas.
+{assets}- Jugar.bat (Windows) y jugar.sh (Linux): compilan el juego y lo abren.
+
+Antes: hace falta el compilador de C del curso de C
+- Windows: MSYS2 (UCRT64), Code::Blocks (versión mingw-setup) o ZinjaI.
+  Con MSYS2, en la terminal MSYS2 UCRT64: pacman -S mingw-w64-ucrt-x86_64-gcc
+- Linux: sudo apt install gcc
+
+Cómo se juega
+1. Descomprimí el .zip (botón derecho → Extraer todo). Desde adentro del .zip no anda.
+2. Windows: doble clic en Jugar.bat.
+   Linux: abrí una terminal en esta carpeta y escribí  ./jugar.sh
+   (o doble clic en jugar.sh → «Ejecutar en una terminal»).
+3. Si cambiás el código, volvé a hacer el paso 2: compila de nuevo y abre el juego.
+
+Si algo no anda
+- «No encontré el compilador»: instalalo como dice arriba (en Windows, después cerrá y abrí de nuevo).
+- «Tu gcc es de 32 bits»: hace falta uno de 64 bits (MSYS2 UCRT64 o Code::Blocks actual).
+- Linux viejo (antes de Ubuntu 24.04): el SDL3 de la carpeta no abre. Instalá SDL3 de tu sistema
+  (sudo apt install libsdl3-dev) y compilá con:
+  gcc *.c -o juego $(pkg-config --cflags --libs sdl3 sdl3-image sdl3-ttf sdl3-mixer sdl3-net) -lm
+- Lo que el juego guarda (los récords) queda en la carpeta de datos de tu usuario, no en el navegador.
+- Para jugar en red entre dos compus (Pong para dos compus): las dos en la misma red; el firewall
+  de Windows puede preguntar si deja pasar a juego.exe: decile que sí (red privada).
+
+SDL3 y sus bibliotecas son de libsdl.org, con licencia zlib (sdl3/LICENCIA-*.txt).
+{creditos}

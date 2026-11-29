@@ -269,6 +269,8 @@ document.addEventListener('alpine:init', () => {
         // La segunda ventana del mismo juego (la red de mentira de SDL3_net).
         gameSecond: false,
         gameSecondStatus: '',
+        // «Bajar para la compu» (D126, fase 6): armando el .zip.
+        gameZipping: false,
         asmDock: false,
         asmDockOpen: false,
         asmDockPanel: 'registers',
@@ -436,6 +438,26 @@ document.addEventListener('alpine:init', () => {
         },
 
         // ---------------- Juegos con SDL3 (D126): compila y abre la ventana del juego
+
+        // «Bajar para la compu» (D126, fase 6): el juego, SDL3 y el lanzador, en un .zip armado en este navegador.
+        async gameDownload(os, name) {
+            if (this.gameZipping) return;
+            this.gameZipping = true;
+            const tabbed = this.fileEditors.length > 0;
+            const files = tabbed
+                ? Object.fromEntries(this.fileEditors.map((editor, i) => [this.files?.[i]?.split('/').pop() ?? `archivo${i}.c`, editor.state.doc.toString()])
+                    .filter(([file]) => /\.[ch]$/.test(file)))
+                : { [name]: this.code };
+            try {
+                const { downloadGameZip } = await import('./runners/sdl-zip.js');
+                const fileName = await downloadGameZip({ files, title: name.replace(/\.c$/, ''), os });
+                this.status = `Listo: ${fileName}. Descomprimilo y abrí ${os === 'windows' ? 'Jugar.bat' : 'jugar.sh'} (el LEEME explica todo).`;
+            } catch (e) {
+                this.status = e.message;
+            } finally {
+                this.gameZipping = false;
+            }
+        },
 
         async gameRun() {
             if (this.running) return;

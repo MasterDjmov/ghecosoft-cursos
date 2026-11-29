@@ -17,7 +17,7 @@
             <li>Lo que el juego guarda con <code>SDL_GetPrefPath</code> (por ejemplo, los récords) queda en este navegador para la próxima vez.</li>
             <li>La red es <strong>de mentira</strong>: no sale a internet. Con <strong>Otra ventana</strong> se abre el mismo juego al lado y se conectan entre sí, como dos compus (uno anfitrión, el otro invitado).</li>
             <li>Anda en Chrome y en Edge actualizados.</li>
-            <li><strong>Bajar</strong> te da el <code>.c</code>. En Linux, con SDL3 instalado: <code>gcc pong.c -o pong $(pkg-config --cflags --libs sdl3)</code>.</li>
+            <li><strong>Para la compu</strong> (arriba del juego) te da un <code>.zip</code> con el juego, SDL3 y un lanzador: en Windows, doble clic en <code>Jugar.bat</code>; en Linux, <code>./jugar.sh</code>. Usa el <code>gcc</code> del curso de C. <strong>Bajar</strong> te da solo el <code>.c</code>.</li>
         </ul>
     </section>
 </div>

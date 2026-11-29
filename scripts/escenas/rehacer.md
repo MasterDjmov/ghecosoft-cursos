@@ -51,5 +51,5 @@ brazal, aparecen letras en carteles o el pedido negativo escrito al pie).
   moviendo a Gheco a la otra punta de la mesa; R02-N07-P4, pidiendo que los chicos del fondo no se parezcan a Kira.
 - Ojo: Stitch a veces pone el brazal en el antebrazo derecho (el que se ve) o en los dos; los de dos se rehicieron.
   Las pantallas y carteles con letras se tapan con `tapar.py` o se desenfocan con `borronear.py`.
-- Falta: R04-N01 (desde R04-N02 los pedidos ya nombran el brazal).
+- R04-N01: P1 a P3 ya lo tenían; P4 corregida. **El brazal quedó completo** (desde R04-N02 los pedidos ya lo nombran).
 - R04-N05-P4 (escena nueva): sacada porque Kira salió de manga corta y sin brazal; está pendiente en `pendientes.py`.

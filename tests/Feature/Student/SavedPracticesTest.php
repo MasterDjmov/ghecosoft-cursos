@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Admin\Messages;
+use App\Livewire\Admin\Students\Show as ShowStudent;
 use App\Livewire\PracticeChat;
 use App\Livewire\Student\AsmTool;
 use App\Livewire\Student\JsTool;
@@ -144,4 +145,32 @@ test('sin guardar, al alumno se le explica cómo consultar; guardada, tiene el c
 
     $this->actingAs(User::factory()->admin()->create())->get(route('student.practice-tool', 'python'))
         ->assertDontSee('data-test="saved-chat-hint"', false);
+});
+
+test('D128: el administrador y el docente de sus comisiones leen y bajan sus prácticas desde la ficha, sin cambiarlas', function () {
+    $saved = SavedPractice::create(['user_id' => $this->student->id, 'language' => 'python', 'title' => 'Clase de listas', 'code' => 'print("avance")']);
+    $teacher = User::factory()->teacher()->create();
+    $cohort = Cohort::create(['course_id' => $this->course->id, 'teacher_id' => $teacher->id, 'name' => 'Martes']);
+    CourseSubscription::where('user_id', $this->student->id)->update(['cohort_id' => $cohort->id]);
+
+    foreach ([User::factory()->admin()->create(), $teacher] as $staff) {
+        Livewire::actingAs($staff)->test(ShowStudent::class, ['user' => $this->student])
+            ->assertSee('Sus prácticas')->assertSee('Clase de listas')->assertDontSee('print(&quot;avance&quot;)', false)
+            ->call('showPractice', $saved->id)->assertSee('print(&quot;avance&quot;)', false)
+            ->call('downloadPractice', $saved->id)->assertFileDownloaded('clase_de_listas.py');
+        // Abrirla para seguirla o borrarla sigue siendo solo del alumno.
+        $this->actingAs($staff)->get($saved->url())->assertForbidden();
+    }
+
+    // Un docente que no lo tiene en sus comisiones, otro alumno: no.
+    $stranger = User::factory()->teacher()->create();
+    expect($stranger->can('review', $saved))->toBeFalse()
+        ->and(enrolledStudent($this->course)->can('review', $saved))->toBeFalse();
+
+    // Una práctica de otro alumno no se abre desde esta ficha.
+    $other = SavedPractice::create(['user_id' => enrolledStudent($this->course)->id, 'language' => 'python', 'title' => 'Ajena', 'code' => 'x']);
+    Livewire::actingAs($teacher)->test(ShowStudent::class, ['user' => $this->student])->call('showPractice', $other->id)->assertNotFound();
+
+    // El alumno sabe que el profe puede leerlas.
+    $this->actingAs($this->student)->get(route('student.saved-practices'))->assertSee('Tu profe también puede leerlas');
 });

@@ -6,6 +6,7 @@
         <p class="text-sm text-ink-muted">
             Lo que guardaste en Practicar, el Gólem 8086 o la caja de la Feria, para seguirlo cuando quieras, también desde otra compu. Abrí una para continuar,
             bajar el archivo{{ $canConsult ? ' o preguntarle al profe sobre ese código' : '' }}. No cuenta para el curso.
+            Tu profe también puede leerlas, para acompañarte.
         </p>
     </header>
 

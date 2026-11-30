@@ -10,6 +10,7 @@ use App\Exceptions\InsufficientFunds;
 use App\Models\Currency;
 use App\Models\Hero;
 use App\Models\PracticeMessage;
+use App\Models\SavedPractice;
 use App\Models\Submission;
 use App\Models\User;
 use App\Services\Heroes;
@@ -26,6 +27,7 @@ use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Ficha del alumno: cursos, abonos, saldos, movimientos, entregas y ajuste manual. */
 #[Title('Alumno')]
@@ -223,6 +225,32 @@ class Show extends Component
         Flux::toast(variant: 'success', text: 'Héroe reiniciado'.($refund > 0 ? ': se le devolvieron '.$refund.' de oro.' : '.'));
     }
 
+    /** D128: la práctica guardada que se está leyendo (sus Mis prácticas), o null. */
+    public ?int $practiceShown = null;
+
+    /** D128: una práctica guardada del alumno, solo si es suya y quien mira puede leerla. */
+    private function savedPractice(int $id): SavedPractice
+    {
+        $practice = SavedPractice::where('user_id', $this->user->id)->findOrFail($id);
+        $this->authorize('review', $practice);
+
+        return $practice;
+    }
+
+    /** D128: abrir o cerrar el código de una de sus prácticas. */
+    public function showPractice(int $id): void
+    {
+        $this->practiceShown = $this->practiceShown === $id ? null : $this->savedPractice($id)->id;
+    }
+
+    /** D128: bajar el archivo de una de sus prácticas. */
+    public function downloadPractice(int $id): StreamedResponse
+    {
+        $practice = $this->savedPractice($id);
+
+        return response()->streamDownload(fn () => print ($practice->code), $practice->fileName(), ['Content-Type' => 'text/plain; charset=utf-8']);
+    }
+
     /** Dar o quitar monedas o XP. El motivo es obligatorio y queda en el libro. */
     public function adjust(Ledger $ledger): void
     {
@@ -276,6 +304,11 @@ class Show extends Component
                 ->where('created_at', '>=', now()->subDays(30))->latest('created_at')->limit(20)->get(),
             'submissions' => app(TeacherScope::class)->submissions(Submission::query(), auth()->user())->with('practice.node')->where('user_id', $this->user->id)->latest('submitted_at')->limit(15)->get(),
             'badges' => $this->user->badges()->get(),
+            // D128: sus Mis prácticas (lo que guardó en Herramientas), para ver cómo avanza.
+            'savedPractices' => SavedPractice::where('user_id', $this->user->id)->withCount('messages')->latest('updated_at')
+                ->get(['id', 'user_id', 'language', 'title', 'created_at', 'updated_at']),
+            // El código solo de la que se está leyendo (pueden ser muchas y largas).
+            'practiceOpen' => $this->practiceShown ? SavedPractice::where('user_id', $this->user->id)->find($this->practiceShown) : null,
         ])->title($this->user->fullName());
     }
 }

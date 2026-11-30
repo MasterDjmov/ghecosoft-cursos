@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Cohort;
 use App\Models\Course;
 use App\Models\CourseSubscription;
+use App\Models\SavedPractice;
 use App\Models\StudentContact;
 use App\Models\User;
 use App\Services\DelayedStudents;
@@ -212,6 +213,8 @@ class Index extends Component
             'maintenanceOn' => Maintenance::platform() || Maintenance::courseIds() !== [],
             'delayedCount' => app(DelayedStudents::class)->for($viewer)->count(),
             // Los mensajes que ya le mandaron al desplegado (el último arriba).
+            // D128: cuántas prácticas guardó el desplegado (se leen en su ficha).
+            'savedCount' => $this->expanded && ! $teachers ? SavedPractice::where('user_id', $this->expanded)->count() : 0,
             'contacts' => $this->expanded && ! $teachers ? StudentContact::where('user_id', $this->expanded)->with('sender:id,name,last_name')->latest('id')->limit(3)->get() : collect(),
         ]);
     }

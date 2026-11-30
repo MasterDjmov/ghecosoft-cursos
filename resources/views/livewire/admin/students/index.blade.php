@@ -215,7 +215,11 @@
                                     </div>
                                 @endcan
                                 @can('viewStudent', $person)
-                                    <div><flux:button size="sm" variant="ghost" icon="identification" :href="route('admin.students.show', $person)" wire:navigate>Ver la ficha completa</flux:button></div>
+                                    <div class="flex flex-wrap gap-1">
+                                        <flux:button size="sm" variant="ghost" icon="identification" :href="route('admin.students.show', $person)" wire:navigate>Ver la ficha completa</flux:button>
+                                        {{-- D128: sus Mis prácticas, en la ficha. --}}
+                                        <flux:button size="sm" variant="ghost" icon="bookmark" :href="route('admin.students.show', $person).'#practicas'" data-test="student-saved-practices-link">Sus prácticas ({{ $savedCount }})</flux:button>
+                                    </div>
                                 @endcan
                             </div>
                         @endif

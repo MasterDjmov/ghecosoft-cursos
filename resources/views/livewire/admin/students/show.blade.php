@@ -213,6 +213,41 @@
         </ul>
     </section>
 
+    {{-- D128: sus Mis prácticas (lo que guardó en Herramientas), para leer cómo avanza. Solo lectura. --}}
+    <section id="practicas" class="panel flex flex-col gap-3 p-5" data-test="student-saved-practices">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 class="font-display font-semibold text-white">Sus prácticas <span class="text-sm font-normal text-ink-muted">({{ $savedPractices->count() }})</span></h2>
+            <p class="text-xs text-ink-muted">Lo que guardó en Practicar, el Gólem 8086 o la caja de la Feria. Tocá una para leer el código.</p>
+        </div>
+        <ul class="divide-y divide-outline text-sm">
+            @forelse ($savedPractices as $practice)
+                <li class="flex flex-col gap-2 py-2" wire:key="saved-{{ $practice->id }}" data-test="student-saved-practice-{{ $practice->id }}">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" wire:click="showPractice({{ $practice->id }})" class="flex min-w-0 flex-1 items-center gap-2 text-left text-primary-bright hover:underline" aria-expanded="{{ $practiceShown === $practice->id ? 'true' : 'false' }}">
+                            <flux:icon :name="$practiceShown === $practice->id ? 'chevron-down' : 'chevron-right'" variant="micro" />
+                            <span class="truncate">{{ $practice->title }}</span>
+                        </button>
+                        <span class="rounded border border-outline px-1.5 py-px font-mono text-[11px] text-ink-muted">{{ $practice->languageLabel() }}</span>
+                        <span class="text-xs text-ink-muted" title="Creada el {{ $practice->created_at->format('d/m/Y H:i') }}">cambiada {{ $practice->updated_at->diffForHumans() }}</span>
+                        @if ($practice->messages_count)
+                            <span class="flex items-center gap-1 text-xs text-ink-muted"><flux:icon name="chat-bubble-left-right" variant="micro" /> con consulta</span>
+                        @endif
+                        <flux:button size="xs" variant="ghost" icon="arrow-down-tray" wire:click="downloadPractice({{ $practice->id }})" aria-label="Bajar «{{ $practice->title }}»" />
+                    </div>
+                    @if ($practiceOpen && $practiceOpen->id === $practice->id)
+                        <pre class="max-h-[28rem] overflow-auto rounded-lg border border-outline bg-surface-lowest p-3 font-mono text-xs leading-relaxed text-ink" data-test="student-saved-practice-code">{{ $practiceOpen->code }}</pre>
+                        @if (filled($practiceOpen->stdin))
+                            <p class="text-xs text-ink-muted">Entrada que dejó escrita:</p>
+                            <pre class="max-h-40 overflow-auto rounded-lg border border-outline bg-surface-lowest p-3 font-mono text-xs text-ink">{{ $practiceOpen->stdin }}</pre>
+                        @endif
+                    @endif
+                </li>
+            @empty
+                <li class="py-2 text-ink-muted">Todavía no guardó prácticas.</li>
+            @endforelse
+        </ul>
+    </section>
+
     @if ($isAdmin)
     <section @class(['panel flex flex-col gap-3 p-5', 'border-warning/60' => $user->blocked_at]) data-test="account-security">
         <div class="flex flex-wrap items-center justify-between gap-2">

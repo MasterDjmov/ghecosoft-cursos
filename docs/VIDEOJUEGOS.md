@@ -572,9 +572,14 @@ costados:
 Las burbujas de luz duermen a los Resortines (una siesta) y las tuercas son de goma: apto para chicos. Para las
 pruebas del jefe, el robot cruza el nivel con un recorrido fijo (`ARENA` en `r08/n07.py`): duerme a dos Resortines,
 salta el escalón y el pozo, sube a la plataforma de los pinches (abajo no se puede saltar: hay techo) y salta a la
-arena; con 30 disparos le gana. **Faltan (esperan Stitch):** el cuerpo y la hoja del Robot Maestro (y Latita y un
-Resortín de referencia; después, sus renglones en `chars`), la Enciclopedia, la imagen del Resorte Dorado y las 28
-escenas.
+arena; con 30 disparos le gana. **Hechos (2026-11-30):** el cuerpo entero (`f8b77120…`, redondeado y
+bonachón: el primero salió flaco y con cara de calavera) y la hoja (`be3ab26f…`) del Robot Maestro, el cuerpo entero de
+Latita (`35103ff9…`; los dos en `chars` de `pendientes.py`), la Enciclopedia, el Resorte Dorado y las 28 escenas (los
+Resortines solo aparecen en la pantalla: sin referencia). Lecciones: cuando Latita va solo en la pantalla, **no** pasar
+su referencia (si va, Stitch la dibuja en persona, afuera de la máquina) y describirla con palabras; los pedidos
+**cortos** andan mejor (los largos se cortaban por tiempo, y Stitch los amplía igual) y de a uno cuando está lento; los
+carteles «La Montaña Rusa» sobre la estructura se tapan rellenando la tabla con su color (un desenfoque deja una
+mancha).
 
 **R09 · La caja de herramientas: las bibliotecas de SDL, completa** (`cursos/videojuegos/09-la-caja-de-herramientas.md`,
 6 nodos y 24 micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojuegos/escalera/r09/`). Es

@@ -538,8 +538,14 @@ casillas de 20 píxeles dibujado con letras (`#`, `.`, `o`), simétrico y sin ri
 
 Los fantasmas son simpáticos y muy educados (sombrero de copa, reverencias): nada da miedo. Comerse un fantasma
 asustado no tiene prueba propia (huyen y el robot no los alcanza con la semilla fija); la prueba de esa micro-misión
-mira que huyan. **Faltan (esperan Stitch):** el cuerpo y la hoja de los Cuatro Fantasmas (y su renglón en `chars`),
-la Enciclopedia, la imagen del Boleto Dorado y las 24 escenas.
+mira que huyan. **Hechos (2026-11-30):** el cuerpo entero (`6d42f0fe…`, burbujas con colita de niebla: diseño propio,
+no los de ningún juego conocido) y la hoja (`b2d4bcaf…`) de los Cuatro Fantasmas (en `chars` de `pendientes.py`, que
+ahora reconoce «los cuatro fantasmas» en minúscula, y en `hojas.json`), la Enciclopedia, el Boleto Dorado y las 24
+escenas. Lecciones: con la hoja salían cinco o tres fantasmas; con el **cuerpo entero** y «EXACTAMENTE CUATRO, en UNA
+FILA, de izquierda a derecha: rojo, rosa, celeste, naranja» salen bien; cuando la escena es de uno solo, pedir «SOLO el
+rojo; los otros tres NO aparecen». La marquesina de la máquina sale casi siempre con letras («ARCADIA», «EL TREN
+FANTASMA»): se tapa a mano con un desenfoque de la madera. Kira con dos brazales sigue pasando: «UN SOLO brazal en TODO
+el cuerpo» ayuda, y si no, se edita nombrando el brazo (el de arriba o el de abajo en la imagen).
 
 **R08 · La Montaña Rusa: plataformas, completa** (`cursos/videojuegos/08-la-montana-rusa.md`, 7 nodos y 28
 micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojuegos/escalera/r08/`). Se maneja a

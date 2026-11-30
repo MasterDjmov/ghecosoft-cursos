@@ -511,8 +511,12 @@ micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojueg
 
 Los globos son de juguete y la Nodriza moja, no lastima (apto para chicos). Para la prueba del jefe, el robot
 esconde el biplano en la esquina izquierda: con la semilla fija, ahí llega vivo a los 20 segundos.
-**Faltan (esperan Stitch):** el cuerpo y la hoja de la Nodriza (y su renglón en `chars`), sus imágenes de la
-Enciclopedia, la imagen de la Hélice de Plata y las 24 escenas.
+**Hechos (2026-11-30):** el cuerpo entero (`61c9042f…`) y la hoja (`1de0e3de…`) de la Nodriza (en `chars` de
+`pendientes.py` y en `hojas.json`), sus imágenes de la Enciclopedia, la de la Hélice de Plata y las 24 escenas. Lecciones:
+las descripciones fijas de Kira (UN SOLO brazal), Arcadia (MANGAS LARGAS) y Gheco (DIMINUTO, UN SOLO gecko) ya van en
+`pendientes.py`; igual salieron dos Arcadias y dos geckos (se borra uno editando la escena) y letras en la pantalla o en
+una etiqueta de la máquina (si es chiquita, se tapa a mano con un parche difuminado del fondo); con la hoja de la
+Nodriza, una vez le salió góndola y ventanitas: con su **cuerpo entero** (`61c9042f…`) sale bien.
 
 **R07 · El Tren Fantasma: el laberinto, completa** (`cursos/videojuegos/07-el-tren-fantasma.md`, 6 nodos y 24
 micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojuegos/escalera/r07/`). Laberinto de 21 × 21

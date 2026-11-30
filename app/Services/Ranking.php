@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Models\Course;
 use App\Models\CourseSubscription;
+use App\Models\Currency;
 use App\Models\Level;
 use App\Models\RankingSnapshot;
 use App\Models\User;
@@ -58,7 +59,9 @@ class Ranking
      * Top de la landing: héroe, cómo figura en el ranking, rango, insignias y XP.
      * Nunca el usuario de login ni datos personales (decidido 2026-09-27).
      *
-     * @return Collection<int, array{position: int, hero: ?string, name: string, level: ?string, badges: int, xp: int, trend: ?int, new: bool}>
+     * `courses`: los cursos publicados donde más XP sumó (hasta `TOP_COURSES`), con su XP en cada uno.
+     *
+     * @return Collection<int, array{position: int, hero: ?string, name: string, level: ?string, badges: int, xp: int, trend: ?int, new: bool, courses: list<array{course: Course, currency: Currency, xp: int}>}>
      */
     public function publicTop(): Collection
     {
@@ -66,6 +69,7 @@ class Ranking
         $trends = $this->trends($rows);
         $top = $rows->take(self::TOP);
         $users = User::withCount('badges')->whereIn('id', $top->pluck('user_id'))->get()->keyBy('id');
+        $byCourse = $this->topCourses($top->pluck('user_id')->all());
 
         return $top->map(fn (array $row) => [
             'position' => $row['position'],
@@ -76,7 +80,40 @@ class Ranking
             'xp' => $row['xp'],
             'trend' => $trends[$row['user_id']] ?? null,
             'new' => $trends !== [] && ! array_key_exists($row['user_id'], $trends),
+            'courses' => $byCourse[$row['user_id']] ?? [],
         ]);
+    }
+
+    /** Cuántos cursos se muestran por héroe en el top de la landing. */
+    public const TOP_COURSES = 3;
+
+    /**
+     * Los cursos donde más XP sumó cada uno (solo los publicados: es la landing), de mayor a menor.
+     *
+     * @param  list<int>  $userIds
+     * @return array<int, list<array{course: Course, currency: Currency, xp: int}>>
+     */
+    private function topCourses(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        $totals = XpTransaction::whereIn('user_id', $userIds)->whereNotNull('course_id')
+            ->groupBy('user_id', 'course_id')
+            ->selectRaw('user_id, course_id, SUM(amount) as xp')
+            ->having('xp', '>', 0)
+            ->get();
+        $courses = Course::where('is_published', true)->whereIn('id', $totals->pluck('course_id')->unique())->get()->keyBy('id');
+        // Su moneda, para mostrarla como insignia (sin crearla: es una página pública; la que falte sale con la sigla).
+        $coins = Currency::whereIn('course_id', $courses->keys())->get()->keyBy('course_id');
+        $coin = fn (Course $course) => ($coins[$course->id] ?? new Currency(['course_id' => $course->id]))->setRelation('course', $course);
+
+        return $totals->filter(fn ($row) => $courses->has($row->course_id))
+            ->groupBy('user_id')
+            ->map(fn (Collection $rows) => $rows->sortByDesc('xp')->take(self::TOP_COURSES)
+                ->map(fn ($row) => ['course' => $courses[$row->course_id], 'currency' => $coin($courses[$row->course_id]), 'xp' => (int) $row->xp])->values()->all())
+            ->all();
     }
 
     /**

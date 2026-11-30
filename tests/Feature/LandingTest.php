@@ -145,3 +145,25 @@ test('cada curso publicado suma a su protagonista, y la líder sin retrato sale 
         // Los de la compañía, todos con cara: el profe con el busto de su cuerpo entero.
         ->assertSee('img/enciclopedia/el-profe-cuerpo.webp', false);
 });
+
+test('el top muestra los 3 cursos publicados donde más XP sumó cada héroe, de mayor a menor', function () {
+    $hero = publicHero('top_login', 'Agos', 'Ogata', 10);
+    $ledger = app(Ledger::class);
+    $courses = [];
+    foreach (['Python' => 50, 'C' => 400, 'Java' => 200, 'PHP' => 100] as $title => $xp) {
+        $courses[$title] = makeCourse(['title' => 'Curso de '.$title, 'is_published' => true])['course'];
+        $ledger->addXp($hero, $xp, XpReason::ManualAdjustment, course: $courses[$title], note: 'test');
+    }
+    $draft = makeCourse(['title' => 'Curso en borrador', 'is_published' => false])['course'];
+    $ledger->addXp($hero, 900, XpReason::ManualAdjustment, course: $draft, note: 'test');
+    Ranking::forget();
+
+    $row = app(Ranking::class)->publicTop()->firstWhere('hero', 'Ogata');
+    expect(collect($row['courses'])->map(fn ($item) => [$item['course']->title, $item['xp']])->all())
+        ->toBe([['Curso de C', 400], ['Curso de Java', 200], ['Curso de PHP', 100]]);
+
+    $this->get('/')->assertOk()
+        ->assertSee('data-test="ranking-courses"', false)
+        ->assertSeeInOrder(['Ogata', 'Curso de C: 400', 'Curso de Java: 200', 'Curso de PHP: 100'])
+        ->assertDontSee('Curso en borrador');
+});

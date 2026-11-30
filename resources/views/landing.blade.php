@@ -270,6 +270,7 @@
                                     @if ($row['level'])
                                         <span class="hidden text-xs text-ink-muted sm:inline">{{ $row['level'] }}</span>
                                     @endif
+                                    @include('partials.ranking-courses', ['courses' => $row['courses']])
                                 </div>
                             @else
                                 <div></div>
@@ -289,6 +290,7 @@
                                             {{ $row['hero'] ? $row['name'].' · ' : '' }}{{ $row['level'] }}@if ($row['badges']) · {{ $row['badges'] }} {{ $row['badges'] === 1 ? 'insignia' : 'insignias' }}@endif
                                         </span>
                                     </div>
+                                    @include('partials.ranking-courses', ['courses' => $row['courses'], 'compact' => true])
                                     @include('partials.ranking-trend', ['row' => $row])
                                     <span class="w-24 text-end font-mono text-sm text-primary-bright">{{ number_format($row['xp'], 0, ',', '.') }} {{ term('xp.short') }}</span>
                                 </li>

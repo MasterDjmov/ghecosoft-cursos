@@ -50,6 +50,10 @@ en lugar del editor con consola simple:
 
 - **Paso a paso:** cada paso marca la línea, y lo que cambió se ilumina en amarillo (registro, bandera, cajón),
   como en el fork. Es el «pergamino de la maldición» de la historia: ver qué hace cada orden.
+- **Ventana flotante:** si los botones del tablero quedan fuera de la pantalla, aparece sola una barra flotante (con «Más»,
+  las pestañas de costado). Con el botón **Flotante** (2026-11-30, pedido del docente: en programas cortos no aparecía y
+  era incómodo ir paso a paso) se saca a mano aunque los botones se vean; la cruz la cierra. Prueba:
+  `node scripts/asm8086/probar-flotante.mjs`.
 - **Nombres del juego con el nombre real al lado:** «Palancas (registros)», «Interruptores (banderas)»,
   «Cajones (memoria)», «Torre de platos (pila)», «Ojo / pantalla». Se aprende el término técnico sin perder
   la metáfora.

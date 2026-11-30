@@ -272,6 +272,9 @@ document.addEventListener('alpine:init', () => {
         // «Bajar para la compu» (D126, fase 6): armando el .zip.
         gameZipping: false,
         asmDock: false,
+        // El tablero flotante a mano (botón «Flotante»): se ve mientras este tablero esté en pantalla, aunque los botones se vean.
+        asmDockPinned: false,
+        asmNear: false,
         asmDockOpen: false,
         asmDockPanel: 'registers',
         // D110: la palanca y el interruptor que se tocaron (para verlos de cerca) y la vista técnica de la orden.

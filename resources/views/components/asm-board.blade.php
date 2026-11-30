@@ -9,7 +9,7 @@
     {{-- Controles (si quedan más abajo de la pantalla, aparece la barra flotante de abajo) --}}
     <div class="flex flex-wrap items-center gap-1.5 border-b border-outline/60 px-2 py-1.5"
         x-init="let below = false, near = false;
-            const update = () => { asmDock = below && near };
+            const update = () => { asmNear = near; asmDock = below && near };
             new IntersectionObserver(([e]) => { below = ! e.isIntersecting && e.boundingClientRect.top > 0; update() }).observe($el);
             new IntersectionObserver(([e]) => { near = e.isIntersecting; update() }).observe($el.closest('[x-data]') ?? $el)">
         <button type="button" x-on:click="asmRun" x-bind:disabled="running" class="{{ $btn }} bg-primary/15 text-primary-bright hover:bg-primary/25" data-test="asm-run">
@@ -23,11 +23,16 @@
             <flux:icon name="stop" variant="micro" /> <span x-text="running ? 'Pausar' : 'Reiniciar'">Reiniciar</span>
         </button>
         <span class="ms-auto truncate ps-2 font-mono text-[11px]" x-bind:class="error ? 'text-danger' : 'text-ink-muted'" x-text="status"></span>
+        <button type="button" x-on:click="asmDockPinned = ! asmDockPinned; asmDockOpen = asmDockPinned" class="{{ $btn }} border border-outline text-ink-muted hover:text-ink"
+            x-bind:class="asmDockPinned && 'border-primary/60 text-primary-bright'" x-bind:aria-pressed="asmDockPinned" data-test="asm-dock-pin"
+            title="Sacar el tablero a una ventana flotante, para ir paso a paso mirando el código">
+            <flux:icon name="arrow-top-right-on-square" variant="micro" /> <span x-text="asmDockPinned ? 'Quitar flotante' : 'Flotante'">Flotante</span>
+        </button>
     </div>
 
     {{-- La barra flotante: los mismos botones, la línea que sigue y las palancas e interruptores que acaban de cambiar. --}}
     {{-- Desplegada, en la compu va de costado a la derecha (el código queda a la vista); en el celular, abajo. --}}
-    <div x-show="asmDock" x-cloak x-transition.opacity
+    <div x-show="asmDock || (asmDockPinned && asmNear)" x-cloak x-transition.opacity
         class="fixed inset-x-2 bottom-2 z-40 mx-auto flex max-w-3xl flex-col gap-1.5 rounded-xl border border-primary/40 bg-[#05070d]/95 p-2 shadow-2xl shadow-black/60 backdrop-blur sm:inset-x-4"
         x-bind:class="asmDockOpen && 'lg:inset-x-auto lg:end-3 lg:top-20 lg:bottom-3 lg:w-[27rem] lg:max-w-none'"
         data-test="asm-dock">
@@ -47,6 +52,10 @@
                 x-bind:title="asmDockOpen ? 'Achicar' : 'Ver palancas, pantalla, cajones, torre y camino sin bajar'">
                 <flux:icon name="chevron-up" variant="micro" class="transition" x-bind:class="asmDockOpen && 'rotate-180'" />
                 <span x-text="asmDockOpen ? 'Menos' : 'Más'">Más</span>
+            </button>
+            <button type="button" x-show="asmDockPinned" x-cloak x-on:click="asmDockPinned = false" class="{{ $btn }} text-ink-muted hover:bg-surface-high hover:text-ink"
+                title="Cerrar la ventana flotante (vuelve sola si los botones quedan fuera de la pantalla)" aria-label="Cerrar la ventana flotante" data-test="asm-dock-unpin">
+                <flux:icon name="x-mark" variant="micro" />
             </button>
         </div>
         {{-- Desplegada: las mismas pestañas del tablero, con su propia pestaña elegida. --}}

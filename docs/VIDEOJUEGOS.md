@@ -489,7 +489,10 @@ micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojueg
 
 La Torre que no para tiene ficha en `PERSONAJES.md` y el pedido de imagen de la Pieza Dorada en `GameItems`.
 **Hechos (2026-11-30):** el cuerpo entero (`39c6d347…`) y la hoja (`ad1f52df…`) de la Torre (en `chars` de
-`pendientes.py` y en `hojas.json`), sus imágenes de la Enciclopedia y la de la Pieza Dorada. **Faltan:** las 24 escenas.
+`pendientes.py` y en `hojas.json`), sus imágenes de la Enciclopedia, la de la Pieza Dorada y las 24 escenas. Lecciones: Gheco
+salía enorme (pedirlo «DIMINUTO, del largo de la mano de Kira»), Kira con dos brazales (se corrige editando la escena:
+«sacá el del brazo que…»), Arcadia sin mangas (pedir «mono de MANGAS LARGAS»); con la hoja de la Torre salió un brazo humano
+o un gecko gigante: con su **cuerpo entero** (`39c6d347…`) y «TODO hecho de bloques, NO es un animal» sale bien.
 
 **R06 · La Pista de los Biplanos: naves, completa** (`cursos/videojuegos/06-la-pista-de-los-biplanos.md`, 6 nodos y 24
 micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojuegos/escalera/r06/`):

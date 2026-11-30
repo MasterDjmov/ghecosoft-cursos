@@ -1742,7 +1742,7 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Cómo se la vence:** aguantando 20 segundos hasta que aparece, sacándole las 20 vidas de su barra con las balas, esquivando sus bombas de agua de los dos costados; el cartel final centrado.
 - **Qué es:** un **dirigible de juguete enorme**, del tamaño de una casa, hecho de **retazos de tela de colores**, con **hélices** que zumban, **dos ojos de buzo redondos** en la proa, una sonrisa de lona y una **canasta llena de globos rojos** colgando abajo, con dos regaderas. Habla con voz de altoparlante. Juguetona, nunca mala: moja, no lastima.
 - **Cómo termina:** cuando le sacan la última vida, la máquina dice «LA NODRIZA ATERRIZA», el dirigible baja al pasto de la pista, empapado y feliz, le da a Kira la **Hélice de Plata** y la pantalla muestra otro pedazo del mapa del Vidriero (el Tren Fantasma).
-- **Imágenes:** faltan (cuerpo entero y hoja de 8 ángulos en el proyecto de Stitch de Ciudad Arcadia).
+- **Imágenes:** cuerpo entero `61c9042faf6b4e258b36bfc6acd74e93` y hoja de 8 ángulos `1de0e3de00f64c308211452cf19a4d4e` (proyecto de Stitch de Ciudad Arcadia).
 - **Primera aparición:** Videojuegos, R06-N06.
 
 ### Los Cuatro Fantasmas

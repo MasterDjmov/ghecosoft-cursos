@@ -57,7 +57,7 @@
                         x-bind:class="asmDockPanel === '{{ $key }}' ? 'border-primary-bright text-ink' : 'border-transparent text-ink-muted hover:text-ink'">
                         <span class="relative">{{ $label }}
                             <span class="absolute -end-2 -top-1 flex size-2" x-show="asm?.pulse?.['{{ $key }}'] && asmDockPanel !== '{{ $key }}'" x-cloak>
-                                <span class="absolute inline-flex size-full animate-ping rounded-full bg-yellow-400 opacity-75"></span>
+                                <span class="absolute inline-flex size-full animate-ping rounded-full bg-yellow-400 opacity-75 [animation-iteration-count:4]"></span>
                                 <span class="relative inline-flex size-2 rounded-full bg-yellow-400"></span>
                             </span>
                         </span>
@@ -102,7 +102,7 @@
                 <span class="relative">{{ $label }}
                     {{-- D110: palpita la pestaña donde hubo novedades (lo que escribió en pantalla, los cajones que tocó, la pila). --}}
                     <span class="absolute -end-2 -top-1 flex size-2" x-show="asm?.pulse?.['{{ $key }}'] && asmPanel !== '{{ $key }}'" x-cloak data-test="asm-pulse-{{ $key }}">
-                        <span class="absolute inline-flex size-full animate-ping rounded-full bg-yellow-400 opacity-75"></span>
+                        <span class="absolute inline-flex size-full animate-ping rounded-full bg-yellow-400 opacity-75 [animation-iteration-count:4]"></span>
                         <span class="relative inline-flex size-2 rounded-full bg-yellow-400"></span>
                     </span>
                 </span>

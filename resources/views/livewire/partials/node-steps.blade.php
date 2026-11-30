@@ -240,9 +240,11 @@
                                 <details class="mt-3 rounded-lg border border-outline/70 px-3 py-2 text-sm" data-test="step-chat"
                                     x-data x-init="if ({{ (int) request()->query('consulta') === $step->id ? 'true' : 'false' }}) $el.open = true">
                                     <summary class="flex cursor-pointer items-center gap-2 text-ink-muted hover:text-white">
-                                        {{-- Un círculo que late, para que se vea que se puede preguntar (rojo si el profe ya respondió). --}}
+                                        {{-- Un círculo que late, para que se vea que se puede preguntar (rojo si el profe ya respondió). Late 3 veces y
+                                             se queda: con una animación sin fin por micro-misión la página calentaba la compu (2026-11-30).
+                                             Si el profe respondió y no se leyó, sigue latiendo. --}}
                                         <span class="relative grid size-6 place-items-center" data-test="step-chat-pulse">
-                                            <span @class(['absolute inset-0 animate-ping rounded-full motion-reduce:animate-none', 'bg-danger/50' => $unreadForStep, 'bg-primary-bright/40' => ! $unreadForStep])></span>
+                                            <span @class(['absolute inset-0 animate-ping rounded-full motion-reduce:animate-none', 'bg-danger/50' => $unreadForStep, 'bg-primary-bright/40 [animation-iteration-count:3]' => ! $unreadForStep])></span>
                                             <span @class(['relative grid size-6 place-items-center rounded-full border', 'border-danger/60 bg-danger/20 text-white' => $unreadForStep, 'border-primary-bright/50 bg-primary-bright/15 text-primary-bright' => ! $unreadForStep])>
                                                 <flux:icon name="chat-bubble-left-right" variant="micro" class="size-3.5" />
                                             </span>

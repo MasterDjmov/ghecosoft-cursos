@@ -11,8 +11,9 @@
     <div class="mb-1 flex items-start gap-2">
         <p class="text-ink-muted">La última orden: <code class="font-mono text-yellow-300" x-text="asm?.explain?.text"></code></p>
         {{-- D110: la segunda capa, para el que quiere ver qué hace de verdad la CPU. --}}
-        <button type="button" x-on:click="asmTech = ! asmTech" class="ms-auto shrink-0 rounded px-1.5 py-0.5 text-[11px] transition"
-            x-bind:class="asmTech ? 'bg-secondary/20 text-secondary-bright' : 'text-ink-muted hover:bg-surface-high hover:text-ink'" data-test="{{ $t }}asm-tech-toggle">
+        {{-- Cerrado palpita y tiene borde: si no, parecía una etiqueta y no un botón (pedido del docente, 2026-11-30). --}}
+        <button type="button" x-on:click="asmTech = ! asmTech" class="ms-auto shrink-0 cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-semibold transition"
+            x-bind:class="asmTech ? 'border-secondary/50 bg-secondary/20 text-secondary-bright' : 'animate-pulse border-yellow-400/70 bg-yellow-400/10 text-yellow-300 hover:animate-none hover:bg-yellow-400/20'" data-test="{{ $t }}asm-tech-toggle">
             <span x-text="asmTech ? 'Ocultar la vista técnica' : 'Vista técnica'">Vista técnica</span>
         </button>
     </div>

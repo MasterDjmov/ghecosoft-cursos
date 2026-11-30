@@ -1751,7 +1751,7 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Cómo se los vence:** con una función que elige el pasillo hacia cualquier casilla (`hacia`), el rojo que va derecho, la rosa que se adelanta cuatro casillas, el celeste al azar, el naranja tímido, la salida de a uno y el cartel final centrado (iluminando todo el tren).
 - **Qué son:** **cuatro fantasmas redondos y simpáticos**, rojo, rosa, celeste y naranja, con **sombrero de copa**, **guantes blancos** y ojitos redondos; la rosa lleva un lazo. **Muy educados**: saludan con reverencias, piden permiso y se disculpan cuando atrapan a alguien. Nada da miedo: apto para chicos. El rojo habla como un mayordomo; el naranja es tímido y se pone colorado.
 - **Cómo termina:** cuando alguien ilumina el tren entero, la máquina dice «LOS FANTASMAS APLAUDEN», los cuatro aplauden con sus guantes y el tren da una vuelta de honor; el rojo le da a Kira el **Boleto Dorado** y la pantalla muestra otro pedazo del mapa del Vidriero (la Montaña Rusa).
-- **Imágenes:** faltan (cuerpo entero y hoja de 8 ángulos de los cuatro juntos, en el proyecto de Stitch de Ciudad Arcadia).
+- **Imágenes:** cuerpo entero `6d42f0fe2dfb492f9922e861225a55f9` y hoja de 8 ángulos `b2d4bcaf36cc4386a8d33464c50aa5d9` (los cuatro juntos, proyecto de Stitch de Ciudad Arcadia): burbujas translúcidas con colita de niebla, diseño propio.
 - **Primera aparición:** Videojuegos, R07-N03 (como fantasmas del laberinto); jefe en R07-N06.
 
 ### El Robot Maestro

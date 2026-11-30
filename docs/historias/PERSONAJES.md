@@ -1769,7 +1769,7 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Cómo se lo vence:** aprendiendo su patrón: camina despacio y, cada tanto, fija la dirección y **embiste** derecho (si Kira se corre, pasa de largo; si la choca, se frena); diez espadazos de luz, uno por espadazo; con la mitad de la vida se pone **naranja** y embiste más seguido.
 - **Qué es:** una **estatua viva de vidrio transparente**, alta como dos Kiras, con los **bordes de plomo** como un vitral, ojos de vidrio azul oscuro y una luz adentro que se enciende naranja cuando se enoja. Habla poco, con voz de campana. Apto para chicos: solemne y leal, nunca malo.
 - **Cómo termina:** se arrodilla, apoya la frente en el piso, dice «Gracias. Ya puedo descansar» y deja el **Corazón de Vitral** (un vidrio redondo rojo y violeta que late). Con las diez gemas, la puerta se enciende como una pantalla: «EMPEZAR» y, debajo, «para quien llegue».
-- **Imágenes:** cuerpo entero  (proyecto de Stitch de Ciudad Arcadia).
+- **Imágenes:** cuerpo entero `617b52c7975145fd9e29b72bfc752b65` y hoja de 8 ángulos `5128c7e30375403c9363bcd22dd4fe21` (proyecto de Stitch de Ciudad Arcadia).
 - **Primera aparición:** Videojuegos, R11-N06.
 
 ## Las Crónicas en Inglés (Primaria y Secundaria)

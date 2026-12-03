@@ -32,3 +32,7 @@ brazal, aparecen letras en carteles o el pedido negativo escrito al pie).
   Las pantallas y carteles con letras se tapan con `tapar.py` o se desenfocan con `borronear.py`.
 - R04-N01: P1 a P3 ya lo tenían; P4 corregida. **El brazal quedó completo** (desde R04-N02 los pedidos ya lo nombran).
 - R04-N05-P4 (escena nueva): sacada porque Kira salió de manga corta y sin brazal; está pendiente en `pendientes.py`.
+
+## Videojuegos: Gheco grande (2026-12-03, a criterio del docente)
+- R09-N02-P3, R09-N03-P3 y R09-N05-P4: la escena está bien, pero Gheco salió más grande que la mano de Kira. Para
+  rehacerlas, ponerlo en la palma de Arcadia o sentado arriba del monitor (así sale chico).

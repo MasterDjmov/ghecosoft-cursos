@@ -20,6 +20,7 @@ use App\Services\SingleSession;
 use App\Services\StudentAccounts;
 use App\Services\TeacherScope;
 use App\Support\HeroName;
+use App\Support\Newcomers;
 use Flux\Flux;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -308,6 +309,8 @@ class Show extends Component
             'savedPractices' => SavedPractice::where('user_id', $this->user->id)->withCount('messages')->latest('updated_at')
                 ->get(['id', 'user_id', 'language', 'title', 'created_at', 'updated_at']),
             // El código solo de la que se está leyendo (pueden ser muchas y largas).
+            // D129: lo que viene probando (Clase 0 de prueba, avisos, pedidos), solo para el administrador.
+            'newcomer' => auth()->user()->isAdmin() ? Newcomers::summaries([$this->user->id])[$this->user->id] : null,
             'practiceOpen' => $this->practiceShown ? SavedPractice::where('user_id', $this->user->id)->find($this->practiceShown) : null,
         ])->title($this->user->fullName());
     }

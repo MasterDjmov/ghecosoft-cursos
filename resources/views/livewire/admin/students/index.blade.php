@@ -74,6 +74,9 @@
                                 </span>
                                 @if ($recent)
                                     <span class="text-xs text-ink-muted" data-test="registered-at">Se registró {{ $person->created_at->diffForHumans() }} · {{ $person->created_at->format('d/m H:i') }}</span>
+                                    @isset($newcomers[$person->id])
+                                        <div class="mt-1">@include('partials.newcomer-activity', ['summary' => $newcomers[$person->id]])</div>
+                                    @endisset
                                 @endif
                             </div>
                             @if (! $recent && $isAdmin && $person->created_at?->gte($newSince))

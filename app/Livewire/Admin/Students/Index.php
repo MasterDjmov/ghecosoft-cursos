@@ -15,6 +15,7 @@ use App\Services\StudentAccounts;
 use App\Services\TeacherScope;
 use App\Support\CourseActivity;
 use App\Support\Maintenance;
+use App\Support\Newcomers;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Livewire\Attributes\Locked;
@@ -200,6 +201,8 @@ class Index extends Component
             'teachers' => $teachers,
             'finding' => $finding,
             'recent' => $recent,
+            // D129: qué viene probando cada uno, para ofrecerle algo.
+            'newcomers' => $recent ? Newcomers::summaries($people->pluck('id')->all()) : [],
             'newCount' => $viewer->isAdmin() ? User::where('role', Role::Student)->where('created_at', '>=', $since)->count() : 0,
             'active' => CourseSubscription::active()->whereIn('user_id', $people->pluck('id'))->pluck('user_id')->flip(),
             // Cursos cuyo último abono ya venció (para marcarlo en rojo sin desplegar al alumno).

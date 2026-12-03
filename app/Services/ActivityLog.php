@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Node;
 use App\Models\NodeStep;
 use App\Models\StepAttempt;
+use App\Models\TrialVisit;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Lottery;
@@ -13,8 +14,9 @@ use Illuminate\Support\Str;
 /**
  * D107: anota lo que hace el alumno para saber dónde se traba: los intentos de las micro-misiones (los fallos
  * los avisa su navegador; acá no se comprueba ni se ejecuta nada) y los nodos que mira. El staff no se anota.
- * La Clase 0 de prueba (D71) no deja registros. Los intentos viejos se borran de a poco, sin cron (cada tanto,
- * al anotar uno nuevo).
+ * La Clase 0 de prueba (D71) no deja registros acá: solo cuántas veces la miró, en trial_visits (D129), para que el
+ * administrador vea qué viene probando una cuenta nueva. Los intentos viejos se borran de a poco, sin cron (cada
+ * tanto, al anotar uno nuevo); las visitas de prueba, igual.
  */
 class ActivityLog
 {
@@ -61,7 +63,12 @@ class ActivityLog
 
     public function visit(User $user, Node $node): void
     {
-        if ($user->isStaff() || $this->access->isTrial($user, $node)) {
+        if ($user->isStaff()) {
+            return;
+        }
+        if ($this->access->isTrial($user, $node)) {
+            $this->trialVisit($user, $node);
+
             return;
         }
         $now = now();
@@ -72,9 +79,24 @@ class ActivityLog
         );
     }
 
-    /** Borra los intentos de más de KEEP_MONTHS meses. @return int cuántos borró */
+    /** D129: la Clase 0 de prueba, una fila por alumno y curso (no va a node_visits: no cuenta en las estadísticas). */
+    private function trialVisit(User $user, Node $node): void
+    {
+        $now = now();
+        DB::table('trial_visits')->upsert(
+            [['user_id' => $user->id, 'course_id' => $node->course_id, 'views' => 1, 'first_at' => $now, 'last_at' => $now]],
+            ['user_id', 'course_id'],
+            ['views' => DB::raw('views + 1'), 'last_at' => $now],
+        );
+
+        Lottery::odds(1, 200)->winner(fn () => $this->prune())->choose();
+    }
+
+    /** Borra los intentos y las visitas de prueba de más de KEEP_MONTHS meses. @return int cuántos borró */
     public function prune(): int
     {
-        return StepAttempt::where('created_at', '<', now()->subMonths(self::KEEP_MONTHS))->delete();
+        $old = now()->subMonths(self::KEEP_MONTHS);
+
+        return StepAttempt::where('created_at', '<', $old)->delete() + TrialVisit::where('last_at', '<', $old)->delete();
     }
 }

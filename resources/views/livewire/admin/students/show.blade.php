@@ -132,6 +132,14 @@
         </div>
     </div>
 
+    @if ($newcomer)
+        {{-- D129: qué viene probando (solo el administrador: la prueba puede ser de cursos que no son del docente). --}}
+        <section class="panel flex flex-col gap-2 p-5" data-test="student-newcomer">
+            <h2 class="font-display font-semibold text-white">Qué viene probando</h2>
+            <div class="text-sm">@include('partials.newcomer-activity', ['summary' => $newcomer])</div>
+        </section>
+    @endif
+
     <div class="grid gap-6 lg:grid-cols-2">
         <section class="panel flex flex-col gap-3 p-5">
             <h2 class="font-display font-semibold text-white">Cursos y abonos</h2>

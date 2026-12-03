@@ -20,6 +20,9 @@ class Settings extends Component
 
     public string $welcome_text = '';
 
+    /** D130: la bienvenida de las cuentas nuevas (campanita, mail y tarjeta). */
+    public string $newcomer_welcome = '';
+
     /** Correo (Support\MailBudget): si salen mails y cuántos por día como mucho. */
     public bool $mail_enabled = false;
 
@@ -35,7 +38,7 @@ class Settings extends Component
 
     public function mount(): void
     {
-        foreach (['whatsapp_number', 'whatsapp_message', 'welcome_text'] as $key) {
+        foreach (['whatsapp_number', 'whatsapp_message', 'welcome_text', 'newcomer_welcome'] as $key) {
             $this->{$key} = (string) Setting::get($key, '');
         }
         $this->mail_enabled = MailBudget::enabled();
@@ -79,8 +82,9 @@ class Settings extends Component
             'whatsapp_number' => ['nullable', 'string', 'max:25', 'regex:/^\+?[0-9 ()-]{8,25}$/'],
             'whatsapp_message' => ['nullable', 'string', 'max:500'],
             'welcome_text' => ['nullable', 'string', 'max:255'],
+            'newcomer_welcome' => ['nullable', 'string', 'max:1500'],
         ], ['whatsapp_number.regex' => 'Escribí el número con código de país y de área, por ejemplo +54 9 380 412-3456.'], [
-            'whatsapp_number' => 'WhatsApp', 'whatsapp_message' => 'mensaje',
+            'whatsapp_number' => 'WhatsApp', 'whatsapp_message' => 'mensaje', 'newcomer_welcome' => 'bienvenida',
         ]);
 
         foreach ($data as $key => $value) {

@@ -7,6 +7,35 @@
 
     <x-wallet-bar class="sm:hidden" />
 
+    @if (auth()->user()->show_welcome)
+        {{-- D130: la bienvenida del profe, una sola vez (hasta que la cierra). El texto, en Configuración. --}}
+        @php
+            $whatsapp = \App\Support\Welcome::whatsappUrl(auth()->user());
+            $welcomeParagraphs = preg_split('/\n\s*\n/', \App\Support\Welcome::text(auth()->user()));
+        @endphp
+        <section class="panel relative flex flex-col gap-4 border-primary/50 p-5 sm:flex-row sm:items-start sm:p-6" data-test="welcome-card">
+            <img src="/img/personajes/gheco.webp" alt="" class="size-20 shrink-0 self-center rounded-xl sm:self-start">
+            <div class="flex min-w-0 flex-1 flex-col gap-3">
+                <h2 class="font-display text-lg font-semibold text-white">Te damos la bienvenida a {{ config('app.name') }}</h2>
+                <div class="flex flex-col gap-2 text-ink">
+                    @foreach ($welcomeParagraphs as $paragraph)
+                        <p>{!! nl2br(e($paragraph)) !!}</p>
+                    @endforeach
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <flux:button variant="primary" size="sm" icon="globe-americas" href="#mundos" wire:click="dismissWelcome">Elegí un curso para probar</flux:button>
+                    @if ($whatsapp)
+                        <flux:button size="sm" icon="chat-bubble-left-right" :href="$whatsapp" target="_blank" rel="noopener">Escribile al profe</flux:button>
+                    @endif
+                </div>
+            </div>
+            <button type="button" wire:click="dismissWelcome" class="absolute end-3 top-3 rounded p-1 text-ink-muted hover:bg-surface-high hover:text-white"
+                aria-label="Cerrar la bienvenida" data-test="welcome-dismiss">
+                <flux:icon name="x-mark" variant="mini" />
+            </button>
+        </section>
+    @endif
+
     @if ($closedCourse = session('maintenance_course'))
         {{-- Quiso entrar a un curso en mantenimiento (D86). --}}
         <flux:callout icon="wrench-screwdriver" color="amber" data-test="course-maintenance-notice">
@@ -134,6 +163,7 @@
         </flux:callout>
     @endif
 
+    <span id="mundos" class="-mb-8"></span>
     @php($discoverHeading = $mine->isEmpty() ? 'Elegí tu mundo' : 'Descubrí más mundos')
     @if ($discover->isEmpty())
         <section class="flex flex-col gap-4" data-test="discover">

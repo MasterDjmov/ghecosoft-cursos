@@ -37,6 +37,12 @@ class Worlds extends Component
         Flux::toast(variant: 'success', text: $added ? 'Listo: te avisamos cuando salga.' : 'Ya no te avisamos.');
     }
 
+    /** D130: cerrar la tarjeta de bienvenida (no vuelve a aparecer). */
+    public function dismissWelcome(): void
+    {
+        auth()->user()->forceFill(['show_welcome' => false])->save();
+    }
+
     public function render(TreeAccess $access)
     {
         $user = auth()->user();

@@ -55,6 +55,7 @@ class User extends Authenticatable implements PasskeyUser
         'alert_sound' => true,
         'alert_desktop' => false,
         'focus_mode' => false,
+        'show_welcome' => false,
     ];
 
     protected function casts(): array
@@ -69,6 +70,7 @@ class User extends Authenticatable implements PasskeyUser
             'birth_date' => 'date',
             'ranking_display' => RankingDisplay::class,
             'cv_public' => 'boolean',
+            'show_welcome' => 'boolean',
             'cv_code' => 'encrypted',
             'must_change_password' => 'boolean',
             'alert_sound' => 'boolean',

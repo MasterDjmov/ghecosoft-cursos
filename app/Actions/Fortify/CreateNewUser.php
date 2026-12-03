@@ -7,6 +7,7 @@ use App\Concerns\ProfileValidationRules;
 use App\Models\User;
 use App\Notifications\PlatformNotification;
 use App\Support\Maintenance;
+use App\Support\Welcome;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
@@ -72,7 +73,20 @@ class CreateNewUser implements CreatesNewUsers
             'terms_accepted_at' => now(),
             'terms_version' => config('legal.version'),
             'guardian_consent_at' => self::needsGuardianConsent($input['birth_date']) ? now() : null,
+            // D130: la tarjeta de bienvenida, hasta que la cierre.
+            'show_welcome' => true,
         ])->save();
+
+        // D130: la bienvenida del profe, a su campanita y a su mail (con el WhatsApp, si está en Configuración).
+        $whatsapp = Welcome::whatsappUrl($user);
+        $user->notify(new PlatformNotification(
+            'user.welcome',
+            'Te damos la bienvenida a '.config('app.name'),
+            Welcome::text($user).($whatsapp ? "\n\nEscribime por WhatsApp: ".$whatsapp : ''),
+            route('student.worlds'),
+            'hand-raised',
+            action: 'Elegí un curso para probar',
+        ));
 
         // Que el administrador se entere de que alguien se registró (campanita, sonido y mail), para escribirle.
         PlatformNotification::toAdmins(new PlatformNotification(

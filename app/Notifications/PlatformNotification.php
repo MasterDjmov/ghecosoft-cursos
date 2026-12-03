@@ -32,6 +32,8 @@ class PlatformNotification extends Notification
         // A quién le llega si el alumno contesta el mail (el docente que le escribió).
         public readonly ?string $replyTo = null,
         public readonly ?string $replyName = null,
+        // El botón del mail.
+        public readonly string $action = 'Ver en la plataforma',
     ) {}
 
     public function via(object $notifiable): array
@@ -65,9 +67,12 @@ class PlatformNotification extends Notification
     {
         $mail = (new MailMessage)
             ->subject($this->title)
-            ->greeting('Hola, '.$notifiable->name)
-            ->line($this->body)
-            ->action('Ver en la plataforma', $this->url);
+            ->greeting('Hola, '.$notifiable->name);
+        // Un párrafo por cada renglón en blanco del texto.
+        foreach (preg_split('/\n\s*\n/', trim($this->body)) as $paragraph) {
+            $mail->line($paragraph);
+        }
+        $mail->action($this->action, $this->url);
         if (filled($this->replyTo)) {
             $mail->replyTo($this->replyTo, $this->replyName);
         }

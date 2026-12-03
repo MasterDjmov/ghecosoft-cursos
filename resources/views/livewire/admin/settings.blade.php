@@ -28,6 +28,8 @@
         <flux:textarea wire:model="whatsapp_message" label="Mensaje prearmado" rows="3"
             description:trailing="Podés usar {nombre}, {usuario} y {curso}." />
         <flux:input wire:model="welcome_text" label="Frase de bienvenida" />
+        <flux:textarea wire:model="newcomer_welcome" label="Bienvenida de las cuentas nuevas" rows="5" :placeholder="\App\Support\Welcome::DEFAULT_TEXT"
+            description:trailing="Le llega a la campanita y al mail a quien se registra solo, y la ve una vez al entrar (con el botón de tu WhatsApp). Podés usar {nombre}; una línea en blanco separa párrafos. Vacío, se usa el de ejemplo." data-test="newcomer-welcome" />
         <div class="flex justify-end">
             <flux:button variant="primary" type="submit">Guardar</flux:button>
         </div>

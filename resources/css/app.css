@@ -129,6 +129,11 @@
         & table { @apply w-full text-sm; }
         & th, & td { @apply border border-outline px-2 py-1 text-start; }
         & hr { @apply border-outline; }
+        & img { @apply rounded-lg border border-outline; }
+        /* Una lista de imágenes con su epígrafe (la Clase 0 de Videojuegos: cómo queda cada juego) va en grilla. */
+        & ul:has(> li > img) { @apply grid list-none gap-4 ps-0 sm:grid-cols-2; }
+        & ul:has(> li > img) > li { @apply mt-0 text-sm text-ink-muted; }
+        & ul:has(> li > img) > li > img { @apply mb-1.5 block w-full; }
     }
 }
 

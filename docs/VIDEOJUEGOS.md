@@ -606,8 +606,8 @@ en Linux y en Windows:
 `assets/music/arcadia.wav`, además de la fuente DejaVu. **Arreglo de la plataforma (2026-11-28):** en la prueba, los
 temporizadores (`SDL_AddTimer`) andaban con el reloj de la compu y no con el de la prueba, así que daban distinto según
 la velocidad; ahora siguen el reloj de la prueba (`fireVirtualTimers` en `sdl-run.worker.js`). Fuera de la prueba,
-igual que antes. **Faltan:** la Gran Fuga en Stitch (cuerpo y hoja), la imagen del Destornillador de Cristal y las 24
-escenas.
+igual que antes. El Destornillador de Cristal, hecho (2026-11-30). **Faltan:** la Gran Fuga en Stitch (cuerpo y hoja; en `PERSONAJES.md`
+dice «Imágenes: faltan») y las escenas (`pendientes.py`).
 
 **R10 · Pong para dos compus: la red, completa** (`cursos/videojuegos/10-pong-para-dos-compus.md`, 5 nodos y 20
 micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojuegos/escalera/r10/`). Vuelve a la Cancha
@@ -632,7 +632,7 @@ SDL3_net en Linux (cmake) y en Windows (`mingw-w64-ucrt-x86_64-sdl3-net`). Tema 
 red de mentira conecta adentro del worker, sin pasar por la página (`peer` en `sdl-run.worker.js`): así la prueba da
 siempre lo mismo. Y en la prueba, un hilo que duerme (`SDL_Delay`) espera a que el reloj del juego llegue, sin
 adelantarlo (salvo que el juego esté parado en `SDL_WaitThread`); por eso se volvieron a llenar cuatro salidas de R09.
-**Faltan:** la imagen del Cable de las Dos Puntas y las 20 escenas (`pendientes.py`).
+El Cable de las Dos Puntas, hecho (2026-11-30). **Faltan:** las 20 escenas (`pendientes.py`).
 
 **R11 · El Castillo del Vidriero: el proyecto final, completa** (`cursos/videojuegos/11-el-castillo-del-vidriero.md`,
 6 nodos y 24 micro-misiones, todas comprobadas por el robot, más un Encargo optativo; plantillas en
@@ -659,7 +659,7 @@ Juntar las diez gemas (ganar) no tiene prueba propia: es para jugarlo; el robot 
 con 16 espadazos mirando para arriba (`r11/n06.py`). **El misterio (2026-11-28, decidido por el docente):** el portal es
 un juego, un bucle que nunca deja de escuchar, esperando que alguien **del otro lado** apriete «empezar» (como un
 servidor con la puerta abierta); vuelve el «para quien llegue» de la Plantilla de HTML. No se cierra: ¿quién está del
-otro lado? **Faltan:** el Guardián de Vidrio en Stitch (cuerpo y hoja), la imagen del Corazón de Vitral y las 24 escenas.
+otro lado? El Guardián de Vidrio (cuerpo y Enciclopedia) y el Corazón de Vitral, hechos (2026-11-30). **Faltan:** las 24 escenas.
 La escalera de SDL3 está completa; siguen la fase 6 (bajar y correr en la compu) y las alas (fase 7), con el OK del
 docente.
 
@@ -691,7 +691,12 @@ mapa, `public/img/mundos/arcadia/mapa.webp`, con los trece lugares de § 2.1. En
 propia protagonista (`protagonists.videojuegos`: Kira, Forjadora de Mundos, con 6 aspectos en
 `public/img/protagonistas/kira-arcadia/`) y las expediciones de Ciudad Arcadia: un lugar por máquina de la escalera,
 con el primer nodo de cada rama (R03-N01 Arkanoid … R09-N01 el Castillo); los que todavía no existen quedan cerrados.
-- Las imágenes de referencia de cada juego para la Clase 0 (§ 1).
+- ~~Las imágenes de referencia de cada juego para la Clase 0 (§ 1).~~ Hechas (2026-12-03): «Hasta dónde vas a llegar», en
+  la explicación de R00-N01, con una captura de cada máquina (R02–R11) en `public/img/mundos/arcadia/juegos/`. Son los
+  juegos del curso jugados por el robot: `node scripts/videojuegos/capturas.mjs cursos/videojuegos salida/
+  R03-N07-P4@200 R04-N05-P4=eventos.txt …` (con la plataforma local en el puerto 8123) guarda el lienzo al final de la
+  prueba, cortada a N cuadros o con otros eventos. Una lista markdown de imágenes con su epígrafe se ve en grilla
+  (`.markdown ul:has(> li > img)` en `app.css`).
 - Recorrer ALTA-DE-CURSOS-Y-PERSONAJES.md (PERSONAJES.md, enciclopedia, Mis Crónicas, juego, universo, inglés).
 
 ## 12. Fase 6: bajar y correr en la compu (hecha el 2026-11-29, a probar)

@@ -21,7 +21,7 @@ Aprendé a **hacer videojuegos** en C con **SDL3**, la biblioteca con la que se 
 
 Acompañás a **Kira**, la de las Forjas, que ahora es **Forjadora de Mundos**: llegó a **Ciudad Arcadia**, la ciudad de los videojuegos, y la encontró apagada. Cada máquina y cada atracción hay que programarla para que vuelva a andar. Te guía **Arcadia**, la maquinista que se quedó a cuidarla.
 
-Se aprende de a poco: primero la ventana, los colores, el teclado y las colisiones; después, un juego entero por máquina, cada uno completo (menú, partida, puntaje, vidas y volver a jugar): **Pong**, **Arkanoid**, **Snake**, **Tetris**, naves tipo **1942**, un laberinto con fantasmas y uno de **plataformas**.
+Se aprende de a poco: primero la ventana, los colores, el teclado y las colisiones; después, un juego entero por máquina, cada uno completo (menú, partida, puntaje, vidas y volver a jugar): **Pong**, **Arkanoid**, **Snake**, **Tetris**, naves tipo **1942**, un laberinto con fantasmas y uno de **plataformas**. Al final, la caja de herramientas de SDL (imágenes, letra y sonido), el Pong **en red** para jugar entre dos compus y el proyecto final: **el Castillo del Vidriero**.
 
 > Qué hace falta: haber hecho el curso de **C** hasta el jefe de la rama R02 (arrays, textos, structs y punteros). La Clase 0 se prueba igual, sin eso. Para jugar alcanza con este navegador (**Chrome** o **Edge**). Las micro-misiones las comprueba solo el **robot de Arcadia**, que juega tu juego y mira la pantalla.
 
@@ -32,6 +32,8 @@ Se aprende de a poco: primero la ventana, los colores, el teclado y las colision
 - Movimiento con delta time y colisiones
 - Texto, imágenes (sprites) y sonido
 - Una máquina por juego: Pong, Arkanoid, Snake, Tetris, naves, el laberinto y plataformas
+- Las bibliotecas de SDL (imágenes, letra, sonido y música) y jugar en red
+- El proyecto final: el Castillo del Vidriero
 
 # DICCIONARIO
 
@@ -85,6 +87,30 @@ Todas sus funciones empiezan con `SDL_` (`SDL_CreateWindow`, `SDL_RenderClear`�
 ```c
 #include <SDL3/SDL.h>
 ```
+
+#### Hasta dónde vas a llegar
+Cada lugar de la ciudad es una máquina apagada, y cada máquina es **un juego entero** que vas a escribir vos, de a poco: primero lo que se mueve, después los choques, los puntos, las vidas, el menú y el «otra vez». Así se ven cuando las terminás (son los juegos del curso, jugados por el robot de Arcadia):
+
+- ![Pong: dos paletas, la pelota y el marcador arriba](/img/mundos/arcadia/juegos/pong.webp)
+  **La Cancha de las Paletas** · Pong, contra el Campeón Invicto.
+- ![Arkanoid: la paleta abajo, la pelota y filas de ladrillos de colores](/img/mundos/arcadia/juegos/arkanoid.webp)
+  **El Muro de Ladrillos** · Arkanoid, con cápsulas y récord.
+- ![Snake: la serpiente verde en un jardín cuadriculado, con fruta y macetas](/img/mundos/arcadia/juegos/snake.webp)
+  **El Jardín de la Serpiente** · Snake, la serpiente que crece.
+- ![Tetris: piezas de colores apiladas en el pozo y la que viene al costado](/img/mundos/arcadia/juegos/tetris.webp)
+  **La Torre que no para** · Tetris, cada vez más rápido.
+- ![Naves: un avión amarillo sobre el mar, entre nubes y aviones enemigos rojos](/img/mundos/arcadia/juegos/naves.webp)
+  **La Pista de los Biplanos** · naves, con oleadas y un jefe.
+- ![Laberinto: el túnel del tren con puntitos para juntar y fantasmas de colores](/img/mundos/arcadia/juegos/laberinto.webp)
+  **El Tren Fantasma** · el laberinto con fantasmas.
+- ![Plataformas: Kira sobre una plataforma de la montaña rusa, con fichas para juntar](/img/mundos/arcadia/juegos/plataformas.webp)
+  **La Montaña Rusa** · plataformas, saltos y enemigos.
+- ![Un juego con dibujos, letra y sonido: Kira junta fichas que caen del cielo](/img/mundos/arcadia/juegos/caja.webp)
+  **La Caja de Herramientas** · imágenes, letra, sonido y música.
+- ![Pong en red: el mismo partido en dos pantallas](/img/mundos/arcadia/juegos/pong-red.webp)
+  **Pong para dos compus** · jugar en red con otra compu.
+- ![El castillo: Kira frente a un enemigo, gemas por el piso y el mapa chiquito en la esquina](/img/mundos/arcadia/juegos/castillo.webp)
+  **El Castillo del Vidriero** · el proyecto final, con su jefe.
 
 #### La ventana y el lápiz
 Para dibujar hacen falta dos cosas:

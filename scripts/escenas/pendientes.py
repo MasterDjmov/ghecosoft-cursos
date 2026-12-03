@@ -433,7 +433,8 @@ REFS = {
             (r'Fantasma del Fotograma', 'el Fantasma del Fotograma', ['3fc790eaa72749f19625c488f35503b4'], ''),
             (r'Atraviesaparedes', 'el Atraviesaparedes', ['3fc790eaa72749f19625c488f35503b4'], 'El Atraviesaparedes es chiquito, del tamaño de una pelota.'),
             (r'Bucle Eterno', 'el Bucle Eterno', ['3fc790eaa72749f19625c488f35503b4'], ''),
-            (r'Fuga de Texturas', 'la Fuga de Texturas', ['3fc790eaa72749f19625c488f35503b4'], ''),
+            (r'Gran Fuga', 'la Gran Fuga de Texturas', ['f2c2411220c44c0b98cf8f7ca29350ec'], 'La Gran Fuga de Texturas es una nube de humo violeta ENORME con forma de ficha redonda (un disco grueso con borde), más grande que Arcadia, con ojitos golosos, una sonrisa pícara, una lengua de humo violeta y una servilleta blanca de babero; adentro le giran fichas doradas robadas y retazos de colores. Golosa, nunca da miedo.'),
+            (r'(?<!Gran )Fuga de Texturas', 'la Fuga de Texturas', ['3fc790eaa72749f19625c488f35503b4'], ''),
         ],
     },
 }

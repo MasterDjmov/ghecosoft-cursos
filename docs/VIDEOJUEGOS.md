@@ -606,8 +606,9 @@ en Linux y en Windows:
 `assets/music/arcadia.wav`, además de la fuente DejaVu. **Arreglo de la plataforma (2026-11-28):** en la prueba, los
 temporizadores (`SDL_AddTimer`) andaban con el reloj de la compu y no con el de la prueba, así que daban distinto según
 la velocidad; ahora siguen el reloj de la prueba (`fireVirtualTimers` en `sdl-run.worker.js`). Fuera de la prueba,
-igual que antes. El Destornillador de Cristal, hecho (2026-11-30). **Faltan:** la Gran Fuga en Stitch (cuerpo y hoja; en `PERSONAJES.md`
-dice «Imágenes: faltan») y las escenas (`pendientes.py`).
+igual que antes. El Destornillador de Cristal, hecho (2026-11-30). La Gran Fuga (2026-12-03): nube violeta con forma de ficha, servilleta de babero
+y fichas robadas adentro; cuerpo entero `f2c2411220c44c0b98cf8f7ca29350ec` y hoja `7b2a1b4f6e084989a3a2ac34f624c258` (espera el OK del
+docente). Escenas: `pendientes.py`.
 
 **R10 · Pong para dos compus: la red, completa** (`cursos/videojuegos/10-pong-para-dos-compus.md`, 5 nodos y 20
 micro-misiones, todas comprobadas por el robot; plantillas en `scripts/videojuegos/escalera/r10/`). Vuelve a la Cancha

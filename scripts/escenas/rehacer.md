@@ -34,5 +34,11 @@ brazal, aparecen letras en carteles o el pedido negativo escrito al pie).
 - R04-N05-P4 (escena nueva): sacada porque Kira salió de manga corta y sin brazal; está pendiente en `pendientes.py`.
 
 ## Videojuegos: Gheco grande (2026-12-03, a criterio del docente)
-- R09-N02-P3, R09-N03-P3, R09-N05-P4, R11-N01-P4, R11-N02-P4, R11-N03-P1, R11-N03-P2, R11-N03-P3, R11-N04-P4, R11-N05-P3 y R11-N06-P1: la escena está bien, pero Gheco salió más grande que la mano de Kira. Para
-  rehacerlas, ponerlo en la palma de Arcadia o sentado arriba del monitor (así sale chico; en R11-N01-P4 ni así: decirle «más chico que la mano de Kira» le saca el brazal).
+- R09-N02-P3, R09-N03-P3, R09-N05-P4, R11-N02-P4, R11-N03-P1, R11-N03-P2, R11-N03-P3, R11-N04-P4, R11-N05-P3 y R11-N06-P1: la escena está bien, pero Gheco salió más grande que la mano de Kira. Para
+  rehacerlas, ponerlo en la palma de Arcadia o sentado arriba del monitor (así sale chico; decirle «más chico que la mano de Kira» a veces le saca el brazal). R11-N01-P4 rehecha (2026-12-04: Gheco en el hombro de Kira). R11-N03-P4 rehecha por los Glitches, pero Gheco sigue mediano.
+
+## Videojuegos: Kira de espaldas y marcianitos (rehechas el 2026-12-04)
+- R10-N04-P1, R10-N04-P3 y R10-N05-P3 (Kira de espaldas): hechas de nuevo con «FRONT view» o «PROFILE». Si el brazal sale en el brazo
+  derecho, pedir el brazal «en la misma mano que aprieta el botón». R11-N03-P4 se espejó para pasarlo de lado (sirve si no hay letras).
+- R11-N01-P3 y R11-N03-P4 (marcianitos): el Glitch se describe como «round pixel blob with cat ears and big eyes (NOT a space invader,
+  no antennae)»; si no, Stitch dibuja invasores del espacio.

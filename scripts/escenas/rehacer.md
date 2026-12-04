@@ -31,6 +31,10 @@ brazal, aparecen letras en carteles o el pedido negativo escrito al pie).
 - Ojo: Stitch a veces pone el brazal en el antebrazo derecho (el que se ve) o en los dos; los de dos se rehicieron.
   Las pantallas y carteles con letras se tapan con `tapar.py` o se desenfocan con `borronear.py`.
 - R04-N01: P1 a P3 ya lo tenían; P4 corregida. **El brazal quedó completo** (desde R04-N02 los pedidos ya lo nombran).
+- **Pendientes (el docente lo confirmó el 2026-12-04: siempre el izquierdo):** R09-N01-P4, R09-N04-P1, R10-N02-P4 y R11-N04-P1
+  tienen a Kira de frente con el brazal en el brazo derecho. Editarlas (escena + hoja) no crea pantalla nueva: hacerlas de nuevo
+  desde las hojas, de perfil o con «presses with her LEFT hand; the bracer on that same forearm». No espejarlas: el mechón
+  celeste cambia de lado.
 - R04-N05-P4 (escena nueva): sacada porque Kira salió de manga corta y sin brazal; está pendiente en `pendientes.py`.
 
 ## Videojuegos: Gheco grande (2026-12-03, a criterio del docente)

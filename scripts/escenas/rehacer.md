@@ -34,5 +34,5 @@ brazal, aparecen letras en carteles o el pedido negativo escrito al pie).
 - R04-N05-P4 (escena nueva): sacada porque Kira salió de manga corta y sin brazal; está pendiente en `pendientes.py`.
 
 ## Videojuegos: Gheco grande (2026-12-03, a criterio del docente)
-- R09-N02-P3, R09-N03-P3, R09-N05-P4, R11-N01-P4, R11-N02-P4, R11-N03-P1, R11-N03-P2, R11-N03-P3, R11-N04-P4 y R11-N05-P3: la escena está bien, pero Gheco salió más grande que la mano de Kira. Para
+- R09-N02-P3, R09-N03-P3, R09-N05-P4, R11-N01-P4, R11-N02-P4, R11-N03-P1, R11-N03-P2, R11-N03-P3, R11-N04-P4, R11-N05-P3 y R11-N06-P1: la escena está bien, pero Gheco salió más grande que la mano de Kira. Para
   rehacerlas, ponerlo en la palma de Arcadia o sentado arriba del monitor (así sale chico; en R11-N01-P4 ni así: decirle «más chico que la mano de Kira» le saca el brazal).

@@ -44,7 +44,13 @@ brazal, aparecen letras en carteles o el pedido negativo escrito al pie).
 
 ## Videojuegos: Gheco grande (2026-12-03, a criterio del docente)
 - R09-N02-P3, R09-N03-P3, R09-N05-P4, R11-N02-P4, R11-N03-P1, R11-N03-P2, R11-N03-P3, R11-N04-P4, R11-N05-P3 y R11-N06-P1: la escena está bien, pero Gheco salió más grande que la mano de Kira. Para
-  rehacerlas, ponerlo en la palma de Arcadia o sentado arriba del monitor (así sale chico; decirle «más chico que la mano de Kira» a veces le saca el brazal). R11-N01-P4 rehecha (2026-12-04: Gheco en el hombro de Kira). R11-N03-P4 rehecha por los Glitches, pero Gheco sigue mediano.
+  rehacerlas, ponerlo en la palma de Arcadia o sentado arriba del monitor (así sale chico; decirle «más chico que la mano de Kira» a veces le saca el brazal). R11-N01-P4 rehecha (2026-12-04: Gheco en el hombro de Kira).
+  **Rehechas el 2026-12-04 (cuenta 2, Flash-Lite):** R09-N02-P3, R09-N03-P3, R09-N05-P4, R11-N02-P4, R11-N03-P2, R11-N03-P3,
+  R11-N04-P4 y R11-N05-P3, a revisar por el docente. Lo que más achica a Gheco: «on Arcadia's open palm» o «on Kira's shoulder»;
+  arriba de una máquina o detrás de una columna sale mediano. En R11-N04-P4 las «manchitas rojas» salían como salpicaduras de
+  sangre: pedir «glowing red PIXEL SQUARES, NOT liquid, NOT splatter». También R11-N03-P1 (con la hoja del Glitch) y R11-N06-P1
+  (con el cuerpo del Guardián: pedir «SMOOTH glass face, no helmet, no plume»; Gheco quedó mediano en el pecho de Arcadia).
+  **La lista de Gheco grande quedó completa.** R11-N03-P4 rehecha por los Glitches, pero Gheco sigue mediano.
 
 ## Videojuegos: Kira de espaldas y marcianitos (rehechas el 2026-12-04)
 - R10-N04-P1, R10-N04-P3 y R10-N05-P3 (Kira de espaldas): hechas de nuevo con «FRONT view» o «PROFILE». Si el brazal sale en el brazo

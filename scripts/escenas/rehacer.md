@@ -35,6 +35,11 @@ brazal, aparecen letras en carteles o el pedido negativo escrito al pie).
   tienen a Kira de frente con el brazal en el brazo derecho. Editarlas (escena + hoja) no crea pantalla nueva: hacerlas de nuevo
   desde las hojas, de perfil o con «presses with her LEFT hand; the bracer on that same forearm». No espejarlas: el mechón
   celeste cambia de lado.
+  **Rehechas el 2026-12-04** con la cuenta 2 de Stitch (Flash-Lite, proyecto «Escenas Arcadia (cuenta 2)»), a revisar por el
+  docente. Lo que anduvo: poner a Kira **mirando hacia la IZQUIERDA del cuadro** (lo que mira, a la izquierda): así el brazo
+  que se ve es el izquierdo y el brazal queda a la vista. Si mira a la derecha, el brazo de adelante es el derecho y sale mal
+  (pasó dos veces). En R09-N01-P4 la pantalla salió con un geco: Latita pegada con `pantalla.py` y el cartel con `borronear.py`;
+  la criatura de humo quedó con ojos rojos. En R11-N04-P1 Gheco quedó mediano.
 - R04-N05-P4 (escena nueva): sacada porque Kira salió de manga corta y sin brazal; está pendiente en `pendientes.py`.
 
 ## Videojuegos: Gheco grande (2026-12-03, a criterio del docente)

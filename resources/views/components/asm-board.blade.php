@@ -23,7 +23,7 @@
             <flux:icon name="stop" variant="micro" /> <span x-text="running ? 'Pausar' : 'Reiniciar'">Reiniciar</span>
         </button>
         <span class="ms-auto truncate ps-2 font-mono text-[11px]" x-bind:class="error ? 'text-danger' : 'text-ink-muted'" x-text="status"></span>
-        <button type="button" x-on:click="asmDockPinned = ! asmDockPinned; asmDockOpen = asmDockPinned" class="{{ $btn }} border border-outline text-ink-muted hover:text-ink"
+        <button type="button" x-on:click="asmDockPinned = ! asmDockPinned; asmDockOpen = false" class="{{ $btn }} border border-outline text-ink-muted hover:text-ink"
             x-bind:class="asmDockPinned && 'border-primary/60 text-primary-bright'" x-bind:aria-pressed="asmDockPinned" data-test="asm-dock-pin"
             title="Sacar el tablero a una ventana flotante, para ir paso a paso mirando el código">
             <flux:icon name="arrow-top-right-on-square" variant="micro" /> <span x-text="asmDockPinned ? 'Quitar flotante' : 'Flotante'">Flotante</span>
@@ -32,6 +32,8 @@
 
     {{-- La barra flotante: los mismos botones, la línea que sigue y las palancas e interruptores que acaban de cambiar. --}}
     {{-- Desplegada, en la compu va de costado a la derecha (el código queda a la vista); en el celular, abajo. --}}
+    {{-- Va al <body>: adentro de un .panel (backdrop-blur) o de un x-collapse, «fixed» quedaría pegado a esa caja y no a la pantalla. --}}
+    <template x-teleport="body">
     <div x-show="asmDock || (asmDockPinned && asmNear)" x-cloak x-transition.opacity
         class="fixed inset-x-2 bottom-2 z-40 mx-auto flex max-w-3xl flex-col gap-1.5 rounded-xl border border-primary/40 bg-[#05070d]/95 p-2 shadow-2xl shadow-black/60 backdrop-blur sm:inset-x-4"
         x-bind:class="asmDockOpen && 'lg:inset-x-auto lg:end-3 lg:top-20 lg:bottom-3 lg:w-[27rem] lg:max-w-none'"
@@ -53,7 +55,7 @@
                 <flux:icon name="chevron-up" variant="micro" class="transition" x-bind:class="asmDockOpen && 'rotate-180'" />
                 <span x-text="asmDockOpen ? 'Menos' : 'Más'">Más</span>
             </button>
-            <button type="button" x-show="asmDockPinned" x-cloak x-on:click="asmDockPinned = false" class="{{ $btn }} text-ink-muted hover:bg-surface-high hover:text-ink"
+            <button type="button" x-show="asmDockPinned" x-cloak x-on:click="asmDockPinned = false; asmDockOpen = false" class="{{ $btn }} text-ink-muted hover:bg-surface-high hover:text-ink"
                 title="Cerrar la ventana flotante (vuelve sola si los botones quedan fuera de la pantalla)" aria-label="Cerrar la ventana flotante" data-test="asm-dock-unpin">
                 <flux:icon name="x-mark" variant="micro" />
             </button>
@@ -89,6 +91,7 @@
         </div>
         <p class="truncate text-[11px] text-ink" x-show="asm?.explain?.text && ! asmDockOpen" x-cloak x-text="asm?.explain?.text"></p>
     </div>
+    </template>
 
     {{-- El error del ensamblador, con su criatura y el mensaje real (como lo muestra emu8086) --}}
     <div x-show="asmError" x-cloak class="flex items-start gap-3 border-b border-danger/30 bg-danger/10 px-3 py-2.5 text-sm" data-test="asm-error">

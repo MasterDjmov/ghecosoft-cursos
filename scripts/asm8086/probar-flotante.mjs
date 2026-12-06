@@ -79,13 +79,43 @@ try {
     await js('document.querySelector("[data-test=asm-dock-pin]").click()');
     await sleep(600);
     check('con «Flotante», flota', await dockShown(), true);
-    check('y viene desplegada', await js('getComputedStyle(document.querySelector("[data-test=asm-dock-panels]")).display !== "none"'), true);
+    check('y viene compacta, como en las micro-misiones', await js('getComputedStyle(document.querySelector("[data-test=asm-dock-panels]")).display !== "none"'), false);
     await js('document.querySelector("[data-test=asm-step]").click()');
     await sleep(800);
     await shot('flotante');
     await js('document.querySelector("[data-test=asm-dock-unpin]").click()');
     await sleep(600);
     check('la cruz la cierra', await dockShown(), false);
+
+    // En la teoría completa de un nodo (adentro de un .panel con backdrop-blur y de un x-collapse) la ventana flotante
+    // tiene que verse en la pantalla, no quedar pegada al fondo de la teoría.
+    const nodo = process.env.NODE_URL ?? '/cursos/ensamblador/nodos/1358';
+    await go(nodo);
+    await until('!!document.querySelector("[data-test=theory] button")');
+    await js('document.querySelector("[data-test=theory] button").click()');
+    await sleep(800);
+    const pin = '[data-test=theory] [data-test=asm-dock-pin]';
+    await until(`!!document.querySelector("${pin}")`);
+    await js(`document.querySelector("${pin}").scrollIntoView({ block: 'center' })`);
+    await sleep(400);
+    await js(`document.querySelector('[data-test=theory] [data-test=asm-step]').click()`);
+    await sleep(500);
+    await js(`document.querySelector("${pin}").click()`);
+    await sleep(700);
+    const enPantalla = () => js(`(() => {
+        const d = [...document.querySelectorAll('[data-test=asm-dock]')].find((e) => getComputedStyle(e).display !== 'none');
+        if (!d) return 'no se muestra';
+        const r = d.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight + 1 && r.height > 20 ? true : 'fuera: ' + Math.round(r.top) + '..' + Math.round(r.bottom) + ' de ' + innerHeight;
+    })()`);
+    check('teoría: con «Flotante», se ve en la pantalla', await enPantalla(), true);
+    // y bajando hasta que los botones queden abajo, aparece sola (paso a paso de una en una sin bajar)
+    await js(`document.querySelector("[data-test=asm-dock-unpin]")?.click()`);
+    await sleep(400);
+    await js(`(() => { const b = document.querySelector("${pin}").parentElement.getBoundingClientRect(); scrollBy(0, b.top - innerHeight - 120); })()`);
+    await sleep(800);
+    check('teoría: con los botones abajo, aparece sola en la pantalla', await enPantalla(), true);
+    await shot('flotante-teoria');
     check('sin errores de JavaScript', errors, []);
 } finally { chrome.kill(); }
 process.exit(fails ? 1 : 0);

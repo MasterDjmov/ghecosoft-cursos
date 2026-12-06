@@ -5,6 +5,8 @@
 <div {{ $attributes->class(['flex flex-col bg-[#05070d]', 'min-h-0' => $fill]) }}>
     {{-- La barra flotante: si la consola quedó más abajo de lo que se ve (mucho código), Ejecutar y la salida quedan a mano.
          Desplegada, en la compu va de costado a la derecha (el código queda a la vista); en el celular, abajo. --}}
+    {{-- Va al <body>: adentro de un .panel (backdrop-blur) o de un x-collapse, «fixed» quedaría pegado a esa caja y no a la pantalla. --}}
+    <template x-teleport="body">
     <div x-show="consoleDock" x-cloak x-transition.opacity
         class="fixed inset-x-2 bottom-2 z-40 mx-auto flex max-w-3xl flex-col gap-1.5 rounded-xl border border-primary/40 bg-[#05070d]/95 p-2 shadow-2xl shadow-black/60 backdrop-blur sm:inset-x-4"
         x-bind:class="consoleDockOpen && 'lg:inset-x-auto lg:end-3 lg:top-20 lg:bottom-3 lg:w-[27rem] lg:max-w-none'" data-test="console-dock">
@@ -43,6 +45,7 @@
                 class="w-full rounded-md border border-outline bg-surface-lowest p-2 font-mono text-sm text-ink focus:ring-2 focus:ring-accent focus:outline-none"></textarea>
         </div>
     </div>
+    </template>
 
     <div class="flex shrink-0 items-center gap-1 border-b border-outline/60 px-2" role="tablist"
         x-init="let below = false, near = false;

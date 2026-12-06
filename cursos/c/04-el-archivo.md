@@ -67,7 +67,7 @@ Son las mismas funciones que ya conocés, con una `f` y el archivo:
 | `fgets(linea, tam, stdin)` | `fgets(linea, tam, f)` |
 | `putchar(c)` / `getchar()` | `fputc(c, f)` / `fgetc(f)` |
 
-La receta de lectura es la de siempre: una línea con `fgets`, los datos con `sscanf`. `fgets` devuelve `NULL` cuando se termina el archivo:
+La receta de lectura es la de siempre: una línea con `fgets` y los datos con `sscanf`. `fgets` devuelve `NULL` cuando se termina el archivo:
 
 ```c
 while (fgets(linea, sizeof(linea), f) != NULL) {
@@ -181,15 +181,15 @@ Los archivos de texto son la forma más simple de que los datos sobrevivan: la c
 
 ### Errores habituales
 
-**Orco: `fopen` sin revisar.** Si el archivo no existe, `f` es `NULL` y el primer `fgets(linea, 100, f)` corta el programa (`Segmentation fault`).
+**Orco: `fopen` sin revisar.** Si el archivo no existe, `f` es `NULL`, y el primer `fgets(linea, 100, f)` corta el programa (`Segmentation fault`).
 
-**Ogro: `"w"` en lugar de `"a"`.** Abrir con `"w"` **borra** el archivo: el diario pierde todas las entradas anteriores.
+**Ogro: `"w"` en lugar de `"a"`.** Abrir con `"w"` **borra** el archivo, así que el diario pierde todas las entradas anteriores.
 
 **Troll: olvidar `fclose`.** Lo escrito puede quedar en memoria y no llegar al archivo (y se desperdicia un recurso del sistema).
 
-**Goblin: `%s` en un CSV.** `%s` lee hasta el espacio, no hasta el `;`: `"Kira;6;250"` entra entero en el nombre. Se usa `%19[^;]`.
+**Goblin: `%s` en un CSV.** `%s` lee hasta el espacio, no hasta el `;`, así que `"Kira;6;250"` entra entero en el nombre. Se usa `%19[^;]`.
 
-**Ogro: `while (!feof(f))`.** Un clásico que procesa la última línea dos veces: `feof` recién es verdadero **después** de un intento fallido. Se controla con lo que devuelve `fgets`.
+**Ogro: `while (!feof(f))`.** Es un clásico que procesa la última línea dos veces, porque `feof` recién es verdadero **después** de un intento fallido. Se controla con lo que devuelve `fgets`.
 
 ### Micro-misión R04-N01-P1 · Lo que no está escrito en disco
 
@@ -219,9 +219,9 @@ Completá la apertura, la escritura y el cierre.
 
 #### Pasos
 1. Hay cuatro `___`.
-2. Abrir para escribir: `fopen("pedidos.txt", "w")`.
-3. Los dos siguientes son la función que escribe en el archivo: `fprintf`.
-4. El último cierra: `fclose(f)`.
+2. Para abrir y escribir, `fopen("pedidos.txt", "w")`.
+3. Los dos siguientes son la función que escribe en el archivo, `fprintf`.
+4. El último cierra con `fclose(f)`.
 5. Tocá **Ejecutar**. Tiene que salir `pedidos guardados`.
 
 #### Código inicial
@@ -305,8 +305,8 @@ Completá la apertura para leer y la condición del bucle.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `fopen`: `"r"` (leer).
-3. En el `while`: `fgets(linea, sizeof linea, f) != NULL` (lee hasta que no haya más).
+2. En `fopen` va `"r"` (leer).
+3. En el `while` va `fgets(linea, sizeof linea, f) != NULL` (lee hasta que no haya más).
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -615,7 +615,7 @@ El Archivero le da a Kira un cuaderno nuevo para su diario de aprendiz.
 #### Gheco sugiere
 Hay un tercer modo de abrir: `"a"` (de *append*, agregar). Escribe **al final**, sin borrar lo que ya había. Es ideal para un diario.
 
-- Si `fopen` devuelve `NULL`, no se pudo abrir: avisá.
+- Si `fopen` devuelve `NULL`, no se pudo abrir, así que avisá.
 - `remove("diario.txt")` borra el archivo; al empezar sirve para arrancar de cero.
 - Para mostrarlo numerado, abrilo con `"r"`, leé con `fgets` y contá los renglones. `%2d | ` muestra el número en 2 lugares y una barrita.
 
@@ -632,9 +632,9 @@ Hay un tercer modo de abrir: `"a"` (de *append*, agregar). Escribe **al final**,
 - Muestra las tres entradas numeradas.
 
 #### Pasos
-1. Arriba de `main`: `#define RUTA "diario.txt"` y `int agregar(const char *texto)`: `FILE *f = fopen(RUTA, "a");` (si es `NULL`, `perror(RUTA);` y `return 0;`), `fprintf(f, "%s\n", texto);`, `fclose(f);` y `return 1;`
-2. En `main`: `remove(RUTA);` y las tres entradas con `agregar("Día 1: templé mi primera hoja.");`, etc.
-3. Abrí con `"r"` (revisá el `NULL`), y por cada línea: `printf("%2d | %s", ++n, linea);`
+1. Arriba de `main` van `#define RUTA "diario.txt"` y la función `int agregar(const char *texto)`, con `FILE *f = fopen(RUTA, "a");` (si es `NULL`, `perror(RUTA);` y `return 0;`), `fprintf(f, "%s\n", texto);`, `fclose(f);` y `return 1;`.
+2. En `main`, `remove(RUTA);` y las tres entradas con `agregar("Día 1: templé mi primera hoja.");`, etc.
+3. Abrí con `"r"` (revisá el `NULL`) y, por cada línea, `printf("%2d | %s", ++n, linea);`.
 4. `fclose(f);` y `remove(RUTA);`. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -746,7 +746,7 @@ Una palabra empieza cuando aparece un carácter que no es espacio después de un
 #### Pasos
 1. Escribí el archivo: `fopen("cancion.txt", "w")` y un `fputs` con las cuatro líneas pegadas con `\n` (copiá los dos espacios de la tercera). Cerralo.
 2. Abrilo con `"r"`. Variables: `int lineas = 0, palabras = 0, bytes = 0;`, `bool en_palabra = false;` e `int c;`
-3. `while ((c = fgetc(f)) != EOF)`: `bytes++;`; si `c == '\n'`, `lineas++;`
+3. Con `while ((c = fgetc(f)) != EOF)`, sumá `bytes++;` y, si `c == '\n'`, `lineas++;`.
 4. Si `isspace(c)`, `en_palabra = false;`. Si no y `!en_palabra`, `en_palabra = true;` y `palabras++;`
 5. Cerrá, `remove("cancion.txt");` y `printf("líneas: %d, palabras: %d, bytes: %d\n", lineas, palabras, bytes);`
 6. Tocá **Ejecutar**. Tiene que salir `palabras: 19`.
@@ -866,9 +866,9 @@ Leelo salteando el encabezado. Cada línea tiene que tener exactamente 3 datos (
 1. Escribí `precios.csv` con un `fputs` de las siete líneas del desafío y cerralo.
 2. Abrilo con `"r"`. Leé el encabezado con un `fgets` y contalo como línea 1.
 3. Por cada línea: `numero++;`, sacá el Enter y `sscanf(linea, "%29[^;];%lf;%d%c", producto, &precio, &stock, &sobra)`.
-4. Si no da 3: `printf("línea %d: formato inválido (\"%s\")\n", numero, linea);` y `errores++;`
-5. Si `precio <= 0 || stock < 0`: `"línea %d: valores fuera de rango (\"%s\")\n"` y `errores++;`. Si no: `valor += precio * stock;`
-6. Al final: cerrá, `remove`, y `printf("Valor del stock válido: $%.2f (%d líneas con error)\n", valor, errores);`
+4. Si no da 3, `printf("línea %d: formato inválido (\"%s\")\n", numero, linea);` y `errores++;`.
+5. Si `precio <= 0 || stock < 0`, mostrá `"línea %d: valores fuera de rango (\"%s\")\n"` y sumá `errores++;`. Si no, `valor += precio * stock;`.
+6. Al final, cerrá, hacé `remove` y `printf("Valor del stock válido: $%.2f (%d líneas con error)\n", valor, errores);`.
 7. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -1060,7 +1060,7 @@ Hasta 19 caracteres que no sean `;`: lee un campo del CSV sin pasarse del tamañ
 
 #### ¿Por qué no conviene `while (!feof(f))`?
 
-Porque `feof` recién es verdadero después de una lectura que falló: la última línea se procesa dos veces. Se controla con el valor de `fgets`.
+Porque `feof` recién es verdadero después de una lectura que falló, así que la última línea se procesa dos veces. Se controla con el valor de `fgets`.
 
 #### ¿Qué pasa si no hacés `fclose`?
 
@@ -1265,15 +1265,15 @@ Los archivos binarios guardan casi todo lo que no está pensado para leer una pe
 
 ### Errores habituales
 
-**Ogro: olvidar la `b`.** En Linux da igual, pero en Windows `"r"` transforma los saltos de línea y rompe los datos binarios. Siempre `"rb"` y `"wb"`.
+**Ogro: olvidar la `b`.** En Linux da igual, pero en Windows `"r"` transforma los saltos de línea y rompe los datos binarios. Siempre va `"rb"` y `"wb"`.
 
 **Orco: no mirar lo que devuelve `fread`.** Si el archivo tiene menos registros, los que no se leyeron quedan con basura.
 
-**Troll: guardar punteros.** Un struct con `char *nombre` guarda la **dirección**, no el texto: al cargarlo en otra ejecución apunta a cualquier lado. En binario se guardan arrays (`char nombre[16]`), nunca punteros.
+**Troll: guardar punteros.** Un struct con `char *nombre` guarda la **dirección**, no el texto, así que al cargarlo en otra ejecución apunta a cualquier lado. En binario se guardan arrays (`char nombre[16]`), nunca punteros.
 
-**Ogro: cambiar el struct.** Agregar un campo cambia `sizeof`: los archivos viejos se leen corridos.
+**Ogro: cambiar el struct.** Agregar un campo cambia `sizeof`, y los archivos viejos se leen corridos.
 
-**Ogro: escribir sin volver.** Después de `fread`, el archivo quedó **al final** del registro: para reescribirlo hay que volver con `fseek`.
+**Ogro: escribir sin volver.** Después de `fread`, el archivo quedó **al final** del registro, así que para reescribirlo hay que volver con `fseek`.
 
 ### Micro-misión R04-N02-P1 · La caja sellada
 
@@ -1288,7 +1288,7 @@ recompensa: xp 10, oro 10
 Tizón abre una caja sellada con un editor de texto y ve jeroglíficos; jura que es un idioma antiguo y empieza a traducirlo. El Archivero le saca la caja con delicadeza: así no se lee.
 
 #### Gheco sugiere
-Hasta ahora guardabas texto. También se puede guardar un struct tal cual está en la memoria, byte por byte: eso es un archivo **binario**.
+Hasta ahora guardabas texto. También se puede guardar un struct tal cual está en la memoria, byte por byte, y eso es un archivo **binario**.
 
 - `fwrite(&ficha, sizeof ficha, 1, f)` escribe 1 struct del tamaño de `ficha`.
 - `fread(&ficha, sizeof ficha, 1, f)` lo carga de vuelta.
@@ -1300,8 +1300,8 @@ Completá la escritura y la lectura.
 
 #### Pasos
 1. Hay dos `___;`.
-2. Escribir: `fwrite(&guardado, sizeof guardado, 1, f);`
-3. Leer: `fread(&leido, sizeof leido, 1, f);`
+2. Para escribir, `fwrite(&guardado, sizeof guardado, 1, f);`.
+3. Para leer, `fread(&leido, sizeof leido, 1, f);`.
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -1652,8 +1652,8 @@ Completá la baja y el filtro del listado.
 
 #### Pasos
 1. Hay dos `___`.
-2. La baja: `l.estado = 'B';`
-3. El filtro: `l.estado == 'A'` (solo los activos).
+2. La baja es `l.estado = 'B';`.
+3. El filtro es `l.estado == 'A'` (solo los activos).
 4. Tocá **Ejecutar**. Tiene que salir `activos: 100 102`.
 
 #### Código inicial
@@ -1808,9 +1808,9 @@ Con un struct `Progreso` (nombre de 16, nivel, oro, x, y), escribí `bool guarda
 1. Arriba de `main`: `typedef struct { char nombre[16]; int nivel; int oro; int x, y; } Progreso;`
 2. `bool guardar(const Progreso *p, const char *ruta)`: abrí con `"wb"` (si es `NULL`, `return false;`), `bool ok = fwrite(p, sizeof *p, 1, f) == 1;` y `return fclose(f) == 0 && ok;`
 3. `bool cargar(Progreso *p, const char *ruta)`: abrí con `"rb"`, `bool ok = fread(p, sizeof *p, 1, f) == 1;`, `fclose(f);` y `return ok;`
-4. `mostrar`: `printf("%s: %s, nivel %d, %d de oro, en (%d, %d)\n", ...)`.
-5. En `main`: `Progreso actual = { "Kira", 7, 380, 12, 4 };`, mostralo, guardalo con `"guardar: %s\n"` (`"ok"` o `"falló"`), cargalo en `recuperado`, mostralo, y probá `cargar` con `"no_existe.dat"`.
-6. Al final `remove("progreso.dat");`. Tocá **Ejecutar** y compará.
+4. En `mostrar`, `printf("%s: %s, nivel %d, %d de oro, en (%d, %d)\n", ...)`.
+5. En `main`, `Progreso actual = { "Kira", 7, 380, 12, 4 };`. Mostralo, guardalo con `"guardar: %s\n"` (`"ok"` o `"falló"`), cargalo en `recuperado`, mostralo y probá `cargar` con `"no_existe.dat"`.
+6. Al final, `remove("progreso.dat");`. Tocá **Ejecutar** y compará.
 
 #### Código inicial
 ```c
@@ -1908,7 +1908,7 @@ antes: R04-N02-M2
 En una caja hay diez fichas de enemigos. Tizón quiere ver la séptima sin leer las seis anteriores, y corregir la tercera sin reescribir la caja entera.
 
 #### Gheco sugiere
-Para ir directo al registro 7: `fseek(f, 7 * sizeof(Enemigo), SEEK_SET)`.
+Para ir directo al registro 7, se usa `fseek(f, 7 * sizeof(Enemigo), SEEK_SET)`.
 
 Para cambiar uno en su lugar, la receta de siempre: leelo, cambialo, volvé un registro con `fseek(f, -(long) sizeof(Enemigo), SEEK_CUR)` y escribilo.
 
@@ -1929,8 +1929,8 @@ Para cambiar uno en su lugar, la receta de siempre: leelo, cambialo, volvé un r
 1. Arriba de `main`: `typedef struct { int numero; int vida; } Enemigo;`
 2. Escribí `horda.dat` con `"wb"`: 10 enemigos con `{ i, 10 + i * 5 }` y `fwrite`. Cerralo.
 3. Abrilo con `"r+b"`. Andá al 7: `fseek(f, 7 * (long) sizeof e, SEEK_SET);`, `fread` y `printf("registro 7: enemigo %d con %d de vida\n", e.numero, e.vida);`
-4. El 3: `fseek` a `3 * sizeof`, `fread`, `e.vida = 0;`, otra vez `fseek` a `3 * sizeof` y `fwrite`.
-5. `rewind(f);`, `printf("vidas:");`, un `while (fread(...) == 1)` con `" %d"` y `"\n"`.
+4. Para el 3, `fseek` a `3 * sizeof`, `fread`, `e.vida = 0;`, otra vez `fseek` a `3 * sizeof` y `fwrite`.
+5. Después, `rewind(f);`, `printf("vidas:");` y un `while (fread(...) == 1)` con `" %d"`, y al final `"\n"`.
 6. Cerrá y `remove("horda.dat");`. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -2025,7 +2025,7 @@ Un mismo número se puede guardar de dos formas:
 - como **texto**: `fprintf(f, "%d\n", n)` guarda cada cifra como un carácter, más el salto de línea;
 - en **binario**: `fwrite` guarda el `int` tal como está en la memoria, siempre 4 bytes.
 
-Para medir cuánto ocupa un archivo: abrilo, andá al final con `fseek(f, 0, SEEK_END)` y preguntá la posición con `ftell(f)`: da el tamaño en bytes.
+Para medir cuánto ocupa un archivo, abrilo, andá al final con `fseek(f, 0, SEEK_END)` y preguntá la posición con `ftell(f)`, que da el tamaño en bytes.
 
 #### Desafío
 Guardá 1000 enteros (`i * 1234`) de dos formas: como texto (uno por línea con `fprintf`) y en binario (un solo `fwrite`). Medí el tamaño de cada archivo con `fseek` + `ftell` y mostralo. ¿Cuál ocupa menos? ¿Cuál podés abrir con un editor?
@@ -2037,10 +2037,10 @@ Guardá 1000 enteros (`i * 1234`) de dos formas: como texto (uno por línea con 
 
 #### Pasos
 1. Arriba de `main`, `long tamanio(const char *ruta)`: abrí con `"rb"`, `fseek(f, 0, SEEK_END);`, `long t = ftell(f);`, cerrá y devolvé `t`.
-2. En `main`: `int numeros[1000];` llenos con `i * 1234`.
+2. En `main`, `int numeros[1000];`, llenos con `i * 1234`.
 3. Abrí `numeros.txt` con `"w"` y `numeros.dat` con `"wb"`. En el de texto, `fprintf(texto, "%d\n", numeros[i]);` por cada uno; en el binario, un solo `fwrite(numeros, sizeof numeros[0], 1000, binario);`. Cerralos.
-4. Mostrá: `printf("texto:   %ld bytes\n", tamanio("numeros.txt"));` y `printf("binario: %ld bytes (%zu por número)\n", tamanio("numeros.dat"), sizeof(int));`
-5. Y la frase final de la salida esperada. Borrá los dos archivos con `remove`.
+4. Mostrá `printf("texto:   %ld bytes\n", tamanio("numeros.txt"));` y `printf("binario: %ld bytes (%zu por número)\n", tamanio("numeros.dat"), sizeof(int));`.
+5. Agregá la frase final de la salida esperada y borrá los dos archivos con `remove`.
 6. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -2233,7 +2233,7 @@ Con `fseek(f, 0, SEEK_END)` y después `ftell(f)`.
 
 #### ¿Qué ventaja y qué desventaja tiene el binario frente al texto?
 
-Ventaja: tamaño fijo, rápido y acceso directo a un registro. Desventaja: no se puede leer ni editar a mano y depende de la máquina y de la versión del struct.
+La ventaja es que tiene tamaño fijo, es rápido y da acceso directo a un registro. La desventaja es que no se puede leer ni editar a mano, y depende de la máquina y de la versión del struct.
 
 ### Soluciones (docente)
 
@@ -2457,13 +2457,13 @@ collect2: error: ld returned 1 exit status
 
 El compilador está conforme; el que protesta es el **enlazador** (`ld`). Faltó agregar `dado.c` al comando.
 
-**Esqueleto: definición repetida.** Definir una variable en el `.h` (sin `extern`) y cargarlo en dos `.c`: `multiple definition of 'dificultad'`.
+**Esqueleto: definición repetida.** Si definís una variable en el `.h` (sin `extern`) y lo cargás en dos `.c`, aparece `multiple definition of 'dificultad'`.
 
-**Slime: el `.h` sin guard.** Incluido dos veces, repite los `typedef`: `conflicting types` o `redefinition`.
+**Slime: el `.h` sin guard.** Si se incluye dos veces, repite los `typedef` y da `conflicting types` o `redefinition`.
 
 **Ogro: la macro sin paréntesis.** `#define DOBLE(x) x + x` hace que `3 * DOBLE(2)` dé 8 en lugar de 12.
 
-**Slime: espacios en el `Makefile`.** `Makefile:2: *** missing separator. Stop.`: el comando tiene que empezar con tabulación.
+**Slime: espacios en el `Makefile`.** Si aparece `Makefile:2: *** missing separator. Stop.`, es porque el comando tiene que empezar con tabulación.
 
 ### Micro-misión R04-N03-P1 · La tapa del taller
 
@@ -2481,7 +2481,7 @@ Cada taller tiene una **tapa** que dice qué ofrece. En este pergamino van las t
 Cuando un programa crece, se reparte en varios archivos, por temas, como los capítulos de un libro. Cada tema es un **módulo** con dos archivos:
 
 - el **`.h`** (la «tapa» o *header*): dice **qué** funciones hay, sin el código. Cada una se escribe como un **prototipo**: la primera línea de la función terminada en `;`, como `int sumar(int a, int b);`;
-- el **`.c`**: el código de verdad de esas funciones.
+- el **`.c`**, con el código de verdad de esas funciones.
 
 Quien quiere usar el módulo hace `#include "dado.h"` y ya puede llamar a las funciones. Acá todo está en un solo archivo, así que la tapa va arriba.
 
@@ -2569,7 +2569,7 @@ Marcá como `static` la variable y la función internas del taller.
 
 #### Pasos
 1. Hay dos `___`.
-2. Cambiá los dos por `static`: `static int semilla = 7;` y `static int mezclar(void)`.
+2. Cambiá los dos por `static`, así: `static int semilla = 7;` y `static int mezclar(void)`.
 3. `static` hace que solo se vean adentro de ese archivo.
 4. Tocá **Ejecutar**. Tiene que salir `6 4 6`.
 
@@ -2667,7 +2667,7 @@ Si dos archivos incluyen la misma tapa, su contenido se pega dos veces y el comp
 #endif
 ```
 
-La primera vez, `MAPA_H` no existe: se define y se pega el contenido. La segunda, ya existe, y todo se saltea.
+La primera vez, `MAPA_H` no existe, así que se define y se pega el contenido. La segunda, ya existe, y todo se saltea.
 
 #### Desafío
 Poné la guarda alrededor de la tapa (está pegada dos veces a propósito).
@@ -2772,8 +2772,8 @@ Escribí la declaración `extern` y la definición.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `forja.h`, la declaración: `extern int dificultad;` (avisa que existe en otro lado).
-3. En `forja.c`, la definición: `int dificultad = 3;` (una sola vez).
+2. En `forja.h` va la declaración, `extern int dificultad;` (avisa que existe en otro lado).
+3. En `forja.c` va la definición, `int dificultad = 3;` (una sola vez).
 4. Tocá **Ejecutar**. Tiene que salir `danio: 30`.
 
 #### Código inicial
@@ -2853,7 +2853,7 @@ Ferrum quiere un interruptor en el programa: en modo práctica, que cuente todo 
 Una macro que muestra mensajes solo mientras arreglás el programa:
 
 - `#ifdef DEPURAR`: si se compiló con `-DDEPURAR`, la macro escribe en `stderr` (la salida de errores, aparte de la normal).
-- si no, la macro no hace nada: `((void) 0)`.
+- si no, la macro no hace nada, con `((void) 0)`.
 
 `LOG(...)` con tres puntos recibe cualquier cantidad de datos, y `__VA_ARGS__` los pega donde va. Para `MAX` y `CUADRADO`, paréntesis en cada parámetro y en toda la macro.
 
@@ -2870,10 +2870,10 @@ La salida esperada es la de compilar **sin** `DEPURAR`.
 - `CUADRADO(2 + 3)` da 25.
 
 #### Pasos
-1. Arriba de `main`: `#ifdef DEPURAR`, `#define LOG(...) fprintf(stderr, "[depurar] " __VA_ARGS__)`, `#else`, `#define LOG(...) ((void) 0)` y `#endif`.
-2. `#define MAX(a, b) ((a) > (b) ? (a) : (b))` y `#define CUADRADO(x) ((x) * (x))`.
-3. `int danio(int ataque, int defensa)`: `int d = MAX(ataque - defensa, 1);`, `LOG("danio(%d, %d) = %d\n", ataque, defensa, d);` y `return d;`
-4. En `main`: `LOG("arranca el programa\n");`, `printf("daño: %d\n", danio(15, 4));`, `printf("daño: %d\n", danio(3, 9));` y `printf("área: %d\n", CUADRADO(2 + 3));`
+1. Arriba de `main`, escribí `#ifdef DEPURAR`, `#define LOG(...) fprintf(stderr, "[depurar] " __VA_ARGS__)`, `#else`, `#define LOG(...) ((void) 0)` y `#endif`.
+2. Después, `#define MAX(a, b) ((a) > (b) ? (a) : (b))` y `#define CUADRADO(x) ((x) * (x))`.
+3. En `int danio(int ataque, int defensa)`, `int d = MAX(ataque - defensa, 1);`, `LOG("danio(%d, %d) = %d\n", ataque, defensa, d);` y `return d;`.
+4. En `main`, `LOG("arranca el programa\n");`, `printf("daño: %d\n", danio(15, 4));`, `printf("daño: %d\n", danio(3, 9));` y `printf("área: %d\n", CUADRADO(2 + 3));`.
 5. Tocá **Ejecutar**. Tiene que salir `área: 25`.
 
 #### Código inicial
@@ -2946,9 +2946,9 @@ extensiones: zip, c, h
 
 El código inicial tiene todo en un solo archivo. Separalo en:
 
-- `precios.h`: los prototipos de `precio_con_iva` y `precio_en_cuotas`, con include guard.
-- `precios.c`: su código. `redondear` queda `static` (es un ayudante privado).
-- `main.c`: solo el `main`, que incluye `"precios.h"`.
+- `precios.h`, con los prototipos de `precio_con_iva` y `precio_en_cuotas` y el include guard.
+- `precios.c`, con su código. `redondear` queda `static` (es un ayudante privado).
+- `main.c`, solo con el `main`, que incluye `"precios.h"`.
 - Un `Makefile` que compile por partes.
 
 La salida tiene que ser la misma que la del programa original. Entregá un `.zip` con los cuatro archivos.
@@ -3364,7 +3364,7 @@ for (int i = 1; i < argc; i++) {
 
 #### El código de salida
 
-Lo que devuelve `main` le dice a la terminal cómo terminó el programa: `EXIT_SUCCESS` (0) si todo bien, `EXIT_FAILURE` (1) si no. Los errores y el mensaje de uso van a **`stderr`**, así no se mezclan con la salida:
+Lo que devuelve `main` le dice a la terminal cómo terminó el programa: `EXIT_SUCCESS` (0) si todo salió bien y `EXIT_FAILURE` (1) si no. Los errores y el mensaje de uso van a **`stderr`**, así no se mezclan con la salida:
 
 ```bash
 ./forja templar hola ; echo "terminó con $?"
@@ -3446,9 +3446,9 @@ Casi todas las herramientas de la terminal funcionan así: `ls -l carpeta`, `gcc
 
 **Orco: `argv[1]` sin argumentos.** Si se ejecuta sin nada, `argv[1]` es `NULL` y usarlo corta el programa. Siempre se revisa `argc` primero.
 
-**Goblin: `atoi` que no avisa.** `atoi("12abc")` da 12 y `atoi("hola")` da 0, sin error. Con `strtol` se detecta.
+**Goblin: `atoi` que no avisa.** `atoi("12abc")` da 12 y `atoi("hola")` da 0, sin ningún error. Con `strtol` se detecta.
 
-**Ogro: el `*` de la terminal.** `./calc 3 * 4` no funciona: la terminal reemplaza `*` por los nombres de los archivos de la carpeta. Se escribe entre comillas: `./calc 3 '*' 4`.
+**Ogro: el `*` de la terminal.** `./calc 3 * 4` no funciona, porque la terminal reemplaza `*` por los nombres de los archivos de la carpeta. Se escribe entre comillas: `./calc 3 '*' 4`.
 
 **Ogro: el código de salida equivocado.** Devolver 0 después de un error hace que un script crea que todo salió bien.
 
@@ -3464,8 +3464,7 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Chispa grita sus pedidos desde la puerta, todo junto. Los herreros viejos le dan la orden a la herramienta **al encenderla**: `./forja templar 900`.
-En el navegador no hay terminal: acá el `main` le pasa a `forja` un `argv` armado a mano, como si se hubiera escrito esa línea.
+Chispa grita sus pedidos desde la puerta, todo junto. Los herreros viejos le dan la orden a la herramienta **al encenderla**: `./forja templar 900`. En el navegador no hay terminal, así que acá el `main` le pasa a `forja` un `argv` armado a mano, como si se hubiera escrito esa línea.
 
 #### Gheco sugiere
 Un programa puede recibir datos al arrancar, escritos en la terminal después de su nombre: `./forja templar 900`. Esos datos llegan a `main` si la escribís así:
@@ -3484,8 +3483,8 @@ Mostrá la orden y el valor recibidos.
 
 #### Pasos
 1. Hay dos `___`.
-2. La orden es la segunda palabra: `argv[1]` (`argv[0]` es el nombre del programa).
-3. El valor: `argv[2]`.
+2. La orden es la segunda palabra, `argv[1]` (`argv[0]` es el nombre del programa).
+3. El valor es `argv[2]`.
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -3560,7 +3559,7 @@ char *fin;
 long n = strtol(texto, &fin, 10);
 ```
 
-`strtol` convierte lo que puede (el `10` es la base decimal) y deja `fin` apuntando a lo primero que **no** pudo convertir. Si ahí no está el tapón `'\0'`, quedaron letras: no era un número. Y si `fin` quedó al principio, no había ni una cifra.
+`strtol` convierte lo que puede (el `10` es la base decimal) y deja `fin` apuntando a lo primero que **no** pudo convertir. Si ahí no está el tapón `'\0'`, quedaron letras, o sea que no era un número. Y si `fin` quedó al principio, no había ni una cifra.
 
 #### Desafío
 Completá la comprobación de lo que sobró.
@@ -3772,8 +3771,8 @@ Completá los dos códigos de salida.
 
 #### Pasos
 1. Hay dos `return ___;`.
-2. Si la temperatura está mal: `EXIT_FAILURE`.
-3. Si está bien: `EXIT_SUCCESS`.
+2. Si la temperatura está mal, `EXIT_FAILURE`.
+3. Si está bien, `EXIT_SUCCESS`.
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -4235,15 +4234,15 @@ Tres ideas:
 
 - **El estado en un struct.** Todo lo que cambia (vida, oro, fuerza) vive en un lugar; las acciones reciben un puntero y lo modifican.
 - **Una sola función de lectura** que no devuelve hasta tener una opción válida (o hasta que se termina la entrada).
-- **Una salida ordenada**: la opción 0, o `fgets` que devuelve `NULL`. Un menú que no revisa el fin de la entrada se queda repitiendo para siempre.
+- **Una salida ordenada**, con la opción 0 o cuando `fgets` devuelve `NULL`. Un menú que no revisa el fin de la entrada se queda repitiendo para siempre.
 
 #### Del `switch` a la tabla
 
-Cuando las opciones crecen, el `switch` se vuelve larguísimo. Con los punteros a función de la rama anterior, el menú puede ser una **tabla** de `{ texto, función }`: mostrarlo es recorrerla y actuar es `MENU[opcion - 1].accion(&kira)`. Agregar una opción es agregar una fila.
+Cuando las opciones crecen, el `switch` se vuelve larguísimo. Con los punteros a función de la rama anterior, el menú puede ser una **tabla** de `{ texto, función }`: mostrarlo es recorrerla, y actuar es `MENU[opcion - 1].accion(&kira)`. Agregar una opción es agregar una fila.
 
 #### Del menú al *game loop*
 
-Un videojuego hace exactamente esto, 60 veces por segundo: leer la entrada (teclado, joystick), actualizar el estado, dibujar. La diferencia es que no se **espera** a que el usuario elija: si no tocó nada, el mundo sigue. Es lo que vas a ver si seguís la Senda de la Forja Viva.
+Un videojuego hace exactamente esto 60 veces por segundo: lee la entrada (teclado, joystick), actualiza el estado y dibuja. La diferencia es que no se **espera** a que el usuario elija, porque si no tocó nada, el mundo sigue. Es lo que vas a ver si seguís la Senda de la Forja Viva.
 
 #### Probarlo sin tipear
 
@@ -4396,13 +4395,13 @@ El bucle de menú está en los cajeros automáticos, las terminales de autoservi
 
 **Ogro: el bucle infinito al final de la entrada.** Sin revisar lo que devuelve `fgets`, cuando se termina la entrada el programa repite el menú para siempre.
 
-**Ogro: el `break` que falta.** En el `switch`, una opción sin `break` ejecuta también la siguiente: entrenar y además trabajar.
+**Ogro: el `break` que falta.** En el `switch`, una opción sin `break` ejecuta también la siguiente, así que entrena y además trabaja.
 
 **Goblin: `scanf("%d")` con letras.** Si el usuario escribe `dos`, las letras quedan en la entrada y el menú falla una y otra vez. Con `fgets` + `sscanf` no pasa.
 
-**Ogro: el estado copiado.** Pasar el `Jugador` por valor a la acción: cambia la copia y el jugador sigue igual.
+**Ogro: el estado copiado.** Si pasás el `Jugador` por valor a la acción, cambia la copia y el jugador sigue igual.
 
-**Ogro: descontar sin revisar.** Comprar con oro insuficiente y quedar con oro negativo.
+**Ogro: descontar sin revisar.** Comprar con oro insuficiente deja el oro en negativo.
 
 ### Micro-misión R04-N05-P1 · El cartel que vuelve
 
@@ -4708,8 +4707,8 @@ Completá la carga y el guardado.
 
 #### Pasos
 1. Hay dos `___;`.
-2. Cargar: `if (fscanf(f, "%d", &prestados) != 1) { prestados = 0; }`
-3. Guardar: `fprintf(f, "%d\n", prestados);`
+2. Para cargar, `if (fscanf(f, "%d", &prestados) != 1) { prestados = 0; }`.
+3. Para guardar, `fprintf(f, "%d\n", prestados);`.
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -4826,7 +4825,7 @@ Chispa propone agregarle una opción al menú de la taberna: apostar diez de oro
 Sumá un `case 5` al `switch` del menú:
 
 - si el oro no alcanza para apostar 10, avisás;
-- si alcanza, tirás una moneda: `rand() % 2 == 0` sale la mitad de las veces. Si sale, ganás 20; si no, perdés 10.
+- si alcanza, tirás una moneda: `rand() % 2 == 0` sale la mitad de las veces. Si sale, ganás 20, y si no, perdés 10.
 
 `srand(5)` fija la semilla para que siempre salga igual. En un comentario, dejá cómo sería con `srand(time(NULL))`, que cambia en cada partida.
 
@@ -4843,9 +4842,9 @@ Partiendo del ejemplo, agregá la opción `5) Apostar (10 oro)`: si no alcanza e
 #### Pasos
 1. Arriba, agregá `#include <stdlib.h>`.
 2. En el texto del menú, antes de `0) Salir`, agregá `5) Apostar (10 oro)  `.
-3. Al principio de `main`: `srand(5);` con el comentario `/* para jugar: srand(time(NULL)) */`.
+3. Al principio de `main`, `srand(5);` con el comentario `/* para jugar: srand(time(NULL)) */`.
 4. Cambiá `pedir_opcion(0, 4, &opcion)` por `pedir_opcion(0, 5, &opcion)`.
-5. Agregá `case 5:`: si `kira.oro < 10`, `"No te alcanza para apostar.\n"`; si `rand() % 2 == 0`, `kira.oro += 20;` y `"¡Ganás la apuesta! +20 de oro.\n"`; si no, `kira.oro -= 10;` y `"Perdés la apuesta. -10 de oro.\n"`. Y `break;`
+5. Agregá `case 5:`. Si `kira.oro < 10`, `"No te alcanza para apostar.\n"`; si `rand() % 2 == 0`, `kira.oro += 20;` y `"¡Ganás la apuesta! +20 de oro.\n"`; si no, `kira.oro -= 10;` y `"Perdés la apuesta. -10 de oro.\n"`. Al final, `break;`.
 6. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -5122,10 +5121,10 @@ Reescribí el menú del ejemplo sin `switch`: cada acción es una función `void
 
 #### Pasos
 1. Pasá cada `case` a una función `void accion(Jugador *j)`: `descansar`, `entrenar`, `trabajar` y `comprar` (con los mismos `printf`, cambiando `kira.` por `j->`).
-2. La tabla: `typedef struct { const char *texto; void (*accion)(Jugador *); } Opcion;` y `MENU[] = { { "Descansar", descansar }, { "Entrenar (-10 vida)", entrenar }, { "Trabajar en la forja (+15 oro)", trabajar }, { "Comprar poción (20 oro)", comprar } };`
+2. La tabla es `typedef struct { const char *texto; void (*accion)(Jugador *); } Opcion;`, con `MENU[] = { { "Descansar", descansar }, { "Entrenar (-10 vida)", entrenar }, { "Trabajar en la forja (+15 oro)", trabajar }, { "Comprar poción (20 oro)", comprar } };`.
 3. `#define OPCIONES ((int) (sizeof(MENU) / sizeof(MENU[0])))` y que `pedir_opcion` valide entre 0 y `OPCIONES`.
-4. Borrá `mostrar_estado` y el `switch`. En el bucle: mostrá el estado, recorré la tabla con `printf("%d) %s  ", i + 1, MENU[i].texto);` y `printf("0) Salir\n");`
-5. Pedí la opción; con 0, `break;`. Si no: `printf("\n");` y `MENU[opcion - 1].accion(&kira);`
+4. Borrá `mostrar_estado` y el `switch`. En el bucle, mostrá el estado, recorré la tabla con `printf("%d) %s  ", i + 1, MENU[i].texto);` y terminá con `printf("0) Salir\n");`.
+5. Pedí la opción, y con 0, `break;`. Si no, `printf("\n");` y `MENU[opcion - 1].accion(&kira);`.
 6. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -5386,12 +5385,12 @@ Escribí un menú con `1) Tienda`, `2) Trabajar (+15 oro)` y `0) Salir`:
 - Termina ordenado si se acaba la entrada.
 
 #### Pasos
-1. Arriba de `main`: `typedef struct { int vida, oro, flechas, pociones; } Jugador;`
+1. Arriba de `main`, `typedef struct { int vida, oro, flechas, pociones; } Jugador;`.
 2. `pedir_linea` (muestra la pregunta y hace `fgets`) y `pedir_opcion` (repite hasta un número en rango; si no, `"\n  Opción inválida.\n"`).
-3. `void tienda(Jugador *j)`: en un `for (;;)` mostrá `"\n  -- Tienda (oro %d) --  1) Flechas x10 (5)  2) Poción (20)  0) Volver\n"` y pedí con `"  Elegí: "`. Con 0, `return;`. Si no alcanza: `"  No alcanza.\n"`; si no, comprá (`"  +10 flechas.\n"` o `"  +1 poción.\n"`).
+3. En `void tienda(Jugador *j)`, con un `for (;;)`, mostrá `"\n  -- Tienda (oro %d) --  1) Flechas x10 (5)  2) Poción (20)  0) Volver\n"` y pedí con `"  Elegí: "`. Con 0, `return;`. Si no alcanza, `"  No alcanza.\n"`, y si alcanza, comprá (`"  +10 flechas.\n"` o `"  +1 poción.\n"`).
 4. `bool confirmar(void)`: pregunta `"¿Seguro que querés salir? (s/n): "` y devuelve `true` con `s` o `S` (o si se terminó la entrada).
-5. En `main`: `Jugador kira = { 40, 45, 0, 0 };` y un `for (;;)` que muestra el estado y `"1) Tienda  2) Trabajar (+15 oro)  0) Salir\n"`. 1 → `tienda(&kira);`, 2 → +15 de oro y `"\nTrabajás en la forja.\n"`, 0 → si `confirmar()`, `break;`
-6. Al final: `printf("\nChau. Te llevás %d flechas y %d pociones.\n", kira.flechas, kira.pociones);`
+5. En `main`, `Jugador kira = { 40, 45, 0, 0 };` y un `for (;;)` que muestra el estado y `"1) Tienda  2) Trabajar (+15 oro)  0) Salir\n"`. Con 1, `tienda(&kira);`; con 2, +15 de oro y `"\nTrabajás en la forja.\n"`; con 0, si `confirmar()`, `break;`.
+6. Al final, `printf("\nChau. Te llevás %d flechas y %d pociones.\n", kira.flechas, kira.pociones);`.
 7. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -5875,7 +5874,7 @@ Kira se olvida de cerrar un archivo. El Guardián le cierra el cajón en los ded
 
 ### Antes de empezar
 
-Todos los nodos de *El Archivo de la Forja*. Es un **proyecto integrador**: no hay teoría nueva.
+Todos los nodos de *El Archivo de la Forja*. Es un **proyecto integrador**, así que no hay teoría nueva.
 
 ### Explicación
 
@@ -5888,7 +5887,7 @@ main.c         el menú: solo usa lo que ofrece inventario.h
 Makefile       cómo se compila
 ```
 
-`main.c` **no sabe** cómo está hecho el inventario por dentro. Si mañana se cambia el array dinámico por una lista enlazada, `main.c` no se toca: esa es la ventaja de los módulos.
+`main.c` **no sabe** cómo está hecho el inventario por dentro. Si mañana se cambia el array dinámico por una lista enlazada, `main.c` no se toca, y esa es la ventaja de los módulos.
 
 #### Cargar sin perder
 
@@ -5905,10 +5904,7 @@ make
 gcc -g -fsanitize=address -o programa main.c inventario.c && ./programa < entrada.txt   # sin fugas
 ```
 
-En Windows: `gcc -Wall -Wextra -o programa.exe main.c inventario.c` y
-`programa.exe < entrada.txt` (o `mingw32-make`). El detector de fugas
-(`-fsanitize=address`) no existe en MinGW: en Windows, contá que cada `malloc`
-tenga su `free` o probá en Linux (o en WSL).
+En Windows, `gcc -Wall -Wextra -o programa.exe main.c inventario.c` y `programa.exe < entrada.txt` (o `mingw32-make`). El detector de fugas (`-fsanitize=address`) no existe en MinGW, así que en Windows contá que cada `malloc` tenga su `free` o probá en Linux (o en WSL).
 
 #### La entrega
 
@@ -5916,17 +5912,17 @@ Un `.zip` con `inventario.h`, `inventario.c`, `main.c` y el `Makefile`.
 
 ### ¿Para qué sirve?
 
-Es la estructura de cualquier sistema de gestión chico: el stock de un comercio, la biblioteca de una escuela, el inventario de un juego de rol, la lista de pacientes de un consultorio. Módulos separados, datos en memoria que se guardan en un archivo y un menú para operar: con esto ya se puede escribir software útil para alguien de verdad.
+Es la estructura de cualquier sistema de gestión chico: el stock de un comercio, la biblioteca de una escuela, el inventario de un juego de rol o la lista de pacientes de un consultorio. Módulos separados, datos en memoria que se guardan en un archivo y un menú para operar. Con esto ya se puede escribir software útil para alguien de verdad.
 
 ### Errores habituales
 
 El Guardián combina a las criaturas de toda la rama:
 
-- **Esqueleto**: `undefined reference` por no compilar `inventario.c`.
+- **Esqueleto**: `undefined reference`, por no compilar `inventario.c`.
 - **Troll**: cargar liberando primero el inventario viejo, y perderlo si el archivo no abre.
 - **Goblin**: `%s` en lugar de `%23[^;]` al leer el CSV (el nombre se come los números).
 - **Orco**: quitar más de lo que hay y quedar con cantidad negativa.
-- **Troll**: olvidar `inv_liberar` al salir (fuga).
+- **Troll**: olvidar `inv_liberar` al salir, que deja una fuga.
 - **Ogro**: un archivo binario de otra versión leído como si fuera de esta.
 
 ### Micro-misión R04-N06-P1 · ¿Abriste? ¿Cerraste?
@@ -5956,8 +5952,8 @@ Completá el cierre que falta y el aviso del archivo que no existe.
 
 #### Pasos
 1. Hay dos `___`.
-2. El primero cierra el archivo: `fclose(f);`
-3. El segundo pregunta si no se pudo abrir: `g == NULL`.
+2. El primero cierra el archivo, con `fclose(f);`.
+3. El segundo pregunta si no se pudo abrir, con `g == NULL`.
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -6047,8 +6043,8 @@ Completá la escritura y la lectura del array.
 
 #### Pasos
 1. Hay dos `___`.
-2. Escribir el array: `fwrite(inventario, sizeof inventario[0], 3, f);`
-3. Leerlo: `int n = (int) fread(vuelto, sizeof vuelto[0], 10, f);` (devuelve cuántos leyó).
+2. Para escribir el array, `fwrite(inventario, sizeof inventario[0], 3, f);`.
+3. Para leerlo, `int n = (int) fread(vuelto, sizeof vuelto[0], 10, f);` (devuelve cuántos leyó).
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -6290,8 +6286,8 @@ Completá la condición de la baja y el filtro del listado.
 
 #### Pasos
 1. Hay dos `___`.
-2. La baja: `x.stock < 0 && x.estado == 'A'` (stock negativo y todavía activo).
-3. El listado: `x.estado == 'A'`.
+2. La baja es `x.stock < 0 && x.estado == 'A'` (stock negativo y todavía activo).
+3. El listado es `x.estado == 'A'`.
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -7273,7 +7269,7 @@ Para no perder los datos si la carga falla a la mitad.
 
 #### ¿Por qué `inv_mostrar_por_valor` ordena una copia?
 
-Para no cambiar el orden del inventario original: mostrar no debería modificar nada.
+Para no cambiar el orden del inventario original, porque mostrar no debería modificar nada.
 
 #### ¿Para qué sirve el encabezado con marca y versión en un archivo binario?
 

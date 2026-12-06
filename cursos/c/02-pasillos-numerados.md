@@ -50,9 +50,8 @@ durezas:    42   17   99    8   55
 ```
 - Cada elemento se usa como una variable: `durezas[1] = 20;`,
   `printf("%d", durezas[0]);`.
-- Los índices van de **0 a N-1**: el último de un array de 5 es `durezas[4]`.
-- El tamaño es **fijo**: se decide al declararlo y no cambia. Conviene usar una
-  constante (`#define CAPACIDAD 5`).
+- Los índices van de **0 a N-1**, así que el último de un array de 5 es `durezas[4]`.
+- El tamaño es **fijo**: se decide al declararlo y no cambia. Conviene usar una constante (`#define CAPACIDAD 5`).
 
 #### Inicializar
 | Declaración | Contenido |
@@ -87,8 +86,7 @@ int sumar(const int valores[], int n);   /* el array y su cantidad */
 ...
 int total = sumar(durezas, n);           /* sin corchetes al llamar */
 ```
-- La función **no sabe** cuántos elementos tiene el array: hay que pasárselo en
-  otro parámetro (`n`).
+- La función **no sabe** cuántos elementos tiene el array, así que hay que pasárselo en otro parámetro (`n`).
 - **El array no se copia.** A diferencia de un `int` (08), la función recibe
   **dónde empieza** el array original, así que si lo modifica, cambia el de
   quien la llamó (`templar_todo`). El porqué se ve en el 13 (punteros).
@@ -116,7 +114,7 @@ usan el inventario, la lista de enemigos o el cofre del 15. (En el 18 el array v
 a poder crecer.)
 
 #### Matrices
-Una matriz es un **array de arrays**: filas y columnas.
+Una matriz es un **array de arrays**, con filas y columnas.
 ```c
 int mapa[FILAS][COLUMNAS];
 mapa[2][1] = 2;                    /* fila 2, columna 1 */
@@ -143,7 +141,7 @@ sanitizadores (`make asan`).
 - **Terminal** (VS Code o la de tu sistema):
   - Linux: `gcc -std=c11 -Wall -Wextra main.c -o programa` y `./programa`
   - Windows: `gcc -std=c11 -Wall -Wextra main.c -o programa.exe` y `programa.exe`
-  - Con los detectores de memoria, solo en Linux: agregá `-g -fsanitize=address`. En Windows (MinGW) no existe: usá `-fsanitize=undefined`.
+  - Con los detectores de memoria, solo en Linux, agregá `-g -fsanitize=address`. En Windows (MinGW) no existe, así que usá `-fsanitize=undefined`.
 
 ### Código de ejemplo
 
@@ -390,8 +388,7 @@ a3.c:3:36: warning: excess elements in array initializer
       |                                    ^
 ```
 
-**Ogro: el array sin inicializar.** `int suma[5];` y después `suma[i] += x`:
-empieza con basura. Inicializalo con `= { 0 }`.
+**Ogro: el array sin inicializar.** Si declarás `int suma[5];` y después hacés `suma[i] += x`, empieza con basura. Inicializalo con `= { 0 }`.
 
 ### Micro-misión R02-N01-P1 · Los estantes desde el cero
 
@@ -422,7 +419,7 @@ Arreglá el bucle para recorrer solo los cinco estantes.
 
 #### Pasos
 1. Buscá `for (int i = 1; i <= 5; i++)`.
-2. Los arrays empiezan en 0: cambialo por `for (int i = 0; i < 5; i++)`.
+2. Los arrays empiezan en 0, así que cambialo por `for (int i = 0; i < 5; i++)`.
 3. Tocá **Ejecutar**. Tiene que salir `peso total: 76 kg`.
 
 #### Código inicial
@@ -496,8 +493,8 @@ Completá la comparación y lo que se guarda.
 
 #### Pasos
 1. Hay dos `___`.
-2. En el `if`: `pesos[i] > mayor`.
-3. En `donde = ___;`: `i` (la posición).
+2. En el `if` va `pesos[i] > mayor`.
+3. En `donde = ___;` va `i` (la posición).
 4. Tocá **Ejecutar**. Tiene que salir `el estante 2 carga 30 kg`.
 
 #### Código inicial
@@ -748,7 +745,7 @@ Tizón anota en la libreta las temperaturas del horno grande durante la mañana,
 #### Gheco sugiere
 Un array tiene un tamaño fijo, pero no hace falta llenarlo entero: guardá en otra variable **cuántos** cargaste de verdad, y recorré solo hasta ahí.
 
-Para leer: `fgets` y `sscanf`. Si la línea dice `fin`, cortás antes. Si no es un número, avisás y no la guardás.
+Para leer, `fgets` y `sscanf`. Si la línea dice `fin`, cortás antes, y si no es un número, avisás y no la guardás.
 
 Después, dos recorridos: uno para el máximo, el mínimo y la suma (el promedio sale de la suma), y otro para contar cuántas superan ese promedio.
 
@@ -766,7 +763,7 @@ promedio y cuántas lo superan.
 1. Arriba de `main`: `#define MAXIMO 10`. En `main`: `int temperaturas[MAXIMO];`, `int cantidad = 0;` y `char linea[100];`
 2. `while (cantidad < MAXIMO)`: `printf("Temperatura %d (o \"fin\"): ", cantidad + 1);`. Si `fgets` da `NULL` o `linea[0] == 'f'`, `break;`
 3. Si `sscanf(linea, "%d %c", &t, &sobra) != 1 || t < 0`: `printf("  no es una temperatura válida.\n");` y `continue;`. Si está bien, guardala y `cantidad++;`
-4. Después: `printf("\n");`. Si `cantidad == 0`, avisá y `return 0;`
+4. Después, `printf("\n");`. Si `cantidad == 0`, avisá y `return 0;`
 5. Recorré para sacar `mayor`, `menor` y `suma` (empezando con `temperaturas[0]`). `double promedio = (double) suma / cantidad;`
 6. Otro `for` cuenta cuántas son `> promedio`.
 7. Mostrá: `printf("%d temperaturas: mayor %d, menor %d, promedio %.1f\n", ...)` y `printf("%d superan el promedio\n", arriba);`
@@ -891,7 +888,7 @@ antes: R02-N01-M2
 En el fondo de los pasillos hay un espejo de hierro pulido. Tizón pone una fila de lingotes numerados delante y le pide a Kira tres cosas: darla vuelta como la ve el espejo, encontrar un lingote y correrlos a todos un lugar.
 
 #### Gheco sugiere
-Las funciones también pueden recibir arrays. Se pasa el array y su tamaño: `void invertir(int v[], int n)`. A diferencia de los números sueltos, la función trabaja sobre el array **original**: si lo cambia, afuera se ve el cambio.
+Las funciones también pueden recibir arrays. Se pasa el array y su tamaño: `void invertir(int v[], int n)`. A diferencia de los números sueltos, la función trabaja sobre el array **original**, así que si lo cambia, afuera se ve el cambio.
 
 - **Invertir sin otro array**: intercambiá el primero con el último, el segundo con el anteúltimo… hasta la mitad.
 - **Buscar**: recorré y devolvé la posición donde está; si no está, devolvé `-1`.
@@ -1315,11 +1312,11 @@ double promedio_parcial(int notas[][PARCIALES], int alumnos, int parcial)
 
 #### ¿Cuál es el último índice válido de `int a[8]`?
 
-`7`.
+Da `7`.
 
 #### ¿Qué contiene `int a[5] = { 4 };`?
 
-`{4, 0, 0, 0, 0}`: los que no se nombran quedan en 0.
+`{4, 0, 0, 0, 0}`, porque los que no se nombran quedan en 0.
 
 #### ¿Por qué una función que recibe un array necesita también su cantidad?
 
@@ -1327,7 +1324,7 @@ Porque el array llega como una dirección y no sabe cuántos elementos tiene.
 
 #### Si una función hace `v[0] = 99` sobre el array que recibió, ¿cambia el original? ¿Y si recibe un `int` y hace `x = 99`?
 
-Sí: el array no se copia, la función trabaja sobre el original. Con un `int` no: recibe una copia.
+Sí, porque el array no se copia y la función trabaja sobre el original. Con un `int` no, porque recibe una copia.
 
 #### ¿Qué pasa al leer `a[10]` en un array de 10? ¿Cómo se detecta?
 
@@ -1383,16 +1380,13 @@ char nombre[16] = "Kira";
 índice:  [0] [1] [2] [3] [4]  [5] ... [15]
          'K' 'i' 'r' 'a' '\0' (sin usar)
 ```
-- El `'\0'` (el carácter de código 0) marca **dónde termina** el texto. Las
-  comillas dobles lo agregan solas: `"Kira"` ocupa **5** bytes.
-- `strlen(nombre)` cuenta los bytes **antes** del `'\0'`: 4. `sizeof(nombre)`
-  es el tamaño del array: 16. (Los dos son `size_t`, que se muestra con `%zu`.)
+- El `'\0'` (el carácter de código 0) marca **dónde termina** el texto. Las comillas dobles lo agregan solas, así que `"Kira"` ocupa **5** bytes.
+- `strlen(nombre)` cuenta los bytes **antes** del `'\0'`, o sea, 4. `sizeof(nombre)` es el tamaño del array, 16. (Los dos son `size_t`, que se muestra con `%zu`.)
 - Por eso, en un `char x[N]` entran como máximo **N-1** letras.
-- `'K'` (comillas simples) es **un** carácter; `"K"` (dobles) es un texto de
-  dos bytes: `'K'` y `'\0'`.
+- `'K'` (comillas simples) es **un** carácter, y `"K"` (dobles) es un texto de dos bytes, `'K'` y `'\0'`.
 
 #### Recorrer un texto
-No hace falta la cantidad: se avanza hasta encontrar el tapón.
+No hace falta la cantidad, porque se avanza hasta encontrar el tapón.
 ```c
 for (int i = 0; texto[i] != '\0'; i++) { ... }
 ```
@@ -1434,8 +1428,7 @@ snprintf(etiqueta, sizeof(etiqueta), "Espada +%d", 3);    /* número -> texto */
 ```
 - **Nunca escribe más de `sizeof(destino)`** y siempre pone el `'\0'`. Si el
   texto no entra, lo **corta**.
-- Devuelve cuántos bytes **habría** necesitado (sin el `'\0'`). Si es mayor o
-  igual que el tamaño, se cortó: `if (necesita >= (int) sizeof(chico))`.
+- Devuelve cuántos bytes **habría** necesitado (sin el `'\0'`). Si es mayor o igual que el tamaño, se cortó, y se pregunta con `if (necesita >= (int) sizeof(chico))`.
 
 En libros y código viejo vas a ver `strcpy(destino, origen)` y
 `strcat(destino, origen)`: copian y agregan **sin mirar el tamaño** del destino.
@@ -1455,22 +1448,20 @@ sscanf(linea, "%23[^;];%d", nombre, &nivel);   /* "Kira;7" -> "Kira" y 7 */
   menos `;`"), de hasta 23 letras. El número es `sizeof - 1`: deja lugar para el
   `'\0'`. Los textos van **sin `&`**: el nombre de un array ya indica dónde
   guardar (13).
-- `atoi("42")` también convierte, pero si el texto no es un número devuelve
-  `0` **sin avisar**: no se puede distinguir `"0"` de `"hola"`. Mejor `sscanf`.
+- `atoi("42")` también convierte, pero si el texto no es un número devuelve `0` **sin avisar**, así que no se puede distinguir `"0"` de `"hola"`. Es mejor `sscanf`.
 
 #### Sacarle el Enter a lo que leyó `fgets`
 La receta del 05, ahora completa:
 ```c
 recluta[strcspn(recluta, "\n")] = '\0';
 ```
-`strcspn` da la posición del `'\n'` (o el largo, si no había), y en esa posición
-se pone el tapón: el texto termina ahí.
+`strcspn` da la posición del `'\n'` (o el largo, si no había), y en esa posición se pone el tapón, así que el texto termina ahí.
 
 #### Tildes: letras de más de un byte
 Los archivos del curso están en **UTF-8**: las letras comunes ocupan 1 byte,
 pero `á`, `ñ`, `¡` o `°` ocupan **2**.
 - `strlen("herrería")` es **9**, aunque tenga 8 letras.
-- `printf("%-10s")` cuenta bytes: con tildes, la columna queda corrida.
+- `printf("%-10s")` cuenta bytes, así que con tildes la columna queda corrida.
 - `toupper` e `isalpha` solo entienden letras sin tilde.
 - Si `snprintf` corta un texto justo en el medio de una letra de 2 bytes, queda
   medio carácter (se ve como `�`).
@@ -1729,14 +1720,14 @@ char dia[4] = "SOL";
 
 Si el array es más chico, el texto no entra y se pisa memoria que no es suya. Los textos se muestran con `%s`, y `strlen(texto)` (de `<string.h>`) cuenta las letras sin el tapón.
 
-Un texto no se puede asignar con `=` a un array: se copia con `strcpy(destino, "ORO")`, de `<string.h>` (copia también el tapón).
+Un texto no se puede asignar con `=` a un array. Se copia con `strcpy(destino, "ORO")`, de `<string.h>`, que copia también el tapón.
 
 #### Desafío
 Dale a la etiqueta el tamaño justo para «ORO» y su tapón.
 
 #### Pasos
 1. Buscá `char etiqueta[___];`.
-2. «ORO» tiene 3 letras, más el `\0` que cierra el texto: cambiá `___` por `4`.
+2. «ORO» tiene 3 letras, más el `\0` que cierra el texto, así que cambiá `___` por `4`.
 3. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -1808,7 +1799,7 @@ if (strcmp(clave, "abrete") == 0) {
 Cambiá la comparación.
 
 #### Pasos
-1. Buscá `if (caja == buscado)`: `==` compara direcciones, no letras.
+1. Buscá `if (caja == buscado)`. Ojo, que `==` compara direcciones, no letras.
 2. Cambialo por `if (strcmp(caja, buscado) == 0)`.
 3. Tocá **Ejecutar**. Tiene que salir `encontrada`.
 
@@ -1873,7 +1864,7 @@ recompensa: xp 10, oro 10
 Chispa quiere que su etiqueta diga «Chispa el Veloz», con espacios. `scanf("%s")` se corta en el primer espacio. `fgets` lo lee entero, pero trae un salto de línea de regalo.
 
 #### Gheco sugiere
-`scanf("%s")` corta en el primer espacio: con «Ana María» lee solo «Ana». Para leer una línea entera, con espacios, usá `fgets(texto, sizeof texto, stdin)`.
+`scanf("%s")` corta en el primer espacio, así que con «Ana María» lee solo «Ana». Para leer una línea entera, con espacios, usá `fgets(texto, sizeof texto, stdin)`.
 
 `fgets` tiene una mañía: guarda también el Enter del final (`'\n'`). Para sacarlo:
 
@@ -1881,7 +1872,7 @@ Chispa quiere que su etiqueta diga «Chispa el Veloz», con espacios. `scanf("%s
 texto[strcspn(texto, "\n")] = '\0';
 ```
 
-`strcspn` busca en qué posición está el `'\n'`, y ahí ponés el tapón: el texto termina un lugar antes.
+`strcspn` busca en qué posición está el `'\n'`, y ahí ponés el tapón, así que el texto termina un lugar antes.
 
 #### Desafío
 Sacale el salto de línea al nombre.
@@ -2193,7 +2184,7 @@ Leé con `fgets` en un bucle: cuando no queda nada por leer devuelve `NULL`, y a
 
 Para separar `nombre;nivel;oro` sirve `sscanf` con un marcador especial: `%29[^;]` quiere decir «leé hasta 29 caracteres que **no** sean `;`». El 29 evita pasarse del tamaño del array.
 
-`sscanf` devuelve cuántos datos leyó: tiene que dar **3**. Un truco: si al final del formato pedís un carácter más (`%c`) y devuelve 4, quiere decir que sobraban datos en la línea.
+`sscanf` devuelve cuántos datos leyó, y tiene que dar **3**. Un truco: si al final del formato pedís un carácter más (`%c`) y devuelve 4, quiere decir que sobraban datos en la línea.
 
 #### Desafío
 Leé líneas `nombre;nivel;oro` hasta que no haya
@@ -2210,9 +2201,9 @@ con su número de línea.
 1. En `main`: `char linea[100];`, `int numero = 0;`, `int validas = 0;` e `int oro_total = 0;`
 2. `while (fgets(linea, sizeof(linea), stdin) != NULL)`: `numero++;` y sacá el Enter con `strcspn`.
 3. Separá: `int leidos = sscanf(linea, "%23[^;];%d;%d %c", nombre, &nivel, &oro, &sobra);` (con `char nombre[24];`, `int nivel, oro;` y `char sobra;`).
-4. Si `leidos != 3 || nivel < 1 || oro < 0`: `printf("línea %d inválida: \"%s\"\n", numero, linea);` y `continue;`
-5. Si está bien: `printf("%-10s nivel %2d  %5d de oro\n", nombre, nivel, oro);`, `validas++;` y sumá el oro.
-6. Al final: `printf("%d registros válidos, %d de oro en total\n", validas, oro_total);`
+4. Si `leidos != 3 || nivel < 1 || oro < 0`, `printf("línea %d inválida: \"%s\"\n", numero, linea);` y `continue;`
+5. Si está bien, `printf("%-10s nivel %2d  %5d de oro\n", nombre, nivel, oro);`, `validas++;` y sumá el oro.
+6. Al final, `printf("%d registros válidos, %d de oro en total\n", validas, oro_total);`
 7. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -2336,7 +2327,7 @@ texto desde las dos puntas.
 2. Abajo: `int izq = 0;` e `int der = (int) strlen(frase) - 1;`
 3. `while (izq < der)`: si `frase[izq] == ' '`, `izq++;`; si `frase[der] == ' '`, `der--;`
 4. Si no: si `tolower((unsigned char) frase[izq]) != tolower((unsigned char) frase[der])`, `return false;`. Si son iguales, `izq++;` y `der--;`
-5. Al terminar el `while`: `return true;`
+5. Al terminar el `while`, `return true;`
 6. En `main`: `const char *runas[] = { "Neuquen", "Anita lava la tina", "Forja", "Somos o no somos", "Ferrum" };` y un `for` con `printf("%-20s %s\n", runas[i], es_palindromo(runas[i]) ? "es palíndromo" : "no");`
 7. Tocá **Ejecutar** y compará.
 
@@ -2513,23 +2504,23 @@ void revisar(const char clave[])
 
 #### ¿Qué diferencia hay entre `'a'` y `"a"`?
 
-`'a'` es un carácter (un número); `"a"` es un texto: la `a` más el `'\0'`.
+`'a'` es un carácter (un número), y `"a"` es un texto, la `a` más el `'\0'`.
 
 #### ¿Qué devuelve `strcmp("Tizon", "Kira")`: cero, negativo o positivo?
 
-Negativo: `"Tizon"` va antes que `"Kira"`.
+Negativo, porque `"Tizon"` va antes que `"Kira"`.
 
 #### ¿Por qué no se puede comparar textos con `==`?
 
-Porque `==` compara las **direcciones** de los arrays, no las letras. Se usa `strcmp`.
+Porque `==` compara las **direcciones** de los arrays, no las letras. Para eso se usa `strcmp`.
 
 #### ¿Qué ventaja tiene `snprintf` sobre `strcpy`? ¿Cómo sabés si cortó el texto?
 
-Nunca escribe más allá del tamaño que le das. Devuelve cuántos caracteres **quería** escribir: si es mayor o igual que el tamaño, cortó.
+Nunca escribe más allá del tamaño que le das. Devuelve cuántos caracteres **quería** escribir, y si es mayor o igual que el tamaño, cortó.
 
 #### ¿Qué hace `linea[strcspn(linea, "\n")] = '\0';`?
 
-Busca el primer `\n` y lo reemplaza por el fin de texto: saca el Enter que deja `fgets`.
+Busca el primer `\n` y lo reemplaza por el fin de texto, o sea, saca el Enter que deja `fgets`.
 
 #### ¿Cuánto da `strlen("año")`? ¿Por qué?
 
@@ -2584,8 +2575,7 @@ typedef struct {
   `typedef`, se escribe `struct Posicion { ... };` y hay que usarlo siempre
   como `struct Posicion p;`. En el curso se usa `typedef`.
 - Por convención, los tipos van con **mayúscula** (`Posicion`, `Personaje`).
-- A cada campo se llega con el **punto**: `p.x = 4;`,
-  `printf("%d", p.y);`.
+- A cada campo se llega con el **punto**, como en `p.x = 4;` o `printf("%d", p.y);`.
 
 #### Inicializar
 ```c
@@ -2622,21 +2612,16 @@ typedef enum {
     CLASE_HERRERO        /* 2 */
 } Clase;
 ```
-- Cada nombre es una **constante entera**, empezando en 0. Se leen mucho mejor
-  que un 0, 1 o 2 sueltos: `if (p.clase == CLASE_MAGA)`.
+- Cada nombre es una **constante entera**, empezando en 0. Se leen mucho mejor que un 0, 1 o 2 sueltos, como en `if (p.clase == CLASE_MAGA)`.
 - Van muy bien con `switch`. Si falta un caso, `gcc -Wall` avisa (ver el
   bestiario).
-- Para mostrarlo como texto hace falta una función (`nombre_clase`): `printf`
-  con `%d` muestra el número.
+- Para mostrarlo como texto hace falta una función (`nombre_clase`), porque `printf` con `%d` muestra el número.
 
 #### Copiar, comparar y pasar a funciones
 - **`=` copia el struct entero**, incluidos los arrays que tiene adentro. (Es la
   diferencia con un array suelto, que no se asigna.) La copia es independiente.
-- **`==` no funciona** con structs: se comparan campo por campo
-  (`misma_posicion`).
-- Al pasarlo a una función, se pasa **por valor** (08): la función recibe una
-  **copia**. Para que el cambio quede, la función devuelve el struct modificado
-  y se guarda:
+- **`==` no funciona** con structs, así que se comparan campo por campo (`misma_posicion`).
+- Al pasarlo a una función, se pasa **por valor** (08), así que la función recibe una **copia**. Para que el cambio quede, la función devuelve el struct modificado y se guarda:
   ```c
   kira = mover(kira, 3, 0);
   ```
@@ -2651,9 +2636,7 @@ dirección cómoda para el procesador. Por eso, para saber el tamaño se usa
 siempre `sizeof(Personaje)`, nunca la cuenta a mano.
 
 #### `union`: varias formas de leer el mismo lugar
-Un `union` se escribe como un `struct`, pero sus campos **comparten la misma
-memoria**: ocupa lo que ocupa el campo más grande, y guardar en uno pisa a los
-demás. Sirve para leer los mismos bytes de dos maneras:
+Un `union` se escribe como un `struct`, pero sus campos **comparten la misma memoria**: ocupa lo que ocupa el campo más grande, y guardar en uno pisa a los demás. Sirve para leer los mismos bytes de dos maneras:
 ```c
 #include <stdint.h>
 
@@ -2930,15 +2913,15 @@ Persona ana = { "Ana", 12 };
 printf("%s tiene %d\n", ana.nombre, ana.edad);
 ```
 
-Cada dato de adentro es un **campo**, y se usa con un punto: `ana.edad`.
+Cada dato de adentro es un **campo**, y se usa con un punto, como en `ana.edad`.
 
 #### Desafío
 Completá los campos que faltan en la ficha.
 
 #### Pasos
 1. Hay dos `___` adentro del `struct`.
-2. El primero: `int vida;`
-3. El segundo: `int fuerza;`
+2. El primero es `int vida;`.
+3. El segundo es `int fuerza;`.
 4. Tocá **Ejecutar**. Tiene que salir `Kira: vida 90, fuerza 15`.
 
 #### Código inicial
@@ -3102,15 +3085,15 @@ typedef struct { int x; int y; } Punto;
 typedef struct { char nombre[12]; Punto lugar; } Bandera;
 ```
 
-Para llegar al campo de adentro, se encadenan los puntos: `bandera.lugar.x`.
+Para llegar al campo de adentro se encadenan los puntos, como en `bandera.lugar.x`.
 
 #### Desafío
 Mové a Tizon a la galería 3, profundidad 40.
 
 #### Pasos
 1. Hay dos `___;`.
-2. El primero: `tizon.pos.galeria = 3;`
-3. El segundo: `tizon.pos.profundidad = 40;`
+2. El primero es `tizon.pos.galeria = 3;`.
+3. El segundo es `tizon.pos.profundidad = 40;`.
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -3808,11 +3791,11 @@ Le da el nombre `Posicion` al struct, para escribir `Posicion p;` en lugar de `s
 
 #### ¿Cómo se llega al campo `x` de la posición de `kira`?
 
-`kira.pos.x`.
+Con `kira.pos.x`.
 
 #### ¿Qué valor tienen los campos no nombrados con designadores?
 
-Cero.
+En cero.
 
 #### ¿Cuánto vale `CLASE_HERRERO` en el `enum` del ejemplo?
 
@@ -3824,7 +3807,7 @@ No: `b = a` copia todo el struct (incluido el array del nombre).
 
 #### ¿Por qué `mover(kira, 3, 0);` no mueve a Kira?
 
-Porque `mover` recibe una **copia** de `kira`: mueve la copia. Hay que devolver el struct modificado o pasar un puntero (14).
+Porque `mover` recibe una **copia** de `kira`, y mueve la copia. Hay que devolver el struct modificado o pasar un puntero (14).
 
 #### ¿Por qué `sizeof` de un struct puede ser mayor que la suma de sus campos?
 
@@ -3832,7 +3815,7 @@ Por el **relleno** (*padding*): el compilador agrega bytes para alinear cada cam
 
 #### ¿Cuánto ocupa un `union` con un `int` y un `char[2]`? ¿Qué pasa si se guarda en uno y se lee el otro?
 
-Lo que el campo más grande (el `int`, 4 bytes): los campos comparten la memoria. Leer el otro campo muestra los mismos bytes vistos de otra forma (en las PC, el byte de menor peso primero: *little endian*).
+Ocupa lo que el campo más grande (el `int`, 4 bytes), porque los campos comparten la memoria. Leer el otro campo muestra los mismos bytes vistos de otra forma (en las PC, el byte de menor peso primero: *little endian*).
 
 ### Soluciones (docente)
 
@@ -3879,10 +3862,8 @@ dirección:   ...  1000   1004   1008  ...
 contenido:        oro=10  ...    p=1000
 ```
 - **`&oro`** es "la dirección de `oro`".
-- Un **puntero** es una variable que guarda una dirección. Se declara con `*`:
-  `int *p = &oro;` ("`p` es un puntero a `int`, y apunta a `oro`").
-- **`*p`** es "lo que hay en la dirección que guarda `p`": leer `*p` da 10, y
-  `*p = 42;` cambia `oro`. A esto se le dice **desreferenciar**.
+- Un **puntero** es una variable que guarda una dirección. Se declara con `*`, como en `int *p = &oro;` («`p` es un puntero a `int`, y apunta a `oro`»).
+- **`*p`** es «lo que hay en la dirección que guarda `p`». Leer `*p` da 10, y `*p = 42;` cambia `oro`. A esto se le dice **desreferenciar**.
 - Un puntero ocupa **8 bytes** en una computadora de 64 bits, sin importar a qué
   apunte.
 - `printf("%p", (void *) &oro)` muestra la dirección en hexa, por ejemplo
@@ -3914,24 +3895,19 @@ dirección de `edad` para poder guardar ahí el número.
 - inicializar un puntero que todavía no tiene destino (`int *objetivo = NULL;`);
 - decir "no encontré nada" (`buscar` devuelve `NULL`, como `strchr` en el 11).
 
-**Nunca** se desreferencia un puntero `NULL`: el programa se cae (ver el
-bestiario). Antes de usar un puntero que puede ser `NULL`, se pregunta:
-`if (hallado != NULL)`.
+**Nunca** se desreferencia un puntero `NULL`, porque el programa se cae (ver el bestiario). Antes de usar un puntero que puede ser `NULL`, se pregunta con `if (hallado != NULL)`.
 
 #### Punteros y arrays
-El nombre de un array, usado en una expresión, se convierte en la **dirección de
-su primer elemento**: `int *q = vidas;` es lo mismo que `int *q = &vidas[0];`.
-Eso explica varias cosas de antes:
+El nombre de un array, usado en una expresión, se convierte en la **dirección de su primer elemento**, así que `int *q = vidas;` es lo mismo que `int *q = &vidas[0];`. Eso explica varias cosas de antes:
 - Cuando se pasa un array a una función, **se pasa esa dirección**: por eso la
   función modifica el original (10), y por eso `sizeof` adentro da 8, el tamaño
   de un puntero (el Goblin del 10). En un parámetro, `int v[]` y `int *v` son lo
   mismo.
-- Los textos se pasan a `sscanf` sin `&` (11): el nombre ya es una dirección.
+- Los textos se pasan a `sscanf` sin `&` (11), porque el nombre ya es una dirección.
 - `const char *` (08, 11) es "puntero a caracteres que no se modifican".
 
 #### Aritmética de punteros
-Sumarle 1 a un puntero lo avanza **un elemento**, no un byte: `q + 1` está 4
-bytes después si apunta a `int`.
+Sumarle 1 a un puntero lo avanza **un elemento**, no un byte, así que `q + 1` está 4 bytes después si apunta a `int`.
 | Expresión | Significa |
 |---|---|
 | `*(q + 2)` | el elemento 2: lo mismo que `q[2]` |
@@ -3951,8 +3927,7 @@ La primera es la que se usa todo el tiempo en los parámetros: "leo, pero no
 toco".
 
 #### Puntero a puntero
-Una función que tiene que cambiar **a dónde apunta** un puntero de quien llama
-recibe la dirección de ese puntero: un `int **`.
+Una función que tiene que cambiar **a dónde apunta** un puntero de quien llama recibe la dirección de ese puntero, o sea, un `int **`.
 ```c
 void elegir_mas_debil(int *vida_a, int *vida_b, int **objetivo)
 {
@@ -4201,7 +4176,7 @@ u4.c:1:43: error: invalid operands to binary * (have ‘int *’ and ‘int’)
     1 | void duplicar(int *valor) { valor = valor * 2; }
       |                                           ^
 ```
-Pero `valor++` compila sin avisos: avanza el puntero y el número queda igual.
+Pero `valor++` compila sin avisos, y avanza el puntero mientras el número queda igual.
 
 ### Micro-misión R02-N04-P1 · El cartel que señala
 
@@ -4213,10 +4188,10 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-En los pasillos hay **carteles** que no guardan nada: señalan dónde está cada cosa. Tizón quiere cambiar la carga de un estante sin ir hasta él: le alcanza con tirar del cartel.
+En los pasillos hay **carteles** que no guardan nada: señalan dónde está cada cosa. Tizón quiere cambiar la carga de un estante sin ir hasta él, y le alcanza con tirar del cartel.
 
 #### Gheco sugiere
-Cada variable vive en un lugar de la memoria, y ese lugar tiene un número: su **dirección**. Ya la usaste con `scanf`: `&edad` es la dirección de `edad`.
+Cada variable vive en un lugar de la memoria, y ese lugar tiene un número, su **dirección**. Ya la usaste con `scanf`: `&edad` es la dirección de `edad`.
 
 Un **puntero** es una variable que guarda una dirección. Es como un cartel que dice «el dato está en tal cajón»:
 
@@ -4234,8 +4209,8 @@ Completá el puntero y el cambio a través de él.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `int *cartel = ___;`: `&carga` (la dirección de `carga`).
-3. En `___ = 50;`: `*cartel` (lo que hay donde apunta el cartel).
+2. En `int *cartel = ___;` va `&carga` (la dirección de `carga`).
+3. En `___ = 50;` va `*cartel` (lo que hay donde apunta el cartel).
 4. Tocá **Ejecutar**. Tiene que salir `carga del estante: 50`.
 
 #### Código inicial
@@ -4305,7 +4280,7 @@ if (p != NULL) {
 ```
 
 #### Desafío
-Protegé la lectura: si el cartel es `NULL`, avisá en lugar de seguirlo.
+Protegé la lectura. Si el cartel es `NULL`, avisá en lugar de seguirlo.
 
 #### Pasos
 1. Rodeá el `printf` con un `if`: `if (carteles[i] != NULL) {` … `}`
@@ -4373,7 +4348,7 @@ recompensa: xp 10, oro 10
 Chispa intercambió dos estantes con una función que trabajaba con copias. Los estantes, claro, siguen igual. Él dice que «en su compu andaba».
 
 #### Gheco sugiere
-Ya viste que una función recibe una **copia**: si la cambia, la variable de afuera no se entera. Con punteros se puede: le pasás la **dirección** de la variable, y la función cambia lo que está en esa dirección.
+Ya viste que una función recibe una **copia**, y si la cambia, la variable de afuera no se entera. Con punteros se puede: le pasás la **dirección** de la variable, y la función cambia lo que está en esa dirección.
 
 ```c
 void poner_en_cero(int *x)
@@ -4391,8 +4366,8 @@ La función recibe `int *` y usa `*x`; quien la llama pasa `&vidas`. Para interc
 Completá la función y la llamada.
 
 #### Pasos
-1. En la función hay tres `___`: `int aux = *a;`, `*a = *b;` y `*b = aux;`
-2. En la llamada, mandá las direcciones: `intercambiar(&estante_a, &estante_b);`
+1. En la función hay tres `___`, que son `int aux = *a;`, `*a = *b;` y `*b = aux;`.
+2. En la llamada, mandá las direcciones con `intercambiar(&estante_a, &estante_b);`.
 3. Tocá **Ejecutar**. Tiene que salir `a: 30, b: 12`.
 
 #### Código inicial
@@ -4465,15 +4440,15 @@ El nombre de un array, solo, es la dirección de su primer cajón. Entonces un p
 - si `p` apunta al primero, `p + 1` apunta al segundo;
 - `*(p + i)` es lo mismo que `v[i]`.
 
-C avanza de a **un elemento** entero, no de a un byte: si son `int`, salta un `int` por vez.
+C avanza de a **un elemento** entero, no de a un byte. Si son `int`, salta un `int` por vez.
 
 #### Desafío
 Recorré los pesos con el puntero, sin corchetes.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `total += ___;`: `*(p + i)` (el valor que está `i` lugares más adelante).
-3. En el `printf`: `*(p + 3)` (el último de los cuatro).
+2. En `total += ___;` va `*(p + i)` (el valor que está `i` lugares más adelante).
+3. En el `printf` va `*(p + 3)` (el último de los cuatro).
 4. Tocá **Ejecutar**. Tiene que salir `total: 45, el ultimo pesa 20`.
 
 #### Código inicial
@@ -4562,7 +4537,7 @@ entrada. Con ella, pedí tres durezas y ordenalas con
 1. Arriba de `main`, los prototipos: `bool pedir_entero(const char *pregunta, int minimo, int maximo, int *resultado);`, `void intercambiar(int *a, int *b);` y `void ordenar_tres(int *a, int *b, int *c);`
 2. `pedir_entero`: repetí `printf("%s", pregunta);` y `fgets`; si es `NULL`, `return false;`. Si `sscanf(linea, "%d %c", &n, &sobra) == 1` y está en rango: `*resultado = n;` y `return true;`. Si no: `printf("\n  tiene que ser un entero entre %d y %d.\n", minimo, maximo);`
 3. `intercambiar` con `tmp`, como en la micro-misión anterior.
-4. `ordenar_tres`: si `*a > *b`, `intercambiar(a, b);`; si `*b > *c`, `intercambiar(b, c);`; y otra vez si `*a > *b`, `intercambiar(a, b);` (sin `&`: ya son direcciones).
+4. En `ordenar_tres`, si `*a > *b`, `intercambiar(a, b);`; si `*b > *c`, `intercambiar(b, c);`, y otra vez, si `*a > *b`, `intercambiar(a, b);` (sin `&`, porque ya son direcciones).
 5. En `main`: `int x, y, z;` y pedí los tres con `"Dureza del primer lingote (1-100): "`, etc. Si alguno da `false`: `"\nNo hay más entrada.\n"` y `return 1;`
 6. `ordenar_tres(&x, &y, &z);` y `printf("\nDe menor a mayor: %d %d %d\n", x, y, z);`
 7. Tocá **Ejecutar** y compará.
@@ -4693,9 +4668,9 @@ Se puede recorrer sin índices, solo moviendo un puntero:
 
 - `p++` lo avanza al cajón siguiente y `*p` lee lo que hay ahí.
 - **Invertir**: un puntero al principio (`v`) y otro al final (`v + n - 1`). Intercambiás lo que apuntan y los acercás, mientras el de la izquierda esté antes que el de la derecha.
-- **Largo de un texto**: avanzá hasta encontrar el tapón `'\0'`. La resta de dos punteros da cuántos cajones hay entre ellos: `p - texto` es el largo.
+- **Largo de un texto**: avanzá hasta encontrar el tapón `'\0'`. La resta de dos punteros da cuántos cajones hay entre ellos, así que `p - texto` es el largo.
 
-`size_t` es el tipo entero (sin negativos) que C usa para tamaños y largos: es lo que devuelven `sizeof` y `strlen`. Viene en `<stddef.h>`.
+`size_t` es el tipo entero (sin negativos) que C usa para tamaños y largos, y es lo que devuelven `sizeof` y `strlen`. Viene en `<stddef.h>`.
 
 #### Desafío
 Sin usar índices: `contar_mayores(inicio, fin,
@@ -4703,7 +4678,7 @@ limite)` (cuenta desde `inicio` hasta antes de `fin`), `invertir(v, n)` con
 dos punteros que se acercan desde las puntas y `mi_strlen(texto)`.
 
 **Para superarla:**
-- No usa índices: recorre con punteros.
+- No usa índices, sino que recorre con punteros.
 - `contar_mayores(inicio, fin, limite)` cuenta hasta antes de `fin`.
 - `invertir` usa dos punteros desde las puntas; `mi_strlen` avanza hasta el `'\0'`.
 
@@ -4828,11 +4803,11 @@ Una horda de orcos duerme en fila en el pasillo. Tizón quiere saber dónde est�
 —Dame la dirección. Del resto me encargo.
 
 #### Gheco sugiere
-Si una función tiene que devolver una **dirección** a través de un parámetro, ese parámetro es un puntero a puntero: `int **menor`.
+Si una función tiene que devolver una **dirección** a través de un parámetro, ese parámetro es un puntero a puntero, como `int **menor`.
 
 - Adentro guardás la dirección del elemento: `*menor = &v[i];`
-- Afuera, `*mayor` es la dirección del elemento y `**mayor` es su valor: `**mayor /= 2` cambia el elemento dentro del array.
-- Restando direcciones sacás la posición: `*mayor - v`.
+- Afuera, `*mayor` es la dirección del elemento y `**mayor` es su valor, así que `**mayor /= 2` cambia el elemento dentro del array.
+- Restando direcciones sacás la posición, con `*mayor - v`.
 
 #### Desafío
 Escribí `extremos(v, n, int **menor, int
@@ -5037,11 +5012,11 @@ Un puntero que no apunta a nada. Se usa para inicializar punteros y como respues
 
 #### ¿Qué relación hay entre `v[3]` y `*(v + 3)`?
 
-Son lo mismo: `v[3]` es `*(v + 3)`.
+Son lo mismo, porque `v[3]` es `*(v + 3)`.
 
 #### Si `int *q` apunta a la dirección 1000, ¿a qué dirección apunta `q + 1`?
 
-A 1004 (si `int` ocupa 4 bytes): avanza un elemento, no un byte.
+A 1004 (si `int` ocupa 4 bytes), porque avanza un elemento, no un byte.
 
 #### ¿Qué diferencia hay entre `const int *p` e `int *const p`?
 
@@ -5096,9 +5071,7 @@ que después se convierte en los métodos de C++.
 | Costo | copia `sizeof(Personaje)` bytes | copia 8 bytes |
 | Cómo se llama | `f(kira)` | `f(&kira)` |
 
-En el 12, para que un cambio quedara, la función devolvía el struct y había que
-guardarlo (`kira = mover(kira, 3, 0)`). Por puntero, la función cambia el
-original directamente: `curar(&kira, 30);`.
+En el 12, para que un cambio quedara, la función devolvía el struct y había que guardarlo (`kira = mover(kira, 3, 0)`). Por puntero, la función cambia el original directamente, como en `curar(&kira, 30);`.
 
 #### El operador `->`
 Con un puntero a struct, se podría escribir `(*p).vida`: primero ir al struct y
@@ -5107,8 +5080,7 @@ que el `*`. Como es incómodo, C tiene un atajo:
 ```c
 p->vida         /* es exactamente (*p).vida */
 ```
-Regla: **con una variable struct, punto; con un puntero a struct, flecha**.
-`kira.vida`, pero `p->vida`.
+La regla es esta: **con una variable struct, punto; con un puntero a struct, flecha**. Se escribe `kira.vida`, pero `p->vida`.
 
 #### `const`: la función que solo mira
 ```c
@@ -5122,17 +5094,12 @@ sabe qué funciones pueden cambiar la ficha. En `atacar(const Personaje
 el objetivo sí.
 
 #### Punteros a un campo, y funciones que devuelven un puntero
-- `mover(&kira.pos, 3, -1)` pasa la dirección de **solo la posición**. La
-  función recibe un `Posicion *` y no puede tocar el resto de la ficha. (El `.`
-  va antes que el `&`: es `&(kira.pos)`.)
-- `mas_herido(&kira, &tizon)` devuelve la **dirección** de uno de los dos. Con
-  ese puntero se trabaja sobre el original: `curar(herido, 40)`.
-- Dentro de una función, un parámetro que ya es puntero se pasa **sin `&`**:
-  en `atacar`, `recibir_danio(objetivo, ...)`.
+- `mover(&kira.pos, 3, -1)` pasa la dirección de **solo la posición**. La función recibe un `Posicion *` y no puede tocar el resto de la ficha. (El `.` va antes que el `&`, así que es `&(kira.pos)`.)
+- `mas_herido(&kira, &tizon)` devuelve la **dirección** de uno de los dos. Con ese puntero se trabaja sobre el original, como en `curar(herido, 40)`.
+- Dentro de una función, un parámetro que ya es puntero se pasa **sin `&`**. Por ejemplo, en `atacar`, `recibir_danio(objetivo, ...)`.
 
 #### Crear: devolver por valor está bien
-`personaje_crear` arma un struct y lo devuelve por valor: se copia **una vez**,
-al crearlo. Lo que conviene evitar es copiar la ficha **en cada operación**.
+`personaje_crear` arma un struct y lo devuelve por valor, así que se copia **una vez**, al crearlo. Lo que conviene evitar es copiar la ficha **en cada operación**.
 
 #### La regla práctica
 | Situación | Parámetro |
@@ -5358,7 +5325,7 @@ v1.c:6:6: error: ‘p’ is a pointer; did you mean to use ‘->’?
       |      ^
       |      ->
 ```
-Lo mismo con `*p.vida` sin paréntesis: el punto se aplica primero.
+Lo mismo pasa con `*p.vida` sin paréntesis, porque el punto se aplica primero.
 
 **Goblin: flecha con una variable struct.**
 ```
@@ -5501,17 +5468,17 @@ Tizón manda un cartel a la ficha de Hulda… pero confunde el **punto** con la 
 #### Gheco sugiere
 La regla para elegir:
 
-- Si tenés **la ficha** (una variable struct), punto: `ficha.campo`.
-- Si tenés **un puntero** a la ficha, flecha: `puntero->campo`.
+- Si tenés **la ficha** (una variable struct), va el punto: `ficha.campo`.
+- Si tenés **un puntero** a la ficha, va la flecha: `puntero->campo`.
 
 `p->vida` es una forma corta de escribir `(*p).vida`.
 
 #### Desafío
-Corregí los accesos: uno es una variable y el otro, un puntero.
+Corregí los accesos. Uno es una variable y el otro, un puntero.
 
 #### Pasos
-1. `p` es un puntero: cambiá `p.vida` por `p->vida`.
-2. `hulda` es una variable: en el `printf`, cambiá `hulda->nombre` por `hulda.nombre`.
+1. `p` es un puntero, así que cambiá `p.vida` por `p->vida`.
+2. `hulda` es una variable, así que en el `printf` cambiá `hulda->nombre` por `hulda.nombre`.
 3. Tocá **Ejecutar**. Tiene que salir `Hulda: vida 100`.
 
 #### Código inicial
@@ -5930,13 +5897,13 @@ Antes de la Arena, Tizón organiza un duelo de práctica entre dos muñecos con 
 —Atacan de a uno. Cambiá el atacante y el defensor en cada turno.
 
 #### Gheco sugiere
-Fijá la semilla con `srand(7)`. En cada turno, el daño es: ataque + una tirada de 0 a 5 − defensa. Nunca menos de 1, y si la tirada fue 5, el doble.
+Fijá la semilla con `srand(7)`. En cada turno, el daño es el ataque, más una tirada de 0 a 5, menos la defensa. Nunca es menos de 1, y si la tirada fue 5, es el doble.
 
 Un truco para alternar los turnos: dos punteros, `atacante` y `defensor`. Después de cada golpe, intercambiás los **punteros** (no los luchadores) y el que pegaba pasa a recibir.
 
 `duelo` devuelve un puntero al que quedó en pie.
 
-La salida esperada es la del navegador: en tu compu, `rand()` puede dar otros números.
+La salida esperada es la del navegador. En tu compu, `rand()` puede dar otros números.
 
 #### Desafío
 Dos `Luchador` (vida, ataque, defensa) pelean por turnos con
@@ -6098,9 +6065,7 @@ Ferrum tiene que actualizar las fichas de los aprendices con la experiencia del 
 Suma la experiencia y, con un `while`, sube de nivel **mientras alcance**: subir del nivel 3 cuesta `3 * 100`. En cada vuelta restás lo que cuesta, subís el nivel, la vida y el ataque, y contás. Con mucha experiencia de golpe puede subir más de un nivel. Al final devolvés cuántas veces subió.
 
 #### Desafío
-`ganar_experiencia(Personaje *p, int xp)` suma la
-experiencia y sube de nivel cada vez que alcanza `nivel × 100` (más vida y
-ataque). Devuelve cuántos niveles subió: puede ser más de uno de golpe.
+`ganar_experiencia(Personaje *p, int xp)` suma la experiencia y sube de nivel cada vez que alcanza `nivel × 100` (más vida y ataque). Devuelve cuántos niveles subió, que pueden ser más de uno de golpe.
 
 **Para superarla:**
 - `ganar_experiencia` sube de nivel cada vez que alcanza `nivel × 100`.
@@ -6323,7 +6288,7 @@ void mostrar(const Cuenta *c)
 
 #### ¿Qué diferencia hay entre `void f(Personaje p)` y `void f(Personaje *p)`?
 
-La primera recibe una copia del struct; la segunda, su dirección: puede cambiar el original y no copia nada.
+La primera recibe una copia del struct, y la segunda, su dirección, así que puede cambiar el original y no copia nada.
 
 #### ¿Qué significa `p->oro`? ¿Por qué `*p.oro` no funciona?
 
@@ -6339,7 +6304,7 @@ Promete (y el compilador lo hace cumplir) que no lo va a modificar, y acepta tan
 
 #### En `atacar(const Personaje *atacante, Personaje *objetivo)`, ¿por qué dentro se llama `recibir_danio(objetivo, ...)` sin `&`?
 
-Porque `objetivo` ya es un puntero: se pasa tal cual.
+Porque `objetivo` ya es un puntero, así que se pasa tal cual.
 
 #### ¿Por qué `personaje_crear` puede devolver el struct por valor sin problema?
 
@@ -6402,9 +6367,7 @@ que se llega a sus campos con `c->miembros[i].nombre`.
 | **quitar** | buscar la posición y correr **un lugar hacia adelante** todos los de atrás (`miembros[j] = miembros[j + 1]`, 12); restar 1 |
 | **recorrer** | con índice, o con un puntero de `miembros` a `miembros + cantidad` |
 
-`buscar` devuelve un **puntero** al elemento, no una copia: con él se modifica
-el héroe que está en el array (`tizon->vida -= 60`). Ese puntero deja de ser
-válido si después se quita o se ordena: los elementos cambian de lugar.
+`buscar` devuelve un **puntero** al elemento, no una copia, y con él se modifica el héroe que está en el array (`tizon->vida -= 60`). Ese puntero deja de ser válido si después se quita o se ordena, porque los elementos cambian de lugar.
 
 #### Ordenar a mano: selección
 En cada vuelta se busca el **mayor** de lo que falta ordenar y se lo
@@ -6434,8 +6397,7 @@ for (int pasada = 0; pasada < n - 1; pasada++) {
     if (!cambio) break;
 }
 ```
-Con structs se intercambia el struct **entero** (`Heroe aux = h[i]; …`): así
-cada nombre se mueve junto con sus datos.
+Con structs se intercambia el struct **entero** (`Heroe aux = h[i]; …`), así cada nombre se mueve junto con sus datos.
 
 #### Ordenar con desempate
 Los parciales piden cosas como «por promedio **descendente** y, si empatan, por
@@ -6742,9 +6704,7 @@ w1.c:11:32: error: too few arguments to function ‘comparar’
       |                                ^~~~~~~~
 ```
 
-**Ogro: el tamaño equivocado.** `qsort(v, 4, sizeof(char), comparar)` sobre un
-array de `int` compila sin avisos y **no ordena**: `qsort` cree que cada
-elemento ocupa 1 byte.
+**Ogro: el tamaño equivocado.** `qsort(v, 4, sizeof(char), comparar)` sobre un array de `int` compila sin avisos y **no ordena**, porque `qsort` cree que cada elemento ocupa 1 byte.
 ```
 5 2 9 1
 ```
@@ -6753,11 +6713,9 @@ Usá siempre `sizeof(v[0])` o `sizeof(Tipo)`.
 **Ogro: quitar sin correr.** Si solo se resta `cantidad`, se pierde el
 **último** elemento, no el que se quería quitar.
 
-**Orco: agregar sin mirar la capacidad.** `miembros[cantidad]` con
-`cantidad == MAX` escribe fuera del array (`make asan` lo atrapa).
+**Orco: agregar sin mirar la capacidad.** Con `cantidad == MAX`, `miembros[cantidad]` escribe fuera del array (`make asan` lo atrapa).
 
-**Troll: el puntero viejo.** Guardar el puntero que devolvió `buscar`, después
-quitar u ordenar, y seguir usándolo: ahora apunta a **otro** héroe.
+**Troll: el puntero viejo.** Si guardás el puntero que devolvió `buscar`, después quitás u ordenás y seguís usándolo, ahora apunta a **otro** héroe.
 
 ### Micro-misión R02-N06-P1 · El estante de fichas
 
@@ -6772,7 +6730,7 @@ recompensa: xp 10, oro 10
 El registro de la Forja es un estante con lugar para diez fichas, pero hoy hay cuatro. Tizón quiere el listado y el promedio de fuerza, sin contar los lugares vacíos.
 
 #### Gheco sugiere
-Un array puede guardar structs: un estante de fichas. Se recorre como cualquier array, y de cada ficha se usa el campo con el punto: `v[i].edad`.
+Un array puede guardar structs, como un estante de fichas. Se recorre como cualquier array, y de cada ficha se usa el campo con el punto: `v[i].edad`.
 
 Ojo: si el array tiene lugar para 10 pero cargaste 4, recorré hasta la **cantidad** cargada, no hasta el tamaño. Los otros cajones están vacíos.
 
@@ -6781,8 +6739,8 @@ Completá el recorrido y la suma.
 
 #### Pasos
 1. Hay dos `___`.
-2. En el `for`: `cantidad` (cuántas fichas hay cargadas).
-3. En la suma: `registro[i].fuerza`.
+2. En el `for` va `cantidad` (cuántas fichas hay cargadas).
+3. En la suma va `registro[i].fuerza`.
 4. Tocá **Ejecutar**. Tiene que salir `promedio: 18.00`.
 
 #### Código inicial
@@ -6876,8 +6834,8 @@ Completá la comparación y lo que se devuelve si no está.
 
 #### Pasos
 1. Hay dos `___`.
-2. En el `if`: `v[i].legajo == legajo`.
-3. En el último `return`: `-1` (no está).
+2. En el `if` va `v[i].legajo == legajo`.
+3. En el último `return` va `-1` (no está).
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -6957,7 +6915,7 @@ int main(void)
 ```
 
 #### Al superarla
-El 103 no existe. Chispa jura que es el suyo. Ferrum le recuerda que Chispa no es aprendiz: es un problema.
+El 103 no existe. Chispa jura que es el suyo. Ferrum le recuerda que Chispa no es aprendiz, sino un problema.
 
 #### Imagen
 - Un fichero de hierro con legajos numerados.
@@ -6976,7 +6934,7 @@ recompensa: xp 15, oro 15
 Ferrum quiere el cuadro de honor por temple de mayor a menor y, si empatan, por nombre. Kira los ordenó por altura. Tizón quedó primero por tercera vez y nadie le cree.
 
 #### Gheco sugiere
-Para ordenar, el método de la **burbuja** recorre el array muchas veces comparando vecinos de a dos: si están al revés, los intercambia. Los grandes van «subiendo» como burbujas.
+Para ordenar, el método de la **burbuja** recorre el array muchas veces comparando vecinos de a dos, y si están al revés, los intercambia. Los grandes van «subiendo» como burbujas.
 
 Para decidir el orden conviene una función `va_antes(a, b)` que conteste «¿`a` va antes que `b`?»:
 
@@ -7076,7 +7034,7 @@ int main(void)
 ```
 
 #### Al superarla
-Kira primera; Hulda y Tizón empatados, en orden alfabético. Tizón pide que lo midan de nuevo. Lo miden. Sigue tercero.
+Kira primera, y Hulda y Tizón, empatados, en orden alfabético. Tizón pide que lo midan de nuevo. Lo miden. Sigue tercero.
 
 #### Imagen
 - El cuadro de honor de la Forja colgado en la pared, con cuatro nombres.
@@ -7095,13 +7053,13 @@ recompensa: xp 15, oro 15
 Ferrum saca de un cajón un autómata de bronce que ordena cualquier cosa… si le explicás cómo comparar. Kira tiene que escribir esa explicación para ordenar los lingotes por precio.
 
 #### Gheco sugiere
-C trae una función para ordenar: `qsort`, de `<stdlib.h>`. Ella hace todo el trabajo, pero vos le decís **cómo comparar** dos elementos con una función:
+C trae una función para ordenar, `qsort`, de `<stdlib.h>`. Ella hace todo el trabajo, pero vos le decís **cómo comparar** dos elementos con una función:
 
 ```c
 int comparar(const void *a, const void *b)
 ```
 
-`void *` es un puntero «a cualquier cosa»: adentro lo convertís al tipo de verdad (`const Lingote *x = a;`). La función devuelve un número **negativo** si `a` va antes, **positivo** si va después y **0** si da igual. Restar los dos valores da justo eso.
+`void *` es un puntero «a cualquier cosa», y adentro lo convertís al tipo de verdad (`const Lingote *x = a;`). La función devuelve un número **negativo** si `a` va antes, **positivo** si va después y **0** si da igual. Restar los dos valores da justo eso.
 
 #### Desafío
 Completá la comparación.
@@ -7198,7 +7156,7 @@ En la entrada de la Arena hay un tablero con los cinco mejores puntajes. Tizón 
 #### Gheco sugiere
 El tablero tiene lugar para 5 y siempre está ordenado de mayor a menor. Para meter un puntaje nuevo:
 
-1. Buscá el primer puesto con menos puntos que el nuevo: ahí va.
+1. Buscá el primer puesto con menos puntos que el nuevo, porque ahí va.
 2. Corré los de abajo un lugar hacia atrás, empezando por el último (si el tablero estaba lleno, el último se cae).
 3. Poné el nuevo en el hueco.
 
@@ -8011,7 +7969,7 @@ Porque viajan juntos: una función que recibe el struct sabe cuántos elementos 
 
 #### ¿Qué devuelve `buscar` si no encuentra nada? ¿Por qué devuelve un puntero y no una copia?
 
-`NULL`. Devuelve un puntero para que se pueda modificar el elemento encontrado dentro del array (una copia no cambiaría el original).
+`NULL`. Devuelve un puntero para que se pueda modificar el elemento encontrado dentro del array, porque una copia no cambiaría el original.
 
 #### Para quitar el elemento 1 de 4, ¿qué elementos se mueven y hacia dónde?
 
@@ -8053,7 +8011,7 @@ usa: mem.punteros, col.registros, prog.matematica-azar
 
 Al final de los pasillos numerados está la **Arena**, donde los aprendices prueban lo que aprendieron. {mentor} le da a Kira un escudo y dos pociones; la espada rajada se queda en la vaina.
 
-—Cuatro rivales. El último es la **Araña de las Direcciones**: teje carteles falsos y los cambia de lugar. No le ganás con fuerza: le ganás sabiendo cuándo pegar, cuándo cubrirte y **adónde apunta cada hilo**.
+—Cuatro rivales. El último es la **Araña de las Direcciones**, que teje carteles falsos y los cambia de lugar. No le ganás con fuerza: le ganás sabiendo cuándo pegar, cuándo cubrirte y **adónde apunta cada hilo**.
 
 Por primera vez desde que llegó, Kira no tira el primer golpe. Saca la libreta de Tizón y empieza a anotar direcciones. Tizón, en la tribuna, se emociona tanto que se le cae el calibre.
 
@@ -8131,7 +8089,7 @@ Tres decisiones para mirar:
   - Linux: `gcc -std=c11 -Wall -Wextra main.c -o programa` y `./programa`
   - Windows: `gcc -std=c11 -Wall -Wextra main.c -o programa.exe` y `programa.exe`
   - Con las respuestas en un archivo: `./programa < main.entrada.txt` (Linux) o `programa.exe < main.entrada.txt` (Windows).
-  - Con los detectores de memoria, solo en Linux: agregá `-g -fsanitize=address`. En Windows (MinGW) no existe: usá `-fsanitize=undefined`.
+  - Con los detectores de memoria, solo en Linux, agregá `-g -fsanitize=address`. En Windows (MinGW) no existe, así que usá `-fsanitize=undefined`.
 
 ### Código de ejemplo
 
@@ -8565,12 +8523,9 @@ Un proyecto así junta todo lo de la rama en un programa completo, como uno de v
 
 Los que aparecieron escribiendo este proyecto:
 
-**Ogro: el texto cortado en el medio de una letra.** `printf("%-5.5s")` corta
-por **bytes**: "Araña" quedaba como "Arañ" más medio carácter.
+**Ogro: el texto cortado en el medio de una letra.** `printf("%-5.5s")` corta por **bytes**, así que "Araña" quedaba como "Arañ" más medio carácter.
 
-**Ogro: el juego que no se puede probar.** Con `srand(time(NULL))`, cada
-partida es distinta y no hay salida esperada contra la cual comparar. Semilla
-fija para probar; la hora, para jugar.
+**Ogro: el juego que no se puede probar.** Con `srand(time(NULL))`, cada partida es distinta y no hay salida esperada contra la cual comparar. Para probar va una semilla fija, y para jugar, la hora.
 
 **Ogro: el `switch` sobre un número que no es del `enum`.** `pedir_opcion`
 asegura que la opción esté entre 1 y 4 antes de convertirla a `Accion`. Sin esa
@@ -8580,9 +8535,7 @@ validación, un 7 no entraría en ningún `case`.
 pasa la dirección de **esa** oleada. Si se pasara `oleadas` (sin índice), todas
 las peleas serían contra el Slime.
 
-**Orco: agregar más oleadas sin mirar el tamaño.** El total sale de
-`sizeof(oleadas) / sizeof(oleadas[0])`: si se agrega un rival al array, el
-bucle se ajusta solo.
+**Orco: agregar más oleadas sin mirar el tamaño.** El total sale de `sizeof(oleadas) / sizeof(oleadas[0])`, así que si se agrega un rival al array, el bucle se ajusta solo.
 
 ### Micro-misión R02-N07-P1 · Los carteles falsos
 
@@ -8598,7 +8551,7 @@ recompensa: xp 15, oro 15
 En la Arena, la **Araña de las Direcciones** teje carteles que apuntan a otros carteles. Kira, por primera vez, no tira el primer golpe: saca la libreta de Tizón y sigue los hilos de a uno.
 
 #### Gheco sugiere
-Un puntero también vive en un cajón, así que tiene dirección. Un **puntero a puntero** guarda la dirección de otro puntero: un cartel que señala a otro cartel.
+Un puntero también vive en un cajón, así que tiene dirección. Un **puntero a puntero** guarda la dirección de otro puntero, como un cartel que señala a otro cartel.
 
 ```c
 int x = 5;
@@ -8606,15 +8559,15 @@ int *p = &x;
 int **pp = &p;
 ```
 
-- `*pp` es lo que está donde apunta `pp`: el puntero `p`.
-- `**pp` sigue los dos carteles hasta el final: el valor de `x`.
+- `*pp` es lo que está donde apunta `pp`, o sea, el puntero `p`.
+- `**pp` sigue los dos carteles hasta el final, y da el valor de `x`.
 
 #### Desafío
 Seguí los dos carteles hasta el tesoro.
 
 #### Pasos
 1. Buscá el `___` en el `printf`.
-2. Cambialo por `**cartel_al_cartel` (dos asteriscos: seguís los dos carteles).
+2. Cambialo por `**cartel_al_cartel` (dos asteriscos, porque seguís los dos carteles).
 3. Tocá **Ejecutar**. Tiene que salir `el tesoro vale 99`.
 
 #### Código inicial
@@ -8671,7 +8624,7 @@ recompensa: xp 15, oro 15
 La Araña tiende su red justo después del último lugar del array: espera que alguien lea uno de más. Hulda le pasa a Kira una regla: «antes de pisar, contá».
 
 #### Gheco sugiere
-C no revisa si un índice existe: si pedís `v[10]` en un array de 4, lee memoria que no es tuya, sin avisar. Por eso, cuando el índice viene de afuera (lo escribió alguien), revisalo **antes** de usarlo:
+C no revisa si un índice existe. Si pedís `v[10]` en un array de 4, lee memoria que no es tuya, sin avisar. Por eso, cuando el índice viene de afuera (lo escribió alguien), revisalo **antes** de usarlo:
 
 ```c
 if (pos >= 0 && pos < n) {
@@ -8764,7 +8717,7 @@ recompensa: xp 15, oro 15
 La Araña muerde y envenena: cada turno le saca vida a quien muerde. Kira escribe un turno que actúa sobre las fichas **originales**, con carteles.
 
 #### Gheco sugiere
-La función recibe dos punteros a struct: el que pega y el que recibe. Con la flecha, restás el ataque del primero a la vida del segundo: `victima->vida -= atacante->ataque;`.
+La función recibe dos punteros a struct, el que pega y el que recibe. Con la flecha, restás el ataque del primero a la vida del segundo: `victima->vida -= atacante->ataque;`.
 
 Después, que la vida no quede negativa: si bajó de 0, la dejás en 0. El atacante no cambia, así que puede ir con `const`.
 
@@ -8863,7 +8816,7 @@ item: Hilo de las Direcciones
 La Araña tiene cuatro patas sanas y una vida enorme. Kira anotó en la libreta qué golpe va a cada pata. Si los aplica en orden, sobre las patas **originales**, la Araña se enreda en su propia tela.
 
 #### Gheco sugiere
-`golpear` recibe la dirección de una pata, así cambia la original: en el bucle se llama con `&patas[i]`.
+`golpear` recibe la dirección de una pata, así que cambia la original. En el bucle se llama con `&patas[i]`.
 
 Al final, otro recorrido cuenta las patas que quedaron con resistencia 0.
 
@@ -8872,8 +8825,8 @@ Completá la llamada y la cuenta de patas rotas.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `golpear(___, golpe);`: `&patas[i]` (la dirección de esa pata).
-3. En el `if`: `patas[i].resistencia == 0`.
+2. En `golpear(___, golpe);` va `&patas[i]` (la dirección de esa pata).
+3. En el `if` va `patas[i].resistencia == 0`.
 4. Tocá **Ejecutar**. Tiene que salir `patas rotas: 3 de 4`.
 
 #### Código inicial
@@ -8984,15 +8937,15 @@ Antes de la Araña, en la Arena aparece un goblin con dagas envenenadas. Tizón 
 —Si te pincha, el veneno dura tres turnos. Una poción también lo cura.
 
 #### Gheco sugiere
-Agregá a `Partida` un campo nuevo: cuántos turnos de veneno le quedan a Kira.
+Agregá a `Partida` un campo nuevo, con cuántos turnos de veneno le quedan a Kira.
 
 - Cuando el Goblin pega y Kira no estaba envenenada, el campo pasa a 3.
 - Al empezar el turno de Kira, si es mayor que 0, pierde 3 de vida y el campo baja uno.
 - La poción también lo pone en 0.
 
-La salida esperada es la del navegador: en tu compu, `rand()` puede dar otros números.
+La salida esperada es la del navegador. En tu compu, `rand()` puede dar otros números.
 
-`strstr(texto, "Goblin")` busca un texto dentro de otro: si no lo encuentra, devuelve `NULL`.
+`strstr(texto, "Goblin")` busca un texto dentro de otro, y si no lo encuentra, devuelve `NULL`.
 
 #### Desafío
 Cada golpe del Goblin envenena a Kira (si no lo
@@ -9739,7 +9692,7 @@ Cada rival vencido deja oro: su vida máxima dividida por 3 (división entera).
 
 La tienda es un menú adentro de un bucle que termina cuando se elige 0. Antes de vender, revisá que el oro alcance; si no, avisás y no comprás. Se puede comprar varias cosas antes de salir.
 
-La salida esperada es la del navegador: en tu compu, `rand()` puede dar otros números.
+La salida esperada es la del navegador. En tu compu, `rand()` puede dar otros números.
 
 #### Desafío
 Cada rival deja oro (su vida máxima / 3). La
@@ -10503,7 +10456,7 @@ Para recordar cada golpe, agregá a `Partida` un array de structs (turno, rival 
 
 Al final, ordená con `qsort`: la función de comparación pone primero el de más daño y, si empatan, el de turno más chico. Mostrá los tres primeros.
 
-La salida esperada es la del navegador: en tu compu, `rand()` puede dar otros números.
+La salida esperada es la del navegador. En tu compu, `rand()` puede dar otros números.
 
 #### Desafío
 Guardá cada golpe de Kira en un array de structs
@@ -11653,7 +11606,7 @@ Opción: Fin del día.
 
 #### ¿Por qué `golpear` recibe el atacante como `const Luchador *` y el defensor como `Luchador *`?
 
-Porque el atacante solo se lee (`const` lo garantiza) y el defensor se modifica: pierde vida.
+Porque el atacante solo se lee (`const` lo garantiza) y el defensor se modifica, porque pierde vida.
 
 #### ¿Qué pasaría si `pelear` recibiera el `Luchador` por valor?
 
@@ -11673,7 +11626,7 @@ Con `srand(time(NULL))` en lugar de una semilla fija.
 
 #### ¿Qué habría que tocar para agregar una quinta oleada?
 
-Agregar el rival al array de oleadas (y su cantidad): el bucle principal ya recorre la lista.
+Hay que agregar el rival al array de oleadas (y su cantidad), porque el bucle principal ya recorre la lista.
 
 ### Soluciones (docente)
 

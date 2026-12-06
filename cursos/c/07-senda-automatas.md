@@ -53,7 +53,7 @@ El puerto cambia según el sistema: en **Linux** es `/dev/ttyACM0` (o `/dev/ttyU
 
 #### `setup()` y `loop()`
 
-Un sketch no tiene `main`: tiene dos funciones. `setup()` corre **una vez** al encender la placa; `loop()` corre **para siempre** después. Es el bucle de juego, pero en la placa.
+Un sketch no tiene `main`, sino dos funciones: `setup()` corre **una vez** al encender la placa, y `loop()` corre **para siempre** después. Es el bucle de juego, pero en la placa.
 
 ```cpp
 void setup()
@@ -73,7 +73,7 @@ void loop()
 
 #### El problema de `delay()`
 
-Mientras hace `delay(500)`, la placa **no hace nada más**: no lee botones ni sensores. La solución es la misma idea del *delta time*: mirar el reloj y actuar cuando pasó el tiempo.
+Mientras hace `delay(500)`, la placa **no hace nada más**, o sea que no lee botones ni sensores. La solución es la misma idea del *delta time*: mirar el reloj y actuar cuando pasó el tiempo.
 
 ```cpp
 if (millis() - ultimoCambio >= 400) {   // millis(): milisegundos desde que se encendió
@@ -86,7 +86,7 @@ if (millis() - ultimoCambio >= 400) {   // millis(): milisegundos desde que se e
 
 #### El puerto serie
 
-`Serial.print` y `Serial.println` mandan texto por el cable USB. Del otro lado, el monitor serie (o un programa tuyo) lo lee. Las dos puntas tienen que usar la **misma velocidad**: 115200.
+`Serial.print` y `Serial.println` mandan texto por el cable USB. Del otro lado, el monitor serie (o un programa tuyo) lo lee. Las dos puntas tienen que usar la **misma velocidad**, 115200.
 
 ### Código de ejemplo
 
@@ -134,13 +134,13 @@ Arduino y placas parecidas están en impresoras 3D, estaciones meteorológicas c
 
 **Slime: el sketch mal nombrado.** El archivo `.ino` tiene que llamarse igual que su carpeta: `Blink/Blink.ino`.
 
-**Ogro: el monitor mudo o con basura.** Distinta velocidad en `Serial.begin` y en el monitor: aparecen caracteres raros o nada.
+**Ogro: el monitor mudo o con basura.** Si `Serial.begin` y el monitor tienen distinta velocidad, aparecen caracteres raros o nada.
 
 **Troll: el puerto ocupado.** No se puede subir el sketch mientras el monitor serie tiene el puerto abierto (`Device or resource busy`).
 
 **Ogro: `delay` que traba todo.** Con `delay`, un botón apretado durante la espera no se detecta.
 
-**Goblin: `millis()` en un `int`.** Un `int` del Uno tiene 16 bits: a los 32 segundos se desborda. Siempre `unsigned long`.
+**Goblin: `millis()` en un `int`.** Un `int` del Uno tiene 16 bits, así que a los 32 segundos se desborda. Siempre va `unsigned long`.
 
 ### Micro-misión S02-N01-P1 · Parpadear sin delay
 
@@ -170,8 +170,8 @@ Completá la condición y lo que se anota.
 
 #### Pasos
 1. Hay dos `___`.
-2. En el `if`: ya pasó el intervalo desde la última vez, `ahora - ultimo >= INTERVALO`.
-3. Después de cambiar el led, anotá cuándo: `ultimo = ahora`.
+2. En el `if` va que ya pasó el intervalo desde la última vez: `ahora - ultimo >= INTERVALO`.
+3. Después de cambiar el led, anotá cuándo, con `ultimo = ahora`.
 4. Tocá **Ejecutar**. Tiene que cambiar cada 500 ms.
 
 #### Código inicial
@@ -251,14 +251,14 @@ Un semáforo es una máquina de estados con reloj: verde dura 3000 ms, amarillo 
 
 Guardás desde cuándo está en el estado actual. Cuando pasó su duración, se pasa al siguiente y se anota el momento del cambio.
 
-Para pasar al siguiente en ronda (0, 1, 2, 0, 1…) sirve el resto: `(estado + 1) % 3`. Después del 2, `3 % 3` da 0 y vuelve al verde.
+Para pasar al siguiente en ronda (0, 1, 2, 0, 1…) sirve el resto, `(estado + 1) % 3`. Después del 2, `3 % 3` da 0 y vuelve al verde.
 
 #### Desafío
 Completá el cambio de estado.
 
 #### Pasos
 1. Hay un `___` en `estado = ___;`.
-2. Pasá al siguiente y volvé a 0 después del 2: `(estado + 1) % 3`.
+2. Pasá al siguiente y volvé a 0 después del 2, con `(estado + 1) % 3`.
 3. Tocá **Ejecutar**. Tiene que salir verde, amarillo, rojo y verde.
 
 #### Código inicial
@@ -314,7 +314,7 @@ int main(void)
 ```
 
 #### Al superarla
-Verde, amarillo, rojo, verde. Chispa espera el verde por primera vez. Le parece una eternidad. Fueron dos segundos.
+Verde, amarillo, rojo, verde. Chispa espera el verde por primera vez, y le parece una eternidad. Fueron dos segundos.
 
 #### Imagen
 - Un semáforo de latón con tres luces en la puerta del Taller.
@@ -330,17 +330,17 @@ recompensa: xp 15, oro 15
 ```
 
 #### Escena
-El autómata tiene 8 leds en el pecho, y el Taller los guarda en un solo byte: cada bit, un led. Tizón quiere encender el 0 y el 3 y apagar el 7, sin tocar los demás.
+El autómata tiene 8 leds en el pecho, y el Taller los guarda en un solo byte, con un bit para cada led. Tizón quiere encender el 0 y el 3 y apagar el 7, sin tocar los demás.
 
 #### Gheco sugiere
 En una placa, varios leds se manejan con un solo byte, el **puerto**: cada bit es un pin (1 prendido, 0 apagado). Es lo mismo que las banderas de la rama 1:
 
-- prender el pin `n`: `puerto |= (1 << n);`
-- apagarlo: `puerto &= ~(1 << n);`
+- para prender el pin `n`, `puerto |= (1 << n);`
+- para apagarlo, `puerto &= ~(1 << n);`
 
 `%02X` muestra el byte en hexadecimal con dos cifras y letras mayúsculas.
 
-`0x80` es un número escrito en **hexadecimal** (128): en binario, `10000000`, el bit 7 prendido.
+`0x80` es un número escrito en **hexadecimal** (128). En binario es `10000000`, con el bit 7 prendido.
 
 #### Desafío
 Completá el encendido y el apagado.
@@ -490,7 +490,7 @@ Conectá dos LEDs (con su resistencia de 220 Ω) a los pines 12 y 11. Hacé que 
 
 #### Criterio de aprobación
 
-- No usa `delay`: todo con `millis()`.
+- No usa `delay`: todo va con `millis()`.
 - Cada LED tiene su struct y se actualiza con la misma función.
 - Los dos ritmos son independientes.
 
@@ -661,7 +661,7 @@ bool apretado = digitalRead(2) == LOW;     // apretado = LOW
 
 #### El rebote
 
-Un botón mecánico, al cerrarse, **rebota**: durante uno o dos milisegundos se abre y se cierra varias veces. Si se cuenta cada cambio, una pulsación cuenta como cinco. La solución: aceptar un cambio solo si se mantuvo **estable** un tiempo (20 ms):
+Un botón mecánico, al cerrarse, **rebota**: durante uno o dos milisegundos se abre y se cierra varias veces. Si se cuenta cada cambio, una pulsación cuenta como cinco. La solución es aceptar un cambio solo si se mantuvo **estable** un tiempo (20 ms):
 
 ```cpp
 if (leido != ultimoLeido) {                // cambió: todavía puede ser rebote
@@ -736,13 +736,13 @@ El antirrebote está en todo aparato con botones: controles remotos, teclados, a
 
 **Ogro: la lógica al revés.** Con `INPUT_PULLUP`, apretado es `LOW`. Si no se invierte, el programa cree que el botón está apretado todo el tiempo.
 
-**Ogro: contar los rebotes.** Una pulsación cuenta varias veces.
+**Ogro: contar los rebotes.** Así, una pulsación cuenta varias veces.
 
-**Ogro: contar mientras se mantiene.** Contar cada vez que se lee `LOW` en lugar del **flanco** (el momento en que pasa de suelto a apretado): mantenerlo apretado suma sin parar.
+**Ogro: contar mientras se mantiene.** Si contás cada vez que se lee `LOW` en lugar del **flanco** (el momento en que pasa de suelto a apretado), mantenerlo apretado suma sin parar.
 
 **Slime: PWM en un pin sin `~`.** `analogWrite` en un pin sin PWM solo prende o apaga.
 
-**Goblin: la lectura que tiembla.** Las lecturas analógicas varían un poco aunque la perilla esté quieta: para avisar cambios hace falta un umbral.
+**Goblin: la lectura que tiembla.** Las lecturas analógicas varían un poco aunque la perilla esté quieta, así que para avisar cambios hace falta un umbral.
 
 ### Micro-misión S02-N02-P1 · El botón que rebota
 
@@ -766,7 +766,7 @@ Completá la condición de lectura estable.
 
 #### Pasos
 1. Hay un `___` en el `if`.
-2. La lectura es estable si no cambió durante `ESTABLE` ms: `ahora - desde >= ESTABLE`.
+2. La lectura es estable si no cambió durante `ESTABLE` ms, o sea, `ahora - desde >= ESTABLE`.
 3. Tocá **Ejecutar**. Tiene que salir `pulsaciones: 1`.
 
 #### Código inicial
@@ -840,7 +840,7 @@ int main(void)
 ```
 
 #### Al superarla
-Una pulsación, aunque el contacto rebotó cuatro veces. Tizón guarda la lupa con cariño: fue su gran descubrimiento.
+Una pulsación, aunque el contacto rebotó cuatro veces. Tizón guarda la lupa con cariño, porque fue su gran descubrimiento.
 
 #### Imagen
 - Un botón de latón visto con lupa, con chispitas de rebote en el contacto.
@@ -859,7 +859,7 @@ recompensa: xp 15, oro 15
 La perilla del autómata da números de 0 a 1023, y el brazo (un servo) va de 0 a 180 grados. Chispa giró la perilla al máximo y el brazo intentó ir a 1023 grados. Hubo un ruido feo.
 
 #### Gheco sugiere
-Una perilla da un número de 0 a 1023, pero un servo (un motorcito que gira a un ángulo) quiere de 0 a 180. Hay que pasar de un rango al otro: es una **regla de tres**.
+Una perilla da un número de 0 a 1023, pero un servo (un motorcito que gira a un ángulo) quiere de 0 a 180. Hay que pasar de un rango al otro, y eso es una **regla de tres**.
 
 `mapear(x, in_min, in_max, out_min, out_max)`: cuánto avanzó `x` en el rango de entrada, por el tamaño del rango de salida, dividido el tamaño del rango de entrada, más el comienzo del rango de salida.
 
@@ -870,7 +870,7 @@ Completá la cuenta de `mapear`.
 
 #### Pasos
 1. Hay un `___` en el `return`.
-2. Es la regla de tres de un rango al otro: `(x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min`.
+2. Es la regla de tres de un rango al otro, `(x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min`.
 3. Tocá **Ejecutar**. `512` tiene que dar 90 grados.
 
 #### Código inicial
@@ -939,7 +939,7 @@ recompensa: xp 15, oro 15
 La perilla tiembla: 510, 515, 508, 600 (un salto), 512… y el brazo tiembla con ella. Tizón propone promediar las últimas 4 lecturas.
 
 #### Gheco sugiere
-Las lecturas de un sensor tiemblan un poco. Para suavizarlas se promedian las últimas 4: un **promedio móvil**.
+Las lecturas de un sensor tiemblan un poco. Para suavizarlas se promedian las últimas 4, y eso es un **promedio móvil**.
 
 Se guardan en un array de 4 que se usa en ronda (posición `i % 4`). Para no sumar todo de nuevo cada vez, al llegar una lectura:
 
@@ -954,8 +954,8 @@ Completá la actualización de la suma.
 
 #### Pasos
 1. Hay dos `___`.
-2. Antes de pisar la lectura vieja, restala: `suma -= ventana[pos];`.
-3. Después de guardar la nueva, sumala: `suma += ventana[pos];`.
+2. Antes de pisar la lectura vieja, restala con `suma -= ventana[pos];`.
+3. Después de guardar la nueva, sumala con `suma += ventana[pos];`.
 4. Tocá **Ejecutar**. La última tiene que dar `promedio 511`.
 
 #### Código inicial
@@ -1344,9 +1344,9 @@ Los protocolos de línea de texto están en todos lados: los módems y los módu
 
 **Orco: la orden sin límite.** Juntar caracteres sin controlar el tamaño del array desborda la memoria (y en la placa hay muy poca).
 
-**Goblin: el `\r` escondido.** Algunos monitores mandan `\r\n`: si no se descarta el `\r`, la orden `LED 1` no coincide.
+**Goblin: el `\r` escondido.** Algunos monitores mandan `\r\n`, y si no se descarta el `\r`, la orden `LED 1` no coincide.
 
-**Ogro: mandar solo los cambios.** Si se pierde el mensaje "soltó el botón", la compu cree que sigue apretado para siempre.
+**Ogro: mandar solo los cambios.** Si se pierde el mensaje «soltó el botón», la compu cree que sigue apretado para siempre.
 
 **Troll: el puerto sin configurar.** Sin `termios`, el sistema procesa los bytes (eco, fin de línea) y los mensajes llegan mezclados.
 
@@ -1365,14 +1365,14 @@ El primer autómata de Kira le manda a la compu un mensaje larguísimo sin pausa
 #### Gheco sugiere
 La placa y la compu se hablan por un cable mandando texto, una línea por mensaje. Cada mensaje empieza con una letra que dice qué es: `S 23` es un sensor con su valor y `B 1` es el botón.
 
-Para separarlo: `sscanf(linea, "%c %d", &tipo, &valor)` tiene que devolver 2. Si no devuelve 2, o la letra no es `S` ni `B`, el mensaje no se entiende: lo contás como ignorado.
+Para separarlo, `sscanf(linea, "%c %d", &tipo, &valor)` tiene que devolver 2. Si no devuelve 2, o la letra no es `S` ni `B`, el mensaje no se entiende, y lo contás como ignorado.
 
 #### Desafío
 Completá la lectura del mensaje.
 
 #### Pasos
 1. Hay un `___` en el `if`.
-2. Leé la letra y el número del renglón y fijate que salgan los dos: `sscanf(linea, "%c %d", &tipo, &valor) == 2`.
+2. Leé la letra y el número del renglón y fijate que salgan los dos, con `sscanf(linea, "%c %d", &tipo, &valor) == 2`.
 3. Tocá **Ejecutar**. Tiene que terminar con `ignoradas: 2`.
 
 #### Código inicial
@@ -1456,7 +1456,7 @@ recompensa: xp 15, oro 15
 Chispa se paró arriba del cable y algunos mensajes llegan cambiados. Kira agrega a cada mensaje una **suma de control**: si no coincide, el mensaje se descarta.
 
 #### Gheco sugiere
-Por un cable, a veces un mensaje llega dañado. Para darse cuenta, quien manda agrega una **suma de control**: un número calculado con el valor. Acá: `suma = valor % 97`.
+Por un cable, a veces un mensaje llega dañado. Para darse cuenta, quien manda agrega una **suma de control**, que es un número calculado con el valor. Acá es `suma = valor % 97`.
 
 Quien recibe vuelve a hacer la cuenta con el valor que le llegó. Si no da la misma suma, algo se dañó en el camino.
 
@@ -1465,7 +1465,7 @@ Completá la comprobación.
 
 #### Pasos
 1. Hay un `___` en el `if`.
-2. El valor está sano si su resto por 97 es igual a la suma que vino: `valor % 97 == suma`.
+2. El valor está sano si su resto por 97 es igual a la suma que vino, o sea, `valor % 97 == suma`.
 3. Tocá **Ejecutar**. `240` tiene que salir dañado.
 
 #### Código inicial
@@ -1549,10 +1549,10 @@ extensiones: zip, ino
 
 Programá la placa para que responda órdenes de texto por el puerto serie, sin importar mayúsculas y sin bloquear el `loop()`:
 
-- `HOLA`: responde un saludo.
+- `HOLA` responde un saludo.
 - `LED 1` / `LED 0`: prende o apaga el LED de la placa y lo confirma.
-- `LEER`: responde el valor de A0.
-- Cualquier otra cosa: `No entiendo: ...`.
+- `LEER` responde el valor de A0.
+- Con cualquier otra cosa, `No entiendo: ...`.
 
 Juntá cada orden hasta el `\n`, descartando el `\r` y sin pasarte de 40 caracteres.
 
@@ -1819,7 +1819,7 @@ B apretado
 
 #### ¿Por qué conviene que la placa mande su estado completo en cada línea?
 
-Porque si se pierde una línea, la siguiente corrige: el estado nunca queda desactualizado.
+Porque si se pierde una línea, la siguiente corrige, y el estado nunca queda desactualizado.
 
 #### ¿Cómo recibe órdenes la placa sin bloquear el `loop()`?
 
@@ -1872,7 +1872,7 @@ Toda la Senda de los Autómatas y la mazmorra del jefe final (R05-N04).
 
 #### El reparto del trabajo
 
-- **La placa**: lee botones y joystick y los manda (`S a b x y`), 30 veces por segundo. Obedece órdenes simples (`R150`: vibrar 150 ms; `P7`: mostrar 7 en los LEDs).
+- **La placa** lee botones y joystick y los manda (`S a b x y`) 30 veces por segundo. Obedece órdenes simples (`R150` es vibrar 150 ms, y `P7`, mostrar 7 en los LEDs).
 - **La compu**: tiene el juego (la mazmorra) y decide qué pasa.
 
 Ninguna de las dos espera a la otra: cada una lee lo que hay y sigue.
@@ -1949,7 +1949,7 @@ Es la arquitectura de los controles de videojuegos, los simuladores de manejo y 
 
 El Guardián combina a las criaturas de la Senda:
 
-- **Ogro**: un paso por cada línea recibida: mantener el joystick recorre media mazmorra de golpe. Hay que detectar el flanco.
+- **Ogro**: dar un paso por cada línea recibida, así que mantener el joystick recorre media mazmorra de golpe. Hay que detectar el flanco.
 - **Ogro**: sin umbral, el temblor del joystick centrado produce pasos fantasma.
 - **Troll**: escribir al puerto sin revisar lo que devuelve `write`.
 - **Orco**: mostrar en 4 LEDs un número mayor a 15 (se limita con `constrain`).
@@ -1973,15 +1973,15 @@ En reposo, el joystick no marca 512 exacto: marca 509, 515… y el personaje cam
 Un joystick casi nunca queda exactamente en el centro: quieto puede marcar 509 o 517. Por eso se usa una **zona muerta**: todo lo que está cerca del centro se toma como quieto.
 
 - entre `CENTRO - ZONA` y `CENTRO + ZONA`: quieto;
-- más abajo: izquierda;
-- más arriba: derecha.
+- más abajo, izquierda;
+- más arriba, derecha.
 
 #### Desafío
 Completá la condición de la zona muerta.
 
 #### Pasos
 1. Hay un `___` en el `if`.
-2. Está quieto si cae cerca del centro, entre `CENTRO - ZONA` y `CENTRO + ZONA`: `x > CENTRO - ZONA && x < CENTRO + ZONA`.
+2. Está quieto si cae cerca del centro, entre `CENTRO - ZONA` y `CENTRO + ZONA`, o sea, `x > CENTRO - ZONA && x < CENTRO + ZONA`.
 3. Tocá **Ejecutar**. `540` tiene que salir `quieto`.
 
 #### Código inicial
@@ -2085,8 +2085,8 @@ Completá el movimiento y la apertura de la puerta.
 
 #### Pasos
 1. Hay dos `___`.
-2. Si la nueva posición vale, Kira se mueve: `pos = nueva;`.
-3. El botón abre la puerta solo si Kira está justo antes: `pos == PUERTA - 1`.
+2. Si la nueva posición vale, Kira se mueve con `pos = nueva;`.
+3. El botón abre la puerta solo si Kira está justo antes, o sea, `pos == PUERTA - 1`.
 4. Tocá **Ejecutar**. Tiene que terminar con `el guardian se inclina`.
 
 #### Código inicial
@@ -2716,7 +2716,7 @@ Porque llegan 30 estados por segundo: si se diera un paso por línea, mantener e
 
 #### ¿Cómo se sabe si el LED del bit 2 va prendido para mostrar el 6?
 
-Con `(6 >> 2) & 1`, que da 1: el 6 es `0110` en binario.
+Con `(6 >> 2) & 1`, que da 1, porque el 6 es `0110` en binario.
 
 #### ¿Para qué sirve el umbral del joystick?
 

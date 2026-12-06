@@ -40,7 +40,7 @@ Todo el camino principal, en especial structs (12), punteros (13) y el menú de 
 
 #### Instalar y compilar SDL3
 
-SDL3 es una biblioteca: hay que tenerla instalada y **enlazarla**. En Ubuntu reciente:
+SDL3 es una biblioteca, así que hay que tenerla instalada y **enlazarla**. En Ubuntu reciente:
 
 **Linux:**
 ```bash
@@ -185,17 +185,17 @@ SDL es la biblioteca que usan cientos de juegos comerciales, emuladores y reprod
 
 ### Errores habituales
 
-**Esqueleto: no enlazar SDL.** Compilar sin `$(pkg-config --libs sdl3)`:
+**Esqueleto: no enlazar SDL.** Si compilás sin `$(pkg-config --libs sdl3)`, aparece:
 
 ```
 undefined reference to `SDL_Init'
 ```
 
-**Slime: el `.h` que no aparece.** `fatal error: SDL3/SDL.h: No such file or directory`: SDL3 no está instalada o falta `--cflags`.
+**Slime: el `.h` que no aparece.** Si dice `fatal error: SDL3/SDL.h: No such file or directory`, SDL3 no está instalada o falta `--cflags`.
 
-**Ogro: moverse sin `dt`.** El juego va distinto en cada compu.
+**Ogro: moverse sin `dt`.** Así, el juego va distinto en cada compu.
 
-**Ogro: no vaciar los eventos.** Leer un solo evento por cuadro hace que la ventana tarde en responder o que el sistema diga que "no responde".
+**Ogro: no vaciar los eventos.** Leer un solo evento por cuadro hace que la ventana tarde en responder o que el sistema diga que «no responde».
 
 **Troll: no destruir lo que se creó.** La ventana y el renderer se devuelven al final, en orden inverso.
 
@@ -221,7 +221,7 @@ Completá la actualización de la posición en cada cuadro.
 
 #### Pasos
 1. Hay un `___` dentro del `while`.
-2. En cada cuadro, la caja avanza su velocidad: `x += velocidad`.
+2. En cada cuadro, la caja avanza su velocidad, con `x += velocidad`.
 3. Tocá **Ejecutar**. Tiene que ir de 12 en 12 hasta `x = 60`.
 
 #### Código inicial
@@ -280,7 +280,7 @@ int main(void)
 ```
 
 #### Al superarla
-Cinco cuadros, la caja avanza. Tizón le pide que no cierre más la ventana sin avisarle: quiere cronometrar todo.
+Cinco cuadros, y la caja avanza. Tizón le pide que no cierre más la ventana sin avisarle, porque quiere cronometrar todo.
 
 #### Imagen
 - Una puerta de vidrio negro detrás de la cual una caja de luz cian se mueve sobre una superficie que brilla.
@@ -309,7 +309,7 @@ Completá el avance con `dt`.
 
 #### Pasos
 1. Hay un `___` en `x += ___;`.
-2. Cada cuadro avanza la velocidad por el tiempo del cuadro: `velocidad * dt`.
+2. Cada cuadro avanza la velocidad por el tiempo del cuadro, o sea, `velocidad * dt`.
 3. Tocá **Ejecutar**. Las dos líneas tienen que dar `120.0 px`.
 
 #### Código inicial
@@ -397,7 +397,7 @@ Completá el rebote en el borde derecho.
 
 #### Pasos
 1. Hay un `___` después de `x = ANCHO - LADO;`.
-2. Al chocar con el borde derecho, la velocidad cambia de signo: `vx = -vx`.
+2. Al chocar con el borde derecho, la velocidad cambia de signo, con `vx = -vx`.
 3. Tocá **Ejecutar**. En el cuadro 2, `vx` tiene que pasar a `-15`.
 
 #### Código inicial
@@ -816,7 +816,7 @@ Porque puede haber varios eventos pendientes en un mismo cuadro y hay que proces
 
 #### Si aparece `undefined reference to SDL_Init`, ¿qué falta?
 
-Enlazar la biblioteca: agregar `$(pkg-config --libs sdl3)` (o `-lSDL3`) al comando.
+Hay que enlazar la biblioteca, agregando `$(pkg-config --libs sdl3)` (o `-lSDL3`) al comando.
 
 ### Soluciones (docente)
 
@@ -846,7 +846,7 @@ Kira mueve su primer personaje con el teclado y lo manda directo contra el borde
 
 - Distinguir **eventos** (algo que pasa una vez) del **estado** del teclado (qué está apretado ahora).
 - Mover un personaje con velocidad por segundo y la diagonal normalizada.
-- Usar el mouse: posición, botones y rueda.
+- Usar el mouse: la posición, los botones y la rueda.
 
 ### Antes de empezar
 
@@ -872,14 +872,14 @@ if (teclas[SDL_SCANCODE_W]) dy -= 1;
 
 #### La diagonal
 
-Con `dx = 1` y `dy = 1`, el vector mide √2 ≈ 1,41: en diagonal se iría un 41 % más rápido. Se **normaliza** dividiendo por su largo:
+Con `dx = 1` y `dy = 1`, el vector mide √2 ≈ 1,41, así que en diagonal se iría un 41 % más rápido. Se **normaliza** dividiendo por su largo:
 
 ```c
 float largo = sqrtf(dx * dx + dy * dy);
 if (largo > 0) { dx /= largo; dy /= largo; }
 ```
 
-`sqrtf` está en `<math.h>`: se compila con `-lm`.
+`sqrtf` está en `<math.h>`, así que se compila con `-lm`.
 
 #### El mouse
 
@@ -980,11 +980,11 @@ Todo juego y toda aplicación interactiva decide cómo leer la entrada: los jueg
 
 ### Errores habituales
 
-**Ogro: moverse con eventos.** Mover 5 píxeles en cada `SDL_EVENT_KEY_DOWN`: el personaje se traba y depende de la repetición del teclado. Para caminar se usa el estado.
+**Ogro: moverse con eventos.** Si movés 5 píxeles en cada `SDL_EVENT_KEY_DOWN`, el personaje se traba y depende de la repetición del teclado. Para caminar se usa el estado.
 
-**Ogro: la diagonal rápida.** Sumar `dx` y `dy` sin normalizar.
+**Ogro: la diagonal rápida.** Pasa al sumar `dx` y `dy` sin normalizar.
 
-**Esqueleto: `sqrtf` sin `-lm`.** `undefined reference to 'sqrtf'`.
+**Esqueleto: `sqrtf` sin `-lm`.** Aparece `undefined reference to 'sqrtf'`.
 
 **Ogro: el temblor al llegar.** Al ir hacia un punto, si el paso es más grande que la distancia que falta, el personaje se pasa, vuelve y tiembla. Si la distancia es menor que el paso, se lo pone directo en el destino.
 
@@ -1015,7 +1015,7 @@ Completá la condición de «recién apretada».
 
 #### Pasos
 1. Hay un `___` en el `if`.
-2. «Recién apretada» es que ahora está apretada y en el cuadro anterior no: `tecla[c] && !antes`.
+2. «Recién apretada» es que ahora está apretada y en el cuadro anterior no, o sea, `tecla[c] && !antes`.
 3. Tocá **Ejecutar**. Tiene que salir `saltos: 2`.
 
 #### Código inicial
@@ -1093,16 +1093,16 @@ Chispa descubrió que caminando en diagonal su personaje va **más rápido** que
 #### Gheco sugiere
 Un movimiento se puede pensar como un **vector**: cuánto se mueve en `x` y cuánto en `y`. Derecha es (1, 0) y abajo es (0, 1).
 
-Con las dos a la vez, el vector es (1, 1), que en diagonal mide raíz de 2 (unos 1,41): el personaje iría más rápido en diagonal. Para arreglarlo se **normaliza**: se divide cada parte por el largo del vector, `sqrt(dx*dx + dy*dy)`, así mide 1.
+Con las dos a la vez, el vector es (1, 1), que en diagonal mide raíz de 2 (unos 1,41), así que el personaje iría más rápido en diagonal. Para arreglarlo se **normaliza**: se divide cada parte por el largo del vector, `sqrt(dx*dx + dy*dy)`, así mide 1.
 
-Si no se aprieta nada, el largo es 0: no dividas por 0.
+Si no se aprieta nada, el largo es 0, así que no dividas por 0.
 
 #### Desafío
 Completá la normalización.
 
 #### Pasos
 1. Hay dos `___` dentro del `if (largo > 0)`.
-2. Dividí cada parte por el largo: `dx /= largo;` y `dy /= largo;`.
+2. Dividí cada parte por el largo, con `dx /= largo;` y `dy /= largo;`.
 3. Tocá **Ejecutar**. La diagonal tiene que dar `(0.707, 0.707)`.
 
 #### Código inicial
@@ -1646,7 +1646,7 @@ El evento, para acciones que pasan una vez (saltar, pausar); el estado, para lo 
 
 #### ¿Por qué se normaliza el vector de movimiento?
 
-Para que en diagonal no se mueva más rápido: el vector (1, 1) mide √2.
+Para que en diagonal no se mueva más rápido, porque el vector (1, 1) mide √2.
 
 #### ¿Qué diferencia hay entre un scancode y un keycode?
 
@@ -1842,11 +1842,11 @@ La detección AABB es la primera prueba de colisión de casi todos los motores d
 
 **Ogro: `<=` en lugar de `<`.** Con `<=`, dos rectángulos que apenas se rozan por el borde cuentan como chocados.
 
-**Ogro: resolver los dos ejes juntos.** El personaje queda trabado contra la pared en lugar de deslizarse.
+**Ogro: resolver los dos ejes juntos.** Así, el personaje queda trabado contra la pared en lugar de deslizarse.
 
 **Ogro: el túnel.** Con un `dt` muy grande, algo rápido puede atravesar una pared fina de un cuadro al otro. Por eso se limita `dt` (`if (dt > 0.1f) dt = 0.1f;`).
 
-**Orco: el array de partículas lleno.** Escribir una chispa nueva sin buscar un lugar libre desborda el array.
+**Orco: el array de partículas lleno.** Si escribís una chispa nueva sin buscar un lugar libre, desbordás el array.
 
 **Slime: el alfa que no se ve.** Sin `SDL_BLENDMODE_BLEND`, el alfa se ignora y todo es sólido.
 
@@ -1878,7 +1878,7 @@ Completá la superposición en y.
 
 #### Pasos
 1. Hay un `___` al final del `return`.
-2. Ya está la superposición en x. Falta lo mismo en y: `a.y < b.y + b.h && b.y < a.y + a.h`.
+2. Ya está la superposición en x. Falta lo mismo en y, o sea, `a.y < b.y + b.h && b.y < a.y + a.h`.
 3. Tocá **Ejecutar**. Tiene que salir `pared: 1, moneda: 0, techo: 0`.
 
 #### Código inicial
@@ -1968,7 +1968,7 @@ Completá el paso en x.
 
 #### Pasos
 1. Hay un `___` en `cx = ___;`.
-2. Es igual que el renglón de abajo, pero con x: `paso_hacia(cx, kx)`.
+2. Es igual que el renglón de abajo, pero con x, así: `paso_hacia(cx, kx)`.
 3. Tocá **Ejecutar**. En el cuadro 1, la criatura tiene que estar en `(2, 4)`.
 
 #### Código inicial
@@ -2067,8 +2067,8 @@ Completá la condición y la recolección.
 
 #### Pasos
 1. Hay dos `___`.
-2. En el `if`: la moneda sigue activa y está donde pisa Kira, `m[i].activa && m[i].x == recorrido[paso]`.
-3. Abajo, juntala: `m[i].activa = false`.
+2. En el `if` va que la moneda siga activa y esté donde pisa Kira, `m[i].activa && m[i].x == recorrido[paso]`.
+3. Abajo, juntala con `m[i].activa = false`.
 4. Tocá **Ejecutar**. Tiene que salir `monedas: 2 de 3`.
 
 #### Código inicial
@@ -2831,7 +2831,7 @@ Para tener varios niveles no se copian tres veces las paredes: cada nivel se gua
 
 #### Texto en pantalla
 
-`SDL_RenderDebugText(pincel, x, y, "texto")` escribe con una letra simple incorporada en SDL3 (sin tildes ni eñes): alcanza para marcadores y mensajes. Para letras lindas hace falta otra biblioteca (SDL_ttf).
+`SDL_RenderDebugText(pincel, x, y, "texto")` escribe con una letra simple incorporada en SDL3 (sin tildes ni eñes), que alcanza para marcadores y mensajes. Para letras lindas hace falta otra biblioteca (SDL_ttf).
 
 ### Código de ejemplo
 
@@ -3045,8 +3045,8 @@ Completá las dos transiciones que faltan.
 
 #### Pasos
 1. Hay dos `___`.
-2. Si está jugando y juntó las monedas: `return GANASTE;`.
-3. Si está jugando y la alcanzaron: `return PERDISTE;`.
+2. Si está jugando y juntó las monedas, `return GANASTE;`.
+3. Si está jugando y la alcanzaron, `return PERDISTE;`.
 4. Tocá **Ejecutar**. Tiene que salir `menu`, `jugando`, `perdiste` y `perdiste`.
 
 #### Código inicial
@@ -3136,7 +3136,7 @@ int main(void)
 ```
 
 #### Al superarla
-Perder ahora es perder: el juego no sigue solo. Tizón lleva la estadística de partidas en la pared, al lado de la cuenta de espadazos.
+Perder ahora es perder, porque el juego no sigue solo. Tizón lleva la estadística de partidas en la pared, al lado de la cuenta de espadazos.
 
 #### Imagen
 - La Salamandra del Horno (salamandra de fuego vivo hecha de píxeles encendidos que dejan una estela) corre por una pantalla que muestra «PERDISTE».
@@ -3170,8 +3170,8 @@ Completá la condición de victoria y la de derrota.
 
 #### Pasos
 1. Hay dos `___`.
-2. En el `if` de GANASTE: `juntadas == 3`.
-3. En el `if` de PERDISTE: `salamandra == kira`.
+2. En el `if` de GANASTE va `juntadas == 3`.
+3. En el `if` de PERDISTE va `salamandra == kira`.
 4. Tocá **Ejecutar**. Tiene que terminar con `GANASTE: la salamandra se duerme`.
 
 #### Código inicial

@@ -36,8 +36,8 @@ Ferrum la aparta, golpea cada pieza con un martillito y **escucha** dónde suena
 
 #### Primero, un método
 
-1. **Reproducir**: encontrar una entrada con la que el error aparece siempre.
-2. **Aislar**: achicar el problema (¿qué función? ¿qué línea?).
+1. **Reproducir**, o sea, encontrar una entrada con la que el error aparezca siempre.
+2. **Aislar**, o sea, achicar el problema (¿qué función? ¿qué línea?).
 3. **Entender** por qué pasa, antes de tocar nada.
 4. **Corregir** y **volver a probar** con la misma entrada… y con otras.
 
@@ -109,7 +109,7 @@ C no promete nada en algunos casos: el programa puede andar, dar cualquier cosa 
 - desreferenciar `NULL` o un puntero liberado;
 - modificar la misma variable dos veces en una expresión (`x++ + x++`).
 
-"En mi compu anda" no alcanza: hay que compilar con `-Wall -Wextra` y los sanitizadores.
+«En mi compu anda» no alcanza, así que hay que compilar con `-Wall -Wextra` y los sanitizadores.
 
 ### Código de ejemplo
 
@@ -173,13 +173,13 @@ Depurar es buena parte del trabajo de cualquier programador: se estima que se pa
 
 ### Errores habituales
 
-**Ogro: el error que "desaparece".** Agregás un `printf` y el programa anda: casi siempre es comportamiento indefinido (una variable sin inicializar, un acceso fuera del array) que cambió de lugar. No está arreglado: compilá con sanitizadores.
+**Ogro: el error que «desaparece».** Agregás un `printf` y el programa anda. Casi siempre es comportamiento indefinido (una variable sin inicializar, un acceso fuera del array) que cambió de lugar. No está arreglado, así que compilá con sanitizadores.
 
 **Ogro: depurar sin `-g`.** `gdb` muestra direcciones en lugar de líneas y no ve las variables.
 
-**Ogro: depurar con `-O2`.** El optimizador reordena y elimina variables: `print x` dice `<optimized out>`. Para depurar, `-O0`.
+**Ogro: depurar con `-O2`.** El optimizador reordena y elimina variables, así que `print x` dice `<optimized out>`. Para depurar, se usa `-O0`.
 
-**Troll: arreglar el síntoma.** Poner un `if` para que no se corte, sin entender por qué el valor estaba mal: el error sigue ahí y aparece en otro lado.
+**Troll: arreglar el síntoma.** Si ponés un `if` para que no se corte, sin entender por qué el valor estaba mal, el error sigue ahí y aparece en otro lado.
 
 Un informe típico de `-fsanitize=undefined`:
 
@@ -202,9 +202,9 @@ La primera sala está llena de piezas que parecen perfectas. Kira le grita a una
 —No hace falta gritarle —dice—. Hace falta frenarla en la línea justa.
 
 #### Gheco sugiere
-Un programa que compila y corre puede igual dar un resultado equivocado: eso es un **bug** (un error de lógica). Encontrarlo y arreglarlo se llama **depurar**.
+Un programa que compila y corre puede igual dar un resultado equivocado, y eso es un **bug** (un error de lógica). Encontrarlo y arreglarlo se llama **depurar**.
 
-Una técnica simple: seguir el programa línea por línea y preguntarte qué vale cada variable. Otra: agregar un `printf` de prueba para **ver** el valor en ese momento.
+Una técnica simple es seguir el programa línea por línea y preguntarte qué vale cada variable. Otra es agregar un `printf` de prueba para **ver** el valor en ese momento.
 
 Pista para este: la suma da 30 y hay 4 notas. ¿Qué pasa cuando C divide dos enteros? Acordate de cómo se conseguían los decimales.
 
@@ -276,7 +276,7 @@ recompensa: xp 10, oro 10
 Tizón escribió un control que dice «stock agotado» cuando el stock es 0. Nunca lo dice. Y después de pasar por el control, el stock de todo queda en 0.
 
 #### Gheco sugiere
-Uno de los bugs más famosos de C: escribir `=` donde iba `==`.
+Es uno de los bugs más famosos de C: escribir `=` donde iba `==`.
 
 - `if (x == 0)` **pregunta** si `x` vale 0.
 - `if (x = 0)` **guarda** 0 en `x`, y como la condición vale 0, es falsa: nunca entra. Y encima `x` cambió.
@@ -359,7 +359,7 @@ Hulda suma las cargas del día con un programa que a veces da bien y a veces da 
 #### Gheco sugiere
 Una variable que se crea adentro de una función, sin valor inicial, no vale 0: vale **basura**, lo que haya quedado en esa memoria de antes. Puede dar bien en una compu y mal en otra.
 
-Por eso un acumulador siempre se inicializa: `int total = 0;`.
+Por eso un acumulador siempre se inicializa, con `int total = 0;`.
 
 #### Desafío
 Inicializá el acumulador.
@@ -523,8 +523,8 @@ El código inicial calcula el promedio de cinco temperaturas y cuántas lo super
 - Explica los dos errores; sin avisos del sanitizador.
 
 #### Pasos
-1. Primer error: en el `for` de la función, cambiá `i <= n` por `i < n` (leía una temperatura de más, fuera del array).
-2. Segundo error: cambiá `return suma / n;` por `return (double) suma / n;` (se perdían los decimales).
+1. El primer error está en el `for` de la función: cambiá `i <= n` por `i < n` (leía una temperatura de más, fuera del array).
+2. El segundo error: cambiá `return suma / n;` por `return (double) suma / n;` (se perdían los decimales).
 3. Cambiá el comentario de arriba por uno que explique los dos errores.
 4. Tocá **Ejecutar**. Tiene que salir `Promedio: 1025.60`.
 
@@ -742,7 +742,7 @@ En la sala hay una escalera de piedra que baja de a dos escalones. Con 4 se lleg
 #### Gheco sugiere
 La recursión baja de a 2: 5, 3, 1, -1, -3… Con un número impar **salta** el 0, así que un caso base que solo pregunta `n == 0` nunca se cumple. La función se llama para siempre hasta que se llena la memoria de las llamadas (la **pila**), y el programa se corta con `Segmentation fault`.
 
-El caso base tiene que atrapar todo lo que ya no sirve: `n <= 0`.
+El caso base tiene que atrapar todo lo que ya no sirve, o sea, `n <= 0`.
 
 #### Desafío
 El código inicial calcula con recursión la suma `n + (n - 2) + (n - 4) + …`. Con 4 anda, pero con 5 se corta con `Segmentation fault`.
@@ -892,7 +892,7 @@ Lo ejecuto dentro de `gdb` (o con `-fsanitize=address`) para ver en qué línea 
 
 #### ¿Qué es el comportamiento indefinido? Da dos ejemplos.
 
-Casos en los que C no promete ningún resultado: el programa puede hacer cualquier cosa. Por ejemplo, una variable sin inicializar o desbordar un `int` con signo.
+Son casos en los que C no promete ningún resultado, así que el programa puede hacer cualquier cosa. Por ejemplo, una variable sin inicializar o desbordar un `int` con signo.
 
 #### ¿Por qué "en mi compu anda" no alcanza?
 
@@ -975,10 +975,10 @@ static int pruebas = 0, fallas = 0;
     } while (0)
 ```
 
-- `#condicion` convierte la condición en texto: el mensaje muestra **qué** falló.
+- `#condicion` convierte la condición en texto, así el mensaje muestra **qué** falló.
 - `__FILE__` y `__LINE__` dicen **dónde**.
 - El `do { ... } while (0)` hace que la macro se comporte como una sola instrucción (se puede usar dentro de un `if` sin llaves).
-- El programa de pruebas devuelve 0 si todo pasó y 1 si no: un script (o `make test`) sabe si hubo fallas.
+- El programa de pruebas devuelve 0 si todo pasó y 1 si no, así un script (o `make test`) sabe si hubo fallas.
 
 #### Qué probar: los bordes
 
@@ -986,11 +986,11 @@ Los errores viven en los **casos límite**:
 
 - el vacío (array de 0 elementos, texto `""`), un solo elemento, el máximo;
 - el cero, los negativos, el primero y el último;
-- lo que **parece** cumplir y no cumple (91 parece primo: es 7 × 13).
+- lo que **parece** cumplir y no cumple (91 parece primo, pero es 7 × 13).
 
 #### Primero la prueba
 
-Una forma de trabajar muy usada: escribir las pruebas **antes** que la función. Primero fallan todas; después se escribe el código hasta que pasan. Así la prueba describe exactamente lo que querés que haga.
+Una forma de trabajar muy usada es escribir las pruebas **antes** que la función. Primero fallan todas, y después se escribe el código hasta que pasan. Así la prueba describe exactamente lo que querés que haga.
 
 ### Código de ejemplo
 
@@ -1082,13 +1082,13 @@ Todo software serio tiene pruebas automáticas: los bancos prueban cada regla de
 
 **Ogro: probar solo el caso fácil.** `es_primo(7)` pasa… y `es_primo(1)` o `es_primo(91)` fallan sin que nadie se entere.
 
-**Ogro: la prueba que siempre pasa.** `VERIFICAR(maximo(v, 4) == maximo(v, 4))` no prueba nada: hay que comparar con un valor **conocido**.
+**Ogro: la prueba que siempre pasa.** `VERIFICAR(maximo(v, 4) == maximo(v, 4))` no prueba nada, porque hay que comparar con un valor **conocido**.
 
-**Troll: `assert` con efectos.** `assert(depositar(&c, 100));`: con `-DNDEBUG` el `assert` desaparece… y el depósito también.
+**Troll: `assert` con efectos.** Con `assert(depositar(&c, 100));` y `-DNDEBUG`, el `assert` desaparece… y el depósito también.
 
 **Slime: la macro sin `do while (0)`.** Una macro de varias instrucciones dentro de un `if` sin llaves solo ejecuta la primera.
 
-**Goblin: comparar `double` con `==`.** `VERIFICAR(promedio == 0.3)` puede fallar por el error de redondeo: se compara con una tolerancia, `fabs(promedio - 0.3) < 1e-9`.
+**Goblin: comparar `double` con `==`.** `VERIFICAR(promedio == 0.3)` puede fallar por el error de redondeo, así que se compara con una tolerancia: `fabs(promedio - 0.3) < 1e-9`.
 
 ### Micro-misión R05-N02-P1 · El martillo de prueba
 
@@ -1116,7 +1116,7 @@ Completá la macro: si la condición se cumple, cuenta una que pasó.
 
 #### Pasos
 1. Hay un `___` dentro de la macro, en el `if (cond)`.
-2. Si la condición se cumple, sumá una que pasó: `pasaron++`.
+2. Si la condición se cumple, sumá una que pasó, con `pasaron++`.
 3. Tocá **Ejecutar**. Tiene que salir `4 de 4 pruebas pasaron`.
 
 #### Código inicial
@@ -1200,7 +1200,7 @@ Corregí la función para que pasen las cinco pruebas.
 
 #### Pasos
 1. Mirá el `if (grados > 800)`: con 800 justo, el metal tiene que salir `"templada"`.
-2. Cambiá `>` por `>=`: `if (grados >= 800)`.
+2. Cambiá `>` por `>=`, así: `if (grados >= 800)`.
 3. Tocá **Ejecutar**. Tiene que salir `5 de 5 pruebas pasaron`.
 
 #### Código inicial
@@ -1287,7 +1287,7 @@ recompensa: xp 15, oro 15
 ```
 
 #### Escena
-Tizón propone algo raro: escribir las pruebas **antes** que la función. Las pruebas de `es_bisiesto` ya están; la función no.
+Tizón propone algo raro: escribir las pruebas **antes** que la función. Las pruebas de `es_bisiesto` ya están, pero la función no.
 
 #### Gheco sugiere
 Esta vez las pruebas ya están escritas **antes** que la función: escribís la función hasta que pasen todas. Esa forma de trabajar se llama TDD (desarrollo guiado por pruebas).
@@ -1306,7 +1306,7 @@ Escribí `es_bisiesto` hasta que pasen las cinco pruebas.
 #### Pasos
 1. Hay un `___` dentro de `es_bisiesto`.
 2. Es bisiesto si es divisible por 4 y no por 100, o si es divisible por 400.
-3. Escribí: `return (anio % 4 == 0 && anio % 100 != 0) || anio % 400 == 0;`
+3. Escribí `return (anio % 4 == 0 && anio % 100 != 0) || anio % 400 == 0;`.
 4. Tocá **Ejecutar**. Tiene que salir `5 de 5 pruebas pasaron`.
 
 #### Código inicial
@@ -1396,8 +1396,8 @@ Arreglá la función para que pase la prueba nueva sin romper las otras.
 
 #### Pasos
 1. `centavos * 9 / 10` redondea distinto que la prueba nueva espera.
-2. Calculá primero el descuento: `int descuento = centavos / 10;`
-3. Devolvé lo que queda: `return centavos - descuento;`
+2. Calculá primero el descuento, con `int descuento = centavos / 10;`.
+3. Devolvé lo que queda, con `return centavos - descuento;`.
 4. Tocá **Ejecutar**. Tiene que salir `3 de 3 pruebas pasaron`.
 
 #### Código inicial
@@ -1938,7 +1938,7 @@ Se ejecuta en segundos y siempre igual, cada vez que se cambia el código: detec
 
 #### ¿Qué hace `#condicion` dentro de una macro?
 
-Convierte el argumento en un texto: sirve para mostrar qué condición falló.
+Convierte el argumento en un texto, y sirve para mostrar qué condición falló.
 
 #### Nombrá cuatro casos límite para una función que busca el máximo de un array.
 
@@ -2015,7 +2015,7 @@ Un dato mal cargado es peor que un dato que falta. Reglas simples, cada una en s
 
 - **Teléfono**: solo dígitos, espacios o guiones (y un `+` al principio), con al menos 6 dígitos.
 - **Email**: exactamente una `@`, algo antes, y un punto después de la `@`.
-- **Nombre**: que no se repita.
+- **Nombre**, que no se repita.
 
 ### Código de ejemplo
 
@@ -2172,10 +2172,10 @@ Es el tipo de programa que se escribe en cualquier trabajo: un registro de clien
 
 ### Errores habituales
 
-- **Goblin**: `%s` para el nombre corta en el primer espacio: `Ana Paz` queda como `Ana` y el resto se mezcla con el teléfono.
+- **Goblin**: `%s` para el nombre corta en el primer espacio, así que `Ana Paz` queda como `Ana` y el resto se mezcla con el teléfono.
 - **Orco**: sin ancho en `%[^;]`, un nombre larguísimo desborda el array.
-- **Ogro**: buscar con `strcmp` en lugar de "contiene": `buscar ana` no encuentra a `Ana Paz`.
-- **Ogro**: `borrar` que no corre los contactos de atrás: queda un hueco con datos viejos.
+- **Ogro**: buscar con `strcmp` en lugar de «contiene», y entonces `buscar ana` no encuentra a `Ana Paz`.
+- **Ogro**: un `borrar` que no corre los contactos de atrás deja un hueco con datos viejos.
 - **Troll**: olvidar liberar el array al salir.
 - **Ogro**: aceptar `hola` como teléfono porque "después se corrige".
 
@@ -2206,7 +2206,7 @@ Completá la condición de carácter inválido.
 
 #### Pasos
 1. Hay un `___` en el `else if`: ahí llega un carácter que no es dígito.
-2. Es inválido si no es un espacio ni un `+`: `t[i] != ' ' && t[i] != '+'`.
+2. Es inválido si no es un espacio ni un `+`, o sea, `t[i] != ' ' && t[i] != '+'`.
 3. Tocá **Ejecutar**. `llamame` y `12345` tienen que salir `invalido`.
 
 #### Código inicial
@@ -2276,7 +2276,7 @@ int main(void)
 ```
 
 #### Al superarla
-«llamame», inválido. Chispa intenta «el de siempre». También. Al final lo carga bien, y es la primera vez que alguien en las Forjas tiene el teléfono de Chispa.
+«llamame» es inválido. Chispa intenta «el de siempre», y tampoco. Al final lo carga bien, y es la primera vez que alguien en las Forjas tiene el teléfono de Chispa.
 
 #### Imagen
 - Una agenda de cuero con renglones; uno dice «llamame» tachado en rojo.
@@ -2295,7 +2295,7 @@ recompensa: xp 15, oro 15
 Hulda busca en la agenda «HULDA», «hulda» y «Hulda», y solo la encuentra con la última. Grita fuerte. Kira tiene que hacer que la encuentre siempre.
 
 #### Gheco sugiere
-`strcmp` distingue mayúsculas: para él, «Ana» y «ana» son distintos. Para comparar sin importar eso, recorré los dos textos a la vez y compará letra por letra pasadas a minúscula con `tolower`:
+`strcmp` distingue mayúsculas, así que para él «Ana» y «ana» son distintos. Para comparar sin importar eso, recorré los dos textos a la vez y compará letra por letra, pasadas a minúscula con `tolower`:
 
 - si alguna difiere, no son iguales;
 - si llegan al final, son iguales solo si los **dos** terminaron juntos (si no, uno es más largo).
@@ -2305,7 +2305,7 @@ Completá la comparación letra por letra.
 
 #### Pasos
 1. Hay un `___` en el `if` de adentro del `while`.
-2. Compará las dos letras pasadas a minúscula; si son distintas, no coinciden: `tolower((unsigned char) a[i]) != tolower((unsigned char) b[i])`.
+2. Compará las dos letras pasadas a minúscula, y si son distintas, no coinciden: `tolower((unsigned char) a[i]) != tolower((unsigned char) b[i])`.
 3. Tocá **Ejecutar**. `HULDA` y `hulda` tienen que salir `encontrada`.
 
 #### Código inicial
@@ -2372,7 +2372,7 @@ int main(void)
 ```
 
 #### Al superarla
-Encontrada, encontrada. «Huldo», no. Hulda quiere saber quién es Huldo. Nadie sabe.
+Encontrada y encontrada. «Huldo», no. Hulda quiere saber quién es Huldo, y nadie sabe.
 
 #### Imagen
 - Una agenda abierta con el nombre Hulda resaltado tres veces.
@@ -2393,7 +2393,7 @@ Cada renglón que llega al Gremio dice «nombre;teléfono;email», y los nombres
 #### Gheco sugiere
 Para leer campos que pueden tener espacios, como un nombre completo, el marcador «hasta el `;`» sirve igual: `%29[^;]` lee todo lo que no sea `;`, con espacios incluidos.
 
-El último campo no termina en `;` sino en el fin de la línea: para ese, `%39[^\n]` («todo hasta el Enter»).
+El último campo no termina en `;` sino en el fin de la línea, así que para ese va `%39[^\n]` («todo hasta el Enter»).
 
 Si `sscanf` devuelve 3, están los tres campos.
 
@@ -2483,7 +2483,7 @@ Completá la comparación por nombre.
 
 #### Pasos
 1. Hay un `___` en el `return` del comparador.
-2. Compará los nombres de los dos contactos: `return strcmp(x->nombre, y->nombre);`
+2. Compará los nombres de los dos contactos con `return strcmp(x->nombre, y->nombre);`.
 3. Tocá **Ejecutar**. Tienen que salir en orden: Chispa, Hulda, Maese Ferrum, Tizon.
 
 #### Código inicial
@@ -3501,8 +3501,7 @@ pensado para **180 minutos**.
 ### Explicación
 
 #### Cómo se enfrenta el parcial
-Son **tres ejercicios independientes**: cada uno es un programa completo, en su
-propio archivo `.c`. Un plan para las tres horas:
+Son **tres ejercicios independientes**, y cada uno es un programa completo, en su propio archivo `.c`. Este es un plan para las tres horas:
 
 | Minutos | Qué |
 |---|---|
@@ -3512,9 +3511,7 @@ propio archivo `.c`. Un plan para las tres horas:
 | 50 | ejercicio 3 (el archivo binario) |
 | 10 | probar todo de nuevo con los datos de ejemplo y con casos borde |
 
-Si te pasás de las tres horas, **terminalo igual**: en el simulacro no se
-descuentan puntos por el tiempo. Anotá al principio de cada archivo, en un
-comentario, cuánto tardaste: así sabés cuánto te falta para el parcial de verdad.
+Si te pasás de las tres horas, **terminalo igual**, porque en el simulacro no se descuentan puntos por el tiempo. Anotá al principio de cada archivo, en un comentario, cuánto tardaste, así sabés cuánto te falta para el parcial de verdad.
 
 Consejos que valen puntos:
 - **Una función por requerimiento.** La consigna lo pide («todas las operaciones
@@ -3566,17 +3563,17 @@ Para llegar al parcial sabiendo cómo se siente: tres enunciados largos, un relo
 
 ### Errores habituales
 
-**Ogro: no validar.** El enunciado dice «validando que cada valor esté entre 0.0 y 100.0»: si el programa acepta 5000, ese punto se pierde, aunque todo lo demás esté perfecto.
+**Ogro: no validar.** El enunciado dice «validando que cada valor esté entre 0.0 y 100.0». Si el programa acepta 5000, ese punto se pierde, aunque todo lo demás esté perfecto.
 
 **Ogro: ordenar el vector de promedios y perder el horno.** Si se ordena un array suelto de `float`, ya no se sabe de qué horno era cada promedio. Se ordena un array de structs `{horno, promedio}` (o de índices).
 
-**Goblin: `scanf("%d")` con una letra.** El programa queda leyendo la misma letra para siempre. En un parcial con menú, eso es un ejercicio entero. Siempre `fgets` + `sscanf`.
+**Goblin: `scanf("%d")` con una letra.** El programa queda leyendo la misma letra para siempre, y en un parcial con menú eso es un ejercicio entero. Siempre va `fgets` + `sscanf`.
 
 **Troll: escribir en el archivo sin volver.** Después de leer un registro, para reescribirlo hay que volver con `fseek(f, -(long) sizeof r, SEEK_CUR)`. Si no, se pisa el registro siguiente.
 
-**Ogro: el desempate al revés.** «Promedio descendente y, si empatan, nombre ascendente»: dos criterios, dos sentidos. Probalo con dos que empaten.
+**Ogro: el desempate al revés.** «Promedio descendente y, si empatan, nombre ascendente» son dos criterios con dos sentidos. Probalo con dos que empaten.
 
-**Esqueleto: todo en el `main`.** Compila y anda, pero la consigna pedía funciones: se pierde la mitad del puntaje de cada requerimiento.
+**Esqueleto: todo en el `main`.** Compila y anda, pero la consigna pedía funciones, así que se pierde la mitad del puntaje de cada requerimiento.
 
 ### Micro-misión R05-N04-P1 · Primera escama: el valor que vale
 
@@ -3602,7 +3599,7 @@ Completá la condición del dato válido.
 
 #### Pasos
 1. Hay un `___` en el `if`.
-2. El dato vale si `sscanf` leyó un número y está entre 0 y 1500: `sscanf(linea, "%lf", &valor) == 1 && valor >= 0.0 && valor <= 1500.0`.
+2. El dato vale si `sscanf` leyó un número y está entre 0 y 1500, o sea, `sscanf(linea, "%lf", &valor) == 1 && valor >= 0.0 && valor <= 1500.0`.
 3. Tocá **Ejecutar**. Tiene que terminar con `aceptados: 900.0 y 1200.0`.
 
 #### Código inicial
@@ -3702,8 +3699,8 @@ Completá la comparación y lo que se guarda.
 
 #### Pasos
 1. Hay dos `___`.
-2. En el `if`: si esta temperatura es mayor que el pico guardado, `t[d][h] > t[*dia][*horno]`.
-3. En `*horno = ___;`: el horno actual, `h`.
+2. En el `if` va si esta temperatura es mayor que el pico guardado: `t[d][h] > t[*dia][*horno]`.
+3. En `*horno = ___;` va el horno actual, `h`.
 4. Tocá **Ejecutar**. Tiene que salir `pico: 1180.0, dia 3, horno 2`.
 
 #### Código inicial
@@ -3804,15 +3801,15 @@ La tercera escama pide los promedios de los hornos de mayor a menor. Kira orden�
 #### Gheco sugiere
 Si ordenás solo los promedios, perdés de qué horno era cada uno. Por eso van juntos en un struct (`PromedioHorno`).
 
-La burbuja **compara** por el promedio, pero **intercambia el struct entero**: así el número de horno viaja con su promedio. Para intercambiar dos structs, una variable auxiliar del mismo tipo.
+La burbuja **compara** por el promedio, pero **intercambia el struct entero**, así el número de horno viaja con su promedio. Para intercambiar dos structs, se usa una variable auxiliar del mismo tipo.
 
 #### Desafío
 Completá la comparación (de mayor a menor) y el intercambio.
 
 #### Pasos
 1. Hay dos `___`.
-2. En el `if` (de mayor a menor): `v[i + 1].promedio > v[i].promedio`.
-3. En el intercambio, entre `aux = v[i]` y `v[i + 1] = aux`: `v[i] = v[i + 1]`.
+2. En el `if` (de mayor a menor) va `v[i + 1].promedio > v[i].promedio`.
+3. En el intercambio, entre `aux = v[i]` y `v[i + 1] = aux`, va `v[i] = v[i + 1]`.
 4. Tocá **Ejecutar**. Tiene que empezar con `horno 4: 1042.9`.
 
 #### Código inicial
@@ -3916,7 +3913,7 @@ Completá las dos condiciones.
 #### Pasos
 1. Hay dos `___`.
 2. En el `if` (templada): promedio de 8 o más y las tres notas de 7 o más. Queda `promedio >= 8 && a >= 7 && b >= 7 && c >= 7`.
-3. En el `else if` (usable): `promedio >= 6`.
+3. En el `else if` (usable) va `promedio >= 6`.
 4. Tocá **Ejecutar**. `10 8 6` tiene que salir `usable`.
 
 #### Código inicial
@@ -4018,8 +4015,8 @@ Completá la vuelta atrás y el conteo de activas.
 
 #### Pasos
 1. Hay dos `___`.
-2. En el `fseek`: volvé atrás un registro entero, `-(long) sizeof x`.
-3. En el `if` del conteo: `x.estado == 'A'`.
+2. En el `fseek`, volvé atrás un registro entero con `-(long) sizeof x`.
+3. En el `if` del conteo va `x.estado == 'A'`.
 4. Tocá **Ejecutar**. Tiene que salir `piezas activas: 3 de 5`.
 
 #### Código inicial
@@ -4150,7 +4147,7 @@ En la primera escama del Dragón está grabado el primer encargo: las temperatur
 —Midamos.
 
 #### Gheco sugiere
-Una tabla `double t[7][4]`: 7 días (filas) por 4 hornos (columnas).
+Es una tabla `double t[7][4]`, con 7 días (filas) por 4 hornos (columnas).
 
 - Para cargarla, leé cada valor y validalo entre 0.0 y 1500.0. Si no sirve, volvé a pedir **ese mismo** valor, no el siguiente.
 - El promedio de un horno suma su **columna** (los 7 días).
@@ -4756,7 +4753,7 @@ Un archivo binario de structs con un menú. Cada opción abre el archivo en el m
 
 - alta: `"ab"` (agregar al final);
 - listado y búsqueda: `"rb"`;
-- cambiar stock y baja: `"r+b"`, con `fseek` para volver y reescribir.
+- para cambiar el stock y dar de baja, `"r+b"`, con `fseek` para volver y reescribir.
 
 La baja es lógica (estado `'B'`), y el listado muestra solo los activos. Usá la lectura segura para que el menú no se trabe con letras.
 
@@ -5306,15 +5303,15 @@ recompensa: xp 20, oro 20
 Del yunque viejo salen dos caminos. Uno lleva a una puerta de vidrio negro donde el metal se mueve solo, sesenta veces por segundo. El otro, a un taller lleno de figuras de latón con ojos que se prenden y se apagan.
 
 #### Gheco sugiere
-Un último `switch`: cada `case` es un camino, con su `printf` y su `break`. El `default` atrapa lo que no es ninguno de los dos.
+Es un último `switch`: cada `case` es un camino, con su `printf` y su `break`. El `default` atrapa lo que no es ninguno de los dos.
 
 #### Desafío
 Completá los dos `case` con los caminos.
 
 #### Pasos
 1. Hay dos `___`, uno arriba de cada `printf`.
-2. El primero: `case 1:` (la Forja Viva).
-3. El segundo: `case 2:` (el Taller de los Autómatas).
+2. El primero es `case 1:` (la Forja Viva).
+3. El segundo es `case 2:` (el Taller de los Autómatas).
 4. Tocá **Ejecutar**. Tiene que salir el camino de la Forja Viva.
 
 #### Código inicial

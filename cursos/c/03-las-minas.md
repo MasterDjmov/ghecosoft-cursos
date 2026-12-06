@@ -62,7 +62,7 @@ vida = NULL;                            /* que no quede apuntando a nada */
 ```
 
 - `sizeof *vida` es "el tamaño de lo que apunta `vida`": si mañana cambiás el tipo, la cuenta sigue bien.
-- `free(NULL)` no hace nada: es seguro.
+- `free(NULL)` no hace nada, así que es seguro.
 
 #### `realloc` con cuidado
 
@@ -77,15 +77,15 @@ if (tmp == NULL) {
 }
 ```
 
-Escribir `vida = realloc(vida, ...)` directo pierde el bloque si falla: una fuga.
+Escribir `vida = realloc(vida, ...)` directo pierde el bloque si falla, y eso es una fuga.
 
 #### La regla de oro
 
 **Cada `malloc`, `calloc` o `realloc` que salió bien tiene exactamente un `free`.**
 
-- Olvidar el `free` → **fuga** (*memory leak*): el programa ocupa cada vez más.
-- Usar el bloque después del `free` → **uso después de liberar**: comportamiento indefinido.
-- Hacer `free` dos veces → **doble liberación**: suele cortar el programa.
+- Si olvidás el `free`, hay una **fuga** (*memory leak*): el programa ocupa cada vez más.
+- Si usás el bloque después del `free`, es un **uso después de liberar**, o sea, comportamiento indefinido.
+- Si hacés `free` dos veces, es una **doble liberación**, que suele cortar el programa.
 
 #### Cómo encontrar a la Sanguijuela
 
@@ -105,7 +105,7 @@ valgrind ./programa        # otra herramienta: "All heap blocks were freed" es l
   - Linux: `gcc -std=c11 -Wall -Wextra main.c -o programa` y `./programa`
   - Windows: `gcc -std=c11 -Wall -Wextra main.c -o programa.exe` y `programa.exe`
   - Con las respuestas en un archivo: `./programa < main.entrada.txt` (Linux) o `programa.exe < main.entrada.txt` (Windows).
-  - Para contestar sin escribir: `echo 3 | ./programa` (Linux) o `echo 3 | programa.exe` (Windows).
+  - Para contestar sin escribir, `echo 3 | ./programa` (Linux) o `echo 3 | programa.exe` (Windows).
 
 ### Código de ejemplo
 
@@ -201,7 +201,7 @@ Todo programa que trabaja con datos de tamaño desconocido usa el montón: un ed
 
 ### Errores habituales
 
-**Troll: la fuga.** Un `malloc` sin su `free`. No da error: el programa funciona… y ocupa cada vez más. Con `-fsanitize=address`:
+**Troll: la fuga.** Es un `malloc` sin su `free`. No da error: el programa funciona… y ocupa cada vez más. Con `-fsanitize=address`:
 
 ```
 ==1234==ERROR: LeakSanitizer: detected memory leaks
@@ -209,15 +209,15 @@ Direct leak of 20 byte(s) in 1 object(s) allocated from:
     #1 0x... in main main.c:18
 ```
 
-**Troll: usar después de liberar.** `free(vida); printf("%d", vida[0]);` puede "funcionar" o mostrar basura. El sanitizador lo marca como `heap-use-after-free`. Por eso, después del `free`, el puntero va a `NULL`.
+**Troll: usar después de liberar.** `free(vida); printf("%d", vida[0]);` puede «funcionar» o mostrar basura. El sanitizador lo marca como `heap-use-after-free`. Por eso, después del `free`, el puntero va a `NULL`.
 
-**Troll: doble liberación.** `free(p); free(p);` → `free(): double free detected` y el programa se corta.
+**Troll: doble liberación.** Con `free(p); free(p);` sale `free(): double free detected` y el programa se corta.
 
-**Orco: pedir de menos.** `malloc(n)` en lugar de `malloc(n * sizeof(int))` reserva `n` **bytes**, no `n` enteros: escribir el último se sale del bloque (`heap-buffer-overflow`).
+**Orco: pedir de menos.** `malloc(n)` en lugar de `malloc(n * sizeof(int))` reserva `n` **bytes**, no `n` enteros, así que escribir el último se sale del bloque (`heap-buffer-overflow`).
 
 **Ogro: `realloc` sin temporal.** `v = realloc(v, ...)` pierde el bloque si falla.
 
-**Ogro: olvidar el `+ 1` del texto.** Para copiar un texto hacen falta `strlen + 1` bytes: el `'\0'` también ocupa.
+**Ogro: olvidar el `+ 1` del texto.** Para copiar un texto hacen falta `strlen + 1` bytes, porque el `'\0'` también ocupa.
 
 ### Micro-misión R03-N01-P1 · Las vagonetas prestadas
 
@@ -242,7 +242,7 @@ int *notas = malloc(3 * sizeof *notas);
 ```
 
 `sizeof *notas` es lo que ocupa **un** elemento; por 3, lugar para tres. Después se usa como un array: `notas[0]`, `notas[1]`…
-- Si no hubo lugar, `malloc` devuelve `NULL`: preguntá siempre antes de usarlo.
+- Si no hubo lugar, `malloc` devuelve `NULL`, así que preguntá siempre antes de usarlo.
 - Cuando terminás, `free(notas);` devuelve la memoria.
 
 #### Desafío
@@ -250,8 +250,8 @@ Pedí la memoria y devolvela al final.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `int *cargas = ___;`: `malloc(5 * sizeof *cargas)` (lugar para 5 enteros).
-3. En el `___;` del final: `free(cargas);` (devolver la memoria).
+2. En `int *cargas = ___;` va `malloc(5 * sizeof *cargas)` (lugar para 5 enteros).
+3. En el `___;` del final va `free(cargas);` (devolver la memoria).
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -322,7 +322,7 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Tizón no sabe cuántas cargas van a llegar hoy: se lo dicen al empezar el turno. Con un array fijo tendría que adivinar. Con las vagonetas de Hulda, pide justo las que hacen falta.
+Tizón no sabe cuántas cargas van a llegar hoy, porque se lo dicen al empezar el turno. Con un array fijo tendría que adivinar. Con las vagonetas de Hulda, pide justo las que hacen falta.
 
 #### Gheco sugiere
 La gracia de `malloc` es que la cantidad puede salir de un dato que se lee mientras corre el programa. Primero leés `n`, después pedís lugar para `n` elementos (`n * sizeof *v`), revisás que no sea `NULL`, y lo usás como cualquier array.
@@ -420,7 +420,7 @@ El chiste es tan malo que nadie en las Minas vuelve a olvidarse una vagoneta.
 #### Gheco sugiere
 Cada `malloc` necesita su `free`. Si pedís memoria en cada vuelta de un bucle y nunca la devolvés, el programa va acumulando memoria que ya no usa: eso es una **fuga de memoria** (en inglés, *memory leak*). En un programa que corre mucho tiempo, termina ocupándola toda.
 
-La regla: en cuanto un bloque ya no se usa, `free`.
+La regla es esta: en cuanto un bloque ya no se usa, `free`.
 
 #### Desafío
 Devolvé la vagoneta al final de cada vuelta.
@@ -600,7 +600,7 @@ En la boca de la mina, Hulda le enseña a Kira la regla de oro de las copias: pe
 —Copiá tu nombre y armame el título completo. Y después devolvé todo.
 
 #### Gheco sugiere
-Repasá la receta para copiar un texto: `malloc(strlen(texto) + 1)` (el `+ 1` es el tapón), revisar `NULL`, y `strcpy`.
+Repasá la receta para copiar un texto: `malloc(strlen(texto) + 1)` (el `+ 1` es el tapón), revisar `NULL` y `strcpy`.
 
 Para unir tres textos en uno nuevo, el lugar justo es la suma de los tres largos más uno (un solo tapón al final). Copiás el primero y pegás los otros con `strcat(destino, texto)`, que agrega al final.
 
@@ -729,7 +729,7 @@ Llenala con la cuenta que te dan, mostrala con dos `for` anidados y liberá el b
 
 #### Pasos
 1. Arriba de `main`, `int pedir(const char *pregunta)`: muestra la pregunta, lee con `fgets` y `sscanf`; devuelve el número si está entre 1 y 20, o `-1`.
-2. En `main`: `int filas = pedir("Filas: ");`, `int columnas = pedir("Columnas: ");` y `printf("\n");`. Si alguno es `-1`: `"Tamaño inválido.\n"` y `return 1;`
+2. En `main`, `int filas = pedir("Filas: ");`, `int columnas = pedir("Columnas: ");` y `printf("\n");`. Si alguno es `-1`, `"Tamaño inválido.\n"` y `return 1;`
 3. Un solo bloque: `int *mapa = malloc((size_t) filas * columnas * sizeof *mapa);` (si es `NULL`, `return 1;`).
 4. Llenalo con dos `for`: `mapa[f * columnas + c] = (f * 7 + c * 3) % 10;` y sumá al `total`.
 5. Mostralo con otros dos `for`: `printf("%2d", mapa[f * columnas + c]);` y `"\n"` por fila.
@@ -835,7 +835,7 @@ Kira tiene un cofre con diez vetas, pero solo le sirven las pares. Tizón le mue
 #### Gheco sugiere
 `realloc(viejo, nuevo_tamanio)` cambia el tamaño de un bloque que ya pediste: lo agranda o lo achica, y conserva los datos que entran.
 
-Para quedarte con los pares: corrélos al principio del array y contalos. Después achicás el bloque a esa cantidad.
+Para quedarte con los pares, corrélos al principio del array y contalos. Después achicás el bloque a esa cantidad.
 
 Cuidado: guardá lo que devuelve `realloc` en **otro** puntero. Si da `NULL`, el bloque viejo sigue sirviendo y no lo perdiste. Si no quedó ningún par, `free(v)` y devolvés `NULL`. La cantidad nueva se guarda en `*n`.
 
@@ -853,8 +853,8 @@ Cuidado: guardá lo que devuelve `realloc` en **otro** puntero. Si da `NULL`, el
 
 #### Pasos
 1. Arriba de `main`, `int *solo_pares(int *v, int *n)`: copiá los pares al principio con `v[k++] = v[i];`.
-2. Si `k == 0`: `free(v);`, `*n = 0;` y `return NULL;`
-3. Si no: `int *chico = realloc(v, k * sizeof *v);`. Si `chico == NULL`, `*n = k;` y `return v;`. Si no, `*n = k;` y `return chico;`
+2. Si `k == 0`, `free(v);`, `*n = 0;` y `return NULL;`
+3. Si no, `int *chico = realloc(v, k * sizeof *v);`. Si `chico == NULL`, `*n = k;` y `return v;`. Si no, `*n = k;` y `return chico;`
 4. En `main`: `int n = 10;`, `int *cofre = malloc(n * sizeof *cofre);` y llenalo con `i * 3 + 1`.
 5. Mostrá `printf("antes (%d):", n);` y los números con `" %d"`.
 6. `cofre = solo_pares(cofre, &n);`, `printf("\ndespués (%d):", n);`, los números y `"\n"`. Al final `free(cofre);`
@@ -1080,11 +1080,11 @@ Los dos piden lugar para 10 enteros; `calloc` además los pone en cero y `malloc
 
 #### ¿Por qué no se escribe `v = realloc(v, nuevo);`?
 
-Porque si `realloc` falla devuelve `NULL`: se pierde la única dirección del bloque viejo (fuga). Se usa un temporal.
+Porque si `realloc` falla, devuelve `NULL` y se pierde la única dirección del bloque viejo (una fuga). Por eso se usa un temporal.
 
 #### ¿Cuántos bytes hay que pedir para copiar el texto `"Orco"`?
 
-5: las 4 letras y el `'\0'` (`strlen + 1`).
+5, o sea, las 4 letras y el `'\0'` (`strlen + 1`).
 
 #### ¿Qué es una fuga de memoria? ¿Cómo se detecta?
 
@@ -1092,7 +1092,7 @@ Memoria pedida que nunca se libera. Con `-fsanitize=address` (LeakSanitizer) o c
 
 #### ¿Por qué conviene poner el puntero en `NULL` después del `free`?
 
-Para no usarlo por error (uso después de liberar) y porque `free(NULL)` no hace nada: un segundo `free` no rompe.
+Para no usarlo por error (uso después de liberar), y porque `free(NULL)` no hace nada, así que un segundo `free` no rompe.
 
 ### Soluciones (docente)
 
@@ -1162,7 +1162,7 @@ bool horda_agregar(Horda *h, const char *nombre, int vida)
 ```
 
 - **Duplicar** en lugar de sumar 1: con 1000 elementos, duplicar llama a `realloc` unas 10 veces; sumar 1, mil veces. Cada `realloc` puede copiar todo el bloque.
-- `realloc(NULL, n)` funciona igual que `malloc(n)`: por eso la horda puede arrancar con `datos = NULL`.
+- `realloc(NULL, n)` funciona igual que `malloc(n)`, y por eso la horda puede arrancar con `datos = NULL`.
 
 #### Liberar y dejarlo usable
 
@@ -1180,7 +1180,7 @@ Después de liberar, la horda queda vacía y se puede volver a usar.
 
 #### Cuidado con los punteros a elementos
 
-Un puntero a `h->datos[3]` **deja de valer** cuando la horda crece: `realloc` pudo mover todo el bloque. Guardá la **posición** (el índice), no la dirección.
+Un puntero a `h->datos[3]` **deja de valer** cuando la horda crece, porque `realloc` pudo mover todo el bloque. Guardá la **posición** (el índice), no la dirección.
 
 #### Cómo compilarlo y ejecutarlo
 
@@ -1297,11 +1297,11 @@ Es la estructura de datos más usada del mundo: el `list` de Python, el `ArrayLi
 
 ### Errores habituales
 
-**Troll: el puntero viejo.** Guardar `Enemigo *jefe = &h->datos[0];`, agregar enemigos y usar `jefe`: si `realloc` movió el bloque, `jefe` apunta a memoria liberada.
+**Troll: el puntero viejo.** Si guardás `Enemigo *jefe = &h->datos[0];`, agregás enemigos y usás `jefe`, y `realloc` movió el bloque, `jefe` apunta a memoria liberada.
 
 **Ogro: olvidar actualizar la capacidad.** Agrandar el bloque sin cambiar `capacidad` (o al revés) hace que el próximo `agregar` escriba fuera.
 
-**Orco: `cantidad` fuera de rango.** Quitar o leer con un índice sin revisar `0 <= i < cantidad`.
+**Orco: `cantidad` fuera de rango.** Pasa al quitar o leer con un índice sin revisar `0 <= i < cantidad`.
 
 **Troll: `realloc` sin temporal.** Otra vez: si falla, se pierde todo.
 
@@ -1336,8 +1336,8 @@ Completá la nueva capacidad (el doble) y el `realloc`.
 
 #### Pasos
 1. Hay dos `___`.
-2. `int nueva_cap = cap * 2;`
-3. `int *nuevo = realloc(v, nueva_cap * sizeof *v);`
+2. El primero es `int nueva_cap = cap * 2;`.
+3. El segundo es `int *nuevo = realloc(v, nueva_cap * sizeof *v);`.
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -1441,7 +1441,7 @@ Completá la línea que guarda el valor.
 #### Pasos
 1. Buscá el `___;` antes de `return 1;`.
 2. Cambialo por dos líneas: `(*v)[*n] = valor;` y `(*n)++;`
-3. Los paréntesis importan: primero se sigue el puntero, después se usa el índice.
+3. Los paréntesis importan, porque primero se sigue el puntero y después se usa el índice.
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -1648,7 +1648,7 @@ Hulda no quiere solo números: quiere cada enemigo con su nombre y su vida, y qu
 #### Gheco sugiere
 Un array dinámico de structs funciona igual que uno de números. La única diferencia es el tamaño de cada elemento, y `sizeof *v` ya lo sabe: si `v` es un `Enemigo *`, `sizeof *v` es lo que ocupa un `Enemigo`.
 
-Por eso conviene escribir `sizeof *v` y no `sizeof(int)`: si cambia el tipo, la cuenta sigue bien.
+Por eso conviene escribir `sizeof *v` y no `sizeof(int)`, porque si cambia el tipo, la cuenta sigue bien.
 
 #### Desafío
 Completá el `realloc` del array de structs.
@@ -1783,9 +1783,9 @@ En la tablilla de la horda hay cuatro enemigos anotados. Uno se escapó por un t
 —Y si te piden borrar uno que no existe, no me rompas la tablilla.
 
 #### Gheco sugiere
-Para quitar un elemento de un array no se puede «borrar» el cajón: hay que tapar el hueco.
+Para quitar un elemento de un array no se puede «borrar» el cajón, sino que hay que tapar el hueco.
 
-1. Si el índice es menor que 0, o no es menor que la `cantidad`, no existe: devolvé `false`.
+1. Si el índice es menor que 0, o no es menor que la `cantidad`, no existe, así que devolvé `false`.
 2. Si existe, corré cada enemigo de atrás un lugar hacia adelante, empezando por el que sigue al que sale.
 3. Bajá la `cantidad` en uno.
 
@@ -2006,7 +2006,7 @@ Si `mostrar` es verdadero, muestra la capacidad final y las ampliaciones. Probal
 
 #### Pasos
 1. Arriba de `main`, `int llenar(int elementos, int duplicar, int mostrar)` con `int *datos = NULL;` y `int cantidad = 0, capacidad = 0, ampliaciones = 0;`
-2. Por cada elemento, si `cantidad == capacidad`: la nueva es `duplicar ? (capacidad == 0 ? 2 : capacidad * 2) : capacidad + 4`; `realloc` con un temporal (si falla, `free(datos);` y `return -1;`), y `ampliaciones++;`
+2. Por cada elemento, si `cantidad == capacidad`, la nueva es `duplicar ? (capacidad == 0 ? 2 : capacidad * 2) : capacidad + 4`. Hacé el `realloc` con un temporal (si falla, `free(datos);` y `return -1;`) y `ampliaciones++;`.
 3. Guardá `datos[cantidad++] = i;`
 4. Si `mostrar`: `printf("%-10s capacidad final %2d, ampliaciones %d\n", duplicar ? "duplicar:" : "sumar 4:", capacidad, ampliaciones);`. Después `free(datos);` y devolvé `ampliaciones`.
 5. En `main`: `llenar(20, 1, 1);`, `llenar(20, 0, 1);`, después `int con_duplicar = llenar(1000, 1, 0);`, `int con_sumar = llenar(1000, 0, 0);` y `printf("Con 1000 elementos: duplicar %d, sumar 4 %d\n", con_duplicar, con_sumar);`
@@ -2112,8 +2112,8 @@ Escribí `bool horda_encoger(Horda *h)`, que achica el bloque para que la capaci
 
 #### Pasos
 1. Arriba de `main`, `bool horda_encoger(Horda *h)`.
-2. Si `h->cantidad == h->capacidad`, `return true;`. Si `h->cantidad == 0`, `horda_liberar(h);` y `return true;`
-3. Si no: `Enemigo *tmp = realloc(h->datos, h->cantidad * sizeof *tmp);`; si es `NULL`, `return false;`. Si no, `h->datos = tmp;`, `h->capacidad = h->cantidad;` y `return true;`
+2. Si `h->cantidad == h->capacidad`, `return true;`. Si `h->cantidad == 0`, `horda_liberar(h);` y `return true;`.
+3. Si no, `Enemigo *tmp = realloc(h->datos, h->cantidad * sizeof *tmp);`. Si es `NULL`, `return false;`, y si no, `h->datos = tmp;`, `h->capacidad = h->cantidad;` y `return true;`.
 4. En `main`, cambiá `/* ... */` por un `for` que agrega 5 goblins (`horda_agregar(&h, "Goblin", 20 + i);`), `horda_mostrar`, `horda_encoger`, `horda_mostrar`, `horda_agregar(&h, "Orco", 50);` y `horda_mostrar`.
 5. Tocá **Ejecutar** y compará.
 
@@ -2433,7 +2433,7 @@ Para llamar pocas veces a `realloc`, que puede copiar todo el bloque: duplicando
 
 #### ¿Por qué puede fallar un puntero a `h->datos[2]` guardado antes de agregar elementos?
 
-Porque `realloc` pudo mover el bloque a otra dirección: el puntero viejo apunta a memoria liberada.
+Porque `realloc` pudo mover el bloque a otra dirección, y el puntero viejo apunta a memoria liberada.
 
 #### ¿Qué hace `realloc(NULL, n)`?
 
@@ -2489,7 +2489,7 @@ typedef struct Nodo {
 } Nodo;
 ```
 
-Adentro del struct se escribe `struct Nodo *` y no `Nodo *` porque el `typedef` todavía no terminó. La lista entera se maneja con **un puntero al primer nodo**: la **cabeza**. Una lista vacía es `Nodo *cabeza = NULL;`.
+Adentro del struct se escribe `struct Nodo *` y no `Nodo *` porque el `typedef` todavía no terminó. La lista entera se maneja con **un puntero al primer nodo**, la **cabeza**. Una lista vacía es `Nodo *cabeza = NULL;`.
 
 #### Recorrer
 
@@ -2507,7 +2507,7 @@ n->siguiente = cabeza;         /* el nuevo apunta al que era primero */
 return n;                      /* y pasa a ser la cabeza */
 ```
 
-Como la cabeza cambia, la función **devuelve** la cabeza nueva y se usa así: `cabeza = insertar_frente(cabeza, "Espada");`.
+Como la cabeza cambia, la función **devuelve** la cabeza nueva, y se usa así: `cabeza = insertar_frente(cabeza, "Espada");`.
 
 #### Quitar
 
@@ -2517,7 +2517,7 @@ Para sacar un nodo hay que reconectar al **anterior** con el **siguiente**:
 antes:   A -> B -> C          quitar B:   A -----> C     (y free(B))
 ```
 
-Si el que se quita es la cabeza, no hay anterior: la cabeza nueva es `cabeza->siguiente`.
+Si el que se quita es la cabeza, no hay anterior, y la cabeza nueva es `cabeza->siguiente`.
 
 #### Liberar
 
@@ -2529,7 +2529,7 @@ while (cabeza != NULL) {
 }
 ```
 
-Después del `free(cabeza)`, `cabeza->siguiente` ya no se puede leer: por eso se guarda antes.
+Después del `free(cabeza)`, `cabeza->siguiente` ya no se puede leer, y por eso se guarda antes.
 
 #### Insertar ordenado
 En lugar de ordenar al final, cada nodo se engancha **en su lugar** al
@@ -2597,7 +2597,7 @@ En la práctica, el array dinámico se usa más; la lista brilla cuando se inser
 - **Terminal** (VS Code o la de tu sistema):
   - Linux: `gcc -std=c11 -Wall -Wextra main.c -o programa` y `./programa`
   - Windows: `gcc -std=c11 -Wall -Wextra main.c -o programa.exe` y `programa.exe`
-  - Con los detectores de memoria, solo en Linux: agregá `-g -fsanitize=address`. En Windows (MinGW) no existe: usá `-fsanitize=undefined`.
+  - Con los detectores de memoria, solo en Linux, agregá `-g -fsanitize=address`. En Windows (MinGW) no existe, así que usá `-fsanitize=undefined`.
 
 ### Código de ejemplo
 
@@ -2726,11 +2726,11 @@ Las listas enlazadas están por todos lados en los sistemas: el sistema operativ
 
 **Troll: soltar la cadena.** `free(p); p = p->siguiente;` lee un nodo ya liberado (`heap-use-after-free`). Guardá el siguiente antes.
 
-**Orco: el `NULL` del final.** `p->siguiente->item` cuando `p` es el último nodo: `p->siguiente` es `NULL` y el programa se corta (`Segmentation fault`). Revisá antes de avanzar.
+**Orco: el `NULL` del final.** Con `p->siguiente->item`, cuando `p` es el último nodo, `p->siguiente` es `NULL` y el programa se corta (`Segmentation fault`). Revisá antes de avanzar.
 
-**Ogro: perder la cabeza.** Llamar a `insertar_frente(cabeza, ...)` sin guardar lo que devuelve: el nodo nuevo queda suelto (y es una fuga).
+**Ogro: perder la cabeza.** Si llamás a `insertar_frente(cabeza, ...)` sin guardar lo que devuelve, el nodo nuevo queda suelto (y es una fuga).
 
-**Ogro: quitar la cabeza.** Olvidar el caso especial: si el nodo a quitar es el primero, no hay anterior que reconectar.
+**Ogro: quitar la cabeza.** Es olvidar el caso especial: si el nodo a quitar es el primero, no hay anterior que reconectar.
 
 **Troll: la fuga de la lista.** Liberar solo la cabeza (`free(cabeza)`) deja todos los demás nodos perdidos.
 
@@ -2772,8 +2772,8 @@ Completá el enganche.
 
 #### Pasos
 1. Hay dos `___`.
-2. `n->siguiente = cabeza;` (el nuevo apunta al que era el primero).
-3. `return n;` (el nuevo pasa a ser la cabeza).
+2. El primero es `n->siguiente = cabeza;` (el nuevo apunta al que era el primero).
+3. El segundo es `return n;` (el nuevo pasa a ser la cabeza).
 4. Tocá **Ejecutar**. Tiene que salir `[450][120][300]`.
 
 #### Código inicial
@@ -2884,7 +2884,7 @@ Kira enganchó los vagones en cualquier orden y el tren salió con el más pesad
 Para meter un nodo en orden hay dos casos:
 
 - **Va primero**: si la lista está vacía o el nuevo es menor que la cabeza, se engancha adelante (como antes) y es la cabeza nueva.
-- **Va en el medio o al final**: avanzás con un puntero `p` mientras exista `p->siguiente` y sea menor que el nuevo. Ahí lo metés entre `p` y su siguiente: primero el nuevo apunta al siguiente de `p`, y después `p` apunta al nuevo.
+- **Va en el medio o al final**: avanzás con un puntero `p` mientras exista `p->siguiente` y sea menor que el nuevo. Ahí lo metés entre `p` y su siguiente. Primero el nuevo apunta al siguiente de `p`, y después `p` apunta al nuevo.
 
 El orden de esos dos pasos importa: si lo hacés al revés, perdés el resto de la lista.
 
@@ -2893,8 +2893,8 @@ Completá la condición del avance y el enganche del medio.
 
 #### Pasos
 1. Hay tres `___`.
-2. En el `while`: `p->siguiente != NULL && p->siguiente->carga < n->carga` (avanzá mientras el siguiente sea más liviano).
-3. `n->siguiente = p->siguiente;` y después `p->siguiente = n;` (en ese orden, para no perder la cadena).
+2. En el `while` va `p->siguiente != NULL && p->siguiente->carga < n->carga` (avanzá mientras el siguiente sea más liviano).
+3. Después van `n->siguiente = p->siguiente;` y `p->siguiente = n;`, en ese orden, para no perder la cadena.
 4. Tocá **Ejecutar**. Tienen que quedar ordenados.
 
 #### Código inicial
@@ -3043,8 +3043,8 @@ Completá la unión y la liberación.
 
 #### Pasos
 1. Hay dos `___;`.
-2. El primero une saltando al que sale: `ant->siguiente = sale->siguiente;`
-3. El segundo lo libera: `free(sale);`
+2. El primero une saltando al que sale, con `ant->siguiente = sale->siguiente;`.
+3. El segundo lo libera, con `free(sale);`.
 4. Tocá **Ejecutar**. Tiene que salir `[120][450]`.
 
 #### Código inicial
@@ -3171,7 +3171,7 @@ int main(void)
 ```
 
 #### Al superarla
-El vagón del medio sale y el tren sigue entero. Tizón respira de nuevo: había contenido el aire todo el tiempo.
+El vagón del medio sale y el tren sigue entero. Tizón respira de nuevo, porque había contenido el aire todo el tiempo.
 
 #### Imagen
 - Un vagón que se desengancha del medio de un tren mientras los otros dos se unen.
@@ -3199,7 +3199,7 @@ Completá la llamada recursiva.
 
 #### Pasos
 1. Buscá el `___;` antes del `printf`.
-2. Cambialo por `al_reves(p->siguiente);` (primero el resto, después este: así sale al revés).
+2. Cambialo por `al_reves(p->siguiente);` (primero el resto y después este, así sale al revés).
 3. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -3704,8 +3704,8 @@ Escribí `Nodo *insertar_ordenado(Nodo *cabeza, const char *item)`, que inserta 
 
 #### Pasos
 1. Arriba de `main`, `Nodo *insertar_ordenado(Nodo *cabeza, const char *item)` con `Nodo *n = nodo_nuevo(item);` (si es `NULL`, devolvé `cabeza`).
-2. Si `cabeza == NULL || strcmp(item, cabeza->item) < 0`: `n->siguiente = cabeza;` y `return n;`
-3. Si no: avanzá `p` mientras `p->siguiente != NULL && strcmp(p->siguiente->item, item) <= 0`. Después `n->siguiente = p->siguiente;`, `p->siguiente = n;` y `return cabeza;`
+2. Si `cabeza == NULL || strcmp(item, cabeza->item) < 0`, `n->siguiente = cabeza;` y `return n;`.
+3. Si no, avanzá `p` mientras `p->siguiente != NULL && strcmp(p->siguiente->item, item) <= 0`. Después, `n->siguiente = p->siguiente;`, `p->siguiente = n;` y `return cabeza;`.
 4. En `main`: `Nodo *lista = NULL;` y `char linea[40];`. Mientras `fgets` lea: sacá el Enter; si no está vacía, `lista = insertar_ordenado(lista, linea);` y `mostrar(lista);`
 5. Al final, `liberar(lista);`. Tocá **Ejecutar** y compará.
 
@@ -4052,7 +4052,7 @@ El `siguiente` del nodo **anterior**, que pasa a apuntar al que venía después 
 
 #### ¿Qué pasa si en `liberar` hacés `free(p)` y después `p = p->siguiente`?
 
-Leés memoria ya liberada: comportamiento indefinido. Hay que guardar el siguiente antes del `free`.
+Leés memoria ya liberada, y eso es comportamiento indefinido. Hay que guardar el siguiente antes del `free`.
 
 #### ¿Cuándo conviene una lista enlazada en lugar de un array dinámico?
 
@@ -4129,8 +4129,7 @@ Las funciones reciben la pila **por puntero** (`Pila *p`) porque la modifican, y
 devuelven `bool` para avisar si pudieron. Lo que sale se entrega por un puntero
 (`Bolsa *sale`).
 
-Con **nodos**, apilar es insertar al frente de una lista, y desapilar es quitar
-el primero: no hay límite de tamaño (solo la memoria).
+Con **nodos**, apilar es insertar al frente de una lista, y desapilar es quitar el primero, así que no hay límite de tamaño (solo la memoria).
 
 #### La cola (FIFO)
 Una **cola** (*queue*) se llena por el **fondo** y se vacía por el **frente**:
@@ -4153,11 +4152,9 @@ void encolar(Cola *c, NodoV *n)
     c->fondo = n;
 }
 ```
-Al desencolar el último, **también** el fondo vuelve a `NULL`: es el error más
-común de las colas.
+Al desencolar el último, el fondo **también** vuelve a `NULL`. Es el error más común de las colas.
 
-Con un **array**, la cola es **circular**: el frente avanza y, al llegar al
-final del array, vuelve al principio con `%`:
+Con un **array**, la cola es **circular**: el frente avanza y, al llegar al final del array, vuelve al principio con `%`:
 ```c
 int pos = (c->frente + c->cantidad) % MAX;    /* dónde entra el próximo */
 c->frente = (c->frente + 1) % MAX;            /* después de sacar uno */
@@ -4177,9 +4174,7 @@ Así no hace falta correr todos los elementos cada vez que sale uno.
 - **VS Code** o la terminal:
   - Linux: `gcc -Wall -Wextra -g main.c -o programa` y `./programa`; con
     `-fsanitize=address` se ven las fugas y los punteros perdidos.
-  - Windows (MSYS2): `gcc -Wall -Wextra -g main.c -o programa.exe` y
-    `programa.exe`. El sanitizador de direcciones no está en MinGW: usá
-    `-fsanitize=undefined` o, para las fugas, contá cada `malloc` con su `free`.
+  - Windows (MSYS2): `gcc -Wall -Wextra -g main.c -o programa.exe` y `programa.exe`. El sanitizador de direcciones no está en MinGW, así que usá `-fsanitize=undefined` o, para las fugas, contá cada `malloc` con su `free`.
 - Con entrada desde un archivo: `./programa < entrada.txt` (Linux) o
   `programa.exe < entrada.txt` (Windows, en la terminal).
 
@@ -4336,12 +4331,9 @@ Las pilas están adentro de todo programa: cada vez que se llama a una función,
 
 ### Errores habituales
 
-**Troll: desapilar de una pila vacía.** Con `p->datos[--p->cantidad]` y la pila
-vacía, se lee `datos[-1]`: memoria ajena. Siempre preguntar antes si está
-vacía (y devolver `false`).
+**Troll: desapilar de una pila vacía.** Con `p->datos[--p->cantidad]` y la pila vacía, se lee `datos[-1]`, que es memoria ajena. Siempre hay que preguntar antes si está vacía (y devolver `false`).
 
-**Orco: apilar en una pila llena.** Con array, `datos[MAX]` ya está fuera del
-array. Con `-fsanitize=address` (Linux):
+**Orco: apilar en una pila llena.** Con array, `datos[MAX]` ya está fuera del array. Con `-fsanitize=address` (Linux) se ve así:
 ```
 ==ERROR: AddressSanitizer: stack-buffer-overflow on address ...
 WRITE of size 4 ...
@@ -4385,8 +4377,8 @@ Completá apilar y desapilar.
 
 #### Pasos
 1. Hay dos `___`.
-2. En apilar: `p->datos[p->cantidad++] = x;` (guarda y después suma).
-3. En desapilar: `return p->datos[--p->cantidad];` (primero resta, después lee).
+2. Para apilar, `p->datos[p->cantidad++] = x;` (guarda y después suma).
+3. Para desapilar, `return p->datos[--p->cantidad];` (primero resta, después lee).
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -4503,8 +4495,8 @@ Completá el enganche al fondo.
 
 #### Pasos
 1. Hay dos `___;`.
-2. Adentro del `else`: `c->fondo->siguiente = n;` (el último apunta al nuevo).
-3. Abajo: `c->fondo = n;` (el nuevo pasa a ser el fondo).
+2. Adentro del `else` va `c->fondo->siguiente = n;` (el último apunta al nuevo).
+3. Abajo va `c->fondo = n;` (el nuevo pasa a ser el fondo).
 4. Tocá **Ejecutar**. Tienen que salir en el orden en que llegaron.
 
 #### Código inicial
@@ -4618,16 +4610,16 @@ El Archivero desconfía de los planos de Chispa: dice que nunca cierra lo que ab
 Una pila sirve para revisar si los paréntesis cierran bien. Recorrés el texto:
 
 - cada vez que se abre algo (`(` o `[`), lo apilás;
-- cada vez que se cierra, el tope de la pila tiene que ser **su** apertura: `)` espera `(` y `]` espera `[`. Si coincide, lo desapilás; si no, no cierra.
+- cada vez que se cierra, el tope de la pila tiene que ser **su** apertura: `)` espera `(`, y `]` espera `[`. Si coincide, lo desapilás, y si no, no cierra.
 
-Al final, la pila tiene que quedar vacía: si queda algo, hay una apertura sin cerrar.
+Al final, la pila tiene que quedar vacía. Si queda algo, hay una apertura sin cerrar.
 
 #### Desafío
 Completá el carácter de apertura que espera cada cierre.
 
 #### Pasos
 1. Buscá `s[i] == ')' ? ___ : ___`.
-2. El primer `___`: `'('`. El segundo: `'['`.
+2. El primer `___` es `'('`, y el segundo, `'['`.
 3. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -4734,7 +4726,7 @@ El horno grande tiene lugar para 3 piezas esperando, en un riel que da la vuelta
 #### Gheco sugiere
 Una cola hecha con un array tiene un problema: los que salen dejan lugares vacíos al principio. La **cola circular** los vuelve a usar: cuando se llega al final del array, sigue desde el principio, como en una ronda.
 
-El `%` lo hace solo: el lugar donde entra el próximo es `(frente + cantidad) % MAX`. Si da `MAX`, el resto es 0 y vuelve al principio.
+El `%` lo hace solo, porque el lugar donde entra el próximo es `(frente + cantidad) % MAX`. Si da `MAX`, el resto es 0 y vuelve al principio.
 
 #### Desafío
 Completá la posición donde entra cada pieza.
@@ -4829,8 +4821,8 @@ El montacargas tiene lugar para tres bolsas, una encima de otra. Las traen Kira,
 #### Gheco sugiere
 Una pila hecha con un struct: adentro, un array de 3 `Bolsa` y la cantidad que hay.
 
-- `apilar` pone la bolsa en el lugar `cantidad` y suma uno. Si ya hay 3, está **llena**: no apila y avisa (devuelve `false`).
-- `desapilar` saca la de arriba: resta uno y devuelve esa. Si no hay ninguna, está **vacía**: avisa.
+- `apilar` pone la bolsa en el lugar `cantidad` y suma uno. Si ya hay 3, está **llena**, así que no apila y avisa (devuelve `false`).
+- `desapilar` saca la de arriba: resta uno y devuelve esa. Si no hay ninguna, está **vacía**, y avisa.
 
 Como en una pila de platos, la última que subió es la primera que baja.
 
@@ -5003,7 +4995,7 @@ apertura se apila; cada cierre tiene que coincidir con el tope.
 1. Arriba de `main`: `#define MAX 100` y `bool balanceada(const char *linea)` con `char pila[MAX];` e `int cantidad = 0;`
 2. Recorré la línea: si es `(`, `[` o `{`, apilala (si está llena, `return false;`).
 3. Si es `)`, `]` o `}`: `char espera = c == ')' ? '(' : c == ']' ? '[' : '{';`. Si la pila está vacía o el tope no es `espera`, `return false;`. Si coincide, `cantidad--;`
-4. Al final: `return cantidad == 0;`
+4. Al final, `return cantidad == 0;`.
 5. En `main`: leé líneas con `fgets`, sacá el Enter, numeralas y mostrá `printf("línea %d: %s\n", n, balanceada(linea) ? "cierra" : "no cierra");`
 6. Tocá **Ejecutar** y compará.
 
@@ -5127,7 +5119,7 @@ cuántas quedaron en la fila y liberalas.
 2. `encolar`: `malloc` un nodo, cargá número y carga, `siguiente = NULL`. Si `c->fondo == NULL`, `c->frente = n;`; si no, `c->fondo->siguiente = n;`. Después `c->fondo = n;` y `c->cantidad++;`
 3. `desencolar(Cola *c, NodoV *sale)`: si `c->frente == NULL`, `return false;`. Copiá el primero en `*sale`, avanzá el frente; si quedó vacía, `c->fondo = NULL;`. `free` del primero, `c->cantidad--;` y `return true;`
 4. En `main`: `Cola fila = { NULL, NULL, 0 };` y `while (scanf("%9s", orden) == 1)`: con `f` termina; con `l` leé número y carga, encolá y `"llega la vagoneta %d (%d kg)\n"`; si no, desencolá: `"sale la vagoneta %d con %d kg\n"` o `"no hay vagonetas\n"`.
-5. Al final: `printf("quedan %d en la fila\n", fila.cantidad);` y un `while (desencolar(&fila, &v))` vacío para liberar todo.
+5. Al final, `printf("quedan %d en la fila\n", fila.cantidad);` y un `while (desencolar(&fila, &v))` vacío para liberar todo.
 6. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -5444,7 +5436,7 @@ printf("%d\n", f(21));     /* 42: se llama como a la función */
 ```
 
 - El nombre de la función **sin paréntesis** es su dirección: `doble`, no `doble()`.
-- Los paréntesis de `(*f)` son obligatorios: `int *f(int)` sería una función que devuelve un puntero.
+- Los paréntesis de `(*f)` son obligatorios, porque `int *f(int)` sería una función que devuelve un puntero.
 
 #### `typedef`: ponerle nombre al tipo
 
@@ -5587,11 +5579,11 @@ warning: passing argument 3 of 'aplicar' makes pointer from integer without a ca
 warning: passing argument 3 of 'aplicar' from incompatible pointer type
 ```
 
-Nunca se "arregla" con un cast: la función tiene que tener la firma exacta.
+Nunca se «arregla» con un cast, porque la función tiene que tener la firma exacta.
 
-**Orco: puntero a función `NULL`.** Buscar en la tabla, no encontrar nada y llamar igual: el programa se corta. Revisá antes de llamar.
+**Orco: puntero a función `NULL`.** Si buscás en la tabla, no encontrás nada y llamás igual, el programa se corta. Revisá antes de llamar.
 
-**Ogro: restar `double` en un comparador.** `return a->peso - b->peso;` convierte a `int` y `0.5` pasa a ser `0`: el orden sale mal. Se usa `(a > b) - (a < b)`.
+**Ogro: restar `double` en un comparador.** `return a->peso - b->peso;` convierte a `int`, y `0.5` pasa a ser `0`, así que el orden sale mal. Se usa `(a > b) - (a < b)`.
 
 ### Micro-misión R03-N05-P1 · La palanca que señala
 
@@ -5625,8 +5617,8 @@ Hacé que la palanca señale primero a `bomba` y después a `fuelle`.
 
 #### Pasos
 1. Hay dos `___`.
-2. El primero: `bomba` (el nombre de la función, sin paréntesis).
-3. El segundo: `fuelle`.
+2. El primero es `bomba` (el nombre de la función, sin paréntesis).
+3. El segundo es `fuelle`.
 4. Tocá **Ejecutar**. Tienen que salir 20 y 110.
 
 #### Código inicial
@@ -5684,7 +5676,7 @@ int main(void)
 ```
 
 #### Al superarla
-Veinte litros de agua, y después ciento diez grados. Hulda deja la palanca en «bomba»: la mina se estaba inundando un poquito.
+Veinte litros de agua, y después ciento diez grados. Hulda deja la palanca en «bomba», porque la mina se estaba inundando un poquito.
 
 #### Imagen
 - Un tablero de palancas de hierro, cada una unida por un cable a una máquina distinta.
@@ -5808,7 +5800,7 @@ Una función puede **recibir** otra función como parámetro. Así una sola func
 int contar(const int v[], int n, int (*criterio)(int))
 ```
 
-Adentro, en cada vuelta llamás a `criterio(v[i])`: si devuelve verdadero, sumás uno. Quien la usa elige qué preguntar: `contar(v, n, es_par)` o `contar(v, n, es_grande)`, pasando el nombre de la función sin paréntesis.
+Adentro, en cada vuelta llamás a `criterio(v[i])`, y si devuelve verdadero, sumás uno. Quien la usa elige qué preguntar, con `contar(v, n, es_par)` o `contar(v, n, es_grande)`, pasando el nombre de la función sin paréntesis.
 
 #### Desafío
 Completá la pregunta dentro de `contar`.
@@ -5898,7 +5890,7 @@ recompensa: xp 15, oro 15
 El autómata de bronce que ordenaba el cuadro de honor funcionaba así: vos le dabas la palanca. Ferrum quiere las cargas de **mayor a menor**, para mandar primero las pesadas.
 
 #### Gheco sugiere
-`qsort` es el ejemplo más famoso de una función que recibe otra: vos le pasás la función que compara.
+`qsort` es el ejemplo más famoso de una función que recibe otra, porque vos le pasás la función que compara.
 
 La comparación devuelve negativo si el primero va antes. Restando `*x - *y` quedan de menor a mayor. Para dar vuelta el orden, restá al revés.
 
@@ -5907,7 +5899,7 @@ Completá la comparación de mayor a menor.
 
 #### Pasos
 1. Buscá `return ___;`.
-2. Cambiá `___` por `*y - *x` (al revés: de mayor a menor).
+2. Cambiá `___` por `*y - *x` (al revés, de mayor a menor).
 3. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -6519,7 +6511,7 @@ Agregar una acción es agregar una fila; el código que busca y ejecuta no cambi
 
 #### ¿Por qué no conviene `return a->peso - b->peso;` en un comparador de `double`?
 
-Porque el resultado se convierte a `int`: una diferencia de 0.5 da 0 y el orden sale mal.
+Porque el resultado se convierte a `int`, y una diferencia de 0.5 da 0, así que el orden sale mal.
 
 ### Soluciones (docente)
 
@@ -6553,7 +6545,7 @@ Chispa silba mirando para otro lado.
 
 ### Antes de empezar
 
-Todos los nodos de *Las Minas*. Es un **proyecto integrador**: no hay teoría nueva.
+Todos los nodos de *Las Minas*. Es un **proyecto integrador**, así que no hay teoría nueva.
 
 ### Explicación
 
@@ -6596,7 +6588,7 @@ int vida, ataque;
 if (sscanf(linea, "%*s %39s %d %d", nombre, &vida, &ataque) == 3) { ... }
 ```
 
-El `%39s` lee una palabra de hasta 39 letras: nunca desborda `nombre`.
+El `%39s` lee una palabra de hasta 39 letras, así que nunca desborda `nombre`.
 
 ### ¿Para qué sirve?
 
@@ -6611,7 +6603,7 @@ La Sanguijuela es la reina de los trolls de memoria:
 - **Orco**: `malloc(strlen(nombre))` sin el `+ 1` (`heap-buffer-overflow`).
 - **Troll**: al quitar un enemigo, pisarlo con el de atrás sin liberar su nombre.
 - **Ogro**: no revisar el `NULL` de un `malloc`.
-- **Orco**: `%s` sin ancho en `sscanf`: un nombre largo desborda el array.
+- **Orco**: `%s` sin ancho en `sscanf`, porque un nombre largo desborda el array.
 
 ### Micro-misión R03-N06-P1 · La tablilla de las deudas
 
@@ -6640,8 +6632,8 @@ Completá las dos cuentas.
 
 #### Pasos
 1. Hay dos `___;`.
-2. Después de pedir memoria: `prestadas++;`
-3. Después de `free(p);`: `prestadas--;`
+2. Después de pedir memoria va `prestadas++;`.
+3. Después de `free(p);` va `prestadas--;`.
 4. Tocá **Ejecutar**. Tienen que salir 1 y 0.
 
 #### Código inicial
@@ -6727,7 +6719,7 @@ int main(void)
 ```
 
 #### Al superarla
-Cero sin devolver. La Sanguijuela se da vuelta, molesta: por ese lado no le queda nada para comer.
+Cero sin devolver. La Sanguijuela se da vuelta, molesta, porque por ese lado no le queda nada para comer.
 
 #### Imagen
 - La Sanguijuela de las Minas (sanguijuela enorme y translúcida, violeta oscura, con vagonetas tragadas que se ven dentro de su cuerpo) enroscada en las vías.
@@ -6760,8 +6752,8 @@ Completá la liberación segura.
 
 #### Pasos
 1. Hay dos `___;` adentro del `while`.
-2. El primero guarda el siguiente antes de liberar: `Vagon *sig = p->siguiente;`
-3. El segundo avanza: `p = sig;`
+2. El primero guarda el siguiente antes de liberar: `Vagon *sig = p->siguiente;`.
+3. El segundo avanza: `p = sig;`.
 4. Tocá **Ejecutar**. Tiene que salir `vagones liberados: 5`.
 
 #### Código inicial
@@ -6868,8 +6860,8 @@ Completá los dos `free` en el orden correcto.
 
 #### Pasos
 1. Hay dos `___;`.
-2. Primero el nombre: `free(m->nombre);`
-3. Después la ficha: `free(m);` (si liberás la ficha primero, perdés el nombre).
+2. Primero va el nombre, `free(m->nombre);`.
+3. Después va la ficha, `free(m);` (si liberás la ficha primero, perdés el nombre).
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -7174,7 +7166,7 @@ El registro es un **array dinámico** que crece duplicando. Al terminar, mostrá
 
 #### Pasos
 1. Los tipos: `Enemigo` con `char *nombre`, `int vida` e `int ataque`; `Horda` con `Enemigo *datos`, `int cantidad` e `int capacidad`.
-2. Funciones de memoria: `duplicar` (`malloc(strlen + 1)` y `strcpy`), `buscar` (posición o `-1`), `agregar` (crece duplicando con `realloc` y temporal, copia el nombre con `duplicar`), `quitar` (primero `free` del nombre, después corre los de atrás) y `liberar` (todos los nombres y después el array).
+2. Las funciones de memoria son `duplicar` (`malloc(strlen + 1)` y `strcpy`), `buscar` (posición o `-1`), `agregar` (crece duplicando con `realloc` y temporal, y copia el nombre con `duplicar`), `quitar` (primero `free` del nombre, después corre los de atrás) y `liberar` (todos los nombres y después el array).
 3. Comparadores `por_vida`, `por_ataque` (de mayor a menor) y `por_nombre`, en una tabla `ORDENES[] = { { "vida", por_vida }, { "ataque", por_ataque }, { "nombre", por_nombre } };`
 4. `mostrar`: `"  %d enemigos:"` y cada uno con `" %s(%d/%d)"`.
 5. En `main`: leé líneas, mostrá `"> %s\n"`, y según la primera palabra: `agregar` (valida con `sscanf(linea, "%*s %39s %d %d", ...)`), `golpe` (resta vida; si cae, `"  ¡%s cae!\n"` y `quitar`), `ordenar` (busca en la tabla y hace `qsort`) o `mostrar`. Si no: `"  Orden desconocida\n"`.
@@ -7445,7 +7437,7 @@ La salida tiene que ser la misma, pero ahora sin ningún aviso del sanitizador.
 
 #### Pasos
 1. Primer error: buscá `t->nombre = pedir(strlen(nombre));` y cambialo por `pedir(strlen(nombre) + 1)` (falta el byte del `'\0'`).
-2. Los `NULL`: después de `Tunel *t = pedir(sizeof *t);`, si `t == NULL`, `return cabeza;`. Después de pedir el nombre, si es `NULL`, `devolver(t);` y `return cabeza;`
+2. Los `NULL`: después de `Tunel *t = pedir(sizeof *t);`, si `t == NULL`, `return cabeza;`. Después de pedir el nombre, si es `NULL`, `devolver(t);` y `return cabeza;`.
 3. En `derrumbar`, cambiá el `for` por un `while (cabeza != NULL)`.
 4. Adentro: primero guardá `Tunel *siguiente = cabeza->siguiente;` (segundo error: no se puede leer después de liberar).
 5. Después `devolver(cabeza->nombre);` (tercer error: el nombre también se libera), `devolver(cabeza);` y `cabeza = siguiente;`

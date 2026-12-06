@@ -61,8 +61,7 @@ nivel = 6;           /* cambiar el valor */
 | **`double`** | **decimal habitual** (unas 15 cifras) | 8 bytes | `%f` |
 | `bool` | `true`/`false` (con `#include <stdbool.h>`) | 1 byte | `%d` (muestra 1/0) |
 
-- **Los tamaños dependen de la máquina.** C solo garantiza mínimos. Para
-  saberlo: `sizeof(tipo)` da los bytes (se muestra con `%zu`).
+- **Los tamaños dependen de la máquina.** C solo garantiza mínimos. Para saber cuánto mide un tipo, `sizeof(tipo)` da los bytes (se muestra con `%zu`).
 - Los límites están en `<limits.h>`: `INT_MAX`, `INT_MIN`, `UINT_MAX`…
 - Los literales llevan sufijos: `125000L` (long), `8000000000LL` (long long),
   `350u` (unsigned), `2.5f` (float). Sin sufijo, `5` es `int` y `2.5` es
@@ -238,7 +237,7 @@ daño exacto=17.0  (int) 17.9=17
 
 ### ¿Para qué sirve?
 
-Elegir el tipo correcto es una decisión real de ingeniería: un sensor de temperatura manda valores en 12 bits, un color de pantalla ocupa 4 bytes (rojo, verde, azul y transparencia) y un contador de visitas de una página puede pasar los 2 000 millones que entran en un `int`. En 1996, el cohete Ariane 5 explotó a los 37 segundos de despegar por guardar un número de 64 bits en uno de 16: desbordamiento, el mismo goblin de esta unidad.
+Elegir el tipo correcto es una decisión real de ingeniería: un sensor de temperatura manda valores en 12 bits, un color de pantalla ocupa 4 bytes (rojo, verde, azul y transparencia) y un contador de visitas de una página puede pasar los 2 000 millones que entran en un `int`. En 1996, el cohete Ariane 5 explotó a los 37 segundos de despegar por guardar un número de 64 bits en uno de 16. Fue un desbordamiento, el mismo goblin de esta unidad.
 
 ### Errores habituales
 
@@ -283,8 +282,7 @@ o.c:6:9: runtime error: signed integer overflow: 2147483647 + 1 cannot be repres
 
 **Ogros:**
 - Usar una variable sin inicializar (tiene basura).
-- `#define VIDA 100;` con punto y coma: el `;` también se pega donde se usa
-  `VIDA`.
+- Si escribís `#define VIDA 100;` con punto y coma, el `;` también se pega donde se usa `VIDA`.
 - Creer que `(int) 17.9` redondea.
 
 ### Micro-misión R01-N01-P1 · Cada cosa en su cajón
@@ -320,9 +318,9 @@ Declará las tres variables con el tipo correcto.
 
 #### Pasos
 1. Hay tres `___`, uno al principio de cada variable.
-2. `clavos` guarda 120, un número entero: cambiá su `___` por `int`.
-3. `peso` guarda 2.5, un número con decimales: cambiá su `___` por `double`.
-4. `sello` guarda `'K'`, una sola letra: cambiá su `___` por `char`.
+2. `clavos` guarda 120, un número entero, así que cambiá su `___` por `int`.
+3. `peso` guarda 2.5, un número con decimales, así que cambiá su `___` por `double`.
+4. `sello` guarda `'K'`, una sola letra, así que cambiá su `___` por `char`.
 5. Tocá **Ejecutar**. Tienen que salir las tres líneas.
 
 #### Código inicial
@@ -398,7 +396,7 @@ Cambiá el tipo del cajón para que entren 256 clavos.
 
 #### Pasos
 1. Buscá la línea `unsigned char cajon = 255;`.
-2. Borrá `unsigned char` y escribí `int` en su lugar. Queda: `int cajon = 255;`
+2. Borrá `unsigned char` y escribí `int` en su lugar, así queda `int cajon = 255;`.
 3. No cambies nada más.
 4. Tocá **Ejecutar**. Tiene que salir `clavos en el cajon: 256`.
 
@@ -917,11 +915,11 @@ int main(void)
 
 #### ¿Qué tipo usarías para: la vida de un personaje, el precio con centavos, la inicial de un nombre, "¿está vivo?", un canal de color de 0 a 255?
 
-Vida: `int`; precio con centavos: `double` (o centavos en un entero); inicial: `char`; ¿está vivo?: `bool`; canal de color: `uint8_t` (o `unsigned char`).
+La vida va en un `int`; un precio con centavos, en un `double` (o en centavos, en un entero); la inicial, en un `char`; si está vivo, en un `bool`, y un canal de color, en un `uint8_t` (o `unsigned char`).
 
 #### ¿Qué muestra `printf("%zu", sizeof(int));` en tu máquina? ¿Es igual en todas?
 
-Normalmente `4`. No: el estándar solo garantiza mínimos, depende de la máquina y del compilador.
+Normalmente, `4`. Pero no siempre: el estándar solo garantiza mínimos, y depende de la máquina y del compilador.
 
 #### ¿Qué diferencia hay entre `#define MAX 10` y `const int MAX = 10;`?
 
@@ -933,11 +931,11 @@ Normalmente `4`. No: el estándar solo garantiza mínimos, depende de la máquin
 
 #### ¿Qué pasa si un `uint8_t` que vale 255 suma 1? ¿Y un `int` que vale `INT_MAX`?
 
-El `uint8_t` da la vuelta y queda en 0. El `int` que pasa `INT_MAX` es **comportamiento indefinido**: puede pasar cualquier cosa.
+El `uint8_t` da la vuelta y queda en 0. El `int` que pasa `INT_MAX` es **comportamiento indefinido**, así que puede pasar cualquier cosa.
 
 #### ¿Qué tiene una variable local que no inicializaste?
 
-Basura: lo que había en esa memoria. Hay que inicializarla siempre.
+Basura, o sea, lo que había en esa memoria. Por eso hay que inicializarla siempre.
 
 ### Soluciones (docente)
 
@@ -1622,9 +1620,9 @@ nivel 1 y explicá por qué cambia el resultado.
 
 #### Pasos
 1. Borrá la línea `/* Escribí tu programa acá */`.
-2. Kira: `int nivel = 6, llave = 1, magia = 0, maldito = 0;`
-3. La regla: `printf("Kira pasa: %d\n", nivel >= 5 && (llave || magia) && !maldito);`
-4. Hulda: cambiá los valores (`nivel = 5; llave = 0; magia = 1; maldito = 0;`) y copiá el mismo `printf` con `Hulda pasa:`.
+2. Para Kira, `int nivel = 6, llave = 1, magia = 0, maldito = 0;`
+3. La regla va así: `printf("Kira pasa: %d\n", nivel >= 5 && (llave || magia) && !maldito);`
+4. Para Hulda, cambiá los valores (`nivel = 5; llave = 0; magia = 1; maldito = 0;`) y copiá el mismo `printf` con `Hulda pasa:`.
 5. Chispa: `nivel = 8; llave = 1; magia = 0; maldito = 1;` y el mismo `printf` con `Chispa pasa:`.
 6. El aprendiz: `nivel = 1; llave = 0; magia = 1; maldito = 0;` y dos `printf`: `Aprendiz, con paréntesis:` (la regla igual) y `Aprendiz, sin paréntesis:` con `(nivel >= 5 && llave) || (magia && !maldito)`.
 7. Agregá un comentario: sin paréntesis, `&&` se hace antes que `||`.
@@ -1844,7 +1842,7 @@ int main(void)
 
 #### ¿Qué da `5 > 3` en C? ¿Y `!7`?
 
-`1` (en C, verdadero es 1). `!7` da `0`: cualquier valor distinto de 0 es verdadero.
+`1`, porque en C verdadero es 1. Y `!7` da `0`, porque cualquier valor distinto de 0 es verdadero.
 
 #### Si `x` vale 5, ¿cuánto valen `a` y `x` después de `int a = x++;`?
 
@@ -2352,8 +2350,8 @@ Completá los desplazamientos.
 
 #### Pasos
 1. Hay tres `___`.
-2. En `un soplido` y en `tres soplidos`, cambiá `___` por `<<` (empuja a la izquierda: duplica).
-3. En `se enfria a la mitad`, cambiá `___` por `>>` (empuja a la derecha: divide por 2).
+2. En `un soplido` y en `tres soplidos`, cambiá `___` por `<<` (empuja a la izquierda, o sea, duplica).
+3. En `se enfria a la mitad`, cambiá `___` por `>>` (empuja a la derecha, o sea, divide por 2).
 4. Tocá **Ejecutar**. Tienen que salir 200, 800 y 50.
 
 #### Código inicial
@@ -2436,7 +2434,7 @@ habilidades de todo el equipo juntas (`|`), las que Kira y Hulda tienen en comú
 #### Pasos
 1. Arriba de `int main`, definí las cinco banderas, una por renglón: `#define NADAR (1u << 0)`, `TREPAR` con `<< 1`, `FORJAR` con `<< 2`, `CURAR` con `<< 3` y `SIGILO` con `<< 4`.
 2. Borrá `/* Escribí tu programa acá */`. Escribí `uint8_t kira = NADAR | TREPAR;`, `uint8_t tizon = FORJAR | TREPAR;` y `uint8_t hulda = CURAR;`
-3. Hulda aprende a nadar: `hulda |= NADAR;`. Tizón deja de trepar: `tizon &= ~TREPAR;`
+3. Hulda aprende a nadar con `hulda |= NADAR;`, y Tizón deja de trepar con `tizon &= ~TREPAR;`.
 4. Primer `printf`: `printf("Kira: %#04x  Tizon: %#04x  Hulda: %#04x\n", kira, tizon, hulda);`
 5. Segundo: `printf("¿Tizon trepa? %d  ¿Hulda nada? %d\n", (tizon & TREPAR) != 0, (hulda & NADAR) != 0);`
 6. Juntá y compará: `uint8_t equipo = kira | tizon | hulda;` y `uint8_t en_comun = kira & hulda;`
@@ -2757,7 +2755,7 @@ int main(void)
 
 #### ¿Cómo se enciende, se apaga y se pregunta por una bandera?
 
-Encender: `x |= BANDERA`; apagar: `x &= ~BANDERA`; preguntar: `x & BANDERA` (distinto de 0 si está).
+Para encender, `x |= BANDERA`; para apagar, `x &= ~BANDERA`, y para preguntar, `x & BANDERA` (da distinto de 0 si está).
 
 #### ¿Qué da `(0xAABBCCDD >> 8) & 0xFF`?
 
@@ -3000,8 +2998,7 @@ s.c:5:13: warning: format ‘%f’ expects argument of type ‘float *’, but a
 
 **Ogro: la coma decimal.** `1,80` se lee como `1`.
 
-**Ogro: el Enter fantasma.** `scanf("%d")` seguido de `fgets` lee una línea
-vacía.
+**Ogro: el Enter fantasma.** Si después de `scanf("%d")` viene un `fgets`, lee una línea vacía.
 
 **Ogro: el nombre con Enter.** Sin el `strcspn`, el `\n` queda dentro del nombre
 y el texto que sigue aparece en la línea de abajo.
@@ -3184,9 +3181,9 @@ Completá el formato y las direcciones.
 
 #### Pasos
 1. Buscá la línea `scanf("___", ___, ___);`. Tiene tres `___`.
-2. El primero, adentro de las comillas: `%d %lf` (un entero y un decimal).
-3. El segundo: `&piezas`. El tercero: `&peso`.
-4. Queda: `scanf("%d %lf", &piezas, &peso);`
+2. El primero, adentro de las comillas, es `%d %lf` (un entero y un decimal).
+3. El segundo es `&piezas`, y el tercero, `&peso`.
+4. Queda así: `scanf("%d %lf", &piezas, &peso);`
 5. Tocá **Ejecutar**. Tiene que salir `10.0 kg en total`.
 
 #### Código inicial
@@ -3758,7 +3755,7 @@ Porque necesita saber **dónde** guardar el valor: `&edad` es la dirección de l
 
 #### ¿Qué pasa si el usuario escribe `1,80` y leés con `%lf`?
 
-Lee el `1`, se frena en la coma y devuelve 1: queda 1.00 sin ningún aviso.
+Lee el `1`, se frena en la coma y devuelve 1, así que queda 1.00 sin ningún aviso.
 
 ### Soluciones (docente)
 
@@ -3853,8 +3850,7 @@ switch (piso) {
 - Sin `break`, la ejecución **cae** al caso siguiente. Eso sirve para agrupar
   casos vacíos (`case 1: case 2:`), pero olvidarlo en un caso con código es un
   error clásico. `gcc -Wextra` lo avisa.
-- Solo funciona con enteros y `char` (un `char` es un número, 02): no con
-  `double` ni con textos.
+- Solo funciona con enteros y `char` (un `char` es un número, 02), no con `double` ni con textos.
 - Para rangos (`< 100`), `if`. Para valores exactos (1, 2, 3, `'a'`), `switch`.
 
 #### Ternario
@@ -4221,7 +4217,7 @@ Completá la condición: entre 800 y 1000 grados, y con agua.
 
 #### Pasos
 1. En el `if` hay dos `___`.
-2. Cambiá los dos por `&&` («y»: tienen que cumplirse todas).
+2. Cambiá los dos por `&&` («y», porque tienen que cumplirse todas).
 3. Queda: `if (grados >= 800 && grados <= 1000 && hay_agua)`
 4. Tocá **Ejecutar**. Tiene que salir `Se puede templar`.
 
@@ -4837,7 +4833,7 @@ Envío: $3100
 
 #### ¿En qué orden se evalúan los `else if`? ¿Cuántos se ejecutan como máximo?
 
-De arriba hacia abajo; se ejecuta como máximo uno: el primero que se cumple (o el `else`).
+De arriba hacia abajo, y se ejecuta como máximo uno: el primero que se cumple (o el `else`).
 
 #### ¿Qué pasa en un `switch` si falta un `break`? ¿Cuándo se hace a propósito?
 
@@ -5189,9 +5185,9 @@ Completá el `for` para contar de 10 a 40 de diez en diez.
 
 #### Pasos
 1. En el `for` hay tres `___`.
-2. El primero (dónde empieza): `10`.
-3. El segundo (hasta dónde): `<=`. Queda `golpes <= 40`.
-4. El tercero (cuánto suma cada vuelta): `+= 10`.
+2. El primero (dónde empieza) es `10`.
+3. El segundo (hasta dónde) es `<=`, y queda `golpes <= 40`.
+4. El tercero (cuánto suma cada vuelta) es `+= 10`.
 5. Queda: `for (int golpes = 10; golpes <= 40; golpes += 10)`
 6. Tocá **Ejecutar**. Tienen que salir 10, 20, 30 y 40.
 
@@ -5493,7 +5489,7 @@ int main(void)
 ```
 
 #### Al superarla
-Cuatro bolsas, cuarenta kilos, diez de promedio. Tizón queda feliz: el promedio dio redondo.
+Cuatro bolsas, cuarenta kilos, diez de promedio. Tizón queda feliz, porque el promedio dio redondo.
 
 #### Imagen
 - Bolsas de carbón de distinto tamaño en fila, con números de peso.
@@ -5515,7 +5511,7 @@ Ferrum le enseña a Kira el ritmo de la forja: se cuenta del 1 al 30; cada tres,
 #### Gheco sugiere
 Un `for` del 1 al 30, y adentro una cadena de `if`. Para saber si un número es **múltiplo** de otro, usá el resto: `n % 3 == 0` quiere decir «al dividir por 3 no sobra nada».
 
-El orden de las preguntas importa: el 15 es múltiplo de 3 **y** de 5. Si preguntás primero por el 3, entra ahí y nunca llega al caso de los dos. Por eso, primero el caso de los dos a la vez (`n % 15 == 0`), después el 3, después el 5 y, si no, el número.
+El orden de las preguntas importa: el 15 es múltiplo de 3 **y** de 5. Si preguntás primero por el 3, entra ahí y nunca llega al caso de los dos. Por eso va primero el caso de los dos a la vez (`n % 15 == 0`), después el 3, después el 5 y, si no, el número.
 
 #### Desafío
 Del 1 al 30: si el número es múltiplo de 3,
@@ -5531,7 +5527,7 @@ Del 1 al 30: si el número es múltiplo de 3,
 2. Primero el caso de los dos: `if (n % 3 == 0 && n % 5 == 0)` → `printf("MartilloYunque\n");`
 3. Después `else if (n % 3 == 0)` → `printf("Martillo\n");`
 4. Después `else if (n % 5 == 0)` → `printf("Yunque\n");`
-5. Si no: `else` → `printf("%d\n", n);`
+5. Si no, `else` → `printf("%d\n", n);`
 6. Cerrá el `for` con `}`.
 7. Tocá **Ejecutar**. El 15 y el 30 tienen que decir `MartilloYunque`.
 
@@ -5647,7 +5643,7 @@ ahorro cada 4 semanas.
 #### Pasos
 1. Borrá `/* Escribí tu programa acá */`. Escribí `double ahorro = 0.0;` e `int semana = 0;`
 2. Repetí mientras no llegue: `while (ahorro < 1000.0) {`
-3. Adentro: `semana++;`, `ahorro += 50.0;` y el 5 %: `ahorro += ahorro * 0.05;`
+3. Adentro van `semana++;`, `ahorro += 50.0;` y el 5 %, `ahorro += ahorro * 0.05;`
 4. Cada 4 semanas: `if (semana % 4 == 0)` → `printf("semana %2d: %7.2f\n", semana, ahorro);`
 5. Cerrá el `while` y mostrá: `printf("Lo logra en la semana %d, con %.2f de oro.\n", semana, ahorro);`
 6. Tocá **Ejecutar**. Tiene que salir `semana 14`.
@@ -5748,8 +5744,8 @@ como intento. (En el 09 el número va a salir al azar.)
 2. Repetí: `while (intentos < 6 && !adivino) {`
 3. Adentro, pedí: `printf("Intento %d: ", intentos + 1);` y `if (fgets(linea, sizeof(linea), stdin) == NULL) break;`
 4. Si no es un número del 1 al 50 (`sscanf(linea, "%d %c", &n, &sobra) != 1 || n < 1 || n > 50`), mostrá `"tiene que ser un número del 1 al 50.\n"` y `continue;` (no suma intento). Declará antes `int n;` y `char sobra;`.
-5. Si es válido: `intentos++;` y después `if (n == SECRETO) adivino = 1;`, `else if (n < SECRETO)` → `"más alto\n"`, `else` → `"más bajo\n"`.
-6. Afuera del `while`: si `adivino`, `printf("¡Correcto! Era %d. Lo lograste en %d intentos.\n", SECRETO, intentos);`; si no, `"No lo adivinaste. Era %d.\n"`.
+5. Si es válido, `intentos++;`, y después `if (n == SECRETO) adivino = 1;`, `else if (n < SECRETO)` → `"más alto\n"` y `else` → `"más bajo\n"`.
+6. Afuera del `while`, si `adivino`, `printf("¡Correcto! Era %d. Lo lograste en %d intentos.\n", SECRETO, intentos);`, y si no, `"No lo adivinaste. Era %d.\n"`.
 7. Tocá **Ejecutar** y compará renglón por renglón.
 
 #### Código inicial
@@ -5927,7 +5923,7 @@ Tres veces, con 5, 10 y 15.
 
 #### ¿Por qué `sscanf(linea, "%d %c", &n, &c) == 1` rechaza `3abc`?
 
-Porque con `3abc` el `%c` también convierte (la `a`) y `sscanf` devuelve 2, no 1: sobra texto después del número.
+Porque con `3abc` el `%c` también convierte (la `a`) y `sscanf` devuelve 2, no 1, ya que sobra texto después del número.
 
 #### ¿Qué devuelve `fgets` cuando no hay más entrada? ¿Qué pasa si no lo chequeás?
 
@@ -5992,8 +5988,7 @@ int calcular_danio(int ataque, int defensa)    /* tipo que devuelve, nombre, par
 ```
 - Se **llama** con los argumentos en el mismo orden:
   `int d = calcular_danio(20, 6);`.
-- **`void`** como tipo: no devuelve nada. `(void)` en los parámetros: no recibe
-  nada (`void saludar(void)`).
+- **`void`** como tipo quiere decir que no devuelve nada, y `(void)` en los parámetros, que no recibe nada (`void saludar(void)`).
 - **`return`** devuelve el valor y corta la función en ese momento. Una función
   que no es `void` tiene que devolver algo **por todos los caminos**.
 - **`bool`** (con `<stdbool.h>`) es el tipo natural para las funciones que
@@ -6031,9 +6026,8 @@ Para que una función **modifique** una variable de afuera, hay que pasarle su
 | **global** | fuera de todas las funciones | todo el programa | todo el archivo |
 | **`static` local** | dentro de una función, con `static` | todo el programa | solo esa función |
 
-- Dos funciones pueden tener cada una su variable `danio`: son **distintas**.
-- Las **globales** las puede cambiar cualquiera, y cuesta seguirles el rastro.
-  Usalas poco: mejor pasar parámetros y devolver resultados.
+- Dos funciones pueden tener cada una su variable `danio`, y son **distintas**.
+- Las **globales** las puede cambiar cualquiera, y cuesta seguirles el rastro. Usalas poco: es mejor pasar parámetros y devolver resultados.
 - Una **`static` local** se inicializa **una sola vez** y **recuerda** su valor
   entre llamadas (el contador de `contar_golpe`). Es como una global, pero
   escondida adentro de la función.
@@ -6304,15 +6298,15 @@ int doble(int n)
 }
 ```
 
-- `int` adelante: el tipo de lo que devuelve.
-- `doble`: el nombre.
-- `(int n)`: los **parámetros**, los datos que recibe.
-- `return`: lo que devuelve, y ahí termina.
+- `int` adelante es el tipo de lo que devuelve.
+- `doble` es el nombre.
+- `(int n)` son los **parámetros**, los datos que recibe.
+- `return` dice lo que devuelve, y ahí termina.
 
 Se usa (se **llama**) así: `doble(7)` da `14`. Se escribe arriba de `main`.
 
 #### Desafío
-Completá la función: el daño es el ataque menos la defensa.
+Completá la función. El daño es el ataque menos la defensa.
 
 #### Pasos
 1. Adentro de la función `danio` hay un `___`.
@@ -6483,7 +6477,7 @@ Hacé que la función recuerde la cuenta.
 
 #### Pasos
 1. Buscá la línea `int cuenta = 0;` adentro de `espadazo`.
-2. Escribí `static ` delante. Queda: `static int cuenta = 0;`
+2. Escribí `static ` delante, así queda `static int cuenta = 0;`
 3. `static` hace que la variable no se borre entre llamadas.
 4. Tocá **Ejecutar**. Tiene que salir `Espadazos: 3`.
 
@@ -6575,8 +6569,8 @@ Completá el caso base y la llamada recursiva.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `return ___;` (adentro del `if`), cambiá `___` por `0`: una cadena de 0 no tiene eslabones.
-3. En `return 1 + ___;`, cambiá `___` por `eslabones(n - 1)`: la función se llama a sí misma con uno menos.
+2. En `return ___;` (adentro del `if`), cambiá `___` por `0`, porque una cadena de 0 no tiene eslabones.
+3. En `return 1 + ___;`, cambiá `___` por `eslabones(n - 1)`. La función se llama a sí misma con uno menos.
 4. Tocá **Ejecutar**. Tiene que salir `7 eslabones`.
 
 #### Código inicial
@@ -6667,9 +6661,9 @@ ataques de Kira (ataque 15) contra un orco (defensa 4, vida 60).
 #### Pasos
 1. Arriba de `main`, escribí los tres prototipos: `int tirada_del_turno(int turno);`, `bool es_critico(int tirada);` e `int danio_final(int ataque, int defensa, bool critico);`
 2. Abajo de `main`, escribí las tres funciones. `tirada_del_turno` devuelve `turno * 7 % 20 + 1`. `es_critico` devuelve `tirada >= 15`.
-3. `danio_final`: `int base = ataque - defensa;`, si `base < 1` vale 1, y devuelve `critico ? base * 2 : base`.
+3. En `danio_final`, `int base = ataque - defensa;`. Si `base < 1`, vale 1, y devuelve `critico ? base * 2 : base`.
 4. En `main`: `int vida_orco = 60;` y `for (int turno = 1; turno <= 5 && vida_orco > 0; turno++) {`
-5. En cada turno: la tirada, si es crítico, el daño con `danio_final(15, 4, critico)`, restalo a `vida_orco` (si queda negativa, ponela en 0).
+5. En cada turno, calculá la tirada, si es crítico y el daño con `danio_final(15, 4, critico)`, y restalo a `vida_orco` (si queda negativa, ponela en 0).
 6. Mostrá: `printf("turno %d: tirada %2d%s -> daño %2d, orco %d\n", turno, tirada, critico ? " CRÍTICO" : "", danio, vida_orco);`
 7. Al final: `printf("%s\n", vida_orco == 0 ? "el orco cayó" : "el orco sigue en pie");`
 8. Tocá **Ejecutar** y compará renglón por renglón.
@@ -6773,9 +6767,9 @@ Funciones chicas que después se combinan:
 
 - `maximo(a, b)` devuelve el más grande de los dos; `minimo(a, b)`, el más chico.
 - `limitar(valor, min, max)` deja el valor adentro de un rango. Se arma con las otras dos: primero no lo dejás bajar de `min` y después no lo dejás pasar de `max`.
-- `es_par(n)` devuelve el resultado de una comparación: `n % 2 == 0` ya da 1 o 0.
+- `es_par(n)` devuelve el resultado de una comparación, porque `n % 2 == 0` ya da 1 o 0.
 
-Una función puede llamar a otra: no hace falta repetir el código.
+Una función puede llamar a otra, así que no hace falta repetir el código.
 
 #### Desafío
 Escribí `maximo`, `minimo`, `limitar(valor, min,
@@ -6788,7 +6782,7 @@ max)` (usando las dos anteriores) y `es_par`.
 
 #### Pasos
 1. Arriba de `main`, los prototipos: `int maximo(int a, int b);`, `int minimo(int a, int b);`, `int limitar(int valor, int min, int max);` y `bool es_par(int n);`
-2. Abajo de `main`, las funciones. `maximo` devuelve `a > b ? a : b`; `minimo`, `a < b ? a : b`.
+2. Abajo de `main`, las funciones. `maximo` devuelve `a > b ? a : b`, y `minimo`, `a < b ? a : b`.
 3. `limitar` usa las dos: `return minimo(maximo(valor, min), max);`
 4. `es_par` devuelve `n % 2 == 0`.
 5. En `main`, un `printf` por prueba, como en la salida esperada. Ejemplo: `printf("maximo(7, 12) = %d\n", maximo(7, 12));`
@@ -6901,8 +6895,8 @@ Dos recursiones, cada una con su caso base:
 
 #### Pasos
 1. Arriba de `main`, los prototipos: `long long potencia(int base, int exp);` e `int suma_digitos(int n);`
-2. `potencia`: si `exp == 0` devuelve `1`; si no, `return base * potencia(base, exp - 1);`
-3. `suma_digitos`: si `n < 10` devuelve `n`; si no, `return n % 10 + suma_digitos(n / 10);`
+2. En `potencia`, si `exp == 0` devuelve `1`; si no, `return base * potencia(base, exp - 1);`
+3. En `suma_digitos`, si `n < 10` devuelve `n`; si no, `return n % 10 + suma_digitos(n / 10);`
 4. En `main`, cuatro `printf`: `"2^10 = %lld\n"` con `potencia(2, 10)`, `"3^4 = %lld\n"` con `potencia(3, 4)`.
 5. Y `"suma de dígitos de 2026 = %d\n"` con `suma_digitos(2026)`, y lo mismo con `7`.
 6. Tocá **Ejecutar**. Tienen que salir 1024, 81, 10 y 7.
@@ -7056,7 +7050,7 @@ Avisa al compilador cómo es la función (nombre, parámetros y retorno) antes d
 
 #### Si `void f(int x) { x = 99; }`, ¿cuánto vale `a` después de `int a = 1; f(a);`?
 
-`1`: la función recibe una **copia** del valor.
+`1`, porque la función recibe una **copia** del valor.
 
 #### ¿Qué diferencia hay entre una variable local, una global y una `static` local?
 
@@ -7072,7 +7066,7 @@ El **caso base** (donde termina) y el **paso recursivo** (que se acerca al caso 
 
 #### ¿Por qué `factorial` devuelve `long long`?
 
-Porque el factorial crece muy rápido: `13!` ya no entra en un `int`.
+Porque el factorial crece muy rápido, y `13!` ya no entra en un `int`.
 
 ### Soluciones (docente)
 
@@ -7122,8 +7116,7 @@ Cuando apretás **Compilar**, pasan tres cosas en orden:
 3. el **enlazador** junta tu objeto con las bibliotecas (`printf` está ahí) y
    arma el ejecutable.
 
-El preprocesador **no sabe C**: solo copia y pega texto. Para ver qué le entrega
-al compilador: `gcc -E programa.c` (en Linux y en Windows con MSYS2).
+El preprocesador **no sabe C**: solo copia y pega texto. Para ver qué le entrega al compilador, usá `gcc -E programa.c` (en Linux y en Windows con MSYS2).
 
 #### `#include`: pegar otro archivo
 ```c
@@ -7176,7 +7169,7 @@ instrucción (anda bien dentro de un `if` sin llaves). Para todo lo demás, una
 función. En C moderno, una función `static inline` da la velocidad de la macro
 con la seguridad de la función.
 
-`#undef NOMBRE` borra una definición: desde esa línea, `NOMBRE` ya no existe.
+`#undef NOMBRE` borra una definición, y desde esa línea `NOMBRE` ya no existe.
 
 #### Compilar solo una parte: `#if`, `#ifdef`, `#ifndef`
 ```c
@@ -7201,17 +7194,14 @@ con la seguridad de la función.
 - Las **guardas** de los archivos `.h` (`#ifndef FORJA_H` … `#endif`) usan esto
   mismo; se ven en R04-N03.
 
-Una macro se puede definir **al compilar**, sin tocar el código: `-DDEPURAR` o
-`-DNIVEL=1`.
+Una macro se puede definir **al compilar**, sin tocar el código, con `-DDEPURAR` o `-DNIVEL=1`.
 - En la terminal (Linux, o Windows con MSYS2): `gcc -DDEPURAR programa.c -o programa`.
 - En **ZinjaI** y en **Code::Blocks**, en las opciones de compilación del proyecto
   hay un lugar para los *defines* (`DEPURAR`, `NIVEL=1`).
 - En **VS Code**, se agrega `-DDEPURAR` a los argumentos de `gcc` en `tasks.json`.
 
 #### Macros que ya vienen
-`__LINE__` es el número de línea y `__FILE__`, el nombre del archivo: sirven para
-mensajes de depuración. `__func__` (que no es una macro, pero se usa igual) es el
-nombre de la función en la que estás.
+`__LINE__` es el número de línea y `__FILE__`, el nombre del archivo, y sirven para mensajes de depuración. `__func__` (que no es una macro, pero se usa igual) es el nombre de la función en la que estás.
 
 #### Cómo compilarlo y ejecutarlo
 - **ZinjaI o Code::Blocks** (Linux y Windows): abrí el archivo y apretá **F9**
@@ -7341,14 +7331,12 @@ e2.c:3: error: unterminated #ifdef
       |
 ```
 
-**El `#error` que pusiste vos.** No es un bug: es el aviso que escribiste para
-cuando falta algo:
+**El `#error` que pusiste vos.** No es un bug, sino el aviso que escribiste para cuando falta algo:
 ```
 e3.c:3:2: error: #error Falta definir NIVEL: compila con -DNIVEL=1
 ```
 
-**Ogro: el argumento con `++`.** `MAYOR(i++, j)` puede incrementar `i` dos
-veces. Con macros, nada de `++` ni llamadas a funciones en los argumentos.
+**Ogro: el argumento con `++`.** `MAYOR(i++, j)` puede incrementar `i` dos veces. Con macros, nada de `++` ni de llamadas a funciones en los argumentos.
 
 ### Micro-misión R01-N08-P1 · El sello del tamaño
 
@@ -7439,7 +7427,7 @@ Tizón talló un sello que marca el **cubo** de un número: `a*a*a`. Con 2 da 8.
 —El sello no piensa —gruñe Ferrum—. **Copia**.
 
 #### Gheco sugiere
-`#define` también puede recibir datos, como una función: eso es una **macro**. Pero ojo: el preprocesador no hace cuentas, solo **copia texto**.
+`#define` también puede recibir datos, como una función, y eso es una **macro**. Pero ojo, que el preprocesador no hace cuentas: solo **copia texto**.
 
 Con `#define DOBLE(x) x + x`, `DOBLE(3) * 2` se copia como `3 + 3 * 2`, y como la multiplicación va primero, da 9, no 12.
 
@@ -7523,8 +7511,8 @@ Usá la macro para intercambiar los precios y los pesos.
 
 #### Pasos
 1. Hay dos `___;`.
-2. El primero intercambia los precios: `SWAP(int, precio_espada, precio_escudo);`
-3. El segundo intercambia los pesos: `SWAP(double, peso_espada, peso_escudo);`
+2. El primero intercambia los precios, con `SWAP(int, precio_espada, precio_escudo);`
+3. El segundo intercambia los pesos, con `SWAP(double, peso_espada, peso_escudo);`
 4. Tocá **Ejecutar**. La espada tiene que quedar con 45 lingotes y 2.0 kg.
 
 #### Código inicial
@@ -7601,7 +7589,7 @@ El preprocesador también puede **elegir** qué partes del programa se compilan,
 #endif
 ```
 
-Lo que no se cumple, el compilador ni lo ve: es como si no estuviera escrito. Se termina siempre con `#endif`.
+Lo que no se cumple, el compilador ni lo ve, como si no estuviera escrito. Se termina siempre con `#endif`.
 
 #### Desafío
 Completá la condición para que con `MODO` en 1 se compile el modo práctica.
@@ -7679,7 +7667,7 @@ Repasá las reglas de las macros: paréntesis en cada parámetro y en toda la ma
 
 Sin los paréntesis de adentro, `PERIMETRO(1+1, 3)` se copiaría mal.
 
-Para las cajas, lo de siempre: las completas salen con `/` y lo que sobra con `%`. Para «el menor de dos» sirve el `? :`: `(a) < (b) ? (a) : (b)`.
+Para las cajas, lo de siempre: las completas salen con `/`, y lo que sobra, con `%`. Para «el menor de dos» sirve el `? :`, así: `(a) < (b) ? (a) : (b)`.
 
 #### Desafío
 Definí con `#define` la constante `LINGOTES_POR_CAJA` (12) y las macros
@@ -7794,7 +7782,7 @@ solo copia texto).
 - Muestra también el valor que daba la versión rota (7, 9 y 12).
 
 #### Pasos
-1. Arreglá las tres macros: cada parámetro entre paréntesis y todo entre paréntesis.
+1. Arreglá las tres macros, con cada parámetro entre paréntesis y todo entre paréntesis.
 2. `#define CUBO(a) ((a) * (a) * (a))`, `#define DOBLE(x) ((x) + (x))` y `#define MITAD(x) ((x) / 2)`
 3. Borrá el comentario de `main`. Primer `printf`: `printf("CUBO(2+1)   = %2d  (la rota daba 7)\n", CUBO(2+1));`
 4. Segundo: `"DOBLE(3)*2  = %2d  (la rota daba 9)\n"` con `DOBLE(3)*2`.
@@ -7897,12 +7885,12 @@ otros valores y `-DDEPURAR`.
 
 #### Pasos
 1. Arriba de `int main`, escribí `#define NIVEL 1`.
-2. Debajo, el aviso si falta: `#ifndef NIVEL`, después `#error Falta definir NIVEL (0, 1 o 2)` y `#endif`.
+2. Debajo va el aviso si falta: `#ifndef NIVEL`, después `#error Falta definir NIVEL (0, 1 o 2)` y `#endif`.
 3. Borrá el comentario de `main`. Escribí `#if NIVEL >= 2` → `printf("horno a 1200 grados\n");`
 4. `#elif NIVEL == 1` → `printf("horno a 600 grados\n");`
 5. `#else` → `printf("horno apagado\n");` y cerrá con `#endif`.
-6. Después: `#ifdef DEPURAR`, un `printf` con `__LINE__` y `#endif`.
-7. Por último: `printf("nivel elegido: %d\n", NIVEL);`
+6. Después, `#ifdef DEPURAR`, un `printf` con `__LINE__` y `#endif`.
+7. Por último, `printf("nivel elegido: %d\n", NIVEL);`
 8. Tocá **Ejecutar**. Tienen que salir `horno a 600 grados` y `nivel elegido: 1`.
 
 #### Código inicial
@@ -8030,11 +8018,11 @@ int main(void)
 
 #### ¿Qué hace el preprocesador y cuándo lo hace?
 
-Reemplaza texto **antes** de compilar: pega los `#include`, cambia cada macro por su valor y saca lo que no se compila (`#if`). No sabe C: solo copia y pega.
+Reemplaza texto **antes** de compilar: pega los `#include`, cambia cada macro por su valor y saca lo que no se compila (`#if`). No sabe C, solo copia y pega.
 
 #### ¿Cuánto vale `CUBO(1+1)` si `#define CUBO(a) a*a*a`? ¿Y bien escrita?
 
-`1+1*1+1*1+1` = 4. Bien escrita, `((a) * (a) * (a))`, vale 8.
+Da `1+1*1+1*1+1`, o sea, 4. Bien escrita, `((a) * (a) * (a))`, vale 8.
 
 #### ¿Qué diferencia hay entre `#include <stdio.h>` y `#include "forja.h"`?
 
@@ -8042,7 +8030,7 @@ Con `< >` el archivo se busca en las carpetas del compilador; con `" "`, primero
 
 #### ¿Por qué `#define TOPE 10;` da un error raro?
 
-Porque el `;` también se copia: `int v[TOPE];` queda `int v[10;];`.
+Porque el `;` también se copia, y `int v[TOPE];` queda `int v[10;];`.
 
 #### ¿Cuándo conviene una macro y cuándo una función?
 
@@ -8050,7 +8038,7 @@ Una macro, para algo muy corto que se usa muchas veces (y no revisa tipos); una 
 
 #### ¿Para qué sirven `#ifdef DEPURAR` y `-DDEPURAR`?
 
-Para compilar los mensajes de depuración solo cuando se pide: `-DDEPURAR` define `DEPURAR` al compilar, sin tocar el código.
+Para compilar los mensajes de depuración solo cuando se pide. `-DDEPURAR` define `DEPURAR` al compilar, sin tocar el código.
 
 ### Soluciones (docente)
 
@@ -8119,8 +8107,7 @@ gcc -Wall -Wextra -std=c11 -o programa main.c -lm
 ```
 (El `Makefile` de cada ejemplo ya lo agrega.)
 
-**π no viene incluido:** `M_PI` es una extensión y con `-std=c11` no existe. Se
-puede calcular: `const double PI = acos(-1.0);`.
+**π no viene incluido:** `M_PI` es una extensión, y con `-std=c11` no existe. Se puede calcular con `const double PI = acos(-1.0);`.
 
 #### Números al azar: `rand` y `srand`
 ```c
@@ -8140,8 +8127,7 @@ double p = (double) rand() / RAND_MAX;   /* de 0.0 a 1.0 */
   **una sola vez**, al principio de `main`. `time(NULL)` devuelve los segundos
   que pasaron desde 1970.
 - Sin `srand`, cada ejecución da **siempre** los mismos números.
-- Patrón para un rango: `minimo + rand() % (maximo - minimo + 1)`. (Con `%` hay
-  un sesgo muy chico hacia los números bajos; para juegos no importa.)
+- Para un rango, el patrón es `minimo + rand() % (maximo - minimo + 1)`. (Con `%` hay un sesgo muy chico hacia los números bajos, pero para juegos no importa.)
 
 #### `ctype.h`: preguntas sobre un carácter
 | Función | Pregunta | Devuelve |
@@ -8286,14 +8272,11 @@ A veces compila igual sin `-lm`: si los números son constantes (`sqrt(16.0)`),
 pi.c:3:32: error: ‘M_PI’ undeclared (first use in this function)
 ```
 
-**Ogro: el azar que siempre sale igual.** Falta el `srand(time(NULL))`, o se
-llama **dentro del bucle**: como la hora cambia una vez por segundo, se repite
-el mismo número muchas veces seguidas.
+**Ogro: el azar que siempre sale igual.** Falta el `srand(time(NULL))`, o se llama **dentro del bucle**. Como la hora cambia una vez por segundo, se repite el mismo número muchas veces seguidas.
 
-**Ogro: el dado que nunca saca 6.** `rand() % 6` da de 0 a 5: falta el `+ 1`.
+**Ogro: el dado que nunca saca 6.** `rand() % 6` da de 0 a 5, porque falta el `+ 1`.
 
-**Ogro: `abs` con decimales.** `abs(-2.5)` convierte a entero y da 2. Para
-`double`, `fabs`.
+**Ogro: `abs` con decimales.** `abs(-2.5)` convierte a entero y da 2. Para `double` se usa `fabs`.
 
 ### Micro-misión R01-N09-P1 · Cajas que no se parten
 
@@ -8305,10 +8288,10 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Kira se pasó una semana fabricando un redondeador casero. Ferrum abre el armario del fondo: en un estante que dice `math.h` ya estaba todo hecho. Hay que mandar 47 clavos en cajas de 10.
+Kira se pasó una semana fabricando un redondeador casero. Ferrum abre el armario del fondo, y en un estante que dice `math.h` ya estaba todo hecho. Hay que mandar 47 clavos en cajas de 10.
 
 #### Gheco sugiere
-C trae una **biblioteca** de matemática: un conjunto de funciones ya hechas. Para usarla, agregá `#include <math.h>` arriba.
+C trae una **biblioteca** de matemática, o sea, un conjunto de funciones ya hechas. Para usarla, agregá `#include <math.h>` arriba.
 
 - `ceil(x)` redondea **hacia arriba**: `ceil(2.1)` da 3. Sirve para «cuántas cajas hacen falta» (si sobra algo, hace falta una más).
 - `floor(x)` redondea **hacia abajo**: `floor(2.9)` da 2. Sirve para «cuántas cajas se llenan».
@@ -8391,7 +8374,7 @@ Calculá la diagonal con `sqrt` y `pow`.
 #### Pasos
 1. Buscá la línea `double diagonal = ___;`.
 2. Cambiá `___` por `sqrt(pow(ancho, 2) + pow(alto, 2))`.
-3. `pow(ancho, 2)` es ancho al cuadrado; `sqrt` es la raíz cuadrada.
+3. `pow(ancho, 2)` es ancho al cuadrado, y `sqrt`, la raíz cuadrada.
 4. Tocá **Ejecutar**. Tiene que salir `diagonal: 5.0`.
 
 #### Código inicial
@@ -8461,8 +8444,8 @@ Completá el bucle que lee el cartel de a un carácter hasta el fin de la línea
 
 #### Pasos
 1. Hay dos `___`.
-2. En el `if`, cambiá `___` por `isdigit`. Queda `if (isdigit(c))`: pregunta si es un número.
-3. En el `putchar`, cambiá `___` por `toupper`. Queda `putchar(toupper(c));`: lo pasa a mayúscula.
+2. En el `if`, cambiá `___` por `isdigit`. Queda `if (isdigit(c))`, que pregunta si es un número.
+3. En el `putchar`, cambiá `___` por `toupper`. Queda `putchar(toupper(c));`, que lo pasa a mayúscula.
 4. Tocá **Ejecutar**. Tiene que salir el cartel en mayúsculas y `(2 numeros)`.
 
 #### Código inicial
@@ -8541,7 +8524,7 @@ Para un juego hacen falta números que parezcan al azar. Una forma simple es una
 semilla = (semilla * 17 + 5) % 101;
 ```
 
-El `% 101` hace que el número no crezca para siempre. Después, para que quede entre 1 y 6 como un dado: `semilla % 6` da de 0 a 5, y `+ 1` lo pasa a 1 a 6.
+El `% 101` hace que el número no crezca para siempre. Después, para que quede entre 1 y 6 como un dado, `semilla % 6` da de 0 a 5, y `+ 1` lo pasa a 1 a 6.
 
 Como la cuenta es fija, sale **siempre** la misma secuencia, en cualquier compu. `rand()`, la función de C, hace algo parecido, pero su cuenta cambia según el sistema.
 
@@ -8550,7 +8533,7 @@ Completá la tirada del dado.
 
 #### Pasos
 1. Buscá la línea `int dado = ___;`.
-2. Cambiá `___` por `semilla % 6 + 1`. El `% 6` da de 0 a 5; el `+ 1`, de 1 a 6.
+2. Cambiá `___` por `semilla % 6 + 1`. El `% 6` da de 0 a 5, y el `+ 1`, de 1 a 6.
 3. Tocá **Ejecutar**. Tienen que salir 6, 4, 6, 1 y 6.
 
 #### Código inicial
@@ -8616,13 +8599,13 @@ Ahora el combate de práctica va con azar de verdad. Tizón le da a Kira dos poc
 —Si estás por caerte, tomá una en vez de pegar. Pero solo si te quedan.
 
 #### Gheco sugiere
-C trae `rand()` (de `<stdlib.h>`): cada vez que la llamás da un número grande que parece al azar. `srand(4)` fija la semilla: con la misma semilla sale siempre la misma secuencia, así el combate se puede repetir.
+C trae `rand()` (de `<stdlib.h>`), que cada vez que la llamás da un número grande que parece al azar. `srand(4)` fija la semilla: con la misma semilla sale siempre la misma secuencia, así que el combate se puede repetir.
 
-Para un número entre `minimo` y `maximo`: `minimo + rand() % (maximo - minimo + 1)`. Escribilo una vez en una función `tirar(minimo, maximo)`.
+Para un número entre `minimo` y `maximo`, se usa `minimo + rand() % (maximo - minimo + 1)`. Escribilo una vez en una función `tirar(minimo, maximo)`.
 
 En cada turno: si la vida es menor que 10 y quedan pociones, tomás una (+15); si no, atacás.
 
-La salida esperada es la del navegador: en tu compu, `rand()` puede dar otros números.
+La salida esperada es la del navegador. En tu compu, `rand()` puede dar otros números.
 
 #### Desafío
 Kira (30 de vida, 2 pociones) contra un orco (40
@@ -8746,7 +8729,7 @@ Fijá la semilla con `srand(2026)` y sacá el número secreto con `rand() % 50 +
 
 Para jugar de verdad, cada partida tendría que tener otro número: eso se logra con `srand(time(NULL))`, que usa la hora como semilla (necesita `#include <time.h>`). Contalo en un comentario.
 
-La salida esperada es la del navegador: en tu compu, `rand()` puede dar otro número.
+La salida esperada es la del navegador. En tu compu, `rand()` puede dar otro número.
 
 #### Desafío
 El oráculo del 07, ahora con `rand() % 50 + 1`.
@@ -8759,12 +8742,12 @@ respuestas y comentá cómo sería con `time(NULL)`.
 - Comenta cómo sería con `time(NULL)`.
 
 #### Pasos
-1. Partí del oráculo del 07 (el de los bucles): es igual, salvo el número secreto.
+1. Partí del oráculo del 07 (el de los bucles), que es igual salvo el número secreto.
 2. Borrá el comentario. Escribí `srand(2026);` con el comentario `/* jugando: srand(time(NULL)); */` al lado.
-3. El secreto: `int secreto = rand() % 50 + 1;`
+3. Para el secreto, `int secreto = rand() % 50 + 1;`.
 4. El resto como en el 07: `char linea[100];`, `int intentos = 0, adivino = 0;` y el `while (intentos < 6 && !adivino)`.
-5. Si no adivinó: `printf("%s\n", n < secreto ? "más alto" : "más bajo");`
-6. Al final: `"¡Correcto! Lo lograste en %d intentos.\n"` o `"No lo adivinaste. Era %d.\n"`.
+5. Si no adivinó, `printf("%s\n", n < secreto ? "más alto" : "más bajo");`
+6. Al final, `"¡Correcto! Lo lograste en %d intentos.\n"` o `"No lo adivinaste. Era %d.\n"`.
 7. Tocá **Ejecutar** y compará renglón por renglón.
 
 #### Código inicial
@@ -9038,7 +9021,7 @@ double cuota(double monto, double tasa_anual, int meses)
 
 #### ¿Por qué se llama a `srand` una sola vez? ¿Para qué sirve una semilla fija?
 
-Porque `srand` fija el punto de partida de la secuencia: si se llama en cada tirada con la misma semilla, se repiten los números. Una semilla fija sirve para probar: siempre sale lo mismo.
+Porque `srand` fija el punto de partida de la secuencia, así que si se llama en cada tirada con la misma semilla, se repiten los números. Una semilla fija sirve para probar, porque siempre sale lo mismo.
 
 #### ¿Qué diferencia hay entre `round(2.5)`, `floor(2.5)`, `ceil(2.5)` y `(int) 2.5`?
 
@@ -9084,7 +9067,7 @@ Ella levanta la espada rajada por costumbre. Ferrum le pone la mano en el hombro
 
 ### Antes de empezar
 
-Todos los nodos de *Templar el metal*. Es un **proyecto integrador**: no hay teoría nueva.
+Todos los nodos de *Templar el metal*. Es un **proyecto integrador**, así que no hay teoría nueva.
 
 ### Explicación
 
@@ -9133,7 +9116,7 @@ El Gólem combina a todas las criaturas de la rama:
 
 - **Goblin**: usar `%d` para un `double` (o `%f` para leerlo, en lugar de `%lf`).
 - **Ogro**: descontar antes de revisar, o sumar el descuento en lugar de restarlo.
-- **Ogro**: el `if (armadura & zona == 0)` sin paréntesis: `==` se evalúa antes que `&`.
+- **Ogro**: el `if (armadura & zona == 0)` sin paréntesis, porque `==` se evalúa antes que `&`.
 - **Slime**: el `;` que falta, la llave que no cierra.
 - **Esqueleto**: usar una función antes de declararla (sin prototipo).
 - **Ogro**: un bucle que no revisa si `fgets` devolvió `NULL` y se queda preguntando para siempre cuando termina la entrada.
@@ -9163,7 +9146,7 @@ Completá la función: si el golpe es mayor que la vida, la vida queda en 0.
 #### Pasos
 1. Adentro de la función hay un `___`.
 2. Cambialo por un `if`: `if (golpe >= vida) {` → `return 0;` `}`
-3. Debajo del `if`: `return vida - golpe;`
+3. Debajo del `if` va `return vida - golpe;`
 4. Tocá **Ejecutar**. Tienen que salir 32 y 0.
 
 #### Código inicial
@@ -9237,7 +9220,7 @@ recompensa: xp 15, oro 15
 El gólem grita números falsos para confundir: «¡mil!», «¡nada!», «¡-5!». Tizón le pasa a Kira una regla: solo valen los golpes entre 1 y 99.
 
 #### Gheco sugiere
-La receta segura para leer: `fgets` lee la línea y `sscanf` intenta sacar el número.
+La receta segura para leer es la de siempre: `fgets` lee la línea y `sscanf` intenta sacar el número.
 
 Para aceptar un golpe tienen que cumplirse tres cosas a la vez (con `&&`): que `sscanf` haya devuelto 1, que el número sea por lo menos 1 y que no pase de 99. Si falla alguna, lo ignorás y leés la línea siguiente.
 
@@ -9335,8 +9318,8 @@ Completá las dos condiciones.
 
 #### Pasos
 1. Hay dos `___`.
-2. En el primer `if`: `placa <= 600` (las blandas).
-3. En el segundo: `placa > mas_dura`. Queda `if (i == 1 || placa > mas_dura)`.
+2. En el primer `if` va `placa <= 600` (las blandas).
+3. En el segundo va `placa > mas_dura`, y queda `if (i == 1 || placa > mas_dura)`.
 4. Tocá **Ejecutar**. Tienen que salir 4 y 980.
 
 #### Código inicial
@@ -9436,8 +9419,8 @@ Completá el bucle y el corte.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `corazon = ___;`: `vida_restante(corazon, golpe)` (la función de arriba).
-3. En el `if`: `corazon == 0`.
+2. En `corazon = ___;` va `vida_restante(corazon, golpe)` (la función de arriba).
+3. En el `if` va `corazon == 0`.
 4. Tocá **Ejecutar**. Tiene que terminar con `el golem de escoria cae`.
 
 #### Código inicial
@@ -9721,10 +9704,10 @@ Las tres placas del Gólem se guardan como tres bits de un `unsigned`, una por z
 En cada turno:
 
 1. Elegís la zona al azar: `zona = 1u << tirar(0, 2)` (el bit 0, el 1 o el 2).
-2. Si la placa de esa zona sigue puesta (`placas & zona` no da 0), el golpe la rompe: `placas &= ~zona` apaga ese bit.
+2. Si la placa de esa zona sigue puesta (`placas & zona` no da 0), el golpe la rompe, porque `placas &= ~zona` apaga ese bit.
 3. Si no hay placa, el golpe hace daño: restás la vida, sin bajar de 0.
 
-La salida esperada es la del navegador: en tu compu, `rand()` puede dar otros números.
+La salida esperada es la del navegador. En tu compu, `rand()` puede dar otros números.
 
 #### Desafío
 Simulá el combate contra el Gólem de Escoria:
@@ -9850,7 +9833,7 @@ int main(void)
 ```
 
 #### Al superarla
-La última placa del Gólem cae al piso con un ruido de campana. Ferrum asiente: el resto es cuestión de tiempo.
+La última placa del Gólem cae al piso con un ruido de campana. Ferrum asiente, porque el resto es cuestión de tiempo.
 
 #### Imagen
 - Un gólem enorme de escoria negra con grietas de lava, con una placa de hierro cayéndose del pecho.
@@ -10043,7 +10026,7 @@ Porque la validación queda en un solo lugar: si hay que corregirla, se corrige 
 
 #### En el combate, ¿qué hace `armadura &= ~zona;`?
 
-Apaga el bit de esa zona: rompe la placa. `~zona` tiene todos los bits en 1 menos ese.
+Apaga el bit de esa zona, o sea, rompe la placa. `~zona` tiene todos los bits en 1 menos ese.
 
 #### ¿Por qué el combate da siempre lo mismo? ¿Cómo lo harías distinto cada vez?
 

@@ -296,9 +296,7 @@ e3.c:5:20: error: ‘Vida’ undeclared (first use in this function); did you me
 **Ogro: olvidar el `\n`.** El texto siguiente sale pegado, y el *prompt* de la
 terminal puede aparecer en la misma línea que la última salida.
 
-**Ogro: ejecutar un programa viejo.** Cambiaste el código, no recompilaste y
-ejecutaste `./programa`: corre la versión anterior. `make run` evita el
-problema porque recompila si algo cambió.
+**Ogro: ejecutar un programa viejo.** Si cambiaste el código, no recompilaste y ejecutaste `./programa`, corre la versión anterior. `make run` evita el problema porque recompila si algo cambió.
 
 ### Micro-misión R00-N01-P1 · La primera receta
 
@@ -396,9 +394,9 @@ Escribí las secuencias que faltan para que la ficha quede en tres líneas y con
 
 #### Pasos
 1. En la línea del `printf` hay cuatro `___`. Vas a cambiar cada uno.
-2. El primer `___` (después de `Kira`): escribí `\n`, que salta de línea.
-3. El segundo `___` (después de `espadachina`): escribí `\n` otra vez.
-4. Para las comillas: cambiá el tercer `___` por `\"` y el cuarto por `\"`. Así: `\"una espada\"`.
+2. En el primer `___` (después de `Kira`), escribí `\n`, que salta de línea.
+3. En el segundo `___` (después de `espadachina`), escribí `\n` otra vez.
+4. Para las comillas, cambiá el tercer `___` por `\"` y el cuarto por `\"`, así: `\"una espada\"`.
 5. Tocá **Ejecutar**. Tienen que salir tres líneas, y `"una espada"` con comillas.
 
 #### Código inicial
@@ -994,7 +992,7 @@ Que el programa terminó bien (0 = sin errores). Se ve con `echo $?` justo despu
 
 #### ¿Cómo se escribe un `%` dentro de un `printf`?
 
-Con `%%`: `printf("100%%")` muestra `100%`.
+Con `%%`. Por ejemplo, `printf("100%%")` muestra `100%`.
 
 ### Soluciones (docente)
 

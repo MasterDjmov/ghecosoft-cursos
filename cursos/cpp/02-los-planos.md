@@ -369,7 +369,7 @@ Completá el método `altura`.
 
 #### Pasos
 1. En `altura`, cambiá `return 0;`.
-2. Cada piso mide 3 metros: `return pisos * 3;`.
+2. Cada piso mide 3 metros, así que queda `return pisos * 3;`.
 3. Tocá **Ejecutar**. Tiene que salir `Reloj: 36 metros`.
 
 #### Código inicial
@@ -4525,8 +4525,7 @@ El nodo siguiente presenta la **herencia** ("es un"). Para elegir:
 | ¿Un Jugador **es una** Mochila? No. ¿**Tiene** una? Sí. | tiene un | composición |
 | ¿Un Guerrero **es una** Entidad del juego? Sí. | es un | herencia |
 
-Regla práctica: **preferí composición**. Es más flexible (se cambian las partes sin
-tocar todo) y más fácil de razonar. Herencia solo cuando hay un "es un" real.
+Una regla práctica es **preferir la composición**, porque es más flexible (se cambian las partes sin tocar todo) y más fácil de razonar. La herencia va solo cuando hay un «es un» real.
 
 #### Partes que se prestan
 A veces un objeto necesita **usar** otro sin ser su dueño (un Jugador que conoce el
@@ -4658,8 +4657,7 @@ nombre, el constructor del `Reloj` tiene que dárselo en la lista de inicializac
 main.cpp:12:5: error: no matching function for call to ‘Pieza::Pieza()’
 ```
 
-**Ogro: la clase "Dios".** Un `Juego` que guarda 40 datos sueltos y tiene 60
-métodos. Partilo: `Mapa`, `Jugador`, `Marcador`, cada uno con lo suyo.
+**Ogro: la clase «Dios».** Es un `Juego` que guarda 40 datos sueltos y tiene 60 métodos. Partilo en `Mapa`, `Jugador` y `Marcador`, cada uno con lo suyo.
 
 **Ogro: herencia donde iba composición.** `class Jugador : public Mochila` compila,
 pero dice que un jugador **es** una mochila: de golpe, `jugador.agregar(item)` y
@@ -5673,8 +5671,7 @@ Heroe(const std::string& nombre)
       mana_(50)                   // después, lo propio
 {}
 ```
-Orden: **primero la base**, después los miembros propios, después el cuerpo. Al
-destruir, al revés: primero la derivada, al final la base.
+El orden es **primero la base**, después los miembros propios y después el cuerpo. Al destruir es al revés: primero la derivada y al final la base.
 
 #### `protected`
 | Acceso | Desde la propia clase | Desde una derivada | Desde afuera |
@@ -6847,8 +6844,7 @@ con `unique_ptr<Base>`), la base **tiene** que tener destructor virtual:
 ```cpp
 virtual ~Entidad() = default;
 ```
-Sin él, solo se destruye la parte de la base: comportamiento indefinido. Regla: **si
-una clase tiene algún método virtual, su destructor es virtual.**
+Sin él, solo se destruye la parte de la base, y eso es comportamiento indefinido. La regla: **si una clase tiene algún método virtual, su destructor es virtual.**
 
 #### Colecciones de objetos de distintos tipos
 Un `std::vector<Entidad>` no sirve: cada lugar tiene el tamaño de una `Entidad`, y
@@ -7018,8 +7014,7 @@ Gracias a `override` te enterás; sin él, compilaría y el polimorfismo no anda
 main.cpp:4:28: warning: deleting object of polymorphic class type ‘Figura’ which has non-virtual destructor might cause undefined behavior [-Wdelete-non-virtual-dtor]
 ```
 
-**Ogro: el rebanado.** `std::vector<Entidad>` o un parámetro `Entidad e` por valor:
-todos terminan comportándose como la base. Referencias o punteros.
+**Ogro: el rebanado.** Con `std::vector<Entidad>` o un parámetro `Entidad e` por valor, todos terminan comportándose como la base. Usá referencias o punteros.
 
 **Ogro: olvidar `virtual` en la base.** Compila sin avisos y cada llamado por la
 base ejecuta la versión de la base. Con `override` en las derivadas, el compilador
@@ -8470,7 +8465,7 @@ Poné las guardas para que la segunda copia no pegue nada.
 #### Pasos
 1. Envolvé cada copia de la clase entre guardas.
 2. Arriba de cada `class Torre {`: `#ifndef TORRE_H` y `#define TORRE_H`.
-3. Debajo de cada `};`: `#endif`.
+3. Debajo de cada `};`, `#endif`.
 4. Tocá **Ejecutar**. Tiene que salir `La torre tiene 12 pisos`.
 
 #### Código inicial
@@ -9108,17 +9103,14 @@ Este es el esqueleto de muchísimos programas: una colección de objetos de dist
 **Esqueleto: un `.cpp` que no está en `add_executable`.** "undefined reference" a
 todos sus métodos.
 
-**Ogro: el `if` por tipo.** `if (rival.nombre() == "Quimera")` dentro de la Arena:
-cada criatura nueva obliga a tocar la Arena. Que lo resuelva un virtual.
+**Ogro: el `if` por tipo.** Con `if (rival.nombre() == "Quimera")` dentro de la Arena, cada criatura nueva obliga a tocar la Arena. Que lo resuelva un virtual.
 
 **Troll: copiar un `unique_ptr`.** `oleada_.push_back(rival);` no compila (el mensaje
 menciona una "use of deleted function"). Hay que moverlo: `std::move(rival)`.
 
-**Troll: usar un `unique_ptr` después de moverlo.** Después de `std::move(rival)`,
-`rival` queda vacío: usarlo es desreferenciar `nullptr`.
+**Troll: usar un `unique_ptr` después de moverlo.** Después de `std::move(rival)`, `rival` queda vacío, y usarlo es desreferenciar `nullptr`.
 
-**Ogro: el combate infinito.** Si nadie puede dañar a nadie, el bucle no termina:
-poné un límite de rondas.
+**Ogro: el combate infinito.** Si nadie puede dañar a nadie, el bucle no termina, así que poné un límite de rondas.
 
 ### Micro-misión R02-N09-P1 · Cada forma resiste algo
 
@@ -9241,7 +9233,7 @@ int main()
 ```
 
 #### Al superarla
-León: la red. Cabra: la palanca. Serpiente: la llave. Lima lo escribe en un cartel y lo cuelga en la tribuna.
+Contra el león, la red; contra la cabra, la palanca, y contra la serpiente, la llave. Lima lo escribe en un cartel y lo cuelga en la tribuna.
 
 #### Imagen
 - La Arena bajo la Ciudadela con una jaula al fondo y la Quimera de la Arena (cabeza de león, cuerpo de cabra y cola de serpiente, hecha de piezas de bronce y cobre que se reacomodan con juntas cian).

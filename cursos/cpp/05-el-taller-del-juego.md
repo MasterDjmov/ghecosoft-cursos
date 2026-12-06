@@ -251,20 +251,16 @@ que `catch (const SinStock&)`, el general atrapa todo y el específico nunca se
 ejecuta (`g++` avisa: "exception of type ‘SinStock’ will be caught by earlier
 handler").
 
-**Troll: atrapar por valor.** `catch (std::exception e)` copia y **rebana**: se
-pierde el tipo real y sus datos. Siempre `catch (const T& e)`.
+**Troll: atrapar por valor.** `catch (std::exception e)` copia y **rebana**, así que se pierde el tipo real y sus datos. Siempre va `catch (const T& e)`.
 
-**Ogro: tragarse el error.** `catch (...) {}` vacío esconde los problemas: el
-programa sigue como si nada. Si atrapás, hacé algo (informar, reintentar, deshacer).
+**Ogro: tragarse el error.** Un `catch (...) {}` vacío esconde los problemas, y el programa sigue como si nada. Si atrapás, hacé algo (informar, reintentar, deshacer).
 
 **Ogro: lanzar desde un `noexcept` o un destructor.**
 ```
 main.cpp:1:21: warning: ‘throw’ will always call ‘terminate’ [-Wterminate]
 ```
 
-**Goblin: `std::stoi` y los sobrantes.** `std::stoi("12abc")` **no** lanza: da 12.
-Para exigir que todo sea número, usá su segundo parámetro (cuántos caracteres
-usó).
+**Goblin: `std::stoi` y los sobrantes.** `std::stoi("12abc")` **no** lanza, sino que da 12. Para exigir que todo sea número, usá su segundo parámetro (cuántos caracteres usó).
 
 ### Micro-misión R05-N01-P1 · Tocar la alarma
 
@@ -1160,7 +1156,7 @@ depurador `gdb`; y conocer las trampas más comunes de C++ y cómo evitarlas.
 
 #### El método
 1. **Reproducí** el error con una entrada fija (un archivo de entrada).
-2. **Achicá** el caso: la entrada más chica que todavía falla.
+2. **Achicá** el caso, hasta la entrada más chica que todavía falla.
 3. **Observá**: mostrá valores intermedios (con `std::cerr`, así no se mezclan
    con la salida normal) o usá el depurador.
 4. **Formulá una hipótesis**, cambiá **una** cosa y volvé a probar.
@@ -2431,8 +2427,7 @@ Medí con `-O2` y repitiendo.
 **Goblin: mezclar unidades.** `duration_cast<milliseconds>` de algo que tarda 300
 microsegundos da **0**. Elegí la unidad según lo que medís.
 
-**Ogro: poner los tiempos en la salida que se compara.** Cambian en cada
-ejecución: la prueba nunca coincide. Los tiempos, por `std::cerr`.
+**Ogro: poner los tiempos en la salida que se compara.** Cambian en cada ejecución, así que la prueba nunca coincide. Los tiempos van por `std::cerr`.
 
 ### Micro-misión R05-N03-P1 · ¿Y la prueba?
 
@@ -3240,7 +3235,7 @@ Para que otras herramientas sepan, sin leer la salida, que las pruebas no pasaro
 
 #### ¿Cómo se comparan dos `double` en una prueba?
 
-Con tolerancia: `std::abs(a - b) < 0.001`.
+Con una tolerancia, como `std::abs(a - b) < 0.001`.
 
 #### ¿Qué reloj se usa para medir cuánto tarda algo?
 
@@ -3511,15 +3506,13 @@ puede probar sola, y es fácil que el enemigo se mueva dos veces por turno.
 **Ogro: el daño negativo.** Si la defensa supera al ataque, `ataque − defensa` da
 negativo: el golpe **cura**. `std::max(1, ...)`.
 
-**Ogro: el generador en cada golpe.** Crear `std::mt19937 gen(12345)` dentro de
-`recibir_golpe` da siempre la misma variación. Uno solo, por referencia.
+**Ogro: el generador en cada golpe.** Crear `std::mt19937 gen(12345)` dentro de `recibir_golpe` da siempre la misma variación. Tiene que haber uno solo, pasado por referencia.
 
 **Troll: guardar un puntero a un ítem del inventario.** Si el inventario hace
 `erase` o `push_back`, el puntero queda inválido. Trabajá con copias (`optional<Item>`)
 o volvé a buscar.
 
-**Ogro: los números mágicos desparramados.** Un `20` en cinco lugares distintos:
-cuando quieras cambiar cuánto cura una poción, vas a olvidarte de alguno.
+**Ogro: los números mágicos desparramados.** Si hay un `20` en cinco lugares distintos, cuando quieras cambiar cuánto cura una poción, vas a olvidarte de alguno.
 
 ### Micro-misión R05-N04-P1 · La mochila que apila
 
@@ -3641,7 +3634,7 @@ Primero, si tiene poca vida, huye; si no, si está cerca, ataca; si no, patrulla
 Ordená las decisiones por prioridad.
 
 #### Pasos
-1. Con poca vida tiene que huir aunque esté cerca: esa regla va primero.
+1. Con poca vida tiene que huir aunque esté cerca, así que esa regla va primero.
 2. Poné primero `if (vida < 30) { return "huir"; }` y después `else if (distancia <= 2) { return "atacar"; }`.
 3. Tocá **Ejecutar**. Tiene que salir `vida 20, distancia 1: huir`.
 
@@ -4748,8 +4741,7 @@ El bucle "entrada, actualizar, dibujar" es el corazón de todos los motores de j
 
 ### Errores habituales
 
-**Ogro: mover por cuadro.** `x += 5;` sin `dt`: el juego va el doble de rápido en
-una compu el doble de rápida.
+**Ogro: mover por cuadro.** Con `x += 5;` sin `dt`, el juego va el doble de rápido en una compu el doble de rápida.
 
 **Ogro: dibujar que cambia cosas.** Si `dibujar` mueve algo, al pausar el dibujo
 el mundo "se acelera" o se congela mal. `dibujar` recibe `const Mundo&`.
@@ -4760,8 +4752,7 @@ siguen moviéndose con el juego pausado.
 **Ogro: la tecla que hace dos cosas.** Sin máquina de estados, `p` pausa y reanuda
 en el mismo cuadro, y parece que no hace nada.
 
-**Goblin: comparar `double` con `==` para llegar a una meta.** `if (x == meta)`
-casi nunca se cumple con decimales: `x` salta de 11.9 a 12.7. Usá `>=`.
+**Goblin: comparar `double` con `==` para llegar a una meta.** `if (x == meta)` casi nunca se cumple con decimales, porque `x` salta de 11.9 a 12.7. Usá `>=`.
 
 **Ogro: un `dt` enorme.** Si la compu se traba un segundo, `dt` vale 1 y los
 objetos atraviesan paredes. Los juegos limitan `dt` (por ejemplo, a 0.1).
@@ -5239,7 +5230,7 @@ Tesla quiere que el salto de Lima en el juego parezca de verdad.
 Un salto con gravedad, cuadro por cuadro. En cada cuadro, en este orden:
 
 1. la gravedad cambia la velocidad: `vy += gravedad * dt` (la gravedad es negativa, así frena y después baja);
-2. la velocidad cambia la altura: `y += vy * dt`.
+2. la velocidad cambia la altura, con `y += vy * dt`.
 
 Cuando `y` llega a 0 o menos, la dejás en 0 y termina el salto. Guardá la altura máxima a medida que pasa, y mostrá cada 5 cuadros (`cuadro % 5 == 0`).
 

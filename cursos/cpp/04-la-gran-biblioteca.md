@@ -236,13 +236,13 @@ Toda la biblioteca estándar está hecha de plantillas: contenedores, algoritmos
 
 ### Errores habituales
 
-**Esqueleto: tipos que no coinciden.** `maximo(10, 7.2)`: ¿`T` es `int` o `double`?
+**Esqueleto: tipos que no coinciden.** En `maximo(10, 7.2)`, ¿`T` es `int` o `double`?
 ```
 main.cpp:2:27: error: no matching function for call to ‘maximo(int, double)’
 main.cpp:1:25: note:   template argument deduction/substitution failed:
 main.cpp:2:27: note:   deduced conflicting types for parameter ‘T’ (‘int’ and ‘double’)
 ```
-Decíselo: `maximo<double>(10, 7.2)`.
+Decíselo, así: `maximo<double>(10, 7.2)`.
 
 **Goblin: el tipo no tiene lo que la plantilla usa.**
 ```
@@ -257,9 +257,7 @@ main.cpp:3:26: error: no matching function for call to ‘doble(double)’
 note: the expression ‘is_integral_v<_Tp> [with _Tp = double]’ evaluated to ‘false’
 ```
 
-**Esqueleto: la plantilla separada en un `.cpp`.** Declarada en el `.h` y definida
-en otro `.cpp`: da "undefined reference" al enlazar. Las plantillas van enteras en
-el header.
+**Esqueleto: la plantilla separada en un `.cpp`.** Si se declara en el `.h` y se define en otro `.cpp`, da «undefined reference» al enlazar. Las plantillas van enteras en el header.
 
 ### Micro-misión R04-N01-P1 · Un molde para cualquier tipo
 
@@ -1214,8 +1212,7 @@ Los iteradores son la forma en que todo el código genérico de C++ recorre dato
 
 ### Errores habituales
 
-**Orco: `*v.end()`.** `end()` no es un elemento: desreferenciarlo es comportamiento
-indefinido. Lo mismo `*v.begin()` en un vector vacío.
+**Orco: `*v.end()`.** `end()` no es un elemento, así que desreferenciarlo es comportamiento indefinido. Lo mismo pasa con `*v.begin()` en un vector vacío.
 
 **Orco: usar un iterador después de modificar el vector.** Un `push_back` dentro
 de un recorrido con iteradores del mismo vector. El sanitizador lo muestra así:
@@ -1414,7 +1411,7 @@ Copiá a una caja que crece sola.
 
 #### Pasos
 1. El vector `gruesos` arranca con lugares de más.
-2. Dejalo vacío: `std::vector<int> gruesos;`.
+2. Dejalo vacío, así: `std::vector<int> gruesos;`.
 3. En el `copy_if`, cambiá `gruesos.begin()` por `std::back_inserter(gruesos)`.
 4. Tocá **Ejecutar**. Tiene que salir `Gruesos (3): 450 610 350`.
 
@@ -2295,7 +2292,7 @@ Atendé primero lo más urgente.
 
 #### Pasos
 1. `std::greater<int>` pone primero al más chico.
-2. Dejala sin comparador: `std::priority_queue<int> urgencias;`.
+2. Dejala sin comparador, así: `std::priority_queue<int> urgencias;`.
 3. Tocá **Ejecutar**. Tiene que salir `Orden: 9 7 5 3 1`.
 
 #### Código inicial
@@ -3162,10 +3159,9 @@ Las búsquedas por rango están en cualquier agenda (los turnos entre dos fechas
 **Ogro: creer que `insert` reemplaza.** Si la clave ya estaba, `insert` no hace nada.
 Mirá el `bool` que devuelve, o usá `insert_or_assign`.
 
-**Esqueleto: `[]` en un `multimap`.** No existe: usá `insert` y `equal_range`.
+**Esqueleto: `[]` en un `multimap`.** No existe, así que usá `insert` y `equal_range`.
 
-**Ogro: `multiset::erase(valor)` borra todos.** Para borrar uno solo:
-`s.erase(s.find(valor))` (si `find` no devuelve `end()`).
+**Ogro: `multiset::erase(valor)` borra todos.** Para borrar uno solo, `s.erase(s.find(valor))` (si `find` no devuelve `end()`).
 
 **Orco: `std::prev(m.upper_bound(x))` cuando no hay tramo.** Si `x` es menor que la
 primera clave, `upper_bound` devuelve `begin()` y `prev` de eso es inválido.
@@ -4103,19 +4099,16 @@ Cualquier planilla, reporte o estadística es una combinación de algoritmos: or
 **Ogro: `binary_search` o `lower_bound` sobre un rango desordenado.** Compila, corre
 y devuelve cualquier cosa. Ordená primero.
 
-**Ogro: `unique` sin ordenar.** Solo quita repetidos **consecutivos**: `{1, 2, 1}`
-queda igual.
+**Ogro: `unique` sin ordenar.** Solo quita repetidos **consecutivos**, así que `{1, 2, 1}` queda igual.
 
-**Ogro: olvidar el `erase` después de `unique` o `remove_if`.** El vector conserva
-su tamaño: los elementos del final son restos sin sentido.
+**Ogro: olvidar el `erase` después de `unique` o `remove_if`.** El vector conserva su tamaño, y los elementos del final son restos sin sentido.
 
-**Goblin: `accumulate` con `0` para decimales.** Trunca cada suma parcial. Usá `0.0`.
+**Goblin: `accumulate` con `0` para decimales.** Trunca cada suma parcial, así que usá `0.0`.
 
 **Orco: el destino sin lugar.** `std::copy(a.begin(), a.end(), b.begin())` con `b`
 vacío escribe fuera. Usá `std::back_inserter(b)` o dale tamaño antes.
 
-**Orco: `*max_element` de un rango vacío.** Devuelve `end()`: desreferenciarlo es
-indefinido.
+**Orco: `*max_element` de un rango vacío.** Devuelve `end()`, y desreferenciarlo es indefinido.
 
 ### Micro-misión R04-N05-P1 · El tipo de accumulate
 
@@ -6114,7 +6107,7 @@ El orden importa: primero se filtra y después se transforma lo que quedó.
 Ordená los lentes.
 
 #### Pasos
-1. Primero se duplica y después se filtran los pares: quedan todos.
+1. Primero se duplica y después se filtran los pares, así que quedan todos.
 2. Invertí el orden: primero `std::views::filter(...)` y después `std::views::transform(...)`.
 3. Tocá **Ejecutar**. Tiene que salir `Paginas: 4 8 12`.
 
@@ -8143,12 +8136,9 @@ El menú robusto es la base de cualquier herramienta de consola; la lista de tar
 **Goblin: el menú que enloquece con una letra.** Sin `clear()` e `ignore()`, `cin`
 queda en error y el menú se repite para siempre.
 
-**Ogro: el bucle a mano donde había un algoritmo.** No es un error, pero es donde
-se esconden los "uno de más". Si existe `count_if`, usalo.
+**Ogro: el bucle a mano donde había un algoritmo.** No es un error, pero es donde se esconden los «uno de más». Si existe `count_if`, usalo.
 
-**Orco: modificar el vector mientras lo recorrés.** En el sistema de entidades,
-borrar entidades dentro del recorrido rompe los iteradores. Marcá y después
-`erase_if`.
+**Orco: modificar el vector mientras lo recorrés.** En el sistema de entidades, borrar entidades dentro del recorrido rompe los iteradores, así que marcalas y después usá `erase_if`.
 
 **Troll: guardar un puntero a un elemento de un vector que después cambia.** Un
 `Entidad*` que devolvió `buscar` deja de valer después de un `erase_if` o un

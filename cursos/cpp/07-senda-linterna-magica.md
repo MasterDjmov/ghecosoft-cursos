@@ -217,12 +217,12 @@ SDL es la biblioteca que usan cientos de juegos comerciales, emuladores y reprod
 
 ### Errores habituales
 
-**Esqueleto: no enlazar SDL.** Compilar sin `$(pkg-config --libs sdl3)`:
+**Esqueleto: no enlazar SDL.** Si compilás sin `$(pkg-config --libs sdl3)`, aparece:
 ```
 undefined reference to `SDL_Init'
 ```
 
-**Slime: el header que no aparece.** `fatal error: SDL3/SDL.h: No such file or directory`: SDL3 no está instalada o falta `--cflags`.
+**Slime: el header que no aparece.** Si dice `fatal error: SDL3/SDL.h: No such file or directory`, SDL3 no está instalada o falta `--cflags`.
 
 **Ogro: moverse sin `dt`.** El juego va distinto en cada compu.
 
@@ -411,7 +411,7 @@ Usá objetos que se devuelvan solos.
 
 #### Pasos
 1. Cambiá los tres `pedir(...)` por objetos: `Recurso ventana("ventana");`, `Recurso pincel("pincel");` y `Recurso lente("lente");`.
-2. Borrá los `devolver(...)`: los objetos se devuelven solos al terminar.
+2. Borrá los `devolver(...)`, porque los objetos se devuelven solos al terminar.
 3. Tocá **Ejecutar**. Se tienen que devolver en orden inverso, empezando por la lente.
 
 #### Código inicial
@@ -1107,7 +1107,7 @@ Leer el teclado por estado y animar sprites con el tiempo es lo que hace cualqui
 
 **Ogro: acciones repetidas.** Usar el estado para "saltar" hace que salte en cada cuadro mientras la tecla está abajo. Para acciones puntuales, "recién apretada" o el evento sin `repeat`.
 
-**Troll: destruir el renderer antes que las texturas.** Las texturas pertenecen al renderer: liberarlas después es usar algo ya destruido.
+**Troll: destruir el renderer antes que las texturas.** Las texturas pertenecen al renderer, así que liberarlas después es usar algo ya destruido.
 
 **Troll: copiar una textura.** Dos objetos con el mismo `SDL_Texture*` lo destruirían dos veces. Por eso la copia está prohibida y solo se mueve.
 
@@ -1218,7 +1218,7 @@ Saltá solo cuando la tecla se acaba de apretar.
 
 #### Pasos
 1. Con la barra apretada, salta en cada cuadro.
-2. Saltá solo si está apretada y antes no: `if (ahora && !antes)`.
+2. Saltá solo si está apretada y antes no, con `if (ahora && !antes)`.
 3. Tocá **Ejecutar**. Tiene que salir `Saltos: 2`.
 
 #### Código inicial
@@ -2061,7 +2061,7 @@ Colisiones AABB, mapas de baldosas y cámaras son la base de los juegos de plata
 
 **Ogro: la cámara que muestra el vacío.** Sin `std::clamp`, en los bordes del mundo se ve lo que hay "afuera".
 
-**Troll: usar la escena después de cambiarla.** Después de `escena = std::move(escena->siguiente)`, la escena vieja ya no existe: no se puede seguir usando nada de ella en ese cuadro.
+**Troll: usar la escena después de cambiarla.** Después de `escena = std::move(escena->siguiente)`, la escena vieja ya no existe, así que no se puede seguir usando nada de ella en ese cuadro.
 
 ### Micro-misión S01-N03-P1 · Los rectángulos que se tocan
 
@@ -2869,7 +2869,7 @@ Si un espectro toca a Lima, pierde una vida y queda **invulnerable** un segundo 
 #### Cómo encararlo
 1. Compilá el proyecto tal como está y jugalo.
 2. Leé cada módulo: qué hace cada clase y quién llama a quién.
-3. Recién después, las misiones: agregar cosas sin romper lo que anda.
+3. Recién después, hacé las misiones: agregar cosas sin romper lo que anda.
 
 ### ¿Para qué sirve?
 
@@ -2883,7 +2883,7 @@ Este es el esqueleto de un juego 2D real: se puede agrandar con más niveles, so
 
 **Ogro: el golpe en cada cuadro.** Sin invulnerabilidad, un toque dura varios cuadros y descuenta varias vidas.
 
-**Ogro: el mapa con filas de distinto largo.** `Mundo` lanza `std::invalid_argument`: el programa lo informa en vez de leer fuera del mapa.
+**Ogro: el mapa con filas de distinto largo.** `Mundo` lanza `std::invalid_argument`, y el programa lo informa en vez de leer fuera del mapa.
 
 ### Micro-misión S01-N04-P1 · Las gemas de la linterna
 

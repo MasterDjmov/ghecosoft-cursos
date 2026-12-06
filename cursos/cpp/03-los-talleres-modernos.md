@@ -59,7 +59,7 @@ Ojo: `auto nombre = "Reloj";` deduce `const char*` (un texto de C), no
 | `for (const auto& x : v)` | el original, **solo lectura** | leer cualquier cosa sin copiar (**el caso normal**) |
 | `for (auto& x : v)` | el original, **modificable** | cambiar los elementos |
 
-`auto e = caja[0];` también **copia**. Para tener el original: `auto& e = caja[0];`.
+`auto e = caja[0];` también **copia**. Para tener el original, se escribe `auto& e = caja[0];`.
 
 #### Structured bindings: ponerle nombre a las partes
 ```cpp
@@ -209,8 +209,7 @@ El C++ moderno profesional se escribe así: `auto` para los tipos largos de la b
 main.cpp:1:14: error: declaration of ‘auto x’ has no initializer
 ```
 
-**Goblin: la copia escondida.** `for (auto e : caja) e.dientes -= 2;` modifica
-copias. Y con objetos grandes, `for (auto e : v)` copia cada uno: usá `const auto&`.
+**Goblin: la copia escondida.** `for (auto e : caja) e.dientes -= 2;` modifica copias. Y con objetos grandes, `for (auto e : v)` copia cada uno, así que usá `const auto&`.
 
 **Goblin: `auto` con un texto entre comillas.** `auto s = "hola"; s += "!";` no
 compila: `s` es un `const char*`, no un `std::string`.
@@ -219,8 +218,7 @@ compila: `s` es un `const char*`, no un `std::string`.
 `std::accumulate(precios.begin(), precios.end(), 0)` con precios `double` **trunca
 cada suma** a entero. Usá `0.0`.
 
-**Orco: `std::array` fuera de rango.** Como en el vector: `a[7]` en un array de 7
-no avisa; `a.at(7)` sí.
+**Orco: `std::array` fuera de rango.** Pasa como en el vector: `a[7]` en un array de 7 no avisa, y `a.at(7)` sí.
 
 **Troll: guardar un `auto&` a un elemento de un vector que después crece.** Si
 hacés `push_back`, el vector puede mudarse a otra memoria y la referencia queda
@@ -251,7 +249,7 @@ Hacé que el bucle cambie las vagonetas de verdad.
 
 #### Pasos
 1. `for (auto x : carga)` cambia una copia de cada vagoneta.
-2. Agregale `&`: `for (auto& x : carga)`.
+2. Agregale `&`, así: `for (auto& x : carga)`.
 3. Tocá **Ejecutar**. Tiene que salir `Cargas: 6 14 4 10`.
 
 #### Código inicial
@@ -1194,8 +1192,7 @@ Casi todo lo que entra a un programa es texto: formularios, archivos CSV exporta
 
 ### Errores habituales
 
-**Orco: usar la posición de un `find` que no encontró nada.** `s.substr(s.find('.'))`
-cuando no hay punto: `find` devuelve `npos` y `substr` se corta:
+**Orco: usar la posición de un `find` que no encontró nada.** Con `s.substr(s.find('.'))` y sin punto, `find` devuelve `npos` y `substr` se corta:
 ```
 terminate called after throwing an instance of 'std::out_of_range'
   what():  basic_string::substr: __pos (which is 18446744073709551615) > this->size() (which is 5)
@@ -1615,7 +1612,7 @@ Para reemplazar **todas** las apariciones:
 
 1. buscá con `texto.find(buscar, desde)` (busca a partir de la posición `desde`);
 2. si la encontró, reemplazá con `texto.replace(pos, buscar.size(), poner)`;
-3. seguí buscando **después** de lo que pusiste: `desde = pos + poner.size()`.
+3. seguí buscando **después** de lo que pusiste, con `desde = pos + poner.size()`.
 
 Si siguieras desde `pos`, al cambiar «gris» por «grisáceo» volverías a encontrar «gris» adentro de lo nuevo, y no terminaría nunca.
 
@@ -2231,8 +2228,7 @@ terminate called after throwing an instance of 'std::out_of_range'
 **Ogro: esperar orden en un `unordered_map`.** Recorrerlo da un orden que depende
 de la implementación y puede cambiar. Si el orden importa, `map`.
 
-**Ogro: usar `set` para contar.** Un `set` solo sabe si algo está: insertar tres
-veces lo mismo deja uno. Para contar, `map<T, int>`.
+**Ogro: usar `set` para contar.** Un `set` solo sabe si algo está, así que insertar tres veces lo mismo deja uno. Para contar, se usa `map<T, int>`.
 
 ### Micro-misión R03-N03-P1 · El inventario que cuenta
 
@@ -2767,7 +2763,7 @@ Para cruzarlos:
 
 - **los que fueron a las dos**: la intersección;
 - **los que fueron solo a una**: la diferencia;
-- **todos**: la unión.
+- **todos**, la unión.
 
 `<algorithm>` trae `std::set_intersection`, `std::set_difference` y `std::set_union`. Una forma más simple: recorrés un conjunto y preguntás con `contains` en el otro.
 
@@ -4429,7 +4425,7 @@ Corregí la regla de la tarjeta.
 
 #### Pasos
 1. La lambda ordena de la más liviana a la más pesada.
-2. Dala vuelta: `return a.peso > b.peso;`.
+2. Dala vuelta, así: `return a.peso > b.peso;`.
 3. Tocá **Ejecutar**. Tiene que empezar con `yunque 90`.
 
 #### Código inicial
@@ -5429,8 +5425,7 @@ archivo estuviera vacío. Preguntá `if (!in)`.
 **Troll: `ofstream` sin `app` borra todo.** Abrir para escribir **vacía** el
 archivo. Para agregar al final, `std::ios::app`.
 
-**Ogro: leer un archivo que todavía está abierto para escribir.** Lo escrito puede
-no estar guardado todavía (sigue en el buffer). Cerralo antes: terminá su bloque.
+**Ogro: leer un archivo que todavía está abierto para escribir.** Lo escrito puede no estar guardado todavía (sigue en el buffer), así que cerralo antes, terminando su bloque.
 
 **Esqueleto: el alias `fs` sin declarar.**
 ```
@@ -5441,8 +5436,7 @@ Falta `namespace fs = std::filesystem;`.
 **Ogro: confiar en el orden de `directory_iterator`.** En tu compu sale en un orden
 y en otra en otro. Ordená antes de mostrar.
 
-**Ogro: la ruta relativa desde otra carpeta.** "No encuentra el archivo", pero el
-archivo está: ejecutaste desde otra carpeta. Mirá `fs::current_path()`.
+**Ogro: la ruta relativa desde otra carpeta.** Dice «No encuentra el archivo», pero el archivo está: ejecutaste desde otra carpeta. Mirá `fs::current_path()`.
 
 ### Micro-misión R03-N06-P1 · La bitácora que se cierra sola
 
@@ -5563,7 +5557,7 @@ Hacé que cada guiso se sume al archivo.
 
 #### Pasos
 1. Cada vez que se abre, el archivo se vacía.
-2. Abrilo para agregar: `std::ofstream f("guisos.txt", std::ios::app);`.
+2. Abrilo para agregar, con `std::ofstream f("guisos.txt", std::ios::app);`.
 3. Tocá **Ejecutar**. Tienen que salir los tres guisos.
 
 #### Código inicial
@@ -6684,8 +6678,7 @@ En un `v.push_back(p)` el mensaje es más largo (empieza con `no matching functi
 for call to ‘construct_at’`), pero más abajo aparece el mismo "use of deleted
 function".
 
-**Troll: usar un `unique_ptr` después de moverlo.** Queda en `nullptr`: `a->vida`
-corta el programa (*Segmentation fault*).
+**Troll: usar un `unique_ptr` después de moverlo.** Queda en `nullptr`, y `a->vida` corta el programa (*Segmentation fault*).
 
 **Troll: doble liberación con `new`/`delete`.** El sanitizador la muestra así:
 ```
@@ -6734,7 +6727,7 @@ Después de moverlo, el original queda vacío.
 Entregale la batidora a Oto.
 
 #### Pasos
-1. Un `unique_ptr` no se copia: tiene un solo dueño.
+1. Un `unique_ptr` no se copia, porque tiene un solo dueño.
 2. Arriba, agregá `#include <utility>`.
 3. Cambiá `= de_bron;` por `= std::move(de_bron);`.
 4. Tocá **Ejecutar**. Tiene que salir `Bron tiene: nada`.
@@ -6865,7 +6858,7 @@ int main()
 ```
 
 #### Al superarla
-Uno, dos, uno. Cuando Bron se va, el guiso sigue: todavía tiene a Oto.
+Uno, dos, uno. Cuando Bron se va, el guiso sigue, porque todavía tiene a Oto.
 
 #### Imagen
 - Una olla grande con dos cucharones adentro.
@@ -7714,8 +7707,7 @@ las dos copias apuntan a lo mismo y el segundo destructor libera algo ya liberad
 (doble liberación). Usá `std::unique_ptr` o `std::vector` como miembro, o prohibí
 la copia.
 
-**Ogro: usar un objeto después de moverlo.** `std::move(a)` deja a `a` vacío: leerlo
-da un valor sin sentido (por ejemplo, un texto vacío).
+**Ogro: usar un objeto después de moverlo.** `std::move(a)` deja a `a` vacío, y leerlo da un valor sin sentido (por ejemplo, un texto vacío).
 
 **Ogro: `std::move` de algo `const`.** `std::move` de un `const` no puede vaciarlo,
 así que **copia** en silencio.
@@ -7858,7 +7850,7 @@ El constructor de **movimiento** (el que recibe `Llave&&`) se lleva el contenido
 Entregá la llave en lugar de copiarla.
 
 #### Pasos
-1. La llave no se puede copiar: se entrega.
+1. La llave no se puede copiar, sino que se entrega.
 2. Cambiá `= de_tesla;` por `= std::move(de_tesla);`.
 3. Tocá **Ejecutar**. Tiene que salir `La de Tesla abre: no`.
 
@@ -8692,10 +8684,9 @@ Este proyecto es un pequeño sistema de gestión: un catálogo con búsqueda, fi
 **Goblin: `std::stoi` de un campo roto.** Una línea como `Mímico;??;30;Demonio`
 corta todo el programa si no validás antes.
 
-**Ogro: `[]` en un `map` const.** `buscar` es `const`: usá `find`.
+**Ogro: `[]` en un `map` const.** `buscar` es `const`, así que usá `find`.
 
-**Troll: rebanar al copiar.** `Criatura c = *sala[0];` no compila (la base es
-abstracta) o rebana. Usá `clonar()`.
+**Troll: rebanar al copiar.** `Criatura c = *sala[0];` no compila (la base es abstracta) o rebana. Usá `clonar()`.
 
 **Troll: guardar una referencia a la forma del Mímico y después cambiarla.** Si el
 Mímico imita otra criatura, el `unique_ptr` viejo se destruye: una referencia
@@ -9025,7 +9016,7 @@ item: Espejo del Mímico
 Para atrapar al Mímico, hay que guardar cada criatura del Bestiario en su lugar, con **un solo dueño**: el mapa. El Mímico se escapa por cada copia que queda suelta. Bron crea las criaturas pero no las mete en el mapa.
 
 #### Gheco sugiere
-Un `unique_ptr` no se copia: para guardarlo en el mapa, hay que **moverlo**: `bestiario[nombre] = std::move(c);`.
+Un `unique_ptr` no se copia, así que para guardarlo en el mapa hay que **moverlo**: `bestiario[nombre] = std::move(c);`.
 
 Después de moverlo, `c` queda vacío, así que no queda ninguna copia suelta.
 
@@ -9132,7 +9123,7 @@ El Mímico se esconde entre las criaturas del Bestiario y copia a la que tiene m
 —Si heris al original, la copia no se entera. Es suya.
 
 #### Gheco sugiere
-`clonar()` devuelve una copia nueva con la vida **actual**: `std::make_unique<Lobo>(*this)`. El Mímico guarda esa copia, que es un objeto aparte: herir al original no la toca.
+`clonar()` devuelve una copia nueva con la vida **actual**, `std::make_unique<Lobo>(*this)`. El Mímico guarda esa copia, que es un objeto aparte, así que herir al original no la toca.
 
 Si el Mímico no cae, responde con el golpe de la forma que copió: `forma->golpe()`, y la llamada virtual elige la versión de esa criatura.
 

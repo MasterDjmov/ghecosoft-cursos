@@ -210,12 +210,12 @@ Qt es el framework de C++ más usado para aplicaciones de escritorio: con él se
 
 ### Errores habituales
 
-**Esqueleto: falta moc.** Una clase con `Q_OBJECT` sin `CMAKE_AUTOMOC` (o sin `#include "main.moc"` si está en el `.cpp`):
+**Esqueleto: falta moc.** Pasa con una clase con `Q_OBJECT` sin `CMAKE_AUTOMOC` (o sin `#include "main.moc"` si está en el `.cpp`):
 ```
 undefined reference to `vtable for Caldera'
 ```
 
-**Esqueleto: el header de Qt que falta.** `QLabel` sin `#include <QLabel>`: "incomplete type" o "was not declared".
+**Esqueleto: el header de Qt que falta.** Si usás `QLabel` sin `#include <QLabel>`, aparece «incomplete type» o «was not declared».
 
 **Troll: un widget sin padre que nadie borra.** Si creás con `new` un widget que no ponés en ningún layout ni le das padre, nadie lo libera. Y al revés: un widget **con** padre no se borra con `delete` a mano (lo borraría dos veces).
 
@@ -1010,11 +1010,11 @@ Formularios con validación, menús y archivos son el 90% de las aplicaciones de
 
 ### Errores habituales
 
-**Ogro: no revisar lo que devuelve un diálogo.** Si el usuario cancela, `getSaveFileName` devuelve un texto vacío: abrir un archivo con ese nombre falla (o peor, crea uno sin nombre).
+**Ogro: no revisar lo que devuelve un diálogo.** Si el usuario cancela, `getSaveFileName` devuelve un texto vacío, y abrir un archivo con ese nombre falla (o peor, crea uno sin nombre).
 
-**Ogro: no revisar `open`.** `QFile::open` devuelve `false` si no puede (sin permisos, carpeta inexistente): hay que avisar.
+**Ogro: no revisar `open`.** `QFile::open` devuelve `false` si no puede (sin permisos, carpeta inexistente), y hay que avisar.
 
-**Orco: borrar de una lista hacia adelante.** Al borrar el ítem `i`, los de atrás se corren: se saltea uno. Se recorre **de atrás para adelante**.
+**Orco: borrar de una lista hacia adelante.** Al borrar el ítem `i`, los de atrás se corren y se saltea uno. Se recorre **de atrás para adelante**.
 
 **Esqueleto: una variable local con el nombre de un método.** Dentro de una lambda, `agregar(...)` se refiere al botón local llamado `agregar`, no al método:
 ```
@@ -1022,7 +1022,7 @@ main.cpp:31:64: error: ‘agregar’ is not captured
 ```
 Poné nombres distintos (`boton_agregar`).
 
-**Goblin: mezclar `QString` y `std::string`.** No se convierten solos: `QString::fromStdString` y `toStdString`.
+**Goblin: mezclar `QString` y `std::string`.** No se convierten solos: se usan `QString::fromStdString` y `toStdString`.
 
 ### Micro-misión R06-N02-P1 · Todos los errores juntos
 
@@ -2035,7 +2035,7 @@ Así están hechos los programas de gestión: un sistema de turnos, el inventari
 
 ### Errores habituales
 
-**Troll: dos verdades.** Agregar una fila a la tabla **y** un objeto al vector por separado: tarde o temprano no coinciden (se borra de uno y no del otro). Cambiá solo el modelo y llamá a `refrescar()`.
+**Troll: dos verdades.** Si agregás una fila a la tabla **y** un objeto al vector por separado, tarde o temprano no coinciden (se borra de uno y no del otro). Cambiá solo el modelo y llamá a `refrescar()`.
 
 **Orco: `currentRow()` vale -1.** Si no hay ninguna fila elegida, `quitar(-1)` borra fuera del vector. Revisá `fila < 0` antes.
 
@@ -3596,13 +3596,13 @@ Los widgets dibujados a mano están en los editores gráficos, los gráficos de 
 
 **Ogro: dibujar fuera de `paintEvent`.** Un `QPainter` creado en un slot no muestra nada (o da advertencias). Cambiá los datos y llamá a `update()`.
 
-**Ogro: olvidar `update()`.** Los datos cambian y la pantalla no: falta pedir el redibujo.
+**Ogro: olvidar `update()`.** Los datos cambian y la pantalla no, porque falta pedir el redibujo.
 
 **Ogro: el teclado que no llega.** Un widget propio sin `setFocusPolicy` no recibe `keyPressEvent`.
 
 **Ogro: `save()` sin `restore()`.** Las transformaciones se acumulan y todo lo que se dibuja después sale girado.
 
-**Orco: usar el índice de la vista en el modelo.** Con un proxy de filtro, la fila 2 de la vista puede ser la fila 7 del modelo: siempre `mapToSource`.
+**Orco: usar el índice de la vista en el modelo.** Con un proxy de filtro, la fila 2 de la vista puede ser la fila 7 del modelo, así que siempre va `mapToSource`.
 
 ### Micro-misión R06-N04-P1 · ¿En qué baldosa hizo clic?
 
@@ -4243,7 +4243,7 @@ error: no match for ‘operator<<’ (operand types are ‘std::ostream’ and �
 
 **Ogro: el código repetido.** Si el alta no revisa, dos máquinas con el mismo código rompen la baja (¿cuál se borra?).
 
-**Ogro: el desempate.** Ordenar solo por costo deja las empatadas en cualquier orden: el corrector espera el orden por código.
+**Ogro: el desempate.** Ordenar solo por costo deja las empatadas en cualquier orden, y el corrector espera el orden por código.
 
 **Orco: la fila de la tabla después de ordenar o filtrar.** Si la tabla muestra el modelo ordenado, la fila `f` es la máquina `f` **solo si** se llenó después de ordenar. Con filtro, leé el código de la celda y buscá por código.
 

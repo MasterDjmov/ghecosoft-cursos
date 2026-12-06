@@ -42,9 +42,7 @@ Una variable es un **cajón con nombre** en la memoria. En C++ se declara con su
 int nivel = 5;        // tipo, nombre, valor inicial
 nivel = 6;            // cambiar el valor (sin repetir el tipo)
 ```
-Reglas para los nombres: letras, números y `_`, sin empezar con número, sin
-espacios ni tildes. Mayúsculas y minúsculas son distintas (`vida` ≠ `Vida`).
-Elegí nombres que digan qué guardan: `vida_maxima` es mejor que `vm`.
+Las reglas para los nombres son estas: letras, números y `_`, sin empezar con número, sin espacios ni tildes. Mayúsculas y minúsculas son distintas (`vida` ≠ `Vida`). Elegí nombres que digan qué guardan: `vida_maxima` es mejor que `vm`.
 
 #### Los tipos básicos
 | Tipo | Guarda | Ejemplo |
@@ -220,8 +218,7 @@ llaves, `g++` avisa:
 main.cpp:5:10: warning: narrowing conversion of ‘d’ from ‘double’ to ‘int’ [-Wnarrowing]
 ```
 
-**Ogro: variable sin inicializar.** `int total; total += 5;` suma sobre basura.
-Con optimizaciones (`-O1`), `g++` a veces lo ve:
+**Ogro: variable sin inicializar.** Con `int total; total += 5;` se suma sobre basura. Con optimizaciones (`-O1`), `g++` a veces lo ve:
 ```
 main.cpp:4:9: warning: ‘total’ is used uninitialized [-Wuninitialized]
 ```
@@ -269,7 +266,7 @@ Cambiá el tipo del cajón para que no se pierdan los decimales.
 
 #### Pasos
 1. Buscá `int kilos = 3.75;`.
-2. Cambiá `int` por `double`: `int` solo guarda enteros.
+2. Cambiá `int` por `double`, porque `int` solo guarda enteros.
 3. Tocá **Ejecutar**. Tiene que salir `3.75 kg`.
 
 #### Código inicial
@@ -1856,8 +1853,7 @@ main.cpp:5:37: warning: suggest parentheses around assignment used as truth valu
 main.cpp:7:26: warning: this statement may fall through [-Wimplicit-fallthrough=]
 ```
 
-**Ogro: el `;` después del `if`.** `if (vida > 0);` termina el `if` ahí: el bloque
-de abajo se ejecuta **siempre**.
+**Ogro: el `;` después del `if`.** `if (vida > 0);` termina el `if` ahí, así que el bloque de abajo se ejecuta **siempre**.
 ```
 main.cpp:5:17: warning: suggest braces around empty body in an ‘if’ statement [-Wempty-body]
 ```
@@ -1865,8 +1861,7 @@ main.cpp:5:17: warning: suggest braces around empty body in an ‘if’ statemen
 **Ogro: el orden de los `else if`.** Si la condición más general va primero, las
 de abajo nunca se alcanzan. Ordená de la más específica a la más general.
 
-**Ogro: `0 <= x <= 100`.** Compila, pero compara `(0 <= x)` (que da 0 o 1) con
-100: siempre es verdadero. Escribí `0 <= x && x <= 100`.
+**Ogro: `0 <= x <= 100`.** Compila, pero compara `(0 <= x)` (que da 0 o 1) con 100, y eso siempre es verdadero. Escribí `0 <= x && x <= 100`.
 
 ### Micro-misión R01-N03-P1 · Las tres compuertas
 
@@ -1900,7 +1895,7 @@ C++ prueba en orden y entra en la **primera** que se cumple; las demás ni las m
 Ordená las condiciones para que cada lluvia abra las compuertas que corresponden.
 
 #### Pasos
-1. Las condiciones están al revés: `lluvia > 0` atrapa todo.
+1. Las condiciones están al revés, y `lluvia > 0` atrapa todo.
 2. Cambiá el primer `if` por `if (lluvia > 50)` con `"Abrir tres compuertas\n"`.
 3. Dejá el `else if (lluvia > 20)` como está.
 4. Cambiá el otro `else if` por `else if (lluvia > 0)` con `"Abrir una compuerta\n"`.
@@ -1991,7 +1986,7 @@ Corregí la condición del termómetro.
 
 #### Pasos
 1. Buscá `grados >= 80 || grados <= 95`.
-2. Cambiá `||` por `&&`: tienen que cumplirse las dos.
+2. Cambiá `||` por `&&`, porque tienen que cumplirse las dos.
 3. Tocá **Ejecutar**. Tiene que salir `Todavia no`.
 
 #### Código inicial
@@ -2168,7 +2163,7 @@ La puerta de la torre solo se abre con nivel 5 o más y con llave. Tesla quiere 
 #### Gheco sugiere
 Con dos condiciones (nivel y llave) hay cuatro combinaciones posibles: las dos bien, falta la llave, falta el nivel, falta todo. Cubrilas con `if` / `else if` / `else`, empezando por «las dos bien» (`&&`).
 
-Para la llave leés un texto (`si` o `no`) y comparás: con `std::string`, `==` sí compara las letras: `llave == "si"`.
+Para la llave leés un texto (`si` o `no`) y comparás. Con `std::string`, `==` sí compara las letras: `llave == "si"`.
 
 `bool` guarda verdadero o falso: `bool tiene_llave = (llave == "si");` queda en `true` si la comparación se cumple.
 
@@ -2372,7 +2367,7 @@ El calendario de la torre no sabe cuándo febrero tiene 29 días. Tesla le dicta
 #### Gheco sugiere
 Un `bool` guarda **verdadero** (`true`) o **falso** (`false`). Se le puede guardar directamente el resultado de una condición.
 
-La regla del bisiesto: divisible por 4 y no por 100, **o** divisible por 400. «Divisible» se pregunta con el resto: `anio % 4 == 0`.
+La regla del bisiesto es esta: divisible por 4 y no por 100, **o** divisible por 400. «Divisible» se pregunta con el resto, `anio % 4 == 0`.
 
 Para elegir entre dos mensajes en una sola línea sirve el **ternario**: `condicion ? "esto" : "lo otro"`. Si la condición es verdad da lo primero; si no, lo segundo.
 
@@ -2788,8 +2783,7 @@ programa se cuelga y hay que cortarlo con Ctrl+C.
 **Ogro: el `;` después del `for`.** `for (int i = 0; i < 3; i++);` repite… nada,
 tres veces. El bloque de abajo se ejecuta una sola vez.
 
-**Orco: uno de más o uno de menos.** `for (int i = 0; i <= n; i++)` da `n + 1`
-vueltas. Para `n` elementos desde 0: `i < n`.
+**Orco: uno de más o uno de menos.** `for (int i = 0; i <= n; i++)` da `n + 1` vueltas. Para `n` elementos desde 0, va `i < n`.
 
 **Ogro: el acumulador sin inicializar.** `int suma;` empieza con basura:
 ```
@@ -2830,14 +2824,14 @@ for (int i = 0; i < 3; i++) {
 2. **Condición**: `i < 3` se pregunta antes de cada vuelta.
 3. **Paso**: `i++` suma 1 al final de cada vuelta.
 
-Este da 3 vueltas: 0, 1 y 2. Contá con cuidado: si arranca en 0, `i <= 3` daría **cuatro** vueltas.
+Este da 3 vueltas: 0, 1 y 2. Contá con cuidado, porque si arranca en 0, `i <= 3` daría **cuatro** vueltas.
 
 #### Desafío
 Hacé que la cinta mande exactamente diez tuercas.
 
 #### Pasos
 1. Buscá `i <= 10` en el `for`.
-2. Cambiá `<=` por `<`: empezando en 0, `< 10` da diez vueltas.
+2. Cambiá `<=` por `<`, porque empezando en 0, `< 10` da diez vueltas.
 3. Tocá **Ejecutar**. Tiene que salir `Tuercas enviadas: 10`.
 
 #### Código inicial
@@ -2986,7 +2980,7 @@ for (char c : palabra) {
 }
 ```
 
-Se lee: «para cada `char` `c` de `palabra`». Para contar algo, un contador que arranca en 0 antes del bucle y suma cuando la letra es la que buscás (los caracteres van entre comillas simples: `'o'`).
+Se lee «para cada `char` `c` de `palabra`». Para contar algo, usá un contador que arranca en 0 antes del bucle y suma cuando la letra es la que buscás (los caracteres van entre comillas simples: `'o'`).
 
 #### Desafío
 Contá también los tropiezos.
@@ -3475,7 +3469,7 @@ Llegás a la meta en 3 meses.
 
 #### ¿Cuántas veces se ejecuta el cuerpo de un `while` cuya condición es falsa desde el principio? ¿Y el de un `do-while`?
 
-El `while`, ninguna. El `do-while`, una: revisa la condición al final.
+El `while`, ninguna. El `do-while`, una, porque revisa la condición al final.
 
 #### ¿Qué hace `continue`? ¿Y `break`?
 
@@ -4514,9 +4508,7 @@ for (char& c : grito) { ... }   // c ES cada carácter: cambiarlo cambia el text
 ```cpp
 const std::string& nombre() { std::string s = "Lima"; return s; }   // ¡mal!
 ```
-`s` muere al terminar la función; la referencia queda apuntando a nada (una
-**referencia colgante**, territorio de trolls). Devolvé por valor: `std::string
-nombre()`.
+`s` muere al terminar la función, y la referencia queda apuntando a nada (una **referencia colgante**, territorio de trolls). Devolvé por valor: `std::string nombre()`.
 
 #### Un vistazo a los punteros
 Un **puntero** es una variable que guarda una **dirección de memoria**:
@@ -4658,8 +4650,7 @@ main.cpp:2:62: warning: reference to local variable ‘s’ returned [-Wreturn-l
 **Ogro: olvidar el `&`.** `void curar(int vida)` compila perfecto… y no cura a
 nadie. Si una función "no hace nada", revisá si le falta el `&`.
 
-**Ogro: el `for` de rango sin `&`.** `for (char c : texto) c = 'X';` cambia copias:
-el texto queda igual.
+**Ogro: el `for` de rango sin `&`.** `for (char c : texto) c = 'X';` cambia copias, así que el texto queda igual.
 
 **Troll: desreferenciar `nullptr`.** `int* p = nullptr; *p = 3;` hace que el
 programa se corte (*Segmentation fault*). Antes de usar un puntero que puede estar
@@ -4775,7 +4766,7 @@ Hacé que los dos resultados lleguen a `main`.
 
 #### Pasos
 1. Buscá la línea de `void repartir(...)`.
-2. Agregá `&` a los dos últimos parámetros: `int& por_caja, int& sobran`.
+2. Agregá `&` a los dos últimos parámetros, así: `int& por_caja, int& sobran`.
 3. Tocá **Ejecutar**. Tiene que salir `Por caja: 7, sobran: 5`.
 
 #### Código inicial
@@ -4860,7 +4851,7 @@ Hacé que el intercambio llegue a `main`.
 
 #### Pasos
 1. Buscá `void cambiar(std::string a, std::string b)`.
-2. Agregá `&` a los dos: `std::string& a, std::string& b`.
+2. Agregá `&` a los dos, así: `std::string& a, std::string& b`.
 3. Tocá **Ejecutar**. Mañana tiene que quedar Lima y tarde Bron.
 
 #### Código inicial
@@ -5553,9 +5544,7 @@ Casi todo programa maneja listas: los productos de un carrito, los alumnos de un
 
 ### Errores habituales
 
-**Orco: fuera de rango con `[]`.** En un vector de 5, `v[5]` no existe. Con `[]`
-no hay aviso: se lee memoria ajena (comportamiento indefinido). Con `.at(5)` el
-programa se corta y dice por qué:
+**Orco: fuera de rango con `[]`.** En un vector de 5, `v[5]` no existe. Con `[]` no hay aviso, y se lee memoria ajena (comportamiento indefinido). Con `.at(5)` el programa se corta y dice por qué:
 ```
 terminate called after throwing an instance of 'std::out_of_range'
   what():  vector::_M_range_check: __n (which is 5) >= this->size() (which is 5)
@@ -5611,7 +5600,7 @@ Arreglá la condición del bucle.
 
 #### Pasos
 1. Buscá `i <= dientes.size()` en el `for`.
-2. Cambiá `<=` por `<`: la última posición es `size() - 1`.
+2. Cambiá `<=` por `<`, porque la última posición es `size() - 1`.
 3. Tocá **Ejecutar**. Tiene que salir `172`.
 
 #### Código inicial
@@ -6508,12 +6497,9 @@ int tirar() { std::mt19937 gen(42); std::uniform_int_distribution<int> d(1, 6); 
 Devuelve **siempre** el mismo número: el generador arranca de cero cada vez. Crealo
 una vez y pasalo por referencia.
 
-**Ogro: pasar el generador por valor.** `void tirar(std::mt19937 gen)` usa una
-**copia**: el original no avanza y la próxima tirada repite la misma secuencia.
-Usá `std::mt19937& gen`.
+**Ogro: pasar el generador por valor.** `void tirar(std::mt19937 gen)` usa una **copia**, así que el original no avanza y la próxima tirada repite la misma secuencia. Usá `std::mt19937& gen`.
 
-**Goblin: `std::pow` con enteros grandes.** `std::pow` devuelve `double`: guardar
-`std::pow(10, 20)` en un `int` pierde todo. Para potencias enteras chicas, un bucle.
+**Goblin: `std::pow` con enteros grandes.** `std::pow` devuelve `double`, y guardar `std::pow(10, 20)` en un `int` pierde todo. Para potencias enteras chicas, usá un bucle.
 
 **Goblin: `std::abs` de `<cstdlib>` vs `<cmath>`.** Sin `#include <cmath>`,
 `std::abs(-2.5)` puede elegir la versión entera y dar 2. Incluí `<cmath>`.
@@ -6701,7 +6687,7 @@ Limitá la aguja al rango del manómetro.
 
 #### Pasos
 1. Buscá `int aguja = presion;`.
-2. Cambiá `presion` por `std::clamp(presion, 0, 100)`: lo deja entre 0 y 100.
+2. Cambiá `presion` por `std::clamp(presion, 0, 100)`, que lo deja entre 0 y 100.
 3. Tocá **Ejecutar**. Tienen que salir 0, 45 y 100.
 
 #### Código inicial
@@ -7389,7 +7375,7 @@ int main()
 ```
 
 #### Al superarla
-Tres giros y dos golpes: el Autómata siempre repite el mismo patrón. Gheco lo anota: ya se sabe qué va a hacer.
+Tres giros y dos golpes: el Autómata siempre repite el mismo patrón. Gheco lo anota, porque ya se sabe qué va a hacer.
 
 #### Imagen
 - Un patio de pruebas con el Autómata de Latón (autómata de tres metros de placas de latón remachadas, corazón de vapor visible por una ventanita del pecho, tarjeta perforada en la frente, ojos cian).
@@ -7521,7 +7507,7 @@ El Autómata elige al azar qué brazo mover, pero Tesla lo construyó con una se
 #### Gheco sugiere
 `gen() % 2` da 0 o 1, como tirar una moneda: 0 es el brazo izquierdo y 1, el derecho.
 
-Con una semilla fija, la secuencia es siempre la misma: por eso la del Autómata tiene que ser la suya, 47. Para elegir entre dos textos en una línea, el ternario: `condicion ? "izquierdo" : "derecho"`.
+Con una semilla fija, la secuencia es siempre la misma, y por eso la del Autómata tiene que ser la suya, 47. Para elegir entre dos textos en una línea, se usa el ternario: `condicion ? "izquierdo" : "derecho"`.
 
 #### Desafío
 Usá la semilla del Autómata y simulá cinco movimientos.

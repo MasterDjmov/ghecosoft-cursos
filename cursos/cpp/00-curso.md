@@ -337,9 +337,7 @@ main.cpp:5:15: error: no match for ‘operator>>’ (operand types are ‘std::o
 Regla para leer errores largos de C++: **mirá la primera línea que dice
 `error:`** y la línea de tu archivo que señala. Lo que sigue suele ser detalle.
 
-**Ogro: ejecutar un programa viejo.** Cambiaste el código, no recompilaste y
-ejecutaste `./programa`: corre la versión anterior. Compilá **siempre** antes de
-ejecutar.
+**Ogro: ejecutar un programa viejo.** Si cambiaste el código y ejecutaste `./programa` sin recompilar, corre la versión anterior. Compilá **siempre** antes de ejecutar.
 
 ### Micro-misión R00-N01-P1 · La primera orden
 
@@ -648,7 +646,7 @@ línea, con el valor separado por `\t`.
 
 #### Pasos
 1. Borrá el comentario `// Escribí tu programa acá`.
-2. Un `std::cout << "...";` por renglón. El primero: `"=== FICHA ===\n"`.
+2. Escribí un `std::cout << "...";` por renglón. El primero es `"=== FICHA ===\n"`.
 3. Los otros cuatro llevan `\t` entre el título y el dato: `"Nombre:\tLima\n"`, `"Clase:\tArtífice\n"`, `"Región:\tLa Ciudadela de los Artífices\n"` y `"Mentor:\tTesla\n"`.
 4. Tocá **Ejecutar** y compará.
 
@@ -814,7 +812,7 @@ necesitar `\\` para cada barra invertida y `\"` para las comillas.
 #### Pasos
 1. Borrá el comentario. Escribí un `std::cout << "...\n";` por renglón del dibujo, copiando los espacios de la salida esperada.
 2. Donde el dibujo tiene `\`, escribí `\\`. Ejemplo: `std::cout << "    _/\\_/\\_\n";`
-3. Para las comillas de la frase, `\"`: `std::cout << "\"Cada diente cuenta\", dice Tesla.\n";`
+3. Para las comillas de la frase, usá `\"`, así: `std::cout << "\"Cada diente cuenta\", dice Tesla.\n";`
 4. Tocá **Ejecutar** y compará renglón por renglón.
 
 #### Código inicial

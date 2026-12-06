@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Misiones del bot — generador y editor de escenarios (prototipo D131)</title>
+<style>
+  :root { --fondo: #140b1f; --panel: #22172c; --borde: #5a4136; --texto: #eedcf9; --tenue: #a98a7d; --naranja: #ff6b00; --ok: #4ade80; --mal: #f87171; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.4 system-ui, sans-serif; display: grid; grid-template-columns: 270px 1fr 330px; height: 100vh; overflow: hidden; }
+  aside { background: var(--panel); padding: 12px; overflow-y: auto; }
+  aside.izq { border-right: 2px solid var(--borde); }
+  aside.der { border-left: 2px solid var(--borde); }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--tenue); margin: 16px 0 6px; }
+  .muted { color: var(--tenue); font-size: 12px; margin: 0; }
+  .fila { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+  input[type=number], select { background: #140a1e; color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 4px 6px; font: inherit; }
+  input[type=number] { width: 64px; }
+  select { width: 100%; }
+  button { background: #31253b; color: var(--texto); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; cursor: pointer; font: inherit; }
+  button:hover { border-color: var(--naranja); }
+  button.on { background: var(--naranja); color: #1a0a00; border-color: var(--naranja); font-weight: 600; }
+  .herr { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .herr button { display: flex; align-items: center; gap: 6px; text-align: left; font-size: 12.5px; padding: 5px 6px; }
+  .herr img { width: 24px; height: 22px; object-fit: contain; }
+  #problemas { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+  #problemas li { padding: 4px 6px; border-radius: 6px; margin-bottom: 4px; background: #31253b; cursor: pointer; }
+  #problemas li.ok { color: var(--ok); cursor: default; }
+  #problemas li.mal { color: var(--mal); }
+  main { position: relative; }
+  canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #estado { position: absolute; left: 12px; bottom: 10px; color: var(--tenue); font-size: 12px; pointer-events: none; }
+  #prueba { position: absolute; right: 12px; top: 10px; background: #22172ccc; border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; display: none; max-width: 60%; }
+  kbd { background: #31253b; border: 1px solid var(--borde); border-radius: 4px; padding: 0 4px; font-size: 12px; }
+  .tarjeta { background: #31253b; border: 1px solid var(--borde); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: 13px; }
+  .tarjeta b { color: #ffb693; }
+  .codigo { position: relative; }
+  #lineas { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
+  textarea { width: 100%; height: 300px; background: #140a1e; color: #eedcf9; border: 1px solid var(--borde); border-radius: 8px; padding: 8px; font: 12.5px/1.45 ui-monospace, monospace; resize: vertical; tab-size: 4; }
+  #salida { font: 12px ui-monospace, monospace; color: var(--tenue); white-space: pre-wrap; }
+  #salida.mal { color: var(--mal); }
+  #salida.ok { color: var(--ok); }
+</style>
+</head>
+<body>
+<aside class="izq">
+  <h1>Escenarios del bot</h1>
+  <p class="muted">Prototipo de D131: genera un nivel de las Forjas y deja corregirlo a mano. No toca la plataforma.</p>
+
+  <h2>Generar</h2>
+  <select id="mision"></select>
+  <div class="fila" style="margin-top:6px">Semilla <input type="number" id="semilla" value="1"> <span id="lado-caja">Lado <input type="number" id="lado" value="7" min="5" max="12"></span></div>
+  <div class="fila"><button id="generar">Generar</button><button id="otro">Otro (semilla + 1)</button></div>
+
+  <h2>Herramientas</h2>
+  <div class="herr" id="herramientas"></div>
+  <p class="muted" style="margin-top:6px"><b>Mover</b>: arrastrá un objeto, el bot o la meta. <b>Subir / Bajar</b>: cambian la altura de la casilla (hasta 3). <kbd>R</kbd> o clic derecho gira lo que está abajo del cursor (el puente cambia de eje, el bot de dirección, lo demás se espeja). <kbd>Supr</kbd> saca el objeto. <kbd>Ctrl Z</kbd> deshace.</p>
+
+  <h2>Revisión</h2>
+  <ul id="problemas"></ul>
+
+  <h2>Probar a mano</h2>
+  <div class="fila"><button id="probar">Probar con las flechas</button></div>
+  <p class="muted"><kbd>→</kbd> abajo a la derecha, <kbd>←</kbd> arriba a la izquierda, <kbd>↓</kbd> abajo a la izquierda, <kbd>↑</kbd> arriba a la derecha. Sube y baja solo de a un escalón.</p>
+
+  <h2>Guardar</h2>
+  <div class="fila"><button id="bajar">Bajar .json</button><button id="subir">Abrir .json</button></div>
+  <input type="file" id="archivo" accept=".json,application/json" hidden>
+  <p class="muted">También se guarda solo en este navegador.</p>
+</aside>
+<main>
+  <canvas id="lienzo"></canvas>
+  <div id="prueba"></div>
+  <div id="estado"></div>
+</main>
+<aside class="der">
+  <div id="sin-mision">
+    <h2>Nivel libre</h2>
+    <p class="muted">Sin código: se genera al azar y la revisión solo mira que se pueda llegar a todo. Para un nivel atado a una micro-misión, elegila arriba a la izquierda.</p>
+  </div>
+  <div id="con-mision" hidden>
+    <h2>La micro-misión</h2>
+    <div class="tarjeta" id="ficha"></div>
+    <h2>Su versión de juego (C)</h2>
+    <p class="muted" style="margin-bottom:6px">El nivel se arma corriendo este código; si lo cambiás, «Generar» arma otro que lo respete. Órdenes: <code>avanzar()</code>, <code>saltar()</code>, <code>girar_derecha()</code>, <code>girar_izquierda()</code>, <code>juntar()</code>. Preguntas: <code>hay_camino()</code>, <code>hay_escalon()</code>, <code>hay_lava()</code>, <code>hay_mineral()</code>.</p>
+    <textarea id="codigo" spellcheck="false"></textarea>
+    <div class="fila" style="margin-top:6px"><button id="correr">▶ Correr la solución</button><button id="variantes">Probar 20 variantes</button></div>
+    <div id="salida"></div>
+  </div>
+</aside>
+<script src="js/c-mini.js"></script>
+<script src="js/mundo.js"></script>
+<script src="js/misiones.js"></script>
+<script src="js/editor.js"></script>
+</body>
+</html>

@@ -124,18 +124,17 @@ ESP32, los de un lavarropas o un auto) se programan casi solo así: mandando y l
 
 ### Errores habituales
 
-**Goblin: el dato en otra palanca.** `out 110, bl` no existe: el dato va en AL o AX.
+**Goblin: el dato en otra palanca.** `out 110, bl` no existe, porque el dato va en AL o AX.
 
 **Goblin: un puerto de más de 255 con número.** `out 300, al`:
 ```
 main.asm(9) : Error A2049: Invalid instruction operands
 ```
-`mov dx, 300` y `out dx, al`.
+Se arregla con `mov dx, 300` y `out dx, al`.
 
-**Ogro: el orden al revés.** En `out` va primero el puerto y después el dato; en `in`, primero la palanca y después
-el puerto.
+**Ogro: el orden al revés.** En `out` va primero el puerto y después el dato, y en `in`, primero la palanca y después el puerto.
 
-**Ogro: byte o word.** `out 112, ax` escribe dos puertos (112 y 113); para un aparato de un byte, `out 112, al`.
+**Ogro: byte o word.** `out 112, ax` escribe dos puertos (112 y 113). Para un aparato de un byte va `out 112, al`.
 
 ### Micro-misión S01-N01-P1 · El primer nervio
 
@@ -150,7 +149,7 @@ recompensa: xp 15, oro 15
 Kira conecta una cajita de prueba a los nervios del Gólem, en el puerto **110**. —Mandale algo —dice—. Cualquier cosa.
 
 #### Gheco sugiere
-**`out`** manda un byte a un puerto: `out 110, al` manda lo que hay en AL al puerto 110. El dato va **siempre** en AL (o AX, si es un word). En la solapa **Aparatos · puertos** del tablero vas a ver el puerto con su valor.
+**`out`** manda un byte a un puerto. Por ejemplo, `out 110, al` manda lo que hay en AL al puerto 110. El dato va **siempre** en AL (o AX, si es un word). En la solapa **Aparatos · puertos** del tablero vas a ver el puerto con su valor.
 
 #### Desafío
 Completá la orden que manda AL al puerto 110, para que el puerto quede con `A7h`.
@@ -227,7 +226,7 @@ recompensa: xp 15, oro 15
 La cajita guarda lo que le mandan. Nova quiere comprobarlo: leer el puerto 110 y ver si el `A7h` sigue ahí.
 
 #### Gheco sugiere
-**`in`** es lo contrario de `out`: `in al, 110` trae a AL el byte que hay en el puerto 110. Ojo con el orden: en `in` va primero la palanca (AL) y después el puerto.
+**`in`** es lo contrario de `out`: `in al, 110` trae a AL el byte que hay en el puerto 110. Ojo con el orden, que en `in` va primero la palanca (AL) y después el puerto.
 
 #### Desafío
 Completá la orden que lee el puerto 110 en AL, para que BL quede con `A7h`.
@@ -289,7 +288,7 @@ end main
 ```
 
 #### Al superarla
-BL = `A7h`: la cajita lo devolvió intacto. —Mando por un nervio y escucho por el mismo —dice Nova.
+BL = `A7h`, así que la cajita lo devolvió intacto. —Mando por un nervio y escucho por el mismo —dice Nova.
 
 #### Imagen
 - Una cajita de bronce con una lucecita cian encendida, de la que sale un pulso de luz que viaja por un cable fino hacia una mano mecánica enorme.
@@ -309,14 +308,14 @@ recompensa: xp 15, oro 15
 La cajita tiene otro lugar, el puerto **112**, que guarda un número de dos bytes. Kira quiere guardar ahí el **1234h**.
 
 #### Gheco sugiere
-Con **AX**, `out` manda un **word**: el byte bajo (AL) al puerto 112 y el alto (AH) al 113. Igual que un word en los cajones: primero la mitad baja.
+Con **AX**, `out` manda un **word**: el byte bajo (AL) va al puerto 112, y el alto (AH), al 113. Es igual que un word en los cajones, con la mitad baja primero.
 
 #### Desafío
 Completá la palanca del `out`, para que en el puerto 112 quede el word `1234h`.
 
 #### Pasos
 1. Hay un `___` después de `out 112,`.
-2. Para mandar un word se usa AX: `ax`.
+2. Para mandar un word se usa AX, así que va `ax`.
 3. Tocá **Ejecutar**. El puerto 112 tiene que quedar con `1234h`.
 
 #### Código inicial
@@ -386,7 +385,7 @@ recompensa: xp 20, oro 20
 Kira enchufa un aparato nuevo en el nervio **300**. Nova escribe `out 300, al` y un goblin se ríe desde la maraña de cables: *«Invalid instruction operands»*.
 
 #### Gheco sugiere
-Escrito como número, el puerto entra en **un byte**: de 0 a 255. Para cualquier otro (hasta 65.535), el número va en **DX**: `mov dx, 300` y después `out dx, al`.
+Escrito como número, el puerto entra en **un byte**, de 0 a 255. Para cualquier otro (hasta 65.535), el número va en **DX**: `mov dx, 300` y después `out dx, al`.
 
 #### Desafío
 Tocá **Ejecutar** para ver el error. Después arreglalo con DX, para que el puerto 300 quede con un **5**.
@@ -457,10 +456,10 @@ El aparato del nervio 300 se prende. El goblin se enreda solo en los cables y de
 Siempre en AL (un byte) o AX (un word).
 
 #### ¿Cómo se escribe en el puerto 300?
-Con el número en DX: `mov dx, 300` y `out dx, al`. Como número solo entran puertos de 0 a 255.
+Con el número en DX, o sea, `mov dx, 300` y `out dx, al`. Como número solo entran puertos de 0 a 255.
 
 #### ¿Qué diferencia hay entre `out 112, al` y `out 112, ax`?
-Con AL se escribe un byte en el puerto 112; con AX, dos: el bajo en el 112 y el alto en el 113.
+Con AL se escribe un byte en el puerto 112, y con AX, dos: el bajo en el 112 y el alto en el 113.
 
 ## S01-N02 · El visor del Gremio
 
@@ -542,11 +541,9 @@ paso a paso del tablero se ve cada número aparecer en el visor, uno por uno.
 
 ### Errores habituales
 
-**Ogro: mandar un byte.** `out 199, al` escribe solo el byte bajo: el alto queda con lo que tenía y el visor muestra
-otro número. Al visor, siempre `out 199, ax`.
+**Ogro: mandar un byte.** `out 199, al` escribe solo el byte bajo, así que el alto queda con lo que tenía y el visor muestra otro número. Al visor se le manda siempre `out 199, ax`.
 
-**Ogro: números de más.** El visor tiene cinco cifras y signo: más de 32.767 aparece como negativo, porque lo lee
-con signo.
+**Ogro: números de más.** El visor tiene cinco cifras y signo, así que más de 32.767 aparece como negativo, porque lo lee con signo.
 
 ### Micro-misión S01-N02-P1 · El puntaje
 
@@ -561,14 +558,14 @@ recompensa: xp 15, oro 15
 El campeón de la carrera de hoy hizo **1234** puntos, y el visor del Gremio sigue mostrando ceros.
 
 #### Gheco sugiere
-El visor lee el **word** del puerto 199 y lo muestra en decimal: `mov ax, 1234` y `out 199, ax`. Tiene que ser AX, no AL: el visor usa dos bytes.
+El visor lee el **word** del puerto 199 y lo muestra en decimal: `mov ax, 1234` y `out 199, ax`. Tiene que ser AX, no AL, porque el visor usa dos bytes.
 
 #### Desafío
 Completá el puerto y la palanca, para que el visor muestre **1234**.
 
 #### Pasos
 1. Hay dos `___` en `out ___, ___`.
-2. El visor es el puerto `199` y el número está en `ax`: `out 199, ax`.
+2. El visor es el puerto `199` y el número está en `ax`, así que queda `out 199, ax`.
 3. Tocá **Ejecutar**. El visor tiene que mostrar 1234.
 
 #### Código inicial
@@ -638,14 +635,14 @@ recompensa: xp 15, oro 15
 El Gremio anota también las deudas: el taller de Gheco debe **42** chispas, y el visor tiene que mostrarlo con su signo.
 
 #### Gheco sugiere
-El visor lee el word **con signo**: `mov ax, -42` deja AX en `FFD6h`, y el visor muestra **−42**. No hace falta hacer nada más.
+El visor lee el word **con signo**. `mov ax, -42` deja AX en `FFD6h`, y el visor muestra **−42**. No hace falta hacer nada más.
 
 #### Desafío
 Completá el número, para que el visor muestre **−42**.
 
 #### Pasos
 1. Hay un `___` en `mov ax, ___`.
-2. Escribí el número con su signo: `-42`.
+2. Escribí el número con su signo, `-42`.
 3. Tocá **Ejecutar**. El visor tiene que mostrar −42.
 
 #### Código inicial
@@ -873,7 +870,7 @@ end main
 Porque lee un word (los puertos 199 y 200); con AL, el byte alto queda con cualquier cosa.
 
 #### ¿Cómo muestra el visor un −42?
-Con su signo: lee el word con signo. Basta `mov ax, -42` y `out 199, ax`.
+Con su signo, porque lee el word con signo. Basta con `mov ax, -42` y `out 199, ax`.
 
 ## S01-N03 · El semáforo de la encrucijada
 
@@ -903,8 +900,7 @@ situaciones en binario, esperar un tiempo con `INT 15h` (función 86h) y recorre
 ### Explicación
 
 #### Un bit por luz
-El semáforo tiene **12 luces**: 4 esquinas con rojo, amarillo y verde. Cada luz es un **bit** del word que se
-manda al puerto 4: 1 prendida, 0 apagada.
+El semáforo tiene **12 luces**: 4 esquinas con rojo, amarillo y verde. Cada luz es un **bit** del word que se manda al puerto 4, con 1 para prendida y 0 para apagada.
 
 | Bits | Esquina | Rojo | Amarillo | Verde |
 |---|---|---|---|---|
@@ -928,7 +924,7 @@ mov ah, 86h
 int 15h
 ```
 
-En el tablero, el reloj del Gólem avanza ese tiempo de una vez: no hay que esperar de verdad.
+En el tablero, el reloj del Gólem avanza ese tiempo de una vez, así que no hay que esperar de verdad.
 
 > **Puente con otras lenguas.** Los bits del semáforo son las «banderas» que se usan en C, Python o JavaScript
 > (`ROJO_ABAJO = 1 << 0`, `VERDE_ABAJO = 1 << 2`) y se combinan con `|`. La espera es el `sleep` de Python, el
@@ -974,10 +970,9 @@ control.
 **Ogro: contar los bits desde la izquierda.** El bit 0 es el de **más a la derecha**. Rojo abajo es `...001b`, no
 `100...b`.
 
-**Ogro: dos colores en la misma esquina.** Verde y rojo prendidos juntos en una esquina: los carros no saben qué
-hacer. Una luz por esquina.
+**Ogro: dos colores en la misma esquina.** Si el verde y el rojo quedan prendidos juntos en una esquina, los carros no saben qué hacer. Va una luz por esquina.
 
-**Ogro: la espera con AX.** `INT 15h` (86h) mira CX:DX, no AX: CX la parte alta y DX la baja.
+**Ogro: la espera con AX.** `INT 15h` (86h) mira CX:DX, no AX: CX es la parte alta y DX, la baja.
 
 ### Micro-misión S01-N03-P1 · Todo en rojo
 
@@ -1000,7 +995,7 @@ Completá el número binario de «todo en rojo» y mandalo al semáforo.
 
 #### Pasos
 1. Hay un `___` en `mov ax, ___`.
-2. Cada esquina tiene 3 luces y el rojo es la luz de arriba: `0000001001001001b`.
+2. Cada esquina tiene 3 luces y el rojo es la luz de arriba, así que queda `0000001001001001b`.
 3. Tocá **Ejecutar**. El puerto 4 tiene que quedar en `0249h`.
 
 #### Código inicial
@@ -1070,14 +1065,14 @@ recompensa: xp 15, oro 15
 Los carros de abajo esperan desde hace rato. Nova quiere darles **verde**, sin tocar el rojo de las otras tres esquinas.
 
 #### Gheco sugiere
-Partí de «todo en rojo» (`0000001001001001b`). En la esquina de abajo (bits 0 a 2), el rojo es el bit 0 y el verde el bit 2: hay que apagar el bit 0 y prender el bit 2. Queda `0000001001001100b`.
+Partí de «todo en rojo» (`0000001001001001b`). En la esquina de abajo (bits 0 a 2), el rojo es el bit 0 y el verde, el bit 2, así que hay que apagar el bit 0 y prender el bit 2. Queda `0000001001001100b`.
 
 #### Desafío
 Completá el binario, para que la esquina de abajo quede en verde y las otras tres en rojo.
 
 #### Pasos
 1. Hay un `___` en el segundo `mov ax`.
-2. Igual que todo en rojo, pero la esquina de abajo (las 3 luces de la derecha) en verde: `0000001001001100b`.
+2. Es igual que todo en rojo, pero con la esquina de abajo (las 3 luces de la derecha) en verde: `0000001001001100b`.
 3. Tocá **Ejecutar**. El puerto 4 tiene que quedar en `024Ch`.
 
 #### Código inicial
@@ -1150,7 +1145,7 @@ recompensa: xp 15, oro 15
 El verde no puede pasar a rojo de golpe: los carros necesitan el **amarillo** un ratito. Kira propone: verde, esperar un segundo, amarillo, esperar otro segundo, rojo.
 
 #### Gheco sugiere
-La BIOS espera con **`INT 15h`**, función **86h**: CX:DX microsegundos. Un segundo es un millón: `000F4240h`, así que CX = `0Fh` y DX = `4240h`. En el tablero no hay que esperar de verdad: el reloj del Gólem salta ese tiempo.
+La BIOS espera con **`INT 15h`**, función **86h**, durante CX:DX microsegundos. Un segundo es un millón, `000F4240h`, así que CX = `0Fh` y DX = `4240h`. En el tablero no hay que esperar de verdad, porque el reloj del Gólem salta ese tiempo.
 
 #### Desafío
 Completá la segunda espera de un segundo (entre el amarillo y el rojo), igual que la primera. Al terminar, el semáforo tiene que quedar todo en rojo.
@@ -1261,9 +1256,9 @@ Completá las tres órdenes del bucle (donde dice `; tus órdenes`), para que el
 
 #### Pasos
 1. Borrá `; tus órdenes` dentro de `paso:`.
-2. Leé la situación de la tabla: `mov ax, [si]`.
-3. Mandala al semáforo: `out 4, ax`.
-4. Pasá a la siguiente (son words): `add si, 2`.
+2. Leé la situación de la tabla con `mov ax, [si]`.
+3. Mandala al semáforo con `out 4, ax`.
+4. Pasá a la siguiente (son words) con `add si, 2`.
 5. Tocá **Ejecutar**. El puerto 4 tiene que terminar en `0261h`.
 
 #### Código inicial
@@ -1338,7 +1333,7 @@ El semáforo pasa por las cuatro situaciones y queda en verde para los de la der
 ### Prueba del sello
 
 #### ¿Qué bits usa la esquina de abajo del semáforo?
-Del 0 al 2: rojo el 0, amarillo el 1 y verde el 2.
+Del 0 al 2: el 0 es el rojo, el 1, el amarillo y el 2, el verde.
 
 #### ¿Cómo se espera un segundo con la BIOS?
 `INT 15h` con AH = 86h y CX:DX = 000F4240h (un millón de microsegundos).
@@ -1376,8 +1371,7 @@ Leer la temperatura del termómetro de emu8086 (puerto 125, con signo), prender 
 | 125 | la temperatura, en grados, con signo (`in al, 125`) |
 | 127 | el calefactor: `out 127, al` con 1 lo prende y con 0 lo apaga |
 
-El horno empieza **frío** (a la temperatura del aire, 0°). Con el calefactor prendido, la temperatura sube; apagado,
-baja despacio. El tiempo es el reloj del Gólem: cada vuelta de un bucle lo hace avanzar.
+El horno empieza **frío**, a la temperatura del aire (0°). Con el calefactor prendido, la temperatura sube, y apagado, baja despacio. El tiempo es el reloj del Gólem, y cada vuelta de un bucle lo hace avanzar.
 
 #### Un termostato
 Un termostato es un bucle que nunca termina: mira la temperatura y decide.
@@ -1454,8 +1448,7 @@ del **control automático**.
 
 ### Errores habituales
 
-**Ogro: el `jl` que debió ser `jb`, o al revés.** La temperatura puede ser negativa: se compara con signo (`jl`,
-`jg`).
+**Ogro: el `jl` que debió ser `jb`, o al revés.** La temperatura puede ser negativa, así que se compara con signo (`jl`, `jg`).
 
 **Ogro: prender y nunca apagar.** Sin la rama de «apagar», el horno sube hasta el máximo.
 
@@ -1482,7 +1475,7 @@ Completá la orden que lee el termómetro, para que BL quede con la temperatura 
 
 #### Pasos
 1. Hay un `___` antes de `al, 125`.
-2. Leé el termómetro: `in`.
+2. Leé el termómetro con `in`.
 3. Tocá **Ejecutar**. BL tiene que quedar en 0.
 
 #### Código inicial
@@ -1534,7 +1527,7 @@ end main
 ```
 
 #### Al superarla
-BL = 0: el horno está helado. En la solapa de aparatos, el termómetro marca 0° y el calefactor está apagado. —Hay que calentarlo —dice Kira.
+BL = 0, o sea, el horno está helado. En la solapa de aparatos, el termómetro marca 0° y el calefactor está apagado. —Hay que calentarlo —dice Kira.
 
 #### Imagen
 - Un horno enorme de piedra y bronce apagado en una forja de noche, con un termómetro de bronce grande al costado cuya columna cian está abajo de todo.
@@ -1555,15 +1548,15 @@ recompensa: xp 15, oro 15
 Para fundir bronce, el horno tiene que llegar a **60** grados. Nova prende el calefactor… y tiene que esperar mirando el termómetro.
 
 #### Gheco sugiere
-Primero `mov al, 1` y `out 127, al` para prender el calefactor. Después, un bucle que lee la temperatura y vuelve mientras sea menor a 60: `in al, 125`, `cmp al, 60`, `jl calentar`. Cuando sale del bucle, AL tiene 60.
+Primero, `mov al, 1` y `out 127, al` prenden el calefactor. Después va un bucle que lee la temperatura y vuelve mientras sea menor a 60: `in al, 125`, `cmp al, 60` y `jl calentar`. Cuando sale del bucle, AL tiene 60.
 
 #### Desafío
 Completá el puerto del calefactor y el salto del bucle, para que el horno llegue a **60** grados (AL = 60) con el calefactor prendido.
 
 #### Pasos
 1. Hay dos `___`.
-2. El calefactor es el puerto `127`: `out 127, al`.
-3. Volvé mientras esté por debajo de 60: `jl calentar`.
+2. El calefactor es el puerto `127`, así que va `out 127, al`.
+3. Volvé mientras esté por debajo de 60, con `jl calentar`.
 4. Tocá **Ejecutar**. AL tiene que quedar en 60.
 
 #### Código inicial
@@ -1803,8 +1796,7 @@ prenden en orden, gira: `001b` → `011b` → `010b` → `110b` son tres **medio
 del reloj (el ejemplo de emu8086).
 
 #### Esperar a que esté listo
-El motor es mecánico: tarda un instante en moverse. Si le mandás otro paso antes, lo pierde. Al **leer** el puerto
-7, el bit 7 dice si está listo (1) o todavía moviéndose (0):
+El motor es mecánico y tarda un instante en moverse. Si le mandás otro paso antes, lo pierde. Al **leer** el puerto 7, el bit 7 dice si está listo (1) o todavía moviéndose (0):
 
 ```asm
 espera:
@@ -1856,12 +1848,12 @@ siguiente está en toda comunicación con hardware: impresoras, discos, redes.
 
 ### Errores habituales
 
-**Ogro: no esperar.** Mandar los pasos seguidos, sin mirar el bit 7: el motor está ocupado y los pierde.
+**Ogro: no esperar.** Si mandás los pasos seguidos, sin mirar el bit 7, el motor está ocupado y los pierde.
 
 **Ogro: el `jz` al revés.** `test al, 80h` + `jz` vuelve mientras el bit 7 está en **0** (ocupado). Con `jnz`, el
 programa esperaría justo cuando está listo.
 
-**Goblin: el orden de los imanes.** Saltar de `001b` a `110b` no hace girar: hay que pasar por los del medio.
+**Goblin: el orden de los imanes.** Saltar de `001b` a `110b` no hace girar, porque hay que pasar por los del medio.
 
 ### Micro-misión S01-N05-P1 · El primer paso
 
@@ -1876,14 +1868,14 @@ recompensa: xp 15, oro 15
 La grúa está quieta. Nova prueba prender el **primer** imán, a ver si el eje se mueve.
 
 #### Gheco sugiere
-Cada imán es un bit del puerto 7. El primero es el bit 0: `mov al, 001b` y `out 7, al`. En la solapa de aparatos vas a ver el imán prenderse en rojo.
+Cada imán es un bit del puerto 7. El primero es el bit 0, así que va `mov al, 001b` y `out 7, al`. En la solapa de aparatos vas a ver el imán prenderse en rojo.
 
 #### Desafío
 Completá la orden que manda el paso al motor, para que el puerto 7 quede con `001b`.
 
 #### Pasos
 1. Hay un `___` antes de `7, al`.
-2. Mandá el paso: `out`.
+2. Mandá el paso con `out`.
 3. Tocá **Ejecutar**. El puerto 7 tiene que quedar en 1.
 
 #### Código inicial
@@ -1950,18 +1942,18 @@ recompensa: xp 15, oro 15
 ```
 
 #### Escena
-Nova manda dos pasos seguidos y el segundo se pierde: la grúa todavía se estaba moviendo. Un goblin se ríe colgado del gancho.
+Nova manda dos pasos seguidos y el segundo se pierde, porque la grúa todavía se estaba moviendo. Un goblin se ríe colgado del gancho.
 
 #### Gheco sugiere
-Al **leer** el puerto 7, el bit 7 dice si el motor está listo. Antes de cada paso: `in al, 7`, `test al, 10000000b` y `jz espera` (vuelve mientras el bit 7 esté en 0).
+Al **leer** el puerto 7, el bit 7 dice si el motor está listo. Antes de cada paso van `in al, 7`, `test al, 10000000b` y `jz espera`, que vuelve mientras el bit 7 esté en 0.
 
 #### Desafío
 Completá la espera antes del segundo paso, para que el puerto 7 termine con `011b`.
 
 #### Pasos
 1. Hay dos `___`.
-2. El bit de «listo» es el de más a la izquierda: `test al, 10000000b`.
-3. Mientras esté en 0 (ocupado), volvé: `jz espera`.
+2. El bit de «listo» es el de más a la izquierda, así que va `test al, 10000000b`.
+3. Mientras esté en 0 (ocupado), volvé con `jz espera`.
 4. Tocá **Ejecutar**. El puerto 7 tiene que quedar en 3.
 
 #### Código inicial
@@ -2050,8 +2042,8 @@ Escribí el cuerpo del bucle, donde dice `; tus órdenes`, para que la grúa dé
 
 #### Pasos
 1. Borrá `; tus órdenes` dentro de `paso:`.
-2. La espera: `espera:` → `in al, 7`, `test al, 10000000b` y `jz espera`.
-3. El paso: `mov al, [si]`, `out 7, al` e `inc si`.
+2. Para la espera, `espera:` → `in al, 7`, `test al, 10000000b` y `jz espera`.
+3. Para el paso, `mov al, [si]`, `out 7, al` e `inc si`.
 4. Tocá **Ejecutar**. El puerto 7 tiene que terminar en 6.
 
 #### Código inicial
@@ -2125,7 +2117,7 @@ La grúa gira suave, levanta el bloque de bronce y lo deja en el carro. Kira sil
 ### Prueba del sello
 
 #### ¿Cómo se sabe si el motor está listo para otro paso?
-Leyendo el puerto 7: si el bit 7 está en 1, está listo.
+Leyendo el puerto 7. Si el bit 7 está en 1, está listo.
 
 #### ¿Por qué hay que esperar entre paso y paso?
 Porque el motor tarda en moverse: si le llega otro paso mientras está ocupado, lo pierde.
@@ -2162,9 +2154,7 @@ recorriéndolo con un bucle, y los caracteres especiales (Enter, tabulación y h
 | DOS, función 05h | `mov dl, 'A'`, `mov ah, 05h`, `int 21h` (lo que usa el ejemplo de emu8086) |
 | Directo al puerto | `mov al, 'A'` y `out 130, al` |
 
-La impresora no tiene `$` ni función 09h: se imprime **carácter por carácter**, con un bucle. Algunos caracteres
-son órdenes: **13** vuelve al principio del renglón, **10** baja un renglón, **9** es una tabulación y **12** saca
-la hoja y empieza una nueva.
+La impresora no tiene `$` ni función 09h, así que se imprime **carácter por carácter**, con un bucle. Algunos caracteres son órdenes: **13** vuelve al principio del renglón, **10** baja un renglón, **9** es una tabulación y **12** saca la hoja y empieza una nueva.
 
 Lo que imprime aparece en la solapa de aparatos y, en la salida, debajo de `── Impresora ──`.
 
@@ -2218,12 +2208,12 @@ texto con un 0 (en vez de `$`) es la que usa C en todos sus textos.
 
 ### Errores habituales
 
-**Ogro: usar la función 09h.** La 09h es para la pantalla; a la impresora se le manda de a un carácter.
+**Ogro: usar la función 09h.** La 09h es para la pantalla, y a la impresora se le manda de a un carácter.
 
 **Ogro: el texto sin final.** Si el texto no tiene una marca de fin (un 0, o una cantidad fija), el bucle imprime
 toda la memoria.
 
-**Goblin: el 13 sin el 10.** El 13 vuelve al principio del renglón pero no baja: sin el 10, escribe encima.
+**Goblin: el 13 sin el 10.** El 13 vuelve al principio del renglón pero no baja, así que sin el 10 escribe encima.
 
 ### Micro-misión S01-N06-P1 · La primera letra
 
@@ -2315,7 +2305,7 @@ recompensa: xp 15, oro 15
 ```
 
 #### Escena
-El primer recibo del Gremio en años: «Pagado: 5 chispas». La impresora no entiende de `$`: hay que mandarle letra por letra.
+El primer recibo del Gremio en años: «Pagado: 5 chispas». La impresora no entiende de `$`, así que hay que mandarle letra por letra.
 
 #### Gheco sugiere
 El texto termina en **0**. Recorrelo con SI: en cada vuelta, `mov al, [si]`; si es 0, terminaste; si no, `out 130, al` (directo a la impresora) e `inc si`.
@@ -2418,8 +2408,8 @@ Completá los dos bytes que separan los renglones y el byte de hoja nueva, en la
 
 #### Pasos
 1. Hay tres `___` en el texto.
-2. Entre los renglones: `13, 10` (vuelta y salto de renglón).
-3. Al final, hoja nueva: `12`.
+2. Entre los renglones van `13, 10` (vuelta y salto de renglón).
+3. Al final, para la hoja nueva, va `12`.
 4. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -2608,8 +2598,7 @@ robots de los depósitos, las aspiradoras automáticas y los vehículos de Marte
 
 ### Errores habituales
 
-**Ogro: órdenes seguidas sin esperar.** El robot está ocupado y rechaza la orden: en la salida aparece
-`¡ocupado! (no tomó la orden)`.
+**Ogro: órdenes seguidas sin esperar.** El robot está ocupado y rechaza la orden, así que en la salida aparece `¡ocupado! (no tomó la orden)`.
 
 **Ogro: leer el dato antes de tiempo.** Después de «examinar», hay que esperar el bit 0 del estado antes de leer el
 puerto 10.
@@ -2629,14 +2618,14 @@ recompensa: xp 15, oro 15
 El robotito de las minas está quieto en la entrada, mirando al este. Kira le conecta el cable al puerto **9**. —Probá que camine —dice.
 
 #### Gheco sugiere
-Al puerto 9 se le manda la **orden**: el 1 es «avanzar». `mov al, 1` y `out 9, al`. Abajo de la salida va a aparecer lo que hizo el robot.
+Al puerto 9 se le manda la **orden**, y el 1 es «avanzar»: `mov al, 1` y `out 9, al`. Abajo de la salida va a aparecer lo que hizo el robot.
 
 #### Desafío
 Completá la orden que manda AL al robot, para que avance un lugar.
 
 #### Pasos
 1. Hay un `___` antes de `9, al`.
-2. Mandá la orden al robot: `out`.
+2. Mandá la orden al robot con `out`.
 3. Tocá **Ejecutar**. Tiene que salir `avanza a (2, 1)`.
 
 #### Código inicial
@@ -2705,18 +2694,18 @@ recompensa: xp 15, oro 15
 ```
 
 #### Escena
-Nova le manda dos pasos seguidos, pero el robot solo da uno: en la salida dice *«¡ocupado! (no tomó la orden)»*. Un goblin se ríe en el túnel.
+Nova le manda dos pasos seguidos, pero el robot solo da uno, y en la salida dice *«¡ocupado! (no tomó la orden)»*. Un goblin se ríe en el túnel.
 
 #### Gheco sugiere
-El robot tarda en dar cada paso. Mientras camina, el **bit 1** del estado (puerto 11) está en 1. Antes del segundo paso, esperá: `in al, 11`, `test al, 00000010b` y `jnz ocupado` (vuelve mientras esté ocupado).
+El robot tarda en dar cada paso. Mientras camina, el **bit 1** del estado (puerto 11) está en 1. Antes del segundo paso, esperá con `in al, 11`, `test al, 00000010b` y `jnz ocupado`, que vuelve mientras esté ocupado.
 
 #### Desafío
 Tocá **Ejecutar** y mirá la salida. Después completá la espera antes del segundo paso, para que el robot avance dos lugares.
 
 #### Pasos
 1. Hay dos `___`.
-2. El bit de «ocupado» es el 1: `test al, 00000010b`.
-3. Mientras esté prendido, esperá: `jnz ocupado`.
+2. El bit de «ocupado» es el 1, así que va `test al, 00000010b`.
+3. Mientras esté prendido, esperá con `jnz ocupado`.
 4. Tocá **Ejecutar**. Tiene que avanzar dos lugares.
 
 #### Código inicial
@@ -2800,15 +2789,15 @@ recompensa: xp 15, oro 15
 El robot gira hacia el norte, y Nova quiere saber qué tiene adelante antes de mandarlo a caminar contra algo.
 
 #### Gheco sugiere
-La orden **4** es «examinar». Cuando termina, prende el **bit 0** del estado (hay un dato nuevo) y deja el resultado en el puerto **10**: 255 si es una pared. Esperá el bit 0 con `test al, 00000001b` y `jz` (vuelve mientras **no** haya dato), y después `in al, 10`.
+La orden **4** es «examinar». Cuando termina, prende el **bit 0** del estado (hay un dato nuevo) y deja el resultado en el puerto **10**, que vale 255 si es una pared. Esperá el bit 0 con `test al, 00000001b` y `jz` (vuelve mientras **no** haya dato), y después leé con `in al, 10`.
 
 #### Desafío
 Completá la espera del dato, para que BL quede con lo que examinó el robot (una pared: `FFh`).
 
 #### Pasos
 1. Hay dos `___`.
-2. El bit de «hay dato» es el 0: `test al, 00000001b`.
-3. Mientras esté apagado, esperá: `jz dato`.
+2. El bit de «hay dato» es el 0, así que va `test al, 00000001b`.
+3. Mientras esté apagado, esperá con `jz dato`.
 4. Tocá **Ejecutar**. BL tiene que quedar en `FFh`.
 
 #### Código inicial
@@ -2902,7 +2891,7 @@ end main
 ```
 
 #### Al superarla
-BL = `FFh`: una pared. El robot no se chocó: miró antes. —Como Kira —dice Nova—: primero mira, después salta.
+BL = `FFh`, así que es una pared. El robot no se chocó, porque miró antes. —Como Kira —dice Nova—: primero mira, después salta.
 
 #### Imagen
 - Un robot chiquito de bronce frente a una pared de roca de una mina, con un rayo de luz cian que sale de su ojo y la examina.
@@ -2922,17 +2911,17 @@ recompensa: xp 20, oro 20
 Al sur de la entrada hay un túnel oscuro con una lámpara **apagada**. Kira necesita que el robot la prenda. Desde donde está (mirando al este): girar a la derecha, avanzar tres veces, girar a la izquierda… y la lámpara queda adelante.
 
 #### Gheco sugiere
-Con la rutina `orden`, cada paso es una línea: `mov al, número` y `call orden`. Las órdenes: 3 girar a la derecha, 1 avanzar, 2 girar a la izquierda y **5** prender la lámpara de adelante.
+Con la rutina `orden`, cada paso es una línea: `mov al, número` y `call orden`. Las órdenes son 3 para girar a la derecha, 1 para avanzar, 2 para girar a la izquierda y **5** para prender la lámpara de adelante.
 
 #### Desafío
 Escribí el recorrido donde dice `; tus órdenes`, para que el robot prenda la lámpara del túnel.
 
 #### Pasos
 1. Borrá `; tus órdenes`. Cada orden es `mov al, N` y `call orden`.
-2. Girá a la derecha: `mov al, 3`.
+2. Girá a la derecha con `mov al, 3`.
 3. Avanzá tres veces: `mov al, 1` tres veces, cada una con su `call orden`.
-4. Girá a la izquierda: `mov al, 2`.
-5. Prendé la lámpara: `mov al, 5`.
+4. Girá a la izquierda con `mov al, 2`.
+5. Prendé la lámpara con `mov al, 5`.
 6. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -3124,10 +3113,9 @@ ordenar los pasos y separar las tareas en rutinas es lo que permite programar al
 
 **Ogro: la cuenta regresiva sin esperas.** Los números pasan en un instante y nadie los ve.
 
-**Ogro: CX pisado por la espera.** La espera usa CX: si el `loop` de la cuenta también usa CX, la rutina tiene que
-guardarlo (`push cx` / `pop cx`).
+**Ogro: CX pisado por la espera.** La espera usa CX, así que si el `loop` de la cuenta también usa CX, la rutina tiene que guardarlo (`push cx` / `pop cx`).
 
-**Goblin: el verde en la esquina equivocada.** El verde de abajo es el bit 2; el de la derecha, el 5.
+**Goblin: el verde en la esquina equivocada.** El verde de abajo es el bit 2, y el de la derecha, el 5.
 
 ### Micro-misión S01-N08-P1 · La cuenta regresiva
 
@@ -3143,16 +3131,16 @@ recompensa: xp 20, oro 20
 El goblin dejó el visor mostrando números al azar. Lo primero: la cuenta regresiva de la largada, **3, 2, 1, 0**, con un segundo entre cada número.
 
 #### Gheco sugiere
-En el bucle: `mov ax, cx`, `out 199, ax` y `call segundo`. La rutina `segundo` guarda CX, así que el `loop` no se rompe. Después del bucle, el 0.
+En el bucle van `mov ax, cx`, `out 199, ax` y `call segundo`. La rutina `segundo` guarda CX, así que el `loop` no se rompe. Después del bucle va el 0.
 
 #### Desafío
 Completá las tres órdenes del cuerpo del bucle (qué mostrar, dónde y qué rutina llamar), para que el visor cuente 3, 2, 1 con su espera y termine en 0.
 
 #### Pasos
 1. Hay tres `___` dentro de `cuenta:`.
-2. Lo que se muestra es la cuenta: `mov ax, cx`.
-3. En el visor: `out 199, ax`.
-4. La espera: `call segundo`.
+2. Lo que se muestra es la cuenta, así que va `mov ax, cx`.
+3. Para el visor, `out 199, ax`.
+4. Para la espera, `call segundo`.
 5. Tocá **Ejecutar**. El visor tiene que terminar en 0.
 
 #### Código inicial
@@ -3268,15 +3256,15 @@ recompensa: xp 20, oro 20
 El semáforo de la largada sigue clavado en rojo y la impresora no imprime. El goblin cruzó los cables al revés.
 
 #### Gheco sugiere
-Primero el semáforo: verde abajo y rojo en las otras tres (`0000001001001100b`) al puerto 4. Después, el recibo: el texto termina en 0, y cada letra va a la impresora con `out 130, al`.
+Primero va el semáforo: verde abajo y rojo en las otras tres (`0000001001001100b`), al puerto 4. Después, el recibo: el texto termina en 0, y cada letra va a la impresora con `out 130, al`.
 
 #### Desafío
 Completá el número del verde y el puerto de la impresora, para que el semáforo dé verde a los corredores y se imprima `Largada!`.
 
 #### Pasos
 1. Hay dos `___`.
-2. El verde de abajo: `0000001001001100b`.
-3. La impresora: `out 130, al`.
+2. Para el verde de abajo, `0000001001001100b`.
+3. Para la impresora, `out 130, al`.
 4. Tocá **Ejecutar**. Tiene que imprimirse `Largada!`.
 
 #### Código inicial
@@ -3386,9 +3374,9 @@ Ya tenés todas las piezas. En orden:
 Escribí el programa entero donde dice `; tus órdenes` (la rutina `segundo` ya está), para que la largada salga completa.
 
 #### Pasos
-1. Borrá `; tus órdenes`. Todo en rojo: `mov ax, 0000001001001001b` y `out 4, ax`.
+1. Borrá `; tus órdenes`. Para poner todo en rojo, `mov ax, 0000001001001001b` y `out 4, ax`.
 2. La cuenta: `mov cx, 3`, `cuenta:` → `mov ax, cx`, `out 199, ax`, `call segundo` y `loop cuenta`. Después, `mov ax, 0` y `out 199, ax`.
-3. Verde abajo: `mov ax, 0000001001001100b` y `out 4, ax`.
+3. Para el verde abajo, `mov ax, 0000001001001100b` y `out 4, ax`.
 4. El recibo: `lea si, recibo`. `letra:` → `mov al, [si]`, `cmp al, 0`, `je listo`, `out 130, al`, `inc si` y `jmp letra`. Después, `listo:`.
 5. Tocá **Ejecutar** y compará.
 
@@ -3513,4 +3501,4 @@ Rojo. 3, 2, 1… **0**. ¡Verde! Los corredores salen disparados y la impresora 
 Todo en rojo, la cuenta regresiva en el visor con esperas, el verde abajo y el recibo en la impresora.
 
 #### ¿Por qué la rutina `segundo` guarda CX?
-Porque la espera de la BIOS usa CX, y el `loop` de la cuenta también: sin guardarlo, el bucle se rompe.
+Porque la espera de la BIOS usa CX, y el `loop` de la cuenta también, así que sin guardarlo el bucle se rompe.

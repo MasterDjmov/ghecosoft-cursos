@@ -54,7 +54,7 @@ quedan cortos.
 | multiplicación | `mul num2` → DX:AX | no entra en 16 bits | CF = 1 → `jc` |
 | división | `div num2` → AX, resto en DX | divisor 0 | se compara **antes** de dividir |
 
-La división por cero **no se ataja después**: el Gólem se detiene. Hay que mirarla antes.
+La división por cero **no se ataja después**, porque el Gólem se detiene. Hay que mirarla antes.
 
 #### Variables en vez de palancas
 `num1` y `num2` son variables (`dw`): pasan por muchas rutinas, y en palancas se pisarían. Las operaciones las leen
@@ -149,14 +149,13 @@ puede hacer nunca (dividir por cero).
 
 ### Errores habituales
 
-**Ogro: el desborde que no se mira.** `add` o `mul` sin `jc` después: 60.000 + 7.000 muestra 1.464, como si nada.
+**Ogro: el desborde que no se mira.** Si después de `add` o `mul` no hay un `jc`, 60.000 + 7.000 muestra 1.464, como si nada.
 
 **Ogro: la resta negativa.** 300 − 1.000 sin signo da 64.836. Hay que comparar antes y mostrar el `-`.
 
-**Ogro: dividir por cero.** Detiene el Gólem; se compara con 0 **antes** del `div`.
+**Ogro: dividir por cero.** Detiene el Gólem, así que se compara con 0 **antes** del `div`.
 
-**Orco: el salto demasiado largo.** Un salto condicional llega solo hasta 127 bytes. Si el programa principal crece
-mucho, los saltos no llegan: por eso cada operación va en su rutina.
+**Orco: el salto demasiado largo.** Un salto condicional llega solo hasta 127 bytes. Si el programa principal crece mucho, los saltos no llegan, y por eso cada operación va en su rutina.
 
 ### Micro-misión R04-N01-P1 · El menú del Gremio
 
@@ -177,8 +176,8 @@ Completá el rango para que, con el `9`, el ojo diga que la opción no existe.
 
 #### Pasos
 1. Hay dos `___`.
-2. El primero, el menor válido: `cmp al, '0'`.
-3. El segundo, el mayor: `cmp al, '4'`.
+2. El primero es el menor válido: `cmp al, '0'`.
+3. El segundo es el mayor: `cmp al, '4'`.
 4. Tocá **Ejecutar**. Tiene que salir `Esa opcion no existe.`
 
 #### Código inicial
@@ -293,7 +292,7 @@ carta: jc después de add | si la suma pasa de 65535, CF = 1 · mirarlo enseguid
 Un comerciante suma sus dos depósitos: **60.000** y **7.000**. El Gólem contesta, muy tranquilo, **1464**. El comerciante se desmaya. Un ogro, en el fondo, aplaude.
 
 #### Gheco sugiere
-La suma no entra en 16 bits: AX dio la vuelta y se prendió **CF**. Justo después del `add`, un `jc desborde` salta al mensaje de error.
+La suma no entra en 16 bits, así que AX dio la vuelta y se prendió **CF**. Justo después del `add`, un `jc desborde` salta al mensaje de error.
 
 #### Desafío
 Tocá **Ejecutar** y mirá el resultado. Después agregá el salto que falta para que el Gólem avise que no entra.
@@ -520,8 +519,8 @@ Escribí la resta donde dice `; tus órdenes`, para que el ojo diga `300 - 1000 
 
 #### Pasos
 1. Borrá `; tus órdenes`. `mov ax, num1`, `cmp ax, num2` y, si no es menor, `jae positivo`.
-2. Si es menor: mostrá el menos con `mov dl, '-'`, `mov ah, 02h` e `int 21h`.
-3. Restá al revés: `mov ax, num2`, `sub ax, num1` y `jmp resultado`.
+2. Si es menor, mostrá el menos con `mov dl, '-'`, `mov ah, 02h` e `int 21h`.
+3. Restá al revés, con `mov ax, num2`, `sub ax, num1` y `jmp resultado`.
 4. `positivo:` → `sub ax, num2`.
 5. `resultado:` → `call imprimir_numero`.
 6. Tocá **Ejecutar**. Tiene que salir `300 - 1000 = -700`.
@@ -708,7 +707,7 @@ Completá el salto para que el Gólem avise que el resultado no entra.
 
 #### Pasos
 1. Hay un `___` antes de `grande`.
-2. Si el resultado no entra en AX, `mul` prende CF: `jc`.
+2. Si el resultado no entra en AX, `mul` prende CF, así que va `jc`.
 3. Tocá **Ejecutar**. Tiene que salir `El resultado no entra en 16 bits.`
 
 #### Código inicial
@@ -922,14 +921,14 @@ carta: Dividir con cuidado | cmp num2, 0 antes del div · DX en 0 · AX = cocien
 La jefa del Gremio reparte **100** monedas entre **7** socios, y después prueba, por las dudas, entre **0**. —Si el Gólem se rompe —dice—, no lo contrato.
 
 #### Gheco sugiere
-Adentro de `dividir`, después de mostrar la cuenta: si `num2` es 0, saltá al mensaje. Si no, AX = num1, DX en 0, `div num2`. El cociente queda en AX y el resto en DX: guardá el resto (por ejemplo en BX) antes de mostrar `, resto `.
+Adentro de `dividir`, después de mostrar la cuenta, si `num2` es 0, saltá al mensaje. Si no, poné AX = num1 y DX en 0, y hacé `div num2`. El cociente queda en AX y el resto en DX, así que guardá el resto (por ejemplo, en BX) antes de mostrar `, resto `.
 
 #### Desafío
 Escribí el resto de la rutina donde dice `; tus órdenes`.
 
 #### Pasos
 1. Borrá `; tus órdenes`. `cmp num2, 0` y `je  por_cero`.
-2. Dividí: `mov ax, num1`, `mov dx, 0` y `div num2`. Guardá el resto: `mov bx, dx`.
+2. Dividí con `mov ax, num1`, `mov dx, 0` y `div num2`, y guardá el resto con `mov bx, dx`.
 3. `call imprimir_numero`, `lea dx, t_resto`, `call mostrar_cadena`, `mov ax, bx`, `call imprimir_numero` y `jmp fin_dividir`.
 4. `por_cero:` → `call nueva_linea`, `lea dx, t_cero` y `call mostrar_cadena`.
 5. La etiqueta `fin_dividir:`.
@@ -1159,7 +1158,7 @@ end main
 ```
 
 #### Al superarla
-Catorce para cada socio y sobran dos. Y por cero, un aviso educado. La jefa asiente despacio: es lo más cerca de una sonrisa que se le vio.
+Catorce para cada socio, y sobran dos. Y por cero, un aviso educado. La jefa asiente despacio, que es lo más cerca de una sonrisa que se le vio.
 
 #### Imagen
 - La jefa del Gremio, una enana robusta con anteojos redondos y un chaleco con muchos bolsillos, con los brazos cruzados y un amago de sonrisa.
@@ -1177,7 +1176,7 @@ item: Contrato del Gremio
 ```
 
 #### Escena
-Llegó el día de la entrega. El Gremio entero se sienta frente a {mentor}, y Kira se ofrece a hacer la demostración. Todas las rutinas están listas: falta el **programa principal** que las une.
+Llegó el día de la entrega. El Gremio entero se sienta frente a {mentor}, y Kira se ofrece a hacer la demostración. Todas las rutinas están listas, y falta el **programa principal** que las une.
 
 #### Gheco sugiere
 Un menú que se repite: mostrar la pregunta, leer la opción con la `01h` y **guardarla en BL** (las rutinas no la tocan). Si es `'0'`, `salir`. Si está fuera de `'1'` a `'4'`, el mensaje de que no existe. Si no, `call pedir_numeros` y, según BL, la rutina que corresponda. Después de cada opción, `nueva_linea` y `jmp menu`.
@@ -1186,7 +1185,7 @@ Un menú que se repite: mostrar la pregunta, leer la opción con la `01h` y **gu
 Escribí el programa principal donde dice `; tus órdenes`. Kira va a sumar 1250 y 750, restar 300 y 1000 (escribiendo primero `mil`, por error), dividir 100 por 7, probar la opción 9 y salir con el 0.
 
 #### Pasos
-1. Borrá `; tus órdenes`. El título: `lea dx, t_titulo` y `call mostrar_cadena`.
+1. Borrá `; tus órdenes`. Para el título, `lea dx, t_titulo` y `call mostrar_cadena`.
 2. `menu:` → mostrá `t_opcion`, leé una tecla (`mov ah, 01h`, `int 21h`), guardala en BL y `call nueva_linea`.
 3. Si es `'0'`, `je  salir`. Si está fuera de `'1'` a `'4'`, `no_existe`.
 4. `call pedir_numeros`. Después, según BL: `'1'` → `call sumar`, `'2'` → `call restar`, `'3'` → `call multiplicar` y si no, `call dividir`. Cada una sigue con `jmp otra`.
@@ -1828,10 +1827,10 @@ La comitiva aplaude. Kira se equivocó a propósito con `mil` y el Gólem le pid
 Para que cada parte se pruebe sola, el programa principal solo decida, y los saltos queden cortos.
 
 #### ¿Cómo se detecta que una suma no entra en 16 bits?
-Con `jc` justo después del `add`: CF queda en 1.
+Con `jc` justo después del `add`, porque CF queda en 1.
 
 #### ¿Por qué la división por cero se revisa antes del `div` y no después?
-Porque el `div` por cero detiene el programa: no hay un después.
+Porque el `div` por cero detiene el programa, así que no hay un después.
 
 #### ¿Dónde conviene guardar la opción del menú mientras se llaman las rutinas?
 En una palanca que las rutinas no toquen (o en una variable), como BL acá.
@@ -1887,7 +1886,7 @@ jb  pista            ; lo que dijo es MENOR: el secreto es más alto
 lea dx, t_bajo
 pista:
 ```
-Los interruptores del `cmp` sirven para los dos saltos: el `lea` del medio no los cambia.
+Los interruptores del `cmp` sirven para los dos saltos, porque el `lea` del medio no los cambia.
 
 #### «Muy cerca»: el valor absoluto
 `dicho − secreto` puede ser negativo. Si el resultado tiene el bit de signo prendido, `neg` lo da vuelta. `jns`
@@ -1906,7 +1905,7 @@ Decir 50, después 25 o 75, y así: cada intento descarta la **mitad** de los n�
 **búsqueda binaria**.
 
 #### Mayúscula o minúscula
-Para «¿Jugar otra vez?», `or al, 20h` (el bit 5) pasa `'S'` a `'s'`: acepta las dos.
+Para «¿Jugar otra vez?», `or al, 20h` (el bit 5) pasa `'S'` a `'s'`, así que acepta las dos.
 
 > **Puente con otras lenguas.** La búsqueda binaria es uno de los algoritmos más famosos de la informática: se usa
 > para buscar en listas ordenadas, en bases de datos y hasta en `git bisect`. Y el «número que parece al azar» es
@@ -2003,7 +2002,7 @@ secreto). Y la estrategia de partir a la mitad es la idea detrás de buscar ráp
 **Ogro: el intento que no tenía que contar.** Si lo inválido gasta un intento, el jugador pierde por un error de
 tipeo.
 
-**Ogro: la distancia negativa.** Sin `neg`, `40 − 42` da 65.534: nunca está «muy cerca».
+**Ogro: la distancia negativa.** Sin `neg`, `40 − 42` da 65.534, y nunca está «muy cerca».
 
 **Ogro: la pista al revés.** Si lo que dijo es **menor**, el secreto es **más alto**. Es fácil escribir el salto
 justo al revés.
@@ -2030,8 +2029,8 @@ Completá los dos saltos para que, con el 50, el ojo diga `Mas BAJO`.
 
 #### Pasos
 1. Hay dos `___`.
-2. Si es igual: `je  gano`.
-3. Si es menor (pista «más alto»): `jb  dar_pista`.
+2. Si es igual, `je  gano`.
+3. Si es menor (la pista es «más alto»), `jb  dar_pista`.
 4. Tocá **Ejecutar**. Tiene que salir `Mas BAJO`.
 
 #### Código inicial
@@ -2280,16 +2279,16 @@ carta: Valor absoluto | sub · jns positivo · neg · la distancia, siempre posi
 Kira dice **40**, y el secreto es el 42. A Nova se le escapa: —¡Uy, muy cerca! El Gólem quiere avisarlo también.
 
 #### Gheco sugiere
-Calculá la distancia en BX: `dicho − secreto`. Si salió negativa (no salta el `jns`), dala vuelta con `neg bx`. Si es **3 o menos**, mostrá « (muy cerca!)».
+Calculá la distancia en BX, `dicho − secreto`. Si salió negativa (no salta el `jns`), dala vuelta con `neg bx`. Si es **3 o menos**, mostrá « (muy cerca!)».
 
 #### Desafío
 Escribí el cálculo donde dice `; tus órdenes`, para que con el 40 el ojo diga `Mas ALTO (muy cerca!)`.
 
 #### Pasos
-1. Borrá el comentario. La distancia: `mov bx, ax` y `sub bx, secreto`.
-2. Si dio negativa, dala vuelta: `jns positivo` y `neg bx`. Después, `positivo:`.
+1. Borrá el comentario. Para la distancia, `mov bx, ax` y `sub bx, secreto`.
+2. Si dio negativa, dala vuelta con `jns positivo` y `neg bx`. Después va `positivo:`.
 3. `cmp bx, 3` y, si está lejos, `ja  lejos`.
-4. Si está cerca: `lea dx, t_cerca` y `call mostrar_cadena`. Después, `lejos:`.
+4. Si está cerca, `lea dx, t_cerca` y `call mostrar_cadena`. Después va `lejos:`.
 5. Tocá **Ejecutar**. Tiene que salir `Mas ALTO (muy cerca!)`.
 
 #### Código inicial
@@ -2539,7 +2538,7 @@ carta: Turnos | inc usados · leer · je gano · pista · dec quedan · jnz otra
 Ahora sí, el juego entero: **siete** intentos. Kira va a jugar como le enseñó Gheco, partiendo a la mitad.
 
 #### Gheco sugiere
-Un «hasta que» con la etiqueta `jugar:`. En cada vuelta: sumá 1 a `usados` y mostralo («Intento N: »), leé el número, si es el secreto saltá a `gano`; si no, `call pista`, restale 1 a `quedan` y, si no llegó a 0 (`jnz`), volvé a `jugar`. Si se acabaron, el mensaje de que perdió. En `gano`, el mensaje y cuántos intentos usó. La rutina `pista` ya está.
+Es un «hasta que» con la etiqueta `jugar:`. En cada vuelta, sumá 1 a `usados` y mostralo («Intento N: »), y leé el número. Si es el secreto, saltá a `gano`. Si no, `call pista`, restale 1 a `quedan` y, si no llegó a 0 (`jnz`), volvé a `jugar`. Si se acabaron, va el mensaje de que perdió. En `gano` van el mensaje y cuántos intentos usó. La rutina `pista` ya está.
 
 #### Desafío
 Escribí el bucle de turnos donde dice `; tus órdenes`. Kira va a decir 50, 25, 37, 43 y 42.
@@ -2548,7 +2547,7 @@ Escribí el bucle de turnos donde dice `; tus órdenes`. Kira va a decir 50, 25,
 1. Borrá `; tus órdenes`. `jugar:` → `inc usados`.
 2. Mostrá `t_intento`, el número (`mov ax, usados` y `call imprimir_numero`) y `t_dos`.
 3. `call leer_numero`, `cmp ax, secreto` y `je  gano`.
-4. `call pista`, `dec quedan` y `jnz jugar`. Si se acabaron: `t_perdio` y `jmp terminado`.
+4. `call pista`, `dec quedan` y `jnz jugar`. Si se acabaron, `t_perdio` y `jmp terminado`.
 5. `gano:` → `t_gano` y el número de intentos (`mov ax, usados` y `call imprimir_numero`). Después, `terminado:`.
 6. Tocá **Ejecutar** y compará.
 
@@ -3338,7 +3337,7 @@ carta: Jugar otra vez | call partida · preguntar · or al, 20h acepta S y s · 
 ```
 
 #### Escena
-El Oráculo está listo: la rutina `partida` juega un juego entero con un secreto de `azar`. Falta lo último: que, al terminar, el Gólem pregunte si quieren **jugar otra vez**.
+El Oráculo está listo: la rutina `partida` juega un juego entero con un secreto de `azar`. Falta lo último, que al terminar el Gólem pregunte si quieren **jugar otra vez**.
 
 #### Gheco sugiere
 El programa principal muestra el título y entra en un bucle: `call partida`, la pregunta, leer una tecla con la `01h`, pasarla a minúscula con `or al, 20h` y, si es `'s'`, volver a `otra_partida`. Si no, despedirse.
@@ -3347,11 +3346,11 @@ El programa principal muestra el título y entra en un bucle: `call partida`, la
 Escribí el programa principal donde dice `; tus órdenes`. Kira va a jugar dos partidas (contestando `S` en mayúscula a la primera pregunta) y después `n`.
 
 #### Pasos
-1. Borrá `; tus órdenes`. El título: `lea dx, t_titulo` y `call mostrar_cadena`.
+1. Borrá `; tus órdenes`. Para el título, `lea dx, t_titulo` y `call mostrar_cadena`.
 2. `otra_partida:` → `call partida`.
-3. Preguntá: `lea dx, t_otra` y `call mostrar_cadena`. Leé: `mov ah, 01h` e `int 21h`.
-4. Pasala a minúscula: `or  al, 20h`. Si es `'s'`, `je  otra_partida`.
-5. Si no: `lea dx, t_chau` y `call mostrar_cadena`.
+3. Preguntá con `lea dx, t_otra` y `call mostrar_cadena`, y leé con `mov ah, 01h` e `int 21h`.
+4. Pasala a minúscula con `or  al, 20h`. Si es `'s'`, `je  otra_partida`.
+5. Si no, `lea dx, t_chau` y `call mostrar_cadena`.
 6. Tocá **Ejecutar** y compará.
 
 #### Código inicial
@@ -3890,7 +3889,7 @@ Dos partidas, dos victorias: una en 5 intentos y otra justo en el 7. Kira se tir
 ### Prueba del sello
 
 #### Si lo que dijo el jugador es menor que el secreto, ¿qué pista se da?
-«Más alto»: el secreto está arriba.
+«Más alto», porque el secreto está arriba.
 
 #### ¿Cómo se calcula la distancia entre dos números sin que dé negativa?
 Se restan y, si el resultado es negativo (no salta `jns`), se le da vuelta el signo con `neg`.
@@ -3899,7 +3898,7 @@ Se restan y, si el resultado es negativo (no salta `jns`), se le da vuelta el si
 Porque partiendo a la mitad cada intento descarta la mitad de los números, y 2⁷ = 128 ≥ 100 (búsqueda binaria).
 
 #### ¿Qué hace `or al, 20h` con una letra?
-Prende el bit 5: la pasa a minúscula (`'S'` → `'s'`).
+Prende el bit 5, así que la pasa a minúscula (`'S'` → `'s'`).
 
 ## R04-N03 · Proyecto: Kira contra el Autómata de Hierro
 
@@ -4077,16 +4076,14 @@ lo cambie, está en el corazón de C, C++ y de cómo funcionan los objetos en to
 
 ### Errores habituales
 
-**Ogro: la vida que da la vuelta.** `sub [si], cl` sin comparar antes: con 5 de vida y 8 de daño, quedan 253.
+**Ogro: la vida que da la vuelta.** Si hacés `sub [si], cl` sin comparar antes, con 5 de vida y 8 de daño quedan 253.
 
-**Goblin: `sub [si], 8` sin tamaño.** Con un número suelto, el Gólem no sabe si `[si]` es uno o dos cajones:
-`sub byte ptr [si], 8`. (Con `cl` no hace falta: CL ya dice que es un byte.)
+**Goblin: `sub [si], 8` sin tamaño.** Con un número suelto, el Gólem no sabe si `[si]` es uno o dos cajones, así que va `sub byte ptr [si], 8`. (Con `cl` no hace falta, porque CL ya dice que es un byte.)
 
 **Ogro: el escudo que nunca se baja.** Si `defiende` no vuelve a 0 después del golpe, Kira queda protegida para
 siempre.
 
-**Troll: rutinas que pisan.** `atacar` usa BL y CL para el azar y el daño: si no los guarda, rompe a quien la
-llamó.
+**Troll: rutinas que pisan.** `atacar` usa BL y CL para el azar y el daño, y si no los guarda, rompe a quien la llamó.
 
 ### Micro-misión R04-N03-P1 · La vida que da la vuelta
 
@@ -4098,7 +4095,7 @@ carta: Una rutina, dos vidas | SI = la dirección de la vida · [si] = la vida �
 ```
 
 #### Escena
-Kira le pega al autómata, que tenía **5** de vida, un golpe de **8**. El autómata no cae: se levanta con **253** de vida. Ferrum se rasca la barba. Un ogro, mirando desde la cerca, se ríe.
+Kira le pega al autómata, que tenía **5** de vida, un golpe de **8**. El autómata no cae, sino que se levanta con **253** de vida. Ferrum se rasca la barba. Un ogro, mirando desde la cerca, se ríe.
 
 #### Gheco sugiere
 `sub [si], cl` con 5 − 8 da la vuelta y queda en 253. Antes de restar, compará el daño con la vida (`cmp cl, [si]`): si es mayor o igual (`jae`), la vida queda en **0** (`mov byte ptr [si], 0`).
@@ -4107,7 +4104,7 @@ Kira le pega al autómata, que tenía **5** de vida, un golpe de **8**. El autó
 Ejecutá y mirá los cajones de las vidas. Después arreglá `quitar_vida` para que la vida nunca baje de 0.
 
 #### Pasos
-1. Al principio de `quitar_vida`: `cmp cl, [si]` y, si el golpe es mayor o igual, `jae queda_cero`.
+1. Al principio de `quitar_vida`, `cmp cl, [si]` y, si el golpe es mayor o igual, `jae queda_cero`.
 2. Después de `sub [si], cl`, agregá `ret`.
 3. `queda_cero:` → `mov byte ptr [si], 0` (y queda el `ret` de abajo).
 4. Tocá **Ejecutar**. `[vida_o]` tiene que quedar en 0.
@@ -4217,8 +4214,8 @@ Completá las dos órdenes para que el crítico de 7 haga **14** y el golpe de 9
 
 #### Pasos
 1. Hay dos `___`.
-2. El doble: `shl cl, 1`.
-3. La mitad: `shr dl, 1`.
+2. Para el doble, `shl cl, 1`.
+3. Para la mitad, `shr dl, 1`.
 4. Tocá **Ejecutar**. CL tiene que quedar en 14 y DL en 4.
 
 #### Código inicial
@@ -4298,13 +4295,13 @@ carta: Barra | llenos = vida / 2 · vacíos = máximo / 2 - llenos · shr para d
 El ojo del Gólem tiene que mostrar cómo va cada uno: una **barra** de `#` (lo que queda) y `.` (lo que se perdió), un casillero cada 2 puntos de vida.
 
 #### Gheco sugiere
-Con `shr al, 1` y `shr bl, 1` tenés los casilleros llenos y el total. Los vacíos son el total menos los llenos. Dos bucles con la `02h`: primero los `#`, después los `.`. Si alguno da 0, `jcxz` lo saltea (si no, `loop` daría 65.536 vueltas).
+Con `shr al, 1` y `shr bl, 1` tenés los casilleros llenos y el total. Los vacíos son el total menos los llenos. Hacen falta dos bucles con la `02h`, primero los `#` y después los `.`. Si alguno da 0, `jcxz` lo saltea (si no, `loop` daría 65.536 vueltas).
 
 #### Desafío
 Escribí el cuerpo de `barra` donde dice `; tus órdenes`.
 
 #### Pasos
-1. Borrá `; tus órdenes`. Cada `#` vale 2 de vida: `shr al, 1` y `shr bl, 1`. Los vacíos: `sub bl, al`.
+1. Borrá `; tus órdenes`. Cada `#` vale 2 de vida, así que van `shr al, 1` y `shr bl, 1`. Los vacíos salen con `sub bl, al`.
 2. Los llenos: `mov cl, al`, `mov ch, 0`, `mov dl, '#'` y `mov ah, 02h`.
 3. `jcxz sin_llenos`, `llenos:` → `int 21h` y `loop llenos`. Después, `sin_llenos:`.
 4. Los vacíos: `mov cl, bl`, `mov dl, '.'`, `jcxz sin_vacios`, `vacios:` → `int 21h` y `loop vacios`. Después, `sin_vacios:`.
@@ -4469,8 +4466,8 @@ Escribí el cuerpo de `leer_accion` donde dice `; tus órdenes`. Kira va a apret
 
 #### Pasos
 1. Borrá `; tus órdenes`. `otra_tecla:` → `mov ah, 07h` e `int 21h` (lee sin mostrar).
-2. Si está fuera de `'1'` a `'3'`, volvé: `cmp al, '1'`, `jb  otra_tecla`, `cmp al, '3'` y `ja  otra_tecla`.
-3. Guardala: `mov accion, al`.
+2. Si está fuera de `'1'` a `'3'`, volvé, con `cmp al, '1'`, `jb  otra_tecla`, `cmp al, '3'` y `ja  otra_tecla`.
+3. Guardala con `mov accion, al`.
 4. Mostrala: `mov dl, al`, `mov ah, 02h` e `int 21h`. Después, `call nueva_linea`.
 5. Tocá **Ejecutar**. Tiene que salir `2`.
 
@@ -4591,7 +4588,7 @@ end main
 ```
 
 #### Al superarla
-La x y el 5 no aparecen en el ojo: el Gólem los ignoró en silencio. Solo el 2. —Defender —dice Kira, y levanta el escudo justo a tiempo.
+La x y el 5 no aparecen en el ojo, porque el Gólem los ignoró en silencio. Solo aparece el 2. —Defender —dice Kira, y levanta el escudo justo a tiempo.
 
 #### Imagen
 - Kira (pelo negro corto con un mechón cian, visor cian sobre la oreja izquierda, traje negro ajustado con líneas cian) con los dedos sobre una botonera de bronce de tres botones, con otros botones apagados alrededor.
@@ -4610,14 +4607,14 @@ carta: Con tope | si no quedan: mensaje y nada más · si quedan: dec · add 10 
 A Kira le quedan **25** de vida y **una** poción. Toma una, y después, distraída, intenta tomar otra.
 
 #### Gheco sugiere
-Si `pociones` es 0, mostrá el mensaje de que no quedan y listo. Si no: restale una poción, sumale 10 a `vida_k` y, si pasó de 30 (`jbe` para dejarla si no), ponela en 30. Después, el mensaje de la poción. Los textos ya están.
+Si `pociones` es 0, mostrá el mensaje de que no quedan, y listo. Si no, restale una poción y sumale 10 a `vida_k`, y si pasó de 30 (`jbe` para dejarla si no), ponela en 30. Después va el mensaje de la poción. Los textos ya están.
 
 #### Desafío
 Escribí el cuerpo de `pocion` donde dice `; tus órdenes`.
 
 #### Pasos
 1. Borrá `; tus órdenes`. `cmp pociones, 0` y `je  sin_pociones`.
-2. `dec pociones` y `add vida_k, 10`. Que no pase de 30: `cmp vida_k, 30`, `jbe pocion_ok` y `mov vida_k, 30`.
+2. `dec pociones` y `add vida_k, 10`. Para que no pase de 30, `cmp vida_k, 30`, `jbe pocion_ok` y `mov vida_k, 30`.
 3. `pocion_ok:` → `lea dx, t_pocion`, `call mostrar_cadena` y `jmp pocion_fin`.
 4. `sin_pociones:` → `lea dx, t_sinpoc` y `call mostrar_cadena`. Después, `pocion_fin:`.
 5. Tocá **Ejecutar** y compará.
@@ -4754,10 +4751,10 @@ item: Garrote de Práctica
 ```
 
 #### Escena
-Todas las piezas están listas: `turno_kira`, `turno_auto`, `quitar_vida`, `mostrar_estado`… Falta el corazón del juego: el **bucle de rondas**. Ferrum da la señal.
+Todas las piezas están listas: `turno_kira`, `turno_auto`, `quitar_vida`, `mostrar_estado`… Falta el corazón del juego, el **bucle de rondas**. Ferrum da la señal.
 
 #### Gheco sugiere
-Una etiqueta `ronda_nueva:`. En cada ronda: sumá 1 a `ronda` y mostrá el encabezado (`t_ronda`, el número, `t_rfin`), `call mostrar_estado`, `call turno_kira`; si `vida_o` quedó en 0, `gana`. Si no, `call turno_auto`; si `vida_k` quedó en 0, `pierde`. Si no, otra ronda. Al final, el mensaje que corresponda.
+Empezá con una etiqueta `ronda_nueva:`. En cada ronda, sumá 1 a `ronda` y mostrá el encabezado (`t_ronda`, el número, `t_rfin`). Después, `call mostrar_estado` y `call turno_kira`; si `vida_o` quedó en 0, `gana`. Si no, `call turno_auto`; si `vida_k` quedó en 0, `pierde`. Si no, otra ronda. Al final va el mensaje que corresponda.
 
 #### Desafío
 Escribí el programa principal donde dice `; tus órdenes`. Kira va a jugar 1, 1, 1, 3, 1, 2 y 1.
@@ -5543,7 +5540,7 @@ Pero en ese momento, el piso tiembla. Desde lo más profundo del Gólem, desde e
 ### Prueba del sello
 
 #### ¿Por qué `quitar_vida` recibe en SI la dirección de la vida y no la vida?
-Para que la misma rutina pueda cambiar la vida de cualquiera de los dos: trabaja sobre el cajón al que apunta SI.
+Para que la misma rutina pueda cambiar la vida de cualquiera de los dos, porque trabaja sobre el cajón al que apunta SI.
 
 #### ¿Qué pasa si se resta el daño sin comparar antes?
 Si el daño es mayor que la vida, el byte da la vuelta (5 − 8 = 253).
@@ -5752,7 +5749,7 @@ end main
 ```
 
 #### Al superarla
-Cinco escamas encendidas. Nova las apaga una por una, con cinco toques de luz. El dragón ruge: la primera defensa cayó.
+Cinco escamas encendidas. Nova las apaga una por una, con cinco toques de luz. El dragón ruge, porque la primera defensa cayó.
 
 #### Imagen
 - Un dragón enorme de luz roja enroscado alrededor de un corazón de bronce gigante, con ocho escamas grandes en el lomo, unas brillando y otras apagadas.
@@ -6050,7 +6047,7 @@ end main
 ```
 
 #### Al superarla
-—Reconocer —repite el dragón, despacio. Y por un momento parece que entiende algo. Su luz roja tiembla. Ya no le quedan defensas: solo pelear.
+—Reconocer —repite el dragón, despacio. Y por un momento parece que entiende algo. Su luz roja tiembla. Ya no le quedan defensas, solo pelear.
 
 #### Imagen
 - Un dragón de luz roja acorralado contra el corazón de bronce de un gólem, con la cabeza baja, pensativo.
@@ -6069,19 +6066,19 @@ item: Corazón de Brasa
 ```
 
 #### Escena
-El combate final. Todo el motor del juego está listo, el mismo del Autómata de Hierro. Falta lo único nuevo: cómo ataca **el dragón**. Cada **tres** rondas lanza su **aliento de fuego** (8 de daño, siempre); las demás, un zarpazo de 2 a 7. Y si Kira se defiende, el golpe vale la mitad.
+El combate final. Todo el motor del juego está listo, el mismo del Autómata de Hierro, y falta lo único nuevo: cómo ataca **el dragón**. Cada **tres** rondas lanza su **aliento de fuego** (8 de daño, siempre), y en las demás, un zarpazo de 2 a 7. Y si Kira se defiende, el golpe vale la mitad.
 
 #### Gheco sugiere
-En `turno_dragon`, donde dice `; tus órdenes`: dividí `ronda` por 3 (AX = ronda, BL = 3, `div bl`); si el resto (AH) es 0, CL = 8 y el mensaje del fuego. Si no, la garra: `azar` con BL = 6, más 2. Después, si `defiende` no es 0, `shr cl, 1` y bajá el escudo (`defiende` en 0). Lo que sigue (mostrar el daño y quitar la vida) ya está.
+En `turno_dragon`, donde dice `; tus órdenes`, dividí `ronda` por 3 (AX = ronda, BL = 3, `div bl`). Si el resto (AH) es 0, CL = 8 y va el mensaje del fuego. Si no, va la garra: `azar` con BL = 6, más 2. Después, si `defiende` no es 0, `shr cl, 1` y bajá el escudo (`defiende` en 0). Lo que sigue (mostrar el daño y quitar la vida) ya está.
 
 #### Desafío
-Escribí el ataque del dragón. Kira va a jugar 1, 1, 2, 1, 3, 2, 1 y 1: se defiende justo en las rondas del fuego.
+Escribí el ataque del dragón. Kira va a jugar 1, 1, 2, 1, 3, 2, 1 y 1, así que se defiende justo en las rondas del fuego.
 
 #### Pasos
 1. Borrá el comentario. ¿Es ronda de fuego? `mov ax, ronda`, `mov bl, 3`, `div bl` y, si `cmp ah, 0` no da igual, `jne garra`.
-2. Fuego: `mov cl, 8`, `lea dx, t_fuego`, `call mostrar_cadena` y `jmp con_escudo`.
+2. Para el fuego, `mov cl, 8`, `lea dx, t_fuego`, `call mostrar_cadena` y `jmp con_escudo`.
 3. `garra:` → `mov bl, 6`, `call azar`, `mov cl, al` y `add cl, 2`.
-4. `con_escudo:` → si `cmp defiende, 0` da igual, `je  sin_escudo`. Si se defiende: `shr cl, 1` y `mov defiende, 0`.
+4. `con_escudo:` → si `cmp defiende, 0` da igual, `je  sin_escudo`. Si se defiende, `shr cl, 1` y `mov defiende, 0`.
 5. Tocá **Ejecutar** y compará ronda por ronda.
 
 #### Código inicial
@@ -6888,7 +6885,7 @@ Con 8 vueltas de `shl` y `jnc`: cada vez que el bit que cae en CF es 1, se cuent
 Porque la suma pasa de 99: hace falta una rutina que muestre cualquier número de 16 bits.
 
 #### ¿Cómo ayuda la pila a saber si una palabra es palíndromo?
-Las letras salen de la pila al revés: se comparan con la palabra al derecho.
+Las letras salen de la pila al revés, y se comparan con la palabra al derecho.
 
 #### ¿Qué hay que hacer para escribir un programa grande?
 Partirlo en piezas chicas que se puedan escribir y probar solas, y después unirlas.

@@ -93,7 +93,7 @@ Un programa en ensamblador es una lista de **órdenes**, una por renglón. El pr
 mov ax, 5      ; poné un 5 en la palanca AX
 ```
 
-Todo lo que viene después de `;` es un **comentario**: el Gólem lo ignora; es para las personas.
+Todo lo que viene después de `;` es un **comentario**. El Gólem lo ignora, porque es para las personas.
 
 > **Puente con otras lenguas.** En Python escribís `x = 5`. Por debajo, eso termina siendo algo muy parecido
 > a `mov ax, 5`: guardar un número en un lugar de la máquina.
@@ -139,8 +139,7 @@ F=15). En ensamblador se escriben con una **h** al final:
 Si empieza con letra hay que poner un **0** adelante (`0FFh`), si no el Gólem cree que es un nombre.
 `mov ax, 255` y `mov ax, 0FFh` hacen **lo mismo**.
 
-¿Por qué hexa? Porque cada cifra hexa son exactamente 4 bits: dos cifras son un byte. Es la forma cómoda de
-leer lo que hay en la máquina.
+¿Por qué hexa? Porque cada cifra hexa son exactamente 4 bits, así que dos cifras forman un byte. Es la forma cómoda de leer lo que hay en la máquina.
 
 #### Mitades de una palanca: AH y AL
 `AX`, `BX`, `CX` y `DX` se pueden partir en dos mitades de 8 bits (un **byte** cada una): la **alta** (H, *high*)
@@ -265,7 +264,7 @@ Completá la orden para que la palanca **AX** quede en **5**. Después probá **
 
 #### Pasos
 1. Buscá la línea `mov ax, ___`.
-2. Cambiá `___` por `5`. Queda: `mov ax, 5`
+2. Cambiá `___` por `5`, y queda `mov ax, 5`.
 3. Tocá **Ejecutar** y mirá el tablero: AX tiene que valer 5.
 4. Probá **Paso a paso** para ver cómo cambia AX.
 
@@ -333,7 +332,7 @@ recompensa: xp 10, oro 10
 —¿Y si quiero que la palanca BX tenga lo mismo que AX? —pregunta Nova—. ¿Tengo que acordarme del número?
 
 #### Gheco sugiere
-No: `mov bx, ax` copia lo que tiene AX en BX. Como en Python `b = a`. AX **no** se vacía: `mov` copia.
+No hace falta: `mov bx, ax` copia en BX lo que tiene AX, como `b = a` en Python. AX **no** se vacía, porque `mov` copia.
 
 #### Desafío
 AX ya tiene un 7. Completá la segunda orden para que **BX** también quede en 7, **sin escribir el 7**.
@@ -342,7 +341,7 @@ AX ya tiene un 7. Completá la segunda orden para que **BX** también quede en 7
 1. Buscá la línea `mov ___, ___`, debajo de `mov ax, 7`.
 2. El primer `___` es adónde va el dato: `bx`.
 3. El segundo es de dónde sale: `ax`.
-4. Queda: `mov bx, ax`. Tocá **Ejecutar**: BX tiene que valer 7.
+4. Queda `mov bx, ax`. Tocá **Ejecutar**, y BX tiene que valer 7.
 
 #### Código inicial
 ```asm
@@ -574,8 +573,8 @@ Leé las tres órdenes y escribí en la última línea, en lugar de `___`, **el 
 
 #### Pasos
 1. Seguí las órdenes de a una: `mov ax, 3` → AX vale 3.
-2. `mov bx, ax` → BX copia a AX: vale 3.
-3. `mov ax, 8` cambia solo AX: BX sigue en 3.
+2. `mov bx, ax` → BX copia a AX, así que vale 3.
+3. `mov ax, 8` cambia solo AX, y BX sigue en 3.
 4. En `mov dx, ___`, cambiá `___` por `3`.
 5. Tocá **Ejecutar**: DX y BX tienen que valer 3.
 

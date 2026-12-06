@@ -43,12 +43,10 @@ La palanca **SP** (*stack pointer*) señala el plato de arriba. La torre **crece
 `push` le resta 2 a SP y cada `pop` le suma 2. En el tablero, la pestaña **Pila** muestra la torre.
 
 #### Siempre de a dos cajones
-`push` y `pop` trabajan con **words**: `push ax` sí, `push al` no. Para apilar un carácter se apila la palanca
-entera, y al sacarla se usa la mitad que interesa. En el 8086 tampoco existen `push 5` ni `pusha` (llegaron con
-procesadores más nuevos): `mov ax, 5` y `push ax`.
+`push` y `pop` trabajan con **words**: `push ax` se puede, pero `push al`, no. Para apilar un carácter se apila la palanca entera, y al sacarla se usa la mitad que interesa. En el 8086 tampoco existen `push 5` ni `pusha` (llegaron con procesadores más nuevos), así que se escribe `mov ax, 5` y `push ax`.
 
 #### Para qué sirve
-1. **Guardar y recuperar:** `push ax`, usar AX para otra cosa, `pop ax`.
+1. **Guardar y recuperar:** `push ax`, usar AX para otra cosa y `pop ax`.
 2. **Intercambiar:** `push ax`, `push bx`, `pop ax`, `pop bx` cambia los valores (salen al revés).
 3. **Invertir:** apilar letras y desapilarlas las da al revés.
 4. **Las rutinas** (el próximo nodo): `call` guarda en la pila el lugar al que hay que volver.
@@ -125,11 +123,9 @@ main.asm(11) : Error A2049: Invalid instruction operands
 main.asm(11) : Error A2030: Instruction or register not accepted in current CPU mode
 ```
 
-**Troll: el valor guardado debajo.** `push cx` para guardar una cantidad, y **encima** se apilan letras: el
-`pop cx` saca la última letra, no la cantidad.
+**Troll: el valor guardado debajo.** Si hacés `push cx` para guardar una cantidad y **encima** apilás letras, el `pop cx` saca la última letra, no la cantidad.
 
-**Troll: la pila despareja.** Más `push` que `pop` (o al revés): la torre queda corrida. En una rutina, eso hace
-que el Gólem vuelva a cualquier lado.
+**Troll: la pila despareja.** Con más `push` que `pop` (o al revés), la torre queda corrida. En una rutina, eso hace que el Gólem vuelva a cualquier lado.
 
 **Ogro: el orden de los `pop`.** `push ax`, `push bx`, `pop ax`, `pop bx` **intercambia**. Para dejarlos como
 estaban: `pop bx` y después `pop ax`.
@@ -144,7 +140,7 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Nova tiene un **5** en AX, pero necesita AX para otra cuenta. No quiere perder el 5: lo deja un ratito en la torre.
+Nova tiene un **5** en AX, pero necesita AX para otra cuenta. No quiere perder el 5, así que lo deja un ratito en la torre.
 
 #### Gheco sugiere
 La **pila** es una torre de platos en la memoria: lo último que ponés arriba es lo primero que sacás.
@@ -159,8 +155,8 @@ Completá el `push` y el `pop` para que, al final, AX vuelva a valer **5**, BX t
 
 #### Pasos
 1. Hay dos `___`.
-2. Guardá AX en la torre: `push ax`.
-3. Recuperalo al final: `pop ax`.
+2. Guardá AX en la torre con `push ax`.
+3. Recuperalo al final con `pop ax`.
 4. Tocá **Ejecutar**. AX tiene que quedar en 5, BX en 9 y SP en `100h`.
 
 #### Código inicial
@@ -246,8 +242,8 @@ Escribí las cuatro órdenes donde dice `; tus órdenes` para que AX y BX se int
 
 #### Pasos
 1. Borrá `; tus órdenes`.
-2. Apilá los dos: `push ax` y `push bx`.
-3. Desapilalos al revés: `pop ax` y `pop bx`.
+2. Apilá los dos con `push ax` y `push bx`.
+3. Desapilalos al revés, con `pop ax` y `pop bx`.
 4. Tocá **Ejecutar**. AX tiene que quedar en 1 y BX en 2.
 
 #### Código inicial
@@ -324,13 +320,13 @@ recompensa: xp 15, oro 15
 Nova lee una tecla y quiere guardarla en la torre mientras muestra un mensaje. Escribe `push al` y un goblin salta del plato: *«Invalid instruction operands»*.
 
 #### Gheco sugiere
-En la torre solo entran platos **dobles**: words. Apilá AX entero (`push ax`), y al sacarlo (`pop ax`) la tecla vuelve a estar en AL.
+En la torre solo entran platos **dobles**, o sea, words. Apilá AX entero (`push ax`), y al sacarlo (`pop ax`) la tecla vuelve a estar en AL.
 
 #### Desafío
 Tocá **Ejecutar** para ver al goblin. Después arreglá el `push` y el `pop`. Vas a tipear la `K`.
 
 #### Pasos
-1. La torre guarda palabras de 2 bytes: no se puede apilar AL solo.
+1. La torre guarda palabras de 2 bytes, así que no se puede apilar AL solo.
 2. Cambiá `push al` por `push ax`.
 3. Cambiá `pop al` por `pop ax`.
 4. Tocá **Ejecutar**. Tiene que salir `Guardada: K`.
@@ -429,7 +425,7 @@ recompensa: xp 15, oro 15
 En la torre hay grabada una palabra: **ROMA**. Gheco jura que, leída desde la torre, dice otra cosa.
 
 #### Gheco sugiere
-Las letras ya están apiladas, de la R a la A. Ahora sacalas: cada `pop dx` deja una letra en DL, lista para la `02h`. Salen al revés.
+Las letras ya están apiladas, de la R a la A. Ahora sacalas: cada `pop dx` deja una letra en DL, lista para la `02h`, y salen al revés.
 
 #### Desafío
 Escribí el bucle que desapila donde dice `; tus órdenes`, para que el ojo muestre `AMOR`.
@@ -540,7 +536,7 @@ Tocá **Ejecutar** y mirá lo que pasa. Después arreglá el programa para que e
 
 #### Pasos
 1. El `push cx` deja la cantidad abajo de las letras, y el `pop cx` saca una letra en su lugar.
-2. Guardá la cantidad en otra palanca: cambiá `push cx` por `mov bx, cx`.
+2. Guardá la cantidad en otra palanca. Para eso, cambiá `push cx` por `mov bx, cx`.
 3. Cambiá `pop cx` por `mov cx, bx`.
 4. Tocá **Ejecutar**. Tiene que salir `LOS`.
 
@@ -635,18 +631,18 @@ recompensa: xp 20, oro 20
 ```
 
 #### Escena
-Para probar las piernas, {mentor} quiere contar sus pasos de ida y de vuelta: **12345** al ir, y **54321** al volver. Sin arreglos: la vuelta tiene que salir de la torre.
+Para probar las piernas, {mentor} quiere contar sus pasos de ida y de vuelta: **12345** al ir, y **54321** al volver. No vale usar arreglos, porque la vuelta tiene que salir de la torre.
 
 #### Gheco sugiere
-En la ida, un bucle del 1 al 5 (podés usar BL, que empieza en `'1'` y sube): mostrá cada dígito y apilalo. Después un espacio. En la vuelta, 5 veces: `pop dx` y mostrar.
+En la ida, hacé un bucle del 1 al 5 (podés usar BL, que empieza en `'1'` y sube), y mostrá y apilá cada dígito. Después va un espacio. En la vuelta, 5 veces, `pop dx` y mostrar.
 
 #### Desafío
 Escribí las órdenes desde cero, donde dice `; tus órdenes`, para que el ojo muestre `12345 54321`.
 
 #### Pasos
 1. Borrá `; tus órdenes`. `mov bl, '1'`, `mov cx, 5` y la etiqueta `ida:`.
-2. Adentro: `mov dl, bl`, `mov ah, 02h`, `int 21h`, `push dx`, `inc bl` y `loop ida`.
-3. El espacio: `mov dl, ' '`, `mov ah, 02h` e `int 21h`.
+2. Adentro van `mov dl, bl`, `mov ah, 02h`, `int 21h`, `push dx`, `inc bl` y `loop ida`.
+3. Para el espacio, `mov dl, ' '`, `mov ah, 02h` e `int 21h`.
 4. `mov cx, 5`, `vuelta:` → `pop dx`, `mov ah, 02h`, `int 21h` y `loop vuelta`.
 5. Tocá **Ejecutar**. Tiene que salir `12345 54321`.
 
@@ -728,16 +724,16 @@ Cinco pasos de ida y cinco de vuelta: el Gólem camina en el lugar, ida y vuelta
 ### Prueba del sello
 
 #### Si se hace `push ax` y después `push bx`, ¿qué saca el primer `pop`?
-El valor de BX: el último que entró sale primero.
+El valor de BX, porque el último que entró sale primero.
 
 #### ¿Por qué no se puede hacer `push al`?
-Porque la pila trabaja de a words (dos bytes): se apila AX entero.
+Porque la pila trabaja de a words (dos bytes), así que se apila AX entero.
 
 #### ¿Qué le pasa a SP en cada `push`?
 Le resta 2 (la torre crece hacia abajo en la memoria); cada `pop` le suma 2.
 
 #### ¿Cómo se dejan AX y BX como estaban después de `push ax` y `push bx`?
-Con `pop bx` y después `pop ax`: en orden inverso.
+Con `pop bx` y después `pop ax`, en orden inverso.
 
 ## R03-N02 · Las rutinas: `call` y `ret`
 
@@ -788,8 +784,7 @@ Los procedimientos se escriben **después** de `main endp` y **antes** de `end m
 con la `4Ch`, así que el Gólem nunca entra en ellos por accidente.
 
 #### Pasar datos: por palancas
-En ensamblador no hay parámetros con nombre: se acuerda **en qué palanca** va cada dato y se anota en un
-comentario:
+En ensamblador no hay parámetros con nombre. Se acuerda **en qué palanca** va cada dato, y se anota en un comentario:
 ```asm
 ; mostrar_digito: muestra AL (de 0 a 9) como carácter
 ; entrada: AL = el dígito
@@ -866,8 +861,7 @@ prueba, se le pone nombre y se usa mil veces. Todo lenguaje las tiene, y todas, 
 
 ### Errores habituales
 
-**Troll: el `ret` con la torre despareja.** Un `push` sin su `pop` adentro de la rutina: `ret` usa ese valor como
-lugar de vuelta y el Gólem salta a una dirección sin órdenes.
+**Troll: el `ret` con la torre despareja.** Si queda un `push` sin su `pop` adentro de la rutina, `ret` usa ese valor como lugar de vuelta y el Gólem salta a una dirección sin órdenes.
 
 **Ogro: caerse dentro de una rutina.** Si el programa principal no termina con la `4Ch`, el Gólem sigue de largo,
 entra en la primera rutina y su `ret` vuelve a cualquier lado.
@@ -1024,7 +1018,7 @@ Escribí el cuerpo de la rutina donde dice `; tus órdenes`, para que el ojo mue
 1. Borrá `; tus órdenes` dentro de `mostrar_digito`.
 2. `mov dl, al` y `add dl, '0'`.
 3. `mov ah, 02h` e `int 21h`.
-4. Volvé: `ret`.
+4. Volvé con `ret`.
 5. Tocá **Ejecutar**. Tiene que salir `703`.
 
 #### Código inicial
@@ -1124,7 +1118,7 @@ La rutina hace `push dx` y llega al `ret` sin el `pop`. Entonces `ret` saca **DX
 Tocá **Ejecutar** y leé el aviso. Después arreglá la rutina para que el ojo muestre `703` y el Gólem vuelva bien.
 
 #### Pasos
-1. La rutina hace `push dx` pero nunca lo saca: el `ret` vuelve a cualquier lado.
+1. La rutina hace `push dx` pero nunca lo saca, y el `ret` vuelve a cualquier lado.
 2. Antes del `ret`, agregá `pop dx`.
 3. Tocá **Ejecutar**. Tiene que salir `703` y SP en `100h`.
 
@@ -1229,14 +1223,14 @@ recompensa: xp 15, oro 15
 Nova escribe un programa cortito que llama a su rutina con un 5… y se olvida de terminarlo. El Gólem muestra el 5, sigue caminando hacia abajo, entra en la rutina sin que nadie lo llame y se pierde. Un ogro lo ve caer.
 
 #### Gheco sugiere
-Después de la etiqueta `fin:` faltan las dos órdenes que apagan el programa. Sin ellas, el Gólem sigue con lo que haya abajo: la rutina. Y su `ret` no tiene adónde volver.
+Después de la etiqueta `fin:` faltan las dos órdenes que apagan el programa. Sin ellas, el Gólem sigue con lo que haya abajo, que es la rutina, y su `ret` no tiene adónde volver.
 
 #### Desafío
 Tocá **Ejecutar** y leé el aviso. Después agregá lo que falta para que el ojo muestre solo el `5` y el programa termine.
 
 #### Pasos
 1. Después de `fin:`, el programa sigue de largo y se mete en la rutina.
-2. Agregá el final del programa: `mov ax, 4C00h` e `int 21h`.
+2. Agregá el final del programa, `mov ax, 4C00h` e `int 21h`.
 3. Tocá **Ejecutar**. Tiene que salir solo el `5`.
 
 #### Código inicial
@@ -1322,7 +1316,7 @@ recompensa: xp 20, oro 20
 Nova quiere decorar la columna con un cartel: una línea de **=** y otra de **-**, de 10 cada una. Para eso escribe una rutina `separador` que dibuja AL tantas veces como diga CX.
 
 #### Gheco sugiere
-Adentro de `separador`: pasá AL a DL y repetí la `02h` con un `loop` (CX ya trae la cantidad). Al final, `ret`. El programa principal y `salto` ya están hechos.
+Adentro de `separador`, pasá AL a DL y repetí la `02h` con un `loop` (CX ya trae la cantidad). Al final va `ret`. El programa principal y `salto` ya están hechos.
 
 #### Desafío
 Escribí el cuerpo de la rutina donde dice `; tus órdenes`.
@@ -1440,7 +1434,7 @@ El cartel queda colgado en la columna, prolijo. {mentor} levanta un pie, lo adel
 Apila el lugar de la orden siguiente (adónde volver) y salta a la rutina.
 
 #### ¿Qué pasa si una rutina hace `push dx` y llega al `ret` sin `pop dx`?
-`ret` saca DX de la pila y lo usa como lugar de vuelta: el Gólem salta a cualquier lado.
+`ret` saca DX de la pila y lo usa como lugar de vuelta, así que el Gólem salta a cualquier lado.
 
 #### ¿Dónde se escriben los procedimientos?
 Después de `main endp` y antes de `end main`.
@@ -1491,8 +1485,7 @@ estrellas endp
 ```
 
 #### Devolver un resultado
-Se acuerda una palanca: «el mayor queda en AL». O una **bandera**, para decir sí o no: `clc` pone CF en 0 y `stc`
-en 1. Quien llama decide con `jc` o `jnc`:
+Se acuerda una palanca, por ejemplo «el mayor queda en AL». O una **bandera**, para decir sí o no: `clc` pone CF en 0 y `stc`, en 1. Quien llama decide con `jc` o `jnc`:
 ```asm
     call es_digito       ; CF = 0 si AL es un dígito
     jc  no_es
@@ -1568,13 +1561,11 @@ problema aparece lejos de donde se cometió.
 
 ### Errores habituales
 
-**Troll: la rutina que pisa CX.** Llamarla desde adentro de un `loop` cambia la cantidad de vueltas (o las vuelve
-infinitas).
+**Troll: la rutina que pisa CX.** Si la llamás desde adentro de un `loop`, cambia la cantidad de vueltas (o las vuelve infinitas).
 
-**Ogro: el orden de los `pop`.** `push ax`, `push bx` … `pop ax`, `pop bx` le devuelve a quien llamó las palancas
-**cruzadas**.
+**Ogro: el orden de los `pop`.** Con `push ax`, `push bx` … `pop ax`, `pop bx`, quien llamó recibe las palancas **cruzadas**.
 
-**Ogro: confiar en los interruptores después de un `call`.** Se miran enseguida, o se devuelven a propósito en CF.
+**Ogro: confiar en los interruptores después de un `call`.** Hay que mirarlos enseguida, o devolverlos a propósito en CF.
 
 ### Micro-misión R03-N03-P1 · El paso que no termina
 
@@ -1597,8 +1588,8 @@ Tocá **Ejecutar** y leé el aviso. Después arreglá la rutina para que el Gól
 
 #### Pasos
 1. La rutina pisa CX, que es la cuenta del bucle de afuera.
-2. Al principio de `paso`: `push cx`.
-3. Antes del `ret`: `pop cx`.
+2. Al principio de `paso`, agregá `push cx`.
+3. Antes del `ret`, `pop cx`.
 4. Tocá **Ejecutar**. Tienen que salir 3 pasos.
 
 #### Código inicial
@@ -1705,7 +1696,7 @@ recompensa: xp 15, oro 15
 Para elegir el camino más ancho, el Gólem mide tres pasillos: **4**, **8** y **6**. Nova escribe una rutina `mayor` que devuelve en AL el mayor entre AL y BL, y la usa dos veces.
 
 #### Gheco sugiere
-Adentro de `mayor`: compará AL con BL; si AL ya es mayor o igual (`jae`), no hagas nada; si no, `mov al, bl`. Después, `ret`.
+Adentro de `mayor`, compará AL con BL. Si AL ya es mayor o igual (`jae`), no hagas nada, y si no, `mov al, bl`. Después va `ret`.
 
 #### Desafío
 Escribí el cuerpo de la rutina donde dice `; tus órdenes`, para que AL termine con el mayor de los tres.
@@ -1713,7 +1704,7 @@ Escribí el cuerpo de la rutina donde dice `; tus órdenes`, para que AL termine
 #### Pasos
 1. Borrá `; tus órdenes` dentro de `mayor`.
 2. `cmp al, bl` y, si AL ya es mayor o igual, `jae listo`.
-3. Si no: `mov al, bl`.
+3. Si no, `mov al, bl`.
 4. `listo:` y `ret`.
 5. Tocá **Ejecutar**. AL tiene que quedar en 8.
 
@@ -1814,7 +1805,7 @@ Ejecutá y mirá AX y BX. Después arreglá el orden para que, al volver de la r
 
 #### Pasos
 1. Lo que entra último a la torre sale primero.
-2. Si apilaste AX y después BX, desapilá primero BX: `pop bx` y después `pop ax`.
+2. Si apilaste AX y después BX, desapilá primero BX, con `pop bx`, y después `pop ax`.
 3. Tocá **Ejecutar**. AX tiene que quedar en 1 y BX en 2.
 
 #### Código inicial
@@ -1920,15 +1911,15 @@ recompensa: xp 20, oro 20
 Nova quiere una rutina que conteste **sí o no**: «¿la tecla de AL es un dígito?». Gheco le propone contestar con un interruptor: **CF**.
 
 #### Gheco sugiere
-Si AL está entre `'0'` y `'9'`, terminá con `clc` (CF = 0: sí); si no, con `stc` (CF = 1: no). El programa principal ya decide con `jc` («saltá si CF es 1»).
+Si AL está entre `'0'` y `'9'`, terminá con `clc` (CF = 0, o sea, sí), y si no, con `stc` (CF = 1, o sea, no). El programa principal ya decide con `jc` («saltá si CF es 1»).
 
 #### Desafío
 Completá las dos órdenes que ponen CF en la rutina. Vas a tipear el `7`.
 
 #### Pasos
 1. Hay dos `___`.
-2. Si es dígito, apagá el acarreo: `clc`.
-3. Si no es dígito (después de `no_digito:`), prendelo: `stc`.
+2. Si es dígito, apagá el acarreo con `clc`.
+3. Si no es dígito (después de `no_digito:`), prendelo con `stc`.
 4. Tocá **Ejecutar**. Tiene que salir `Es un digito.`
 
 #### Código inicial
@@ -2053,17 +2044,17 @@ recompensa: xp 25, oro 25
 Kira volvió del almacén de las Forjas con pan, leche y queso, y quiere el **ticket** con el total. Nova escribe una rutina `renglon` que muestra cada producto con su precio y va sumando en BL.
 
 #### Gheco sugiere
-Adentro de `renglon`: mostrá el texto con la `09h` (DX ya lo trae), después el signo `$` con la `02h` (con la `09h` no se puede: cortaría el texto) y el precio con `+ '0'`; sumale el precio a BL y pasá de renglón con `salto`. Cuidado: AL trae el precio y la `09h` lo pisa. Guardalo primero en otra palanca. El final con el total ya está hecho.
+Adentro de `renglon`, mostrá el texto con la `09h` (DX ya lo trae), después el signo `$` con la `02h` (con la `09h` no se puede, porque cortaría el texto) y el precio con `+ '0'`. Sumale el precio a BL y pasá de renglón con `salto`. Cuidado, que AL trae el precio y la `09h` lo pisa, así que guardalo primero en otra palanca. El final con el total ya está hecho.
 
 #### Desafío
 Escribí el cuerpo de `renglon` donde dice `; tus órdenes`.
 
 #### Pasos
-1. Borrá `; tus órdenes` dentro de `renglon`. Cuidá CX: `push cx`. El precio a salvo: `mov cl, al`.
+1. Borrá `; tus órdenes` dentro de `renglon`. Cuidá CX con `push cx`, y poné el precio a salvo con `mov cl, al`.
 2. Mostrá el nombre (DX ya lo señala): `mov ah, 09h` e `int 21h`.
 3. El signo: `mov dl, '$'`, `mov ah, 02h` e `int 21h`.
 4. El precio: `mov dl, cl`, `add dl, '0'` e `int 21h`.
-5. Sumalo al total: `add bl, cl`. Bajá de renglón: `call salto`.
+5. Sumalo al total con `add bl, cl`, y bajá de renglón con `call salto`.
 6. `pop cx` y `ret`.
 7. Tocá **Ejecutar** y compará.
 
@@ -2242,7 +2233,7 @@ El ticket sale perfecto, con el total al pie. Kira lo dobla y se lo guarda. —E
 Todas las que usa, salvo la que devuelve el resultado.
 
 #### Si una rutina hace `push ax` y `push bx`, ¿en qué orden van los `pop`?
-`pop bx` y después `pop ax`.
+Con `pop bx` y después `pop ax`.
 
 #### ¿Qué hacen `clc` y `stc`?
 Ponen CF en 0 y en 1. Sirven para que una rutina conteste sí o no.
@@ -2407,13 +2398,11 @@ cualquier otra base.
 
 ### Errores habituales
 
-**Ogro: DX sucio antes de `div bx`.** Se divide DX:AX: si DX tiene el resto de la vuelta anterior, el cociente no
-entra y el Gólem se detiene (*Divide overflow*). `mov dx, 0` **adentro** del bucle, antes de cada división.
+**Ogro: DX sucio antes de `div bx`.** Se divide DX:AX, así que si DX tiene el resto de la vuelta anterior, el cociente no entra y el Gólem se detiene (*Divide overflow*). Va `mov dx, 0` **adentro** del bucle, antes de cada división.
 
-**Ogro: las cifras al revés.** Mostrar los restos a medida que salen da `4321`. Para eso está la pila.
+**Ogro: las cifras al revés.** Si mostrás los restos a medida que salen, da `4321`. Para eso está la pila.
 
-**Goblin: el carácter que no es cifra.** Sin validar, `'a' - '0'` da 49 y «1a» se lee como 59. Siempre
-`cmp bl, '0'` + `jb` y `cmp bl, '9'` + `ja`.
+**Goblin: el carácter que no es cifra.** Sin validar, `'a' - '0'` da 49 y «1a» se lee como 59. Siempre van `cmp bl, '0'` + `jb` y `cmp bl, '9'` + `ja`.
 
 ### Micro-misión R03-N04-P1 · La primera página
 
@@ -2428,15 +2417,15 @@ recompensa: xp 15, oro 15
 La primera página del grimorio está casi completa: es `imprimir_numero`. Le faltan dos palabras que se borraron con los siglos.
 
 #### Gheco sugiere
-Antes de cada `div bx`, DX tiene que estar en **0** (se divide DX:AX). Y después de dividir, el resto (la cifra) está en DX: eso es lo que se **apila**.
+Antes de cada `div bx`, DX tiene que estar en **0**, porque se divide DX:AX. Y después de dividir, el resto (la cifra) está en DX, y eso es lo que se **apila**.
 
 #### Desafío
 Completá las dos palabras que faltan para que el ojo muestre `1234`.
 
 #### Pasos
 1. Hay dos `___`.
-2. Antes de dividir, la parte alta va en cero: `mov dx, 0`.
-3. Apilá la cifra que quedó en el resto: `push dx`.
+2. Antes de dividir, la parte alta va en cero, con `mov dx, 0`.
+3. Apilá la cifra que quedó en el resto, con `push dx`.
 4. Tocá **Ejecutar**. Tiene que salir `1234`.
 
 #### Código inicial
@@ -2562,13 +2551,13 @@ recompensa: xp 20, oro 20
 Nova copia la rutina en otra página para practicar, pero pone el `mov dx, 0` **antes** del bucle, «para ahorrar una orden». El Gólem se detiene de golpe: *Divide overflow*. Un ogro se asoma entre las páginas.
 
 #### Gheco sugiere
-En la primera vuelta DX vale 0, pero después del `div` queda con el **resto**. En la segunda vuelta se divide DX:AX con ese resto arriba: un número gigante. El `mov dx, 0` tiene que ir **adentro**, antes de cada división.
+En la primera vuelta DX vale 0, pero después del `div` queda con el **resto**. En la segunda vuelta se divide DX:AX con ese resto arriba, o sea, un número gigante. El `mov dx, 0` tiene que ir **adentro**, antes de cada división.
 
 #### Desafío
 Tocá **Ejecutar** y leé el aviso. Después mové la orden a su lugar para que el ojo muestre `2026`.
 
 #### Pasos
-1. El `mov dx, 0` quedó afuera del bucle: en la segunda vuelta DX tiene el resto viejo.
+1. El `mov dx, 0` quedó afuera del bucle, y en la segunda vuelta DX tiene el resto viejo.
 2. Subí la etiqueta `separar:` una línea, para que quede arriba de `mov dx, 0`.
 3. Tocá **Ejecutar**. Tiene que salir `2026`.
 
@@ -2694,15 +2683,15 @@ recompensa: xp 20, oro 20
 La segunda página del grimorio pide una tabla: los números del **1 al 12** y sus **cuadrados**, para medir las baldosas del piso del Gólem.
 
 #### Gheco sugiere
-Un bucle con BX de 1 a 12. En cada vuelta: mostrá BX con `imprimir_numero` (AX = BX), un espacio, después BX × BX (`mov ax, bx` y `mul bx`) con `imprimir_numero`, y pasá de renglón con `salto`. Ojo: `mul bx` pisa DX.
+Hacé un bucle con BX de 1 a 12. En cada vuelta, mostrá BX con `imprimir_numero` (AX = BX), un espacio, después BX × BX (`mov ax, bx` y `mul bx`) con `imprimir_numero`, y pasá de renglón con `salto`. Ojo, que `mul bx` pisa DX.
 
 #### Desafío
 Escribí el bucle donde dice `; tus órdenes`. Las rutinas `imprimir_numero`, `espacio` y `salto` ya están.
 
 #### Pasos
 1. Borrá `; tus órdenes`. `mov bx, 1` y la etiqueta `tabla:`.
-2. El número: `mov ax, bx`, `call imprimir_numero` y `call espacio`.
-3. El cuadrado: `mov ax, bx`, `mul bx`, `call imprimir_numero` y `call salto`.
+2. Para el número, `mov ax, bx`, `call imprimir_numero` y `call espacio`.
+3. Para el cuadrado, `mov ax, bx`, `mul bx`, `call imprimir_numero` y `call salto`.
 4. `inc bx`, `cmp bx, 12` y `jbe tabla`.
 5. Tocá **Ejecutar**. Tiene que terminar con `12 144`.
 
@@ -2893,19 +2882,19 @@ recompensa: xp 20, oro 20
 ```
 
 #### Escena
-La tercera página es para los números **negativos**: el termómetro de la cueva marca **−200** décimas de grado. `imprimir_numero` mostraría 65336.
+La tercera página es para los números **negativos**. El termómetro de la cueva marca **−200** décimas de grado, e `imprimir_numero` mostraría 65336.
 
 #### Gheco sugiere
-En `imprimir_con_signo`: si el bit 15 está prendido (`test ax, 8000h` + `jz` para saltar si no), mostrá un `'-'` y dale vuelta el signo con `neg ax`. Al final, siempre, `call imprimir_numero`. Cuidado: la `02h` usa AH, así que guardá AX en la torre mientras mostrás el `'-'`.
+En `imprimir_con_signo`, si el bit 15 está prendido (`test ax, 8000h` + `jz` para saltar si no), mostrá un `'-'` y dale vuelta el signo con `neg ax`. Al final, siempre, `call imprimir_numero`. Cuidado, que la `02h` usa AH, así que guardá AX en la torre mientras mostrás el `'-'`.
 
 #### Desafío
 Completá las tres palabras que faltan para que el ojo muestre `-200`.
 
 #### Pasos
 1. Hay tres `___`.
-2. El bit del signo de AX: `test ax, 8000h`.
-3. Para dar vuelta el signo: `neg ax`.
-4. La rutina que muestra el número: `call imprimir_numero`.
+2. El bit del signo de AX se mira con `test ax, 8000h`.
+3. Para dar vuelta el signo, `neg ax`.
+4. La rutina que muestra el número se llama con `call imprimir_numero`.
 5. Tocá **Ejecutar**. Tiene que salir `-200`.
 
 #### Código inicial
@@ -3063,7 +3052,7 @@ recompensa: xp 25, oro 25
 ```
 
 #### Escena
-Kira quiere decirle al Gólem cuántos pasos dar, tipeando un número entero, como **125**. La `0Ah` lo atrapa en la bolsa como texto: `'1'`, `'2'`, `'5'`. Hay que convertirlo en un número de verdad.
+Kira quiere decirle al Gólem cuántos pasos dar, tipeando un número entero, como **125**. La `0Ah` lo atrapa en la bolsa como texto (`'1'`, `'2'`, `'5'`), y hay que convertirlo en un número de verdad.
 
 #### Gheco sugiere
 AX empieza en 0. Por cada carácter de la bolsa (desde `buffer+2`, tantos como dice `buffer+1`): pasalo a número (`sub bl, '0'`), multiplicá AX por 10 (`mul` con un 10 en DI, por ejemplo) y sumale la cifra. Al final, el programa ya muestra el **doble**, para que se note que es un número de verdad.
@@ -3072,10 +3061,10 @@ AX empieza en 0. Por cada carácter de la bolsa (desde `buffer+2`, tantos como d
 Escribí la conversión donde dice `; tus órdenes`. Kira va a tipear `125`.
 
 #### Pasos
-1. Borrá el comentario. `mov ax, 0`. La cantidad de letras: `mov cl, buffer+1` y `mov ch, 0`.
+1. Borrá el comentario y escribí `mov ax, 0`. Para la cantidad de letras, `mov cl, buffer+1` y `mov ch, 0`.
 2. `lea si, buffer+2` (la primera letra) y `mov di, 10`.
 3. `convertir:` → `mov bl, [si]`, `sub bl, '0'` y `mov bh, 0`.
-4. Corré lo que había y sumá la cifra: `mul di` y `add ax, bx`.
+4. Corré lo que había y sumá la cifra, con `mul di` y `add ax, bx`.
 5. `inc si` y `loop convertir`.
 6. Tocá **Ejecutar**. Tiene que salir `Doble: 250`.
 
@@ -3255,16 +3244,16 @@ item: Grimorio de los Números
 La última página del grimorio es un reloj sin agujas. Marca **3725** segundos, y pide mostrarlos en horas, minutos y segundos.
 
 #### Gheco sugiere
-Dividí por 3600 (con `div bx`, DX en 0): el cociente son las **horas** y el resto, los segundos que sobran. Ese resto dividilo por 60: cociente, **minutos**; resto, **segundos**. Mostrá cada uno con `imprimir_numero` y los textos que ya están.
+Dividí por 3600 (con `div bx` y DX en 0). El cociente son las **horas**, y el resto, los segundos que sobran. Ese resto dividilo por 60: el cociente son los **minutos** y el resto, los **segundos**. Mostrá cada uno con `imprimir_numero` y los textos que ya están.
 
 #### Desafío
 Escribí las órdenes desde cero, donde dice `; tus órdenes`, para que el ojo muestre `1 h 2 min 5 s`.
 
 #### Pasos
-1. Borrá `; tus órdenes`. Horas: `mov ax, segundos`, `mov dx, 0`, `mov bx, 3600` y `div bx`. Guardá lo que sobra: `mov si, dx`.
+1. Borrá `; tus órdenes`. Para las horas, `mov ax, segundos`, `mov dx, 0`, `mov bx, 3600` y `div bx`. Guardá lo que sobra con `mov si, dx`.
 2. `call imprimir_numero` y el texto: `lea dx, t_h`, `mov ah, 09h` e `int 21h`.
-3. Minutos: `mov ax, si`, `mov dx, 0`, `mov bx, 60`, `div bx` y `mov si, dx`. Mostralos con `t_min`.
-4. Segundos: `mov ax, si`, `call imprimir_numero` y `t_s`.
+3. Para los minutos, `mov ax, si`, `mov dx, 0`, `mov bx, 60`, `div bx` y `mov si, dx`. Mostralos con `t_min`.
+4. Para los segundos, `mov ax, si`, `call imprimir_numero` y `t_s`.
 5. Tocá **Ejecutar**. Tiene que salir `1 h 2 min 5 s`.
 
 #### Código inicial
@@ -3409,7 +3398,7 @@ Al reloj le crecen agujas de luz: una hora, dos minutos, cinco segundos. El grim
 ### Prueba del sello
 
 #### ¿Por qué `imprimir_numero` usa la pila?
-Porque las cifras salen al revés (la última primero): se apilan y se muestran al desapilarlas.
+Porque las cifras salen al revés (la última primero). Por eso se apilan y se muestran al desapilarlas.
 
 #### ¿Qué divide `div bx`, y dónde quedan el cociente y el resto?
 Divide DX:AX por BX; el cociente queda en AX y el resto en DX.
@@ -3459,9 +3448,8 @@ imprimir macro texto
     pop ax
 endm
 ```
-Y en el código: `imprimir t_titulo`. Antes de ejecutar, el ensamblador **reemplaza** esa línea por las órdenes de
-la macro, con `texto` cambiado por `t_titulo`.
-- Las macros se definen **antes** de usarse: arriba de todo, antes de `.model`.
+Y en el código va `imprimir t_titulo`. Antes de ejecutar, el ensamblador **reemplaza** esa línea por las órdenes de la macro, con `texto` cambiado por `t_titulo`.
+- Las macros se definen **antes** de usarse, arriba de todo, antes de `.model`.
 - Pueden tener varios parámetros (`linea car, veces`) o ninguno (`salto`).
 - Un parámetro puede ser un número, una palanca o una variable.
 
@@ -3556,17 +3544,15 @@ atajos (`#define`).
 ensamblador todavía no la conoce y la toma como una palabra rara (`Syntax error: imprimir`). El tablero del Gólem
 es más permisivo, pero definilas siempre arriba de todo: así tu código anda en cualquier ensamblador.
 
-**Slime: la etiqueta repetida.** Una macro con etiqueta, usada dos veces:
+**Slime: la etiqueta repetida.** Pasa con una macro que tiene una etiqueta y se usa dos veces:
 ```
 main.asm(14) : Error A2056: Symbol already defined: otra
 ```
 Agregá `local otra` como primera línea de la macro.
 
-**Troll: la macro que pisa palancas.** Como se copia «invisible», si usa AX sin guardarlo, el error es difícil
-de ver. Las macros de este nodo hacen `push`/`pop` de lo que usan.
+**Troll: la macro que pisa palancas.** Como se copia «invisible», si usa AX sin guardarlo, el error es difícil de ver. Por eso las macros de este nodo hacen `push`/`pop` de lo que usan.
 
-**Orco: el `$` adentro del texto.** `'Precio: $9$'` muestra solo `Precio: `: la `09h` corta en el primer `$`.
-Para mostrar un `$`, la `02h`.
+**Orco: el `$` adentro del texto.** `'Precio: $9$'` muestra solo `Precio: `, porque la `09h` corta en el primer `$`. Para mostrar un `$` se usa la `02h`.
 
 ### Micro-misión R03-N05-P1 · El primer atajo
 
@@ -3588,7 +3574,7 @@ Completá la línea para que el ojo muestre el saludo.
 
 #### Pasos
 1. Hay un `___` antes de `saludo`.
-2. Es el nombre de la macro: `imprimir`.
+2. Es el nombre de la macro, `imprimir`.
 3. Tocá **Ejecutar**. Tiene que salir el saludo.
 
 #### Código inicial
@@ -3657,7 +3643,7 @@ end main
 ```
 
 #### Al superarla
-Ejecutalo **paso a paso**: la flechita recorre las órdenes de la macro como si estuvieran escritas ahí mismo. No hay `call` ni `ret`: la macro se **copió**.
+Ejecutalo **paso a paso**: la flechita recorre las órdenes de la macro como si estuvieran escritas ahí mismo. No hay `call` ni `ret`, porque la macro se **copió**.
 
 #### Imagen
 - Un taller de bronce con una prensa que estampa la misma figura de luz cian en varias placas en fila.
@@ -3683,9 +3669,9 @@ Adentro de la macro: guardá AX y DX, mostrá el 13 y el 10 con la `02h`, y devo
 Escribí las órdenes de la macro donde dice `; tus órdenes`, para que las dos palabras salgan en dos renglones.
 
 #### Pasos
-1. Borrá `; tus órdenes` dentro de la macro. Cuidá las palancas: `push ax` y `push dx`.
-2. El retorno: `mov dl, 13`, `mov ah, 02h` e `int 21h`.
-3. El salto de renglón: `mov dl, 10` e `int 21h`.
+1. Borrá `; tus órdenes` dentro de la macro. Cuidá las palancas con `push ax` y `push dx`.
+2. Para el retorno, `mov dl, 13`, `mov ah, 02h` e `int 21h`.
+3. Para el salto de renglón, `mov dl, 10` e `int 21h`.
 4. `pop dx` y `pop ax`.
 5. Tocá **Ejecutar**. Las palabras tienen que salir en dos renglones.
 
@@ -3805,7 +3791,7 @@ La `09h` termina en el **primer** `$` que encuentra: el del precio. Cortá el te
 Tocá **Ejecutar** y mirá lo que sale. Después arreglá el texto y agregá lo que falta para que el ojo muestre `Lavado: $9`.
 
 #### Pasos
-1. El `$` es el fin del texto para el ojo: lo que sigue no se muestra.
+1. Para el ojo, el `$` es el fin del texto, y lo que sigue no se muestra.
 2. Dejá el texto en `'Lavado: $'`.
 3. Después de `imprimir cartel`, mostrá los dos caracteres sueltos: `mov dl, '$'`, `mov ah, 02h`, `int 21h`, `mov dl, '9'` e `int 21h`.
 4. Tocá **Ejecutar**. Tiene que salir `Lavado: $9`.
@@ -3900,10 +3886,10 @@ recompensa: xp 20, oro 20
 ```
 
 #### Escena
-Nova escribe un atajo `estrellas` que dibuja tres asteriscos con un bucle. Lo usa una vez: bien. Lo usa dos veces y aparece un slime: *«Symbol already defined: otra»*.
+Nova escribe un atajo `estrellas` que dibuja tres asteriscos con un bucle. Lo usa una vez, y anda bien. Lo usa dos veces, y aparece un slime: *«Symbol already defined: otra»*.
 
 #### Gheco sugiere
-Cada vez que se usa, la macro se **copia** con su etiqueta `otra:` adentro: dos copias, dos etiquetas iguales. Como primera línea de la macro, `local otra`: el ensamblador le pone un nombre distinto en cada copia.
+Cada vez que se usa, la macro se **copia** con su etiqueta `otra:` adentro, así que hay dos copias con dos etiquetas iguales. Como primera línea de la macro va `local otra`, y el ensamblador le pone un nombre distinto en cada copia.
 
 #### Desafío
 Tocá **Ejecutar**, leé el error y arreglá la macro para que el ojo muestre `******`.
@@ -3999,7 +3985,7 @@ recompensa: xp 20, oro 20
 El último atajo del taller: `sumar_y_mostrar a, b`, que muestra la suma de dos números de una cifra. Nova quiere usarlo con números sueltos y con una palanca.
 
 #### Gheco sugiere
-Adentro de la macro: `mov dl, a`, `add dl, b`, `add dl, '0'` y la `02h`. Como `a` y `b` se reemplazan tal cual, sirve igual con `3` que con `bl`.
+Adentro de la macro van `mov dl, a`, `add dl, b`, `add dl, '0'` y la `02h`. Como `a` y `b` se reemplazan tal cual, sirve igual con `3` que con `bl`.
 
 #### Desafío
 Escribí las órdenes de la macro donde dice `; tus órdenes`, para que el ojo muestre `75`.
@@ -4122,8 +4108,7 @@ rutina.
 ### Explicación
 
 #### DOS y el BIOS
-El **BIOS** es el programa grabado en la máquina que maneja el hardware. DOS (`int 21h`) se apoya en él: es más
-simple. El BIOS (`int 10h`, el video) permite cosas que DOS no hace, como el color o elegir dónde escribir.
+El **BIOS** es el programa grabado en la máquina que maneja el hardware. DOS (`int 21h`) se apoya en él y es más simple. El BIOS (`int 10h`, el video) permite cosas que DOS no hace, como el color o elegir dónde escribir.
 
 | AH | `int 10h` hace | Datos |
 |---|---|---|
@@ -4136,8 +4121,7 @@ La `09h` del BIOS **no mueve el cursor**: si escribís varias letras seguidas, c
 que avanzar a mano (leer con `03h`, sumar 1 a la columna y volver a poner con `02h`).
 
 #### Colores
-El color es un byte: **fondo × 16 + letra**. Por ejemplo, amarillo (14) sobre azul (1) es `1 * 16 + 14 = 1Eh`.
-Algunos: 0 negro, 1 azul, 2 verde, 4 rojo, 7 gris, 10 verde claro, 12 rojo claro, 14 amarillo, 15 blanco.
+El color es un byte: **fondo × 16 + letra**. Por ejemplo, amarillo (14) sobre azul (1) es `1 * 16 + 14 = 1Eh`. Algunos colores son 0 negro, 1 azul, 2 verde, 4 rojo, 7 gris, 10 verde claro, 12 rojo claro, 14 amarillo y 15 blanco.
 
 #### El azar es una cuenta
 Una computadora no tira dados: **calcula**. Un generador muy usado hace, una y otra vez:
@@ -4219,8 +4203,7 @@ la hora como semilla, y por qué con la misma semilla se puede repetir una parti
 
 ### Errores habituales
 
-**Ogro: el cursor que no avanza.** Escribir varias letras con la `09h` del BIOS sin mover el cursor: caen todas en
-el mismo lugar y solo se ve la última.
+**Ogro: el cursor que no avanza.** Si escribís varias letras con la `09h` del BIOS sin mover el cursor, caen todas en el mismo lugar y solo se ve la última.
 
 **Ogro: BH con basura.** La `02h` y la `09h` usan BH como página de video. Si no vale 0, se escribe en una página
 que no se ve.
@@ -4228,8 +4211,7 @@ que no se ve.
 **Ogro: la semilla fija en un juego.** Si te olvidás de leer el reloj, todas las partidas salen iguales. (Para
 probar, en cambio, es justo lo que querés.)
 
-**Ogro: los bits bajos.** Usar el bit 0 de la semilla para cara o cruz da siempre cara, cruz, cara, cruz… Por eso
-`azar` usa el byte alto.
+**Ogro: los bits bajos.** Si usás el bit 0 de la semilla para cara o cruz, sale siempre cara, cruz, cara, cruz… Por eso `azar` usa el byte alto.
 
 ### Micro-misión R03-N06-P1 · Escribir donde quiero
 
@@ -4251,8 +4233,8 @@ Completá la fila y la columna para que la X quede en el lugar del tesoro.
 
 #### Pasos
 1. Hay dos `___`.
-2. La fila: `2`.
-3. La columna: `5`.
+2. La fila es `2`.
+3. La columna es `5`.
 4. Tocá **Ejecutar**. La X tiene que quedar en el tercer renglón, corrida 5 lugares.
 
 #### Código inicial
@@ -4355,7 +4337,7 @@ Completá el color y la cantidad para que el ojo muestre cinco `#` en rojo claro
 #### Pasos
 1. Hay dos `___`.
 2. El rojo claro es el color `12`.
-3. La cantidad: `5`.
+3. La cantidad es `5`.
 4. Tocá **Ejecutar**. Tienen que salir cinco `#`.
 
 #### Código inicial
@@ -4580,15 +4562,15 @@ recompensa: xp 15, oro 15
 Kira tira el dado del Gólem dos veces y salen **los mismos números**. —¡Está trucado! —protesta. Nova revisa: la semilla empieza siempre en el mismo número.
 
 #### Gheco sugiere
-Mirá la rutina `azar`: la cuenta es `semilla * 25173 + 13849`. Completá los dos números. Después ejecutalo dos veces: sale siempre lo mismo, porque la semilla empieza igual.
+Mirá la rutina `azar`: la cuenta es `semilla * 25173 + 13849`. Completá los dos números y ejecutalo dos veces. Sale siempre lo mismo, porque la semilla empieza igual.
 
 #### Desafío
 Completá la cuenta del generador para que el ojo muestre los cinco dados de la semilla 1234.
 
 #### Pasos
 1. Hay dos `___`.
-2. El multiplicador: `mov dx, 25173`.
-3. El que se suma: `add ax, 13849`.
+2. El multiplicador va en `mov dx, 25173`.
+3. El que se suma va en `add ax, 13849`.
 4. Tocá **Ejecutar**. Tiene que salir `42114`.
 
 #### Código inicial
@@ -4714,7 +4696,7 @@ Escribí el bucle donde dice `; tus órdenes`. La semilla es la 2026.
 #### Pasos
 1. Borrá `; tus órdenes`. `mov cx, 6` y la etiqueta `tirar:`.
 2. `mov bl, 2` y `call azar` (deja 0 o 1 en AL).
-3. Si `cmp al, 0` no da igual, `jne cruz`. Si es cara: `mov dl, 'C'`, `inc di` y `jmp mostrar`.
+3. Si `cmp al, 0` no da igual, `jne cruz`. Si es cara, `mov dl, 'C'`, `inc di` y `jmp mostrar`.
 4. `cruz:` → `mov dl, 'X'`. `mostrar:` → `mov ah, 02h`, `int 21h` y `loop tirar`.
 5. Tocá **Ejecutar**. Tiene que salir `CXXXXC`.
 
@@ -4848,10 +4830,10 @@ Mueve el cursor a la fila DH y la columna DL (con BH = 0).
 Porque esa función escribe con color pero no avanza el cursor.
 
 #### ¿Cómo se arma el color amarillo sobre azul?
-Fondo × 16 + letra: 1 × 16 + 14 = 1Eh.
+Es fondo × 16 + letra, o sea, 1 × 16 + 14 = 1Eh.
 
 #### Si la semilla empieza siempre igual, ¿qué pasa con los números «al azar»?
-Salen siempre iguales: el generador es una cuenta.
+Salen siempre iguales, porque el generador es una cuenta.
 
 ## R03-N07 · Jefe: el Troll de la Pila
 
@@ -4963,9 +4945,9 @@ pasa por debajo de todas.
 
 ### Errores habituales
 
-**Troll: la torre despareja.** Un `push` sin `pop` antes del `ret`: el Gólem vuelve a cualquier lado.
+**Troll: la torre despareja.** Si queda un `push` sin `pop` antes del `ret`, el Gólem vuelve a cualquier lado.
 
-**Troll: la rutina que pisa.** Usa CX (o BX, o SI) sin guardarlo, y rompe el bucle de quien la llamó.
+**Troll: la rutina que pisa.** Si usa CX (o BX, o SI) sin guardarlo, rompe el bucle de quien la llamó.
 
 **Troll: desapilar de más.** Un `pop` con la torre vacía saca basura (o el lugar de vuelta de otro).
 
@@ -4989,7 +4971,7 @@ Contá los platos de **cada** rutina, la de afuera y la de adentro. En una de la
 Tocá **Ejecutar** y leé el aviso. Después encontrá la rutina despareja y arreglala para que el ojo muestre `N.` y el programa termine bien.
 
 #### Pasos
-1. Ejecutá paso a paso: una rutina hace `push ax` y nunca lo saca.
+1. Ejecutá paso a paso y fijate que una rutina hace `push ax` y nunca lo saca.
 2. En esa rutina, después de `pop dx` y antes del `ret`, agregá `pop ax`.
 3. Tocá **Ejecutar**. Tiene que salir `N.` y SP en `100h`.
 
@@ -5225,7 +5207,7 @@ item: Escudo de Plato
 El troll tiene una última trampa: un **editor** con botón de deshacer. Kira escribe letras hasta un punto, y cada **<** borra la última. Si el editor desapila con la torre vacía, el troll se queda con el lugar de vuelta del Gólem.
 
 #### Gheco sugiere
-Llevá la cuenta de cuántas letras hay en la torre (en BX). Leé teclas hasta el `'.'`: si es `'<'`, desapilá **solo si BX no es 0** (y restale 1); si es otra cosa, apilala (y sumale 1). Al final, desapilá BX letras y mostralas: salen al revés, como en la torre.
+Llevá la cuenta de cuántas letras hay en la torre (en BX). Leé teclas hasta el `'.'`. Si es `'<'`, desapilá **solo si BX no es 0** (y restale 1), y si es otra cosa, apilala (y sumale 1). Al final, desapilá BX letras y mostralas: salen al revés, como en la torre.
 
 #### Desafío
 Escribí las órdenes desde cero, donde dice `; tus órdenes`. Kira va a tipear `<`, `a`, `b`, `<`, `c`, `d` y `.`.
@@ -5393,8 +5375,7 @@ AH), `pushf` y `popf` (guardar los interruptores en la pila) y `cli` y `sti` (pa
 ### Explicación
 
 #### `nop`: la orden que no hace nada
-`nop` (*no operation*) no cambia nada: ni palancas, ni cajones, ni interruptores. Solo ocupa **un byte** (`90h`)
-y hace pasar al Gólem a la orden siguiente. ¿Para qué sirve algo que no hace nada?
+`nop` (*no operation*) no cambia nada, ni palancas, ni cajones, ni interruptores. Solo ocupa **un byte** (`90h`) y hace pasar al Gólem a la orden siguiente. ¿Para qué sirve algo que no hace nada?
 
 - **Borrar una orden sin mover las demás.** Si cambiás una orden de 2 bytes por dos `nop`, todo lo que viene
   después sigue en la misma dirección.
@@ -5405,10 +5386,7 @@ En un depurador vas a ver `nop` muy seguido, incluso donde vos no los escribiste
 agregan solos para rellenar (por ejemplo, después de un `jmp` hacia adelante que terminó entrando en menos bytes).
 
 #### `hlt`: el Gólem se duerme
-`hlt` (*halt*) **detiene** el procesador hasta que llegue una interrupción del hardware. Muchos ejemplos de
-emu8086 terminan con `hlt`, y en el emulador sirve para frenar. Pero en una compu con DOS de verdad, `hlt` **no**
-devuelve el control al sistema: la máquina se queda quieta, esperando. Para terminar un programa de DOS, siempre
-`mov ax, 4C00h` e `int 21h`.
+`hlt` (*halt*) **detiene** el procesador hasta que llegue una interrupción del hardware. Muchos ejemplos de emu8086 terminan con `hlt`, y en el emulador sirve para frenar. Pero en una compu con DOS de verdad, `hlt` **no** devuelve el control al sistema, y la máquina se queda quieta, esperando. Para terminar un programa de DOS van siempre `mov ax, 4C00h` e `int 21h`.
 
 #### Los interruptores a mano
 Ya conocés `stc` (CF = 1) y `clc` (CF = 0). **`cmc`** (*complement carry*) lo **da vuelta**: si estaba en 1,
@@ -5522,14 +5500,12 @@ cualquier compilador guarda y recupera los interruptores cuando hace falta.
 
 ### Errores habituales
 
-**Esqueleto: terminar con `hlt` en una compu de verdad.** En emu8086 frena, pero en DOS la compu queda colgada
-esperando. Para volver al sistema, `mov ax, 4C00h` e `int 21h`.
+**Esqueleto: terminar con `hlt` en una compu de verdad.** En emu8086 frena, pero en DOS la compu queda colgada esperando. Para volver al sistema van `mov ax, 4C00h` e `int 21h`.
 
 **Ogro: borrar en vez de poner `nop`.** Si sacás una orden, todas las que vienen después cambian de dirección;
 con `nop`, quedan donde estaban.
 
-**Ogro: `pushf` sin su `popf`.** Como cualquier `push`: el `ret` saca los interruptores en lugar de la dirección
-de vuelta, y el Gólem salta a cualquier lado.
+**Ogro: `pushf` sin su `popf`.** Pasa como con cualquier `push`: el `ret` saca los interruptores en lugar de la dirección de vuelta, y el Gólem salta a cualquier lado.
 
 **Ogro: `cli` sin `sti`.** Si las interrupciones quedan apagadas, el teclado y el reloj dejan de funcionar.
 
@@ -5633,7 +5609,7 @@ recompensa: xp 15, oro 15
 El libro del vigía termina muchos programas con una sola palabra: `HLT`. —El Gólem se dormía ahí —explica {mentor}—. Hasta que algo lo despertaba.
 
 #### Gheco sugiere
-`hlt` detiene el procesador: después de `hlt`, no se ejecuta nada más (hasta que llegue una interrupción del hardware). En emu8086 se usa mucho para frenar al final. Ojo: en DOS de verdad la compu se queda quieta y **no** vuelve al sistema; para terminar un programa, siempre `4C00h`.
+`hlt` detiene el procesador, así que después de `hlt` no se ejecuta nada más (hasta que llegue una interrupción del hardware). En emu8086 se usa mucho para frenar al final. Ojo, que en DOS de verdad la compu se queda quieta y **no** vuelve al sistema: para terminar un programa, siempre va `4C00h`.
 
 #### Desafío
 Completá la orden que detiene al Gólem después de mostrar `Me duermo`, para que la **X** nunca aparezca.
@@ -5723,7 +5699,7 @@ recompensa: xp 15, oro 15
 Una rutina del libro devuelve la respuesta en CF: 1 si la puerta está **abierta**. Pero Nova necesita saber lo contrario: si está **cerrada**. —No quiero reescribir la rutina —dice—. Solo dar vuelta la respuesta.
 
 #### Gheco sugiere
-`stc` prende CF y `clc` lo apaga, sin importar cómo estaba. **`cmc`** (*complement carry*) lo **da vuelta**: el 1 pasa a 0 y el 0 a 1. Es el `not` de un solo interruptor.
+`stc` prende CF y `clc` lo apaga, sin importar cómo estaba. **`cmc`** (*complement carry*) lo **da vuelta**, así que el 1 pasa a 0 y el 0 a 1. Es el `not` de un solo interruptor.
 
 #### Desafío
 Completá la orden que da vuelta CF, para que, con la puerta abierta (CF = 1), quede en **0**.
@@ -5779,7 +5755,7 @@ end main
 ```
 
 #### Al superarla
-CF = 0: «no, no está cerrada». Nova prueba con `clc` antes del `cmc` y CF queda en 1. —Una sola orden y la pregunta cambia de sentido.
+CF = 0, o sea, «no, no está cerrada». Nova prueba con `clc` antes del `cmc` y CF queda en 1. —Una sola orden y la pregunta cambia de sentido.
 
 #### Imagen
 - Una palanca chiquita de bronce con una luz en la punta que pasa de encendida a apagada, en un tablero de una sala circular de bronce.
@@ -5883,15 +5859,15 @@ recompensa: xp 15, oro 15
 Para probar una rutina, Nova necesita que el Gólem «crea» que el último `cmp` dio **igual** y con **acarreo**, sin hacer ninguna cuenta.
 
 #### Gheco sugiere
-**`sahf`** (*store AH into flags*) es lo contrario de `lahf`: carga los interruptores desde AH, con los mismos bits (SF el 7, ZF el 6, CF el 0…). Para ZF = 1 y CF = 1: AH = `01000001b`.
+**`sahf`** (*store AH into flags*) es lo contrario de `lahf`: carga los interruptores desde AH, con los mismos bits (SF el 7, ZF el 6, CF el 0…). Para ZF = 1 y CF = 1, AH = `01000001b`.
 
 #### Desafío
 Completá el valor de AH y la orden que lo carga en los interruptores, para que queden **ZF = 1** y **CF = 1**.
 
 #### Pasos
 1. Hay dos `___`.
-2. En AH, el bit 6 (ZF) y el bit 0 (CF) en 1: `mov ah, 01000001b`.
-3. La orden que los carga en los interruptores: `sahf`.
+2. En AH van el bit 6 (ZF) y el bit 0 (CF) en 1, con `mov ah, 01000001b`.
+3. La orden que los carga en los interruptores es `sahf`.
 4. Tocá **Ejecutar**. ZF y CF tienen que quedar en 1.
 
 #### Código inicial
@@ -5962,15 +5938,15 @@ recompensa: xp 15, oro 15
 Kira compara dos llaves (`cmp`), llama a la rutina `revisar` para que las limpie, y después pregunta con `je` si eran iguales. Eran iguales… pero el ojo dice `Distintos`. Un ogro se ríe en la puerta.
 
 #### Gheco sugiere
-`revisar` hace su propio `cmp` adentro y **pisa** ZF: cuando vuelve, el `je` mira el `cmp` de la rutina, no el de Kira. Como con las palancas, la rutina tiene que **cuidar** los interruptores: `pushf` al entrar los apila, y `popf` antes del `ret` los devuelve como estaban.
+`revisar` hace su propio `cmp` adentro y **pisa** ZF, así que cuando vuelve, el `je` mira el `cmp` de la rutina, no el de Kira. Como con las palancas, la rutina tiene que **cuidar** los interruptores: `pushf` los apila al entrar, y `popf` los devuelve como estaban antes del `ret`.
 
 #### Desafío
 Tocá **Ejecutar** y mirá el error de lógica. Después agregá `pushf` y `popf` en la rutina, para que el ojo diga `Iguales`.
 
 #### Pasos
 1. La rutina cambia los interruptores y el `je` de afuera mira otro resultado.
-2. Al principio de `revisar`, antes de `push bx`: `pushf`.
-3. Al final, después de `pop bx`: `popf`.
+2. Al principio de `revisar`, antes de `push bx`, agregá `pushf`.
+3. Al final, después de `pop bx`, agregá `popf`.
 4. Tocá **Ejecutar**. Tiene que salir `Iguales`.
 
 #### Código inicial
@@ -6087,8 +6063,8 @@ Completá las dos órdenes: la que apaga las interrupciones antes de mudar la to
 
 #### Pasos
 1. Hay dos `___`.
-2. Antes de mudar la torre: `cli`.
-3. Después: `sti`.
+2. Antes de mudar la torre va `cli`.
+3. Después va `sti`.
 4. Tocá **Ejecutar**. SP tiene que quedar en `80h` e IF en 1.
 
 #### Código inicial
@@ -6158,7 +6134,7 @@ Con el paso a paso, Nova ve IF apagarse, la torre mudarse y IF prenderse otra ve
 Para borrar una orden sin mover las demás, dejar lugar o alinear el código. En un depurador aparece seguido.
 
 #### ¿Por qué no conviene terminar un programa de DOS con `hlt`?
-Porque detiene el procesador y no vuelve al sistema: la compu queda esperando. Para terminar, `4C00h`.
+Porque detiene el procesador y no vuelve al sistema, así que la compu queda esperando. Para terminar se usa `4C00h`.
 
 #### ¿Qué diferencia hay entre `clc`, `stc` y `cmc`?
 `clc` deja CF en 0, `stc` en 1 y `cmc` lo da vuelta.
@@ -6205,8 +6181,7 @@ dirección se arma con **dos** números: el **segmento** (la torre) y el **despl
 torre). Se escribe `segmento:desplazamiento`, por ejemplo `0712:0005`. La dirección real es segmento × 16 +
 desplazamiento.
 
-Hasta ahora todo fue **cercano**: el código vive en el segmento CS y los datos en DS, y alcanzaba con el
-desplazamiento (`offset`). `seg nombre` da la otra mitad: el segmento donde vive.
+Hasta ahora todo fue **cercano**: el código vive en el segmento CS y los datos en DS, y alcanzaba con el desplazamiento (`offset`). `seg nombre` da la otra mitad, el segmento donde vive.
 
 #### Rutinas lejanas
 Un `call` **cercano** apila solo IP (el número de cajón donde volver). Un `call` **lejano** apila **CS e IP**, para
@@ -6241,11 +6216,10 @@ lds dx, puntero        ; DX = desplazamiento, DS = segmento
 les di, destino        ; DI = desplazamiento, ES = segmento (justo lo que usa stosb)
 ```
 
-`mov dx, puntero` no anda: el cajón tiene 4 bytes y DX solo 2.
+`mov dx, puntero` no anda, porque el cajón tiene 4 bytes y DX solo 2.
 
 #### Llamar por puntero
-`call dword ptr tabla` salta a la rutina cuya dirección completa está en `tabla`. Con varias direcciones en fila
-(`tabla dd uno, dos, tres`) se elige la rutina con un número: es una **tabla de saltos**.
+`call dword ptr tabla` salta a la rutina cuya dirección completa está en `tabla`. Con varias direcciones en fila (`tabla dd uno, dos, tres`), se elige la rutina con un número. Eso es una **tabla de saltos**.
 
 > **Puente con otras lenguas.** Los punteros `far` de los compiladores de C para DOS eran exactamente esto (`char
 > far *p`), y `lds`/`les` es lo que generaban para usarlos. Una tabla de rutinas es un arreglo de punteros a
@@ -6311,11 +6285,9 @@ main.asm(10) : Error A2048: Operands must be the same size: 2 - 4
 ```
 Se carga con `lds dx, puntero` o `les`.
 
-**Ogro: `call` cercano con `retf`.** La rutina saca un plato de más (el «segmento» que nunca se apiló) y el Gólem
-vuelve a un lugar sin órdenes. Declarala `proc far`, o usá `ret` común.
+**Ogro: `call` cercano con `retf`.** La rutina saca un plato de más (el «segmento» que nunca se apiló), y el Gólem vuelve a un lugar sin órdenes. Declarala `proc far`, o usá `ret` común.
 
-**Ogro: DS cambiado y no devuelto.** `lds` pisa DS: si después usás tus variables, DS ya no apunta a `.data`.
-Guardalo antes (`push ds`) y recuperalo (`pop ds`).
+**Ogro: DS cambiado y no devuelto.** `lds` pisa DS, así que si después usás tus variables, DS ya no apunta a `.data`. Guardalo antes (`push ds`) y recuperalo (`pop ds`).
 
 **Ogro: el puntero al revés.** En `dd` va primero el desplazamiento y después el segmento; si lo armás a mano con
 dos `dw`, respetá ese orden.
@@ -6334,7 +6306,7 @@ recompensa: xp 15, oro 15
 La rutina `saludo` vive en la otra torre y termina con `retf`. Nova la llama con un `call` común y, al volver, el Gólem salta a un lugar sin órdenes. Un goblin se ríe desde el puente.
 
 #### Gheco sugiere
-Un `call` común apila solo IP. `retf` saca **dos** platos: IP y CS. Como CS nunca se apiló, saca basura y el Gólem vuelve a cualquier torre.
+Un `call` común apila solo IP. `retf` saca **dos** platos, IP y CS. Como CS nunca se apiló, saca basura y el Gólem vuelve a cualquier torre.
 
 La solución es declarar la rutina **`proc far`**: así MASM convierte el `call saludo` en una llamada lejana (que apila CS e IP) y todo coincide.
 
@@ -6439,8 +6411,8 @@ Completá las dos mitades de la dirección de `t`, para que el ojo muestre su pr
 
 #### Pasos
 1. Hay dos `___`.
-2. La torre (el segmento): `mov ax, seg t`.
-3. El cajón (el desplazamiento): `mov bx, offset t`.
+2. Para la torre (el segmento), `mov ax, seg t`.
+3. Para el cajón (el desplazamiento), `mov bx, offset t`.
 4. Tocá **Ejecutar**. Tiene que salir `H`.
 
 #### Código inicial
@@ -6521,7 +6493,7 @@ recompensa: xp 15, oro 15
 En una variable de 4 bytes, alguien dejó anotada la dirección completa del mensaje. Nova la carga con `mov dx, puntero` y salta un goblin: *«Operands must be the same size: 2 - 4»*.
 
 #### Gheco sugiere
-`puntero dd t` guarda **4 bytes**: el desplazamiento y el segmento. DX tiene 2. **`lds dx, puntero`** carga las dos mitades de una vez: el desplazamiento en DX y el segmento en DS, justo lo que pide la función 09h.
+`puntero dd t` guarda **4 bytes**, el desplazamiento y el segmento, pero DX tiene 2. **`lds dx, puntero`** carga las dos mitades de una vez: el desplazamiento en DX y el segmento en DS, justo lo que pide la función 09h.
 
 #### Desafío
 Tocá **Ejecutar** para ver el error. Después cambiá el `mov` por `lds`, para que el ojo muestre `Por el puntero`.
@@ -6604,7 +6576,7 @@ recompensa: xp 15, oro 15
 Hay que dejar una marca **\*** en un cajón de la otra torre, y Nova tiene su dirección completa en `destino_ptr`. —La mano que deja usa ES:DI —recuerda.
 
 #### Gheco sugiere
-**`les`** es como `lds`, pero carga el segmento en **ES**: `les di, destino_ptr` deja ES:DI señalando el cajón. Después, `stosb` deja AL ahí.
+**`les`** es como `lds`, pero carga el segmento en **ES**. `les di, destino_ptr` deja ES:DI señalando el cajón, y después `stosb` deja AL ahí.
 
 #### Desafío
 Completá la orden que carga ES:DI desde el puntero, para que el cajón `destino` quede con un **\***.
@@ -6693,7 +6665,7 @@ Completá el lugar de la tabla, para que el Gólem llame a la rutina `dos` y el 
 
 #### Pasos
 1. Hay un `___` en `rutinas+___`.
-2. Cada dirección lejana ocupa 4 bytes: la segunda rutina está en `+4`.
+2. Cada dirección lejana ocupa 4 bytes, así que la segunda rutina está en `+4`.
 3. Tocá **Ejecutar**. Tiene que salir `2`.
 
 #### Código inicial
@@ -6781,7 +6753,7 @@ Un **2** en el ojo. {mentor} asiente: —Así funcionan mis interrupciones. Hay 
 ### Prueba del sello
 
 #### ¿Qué dos partes tiene una dirección completa del 8086?
-El segmento y el desplazamiento: `segmento:desplazamiento`. La dirección real es segmento × 16 + desplazamiento.
+Con el segmento y el desplazamiento: `segmento:desplazamiento`. La dirección real es segmento × 16 + desplazamiento.
 
 #### ¿Qué diferencia hay entre un `call` cercano y uno lejano?
 El cercano apila solo IP; el lejano, CS e IP. El lejano vuelve con `retf`.
@@ -6790,7 +6762,7 @@ El cercano apila solo IP; el lejano, CS e IP. El lejano vuelve con `retf`.
 Carga el desplazamiento en DX y el segmento en DS, desde una variable de 4 bytes.
 
 #### ¿Para qué sirve una tabla de rutinas?
-Para elegir a qué rutina saltar con un número: `call dword ptr tabla+4` salta a la segunda.
+Para elegir con un número a qué rutina saltar. Por ejemplo, `call dword ptr tabla+4` salta a la segunda.
 
 ## R03-N10 · Interrupciones propias: el vector, `iret`, `int 3`, `into` y el reloj
 
@@ -6832,8 +6804,7 @@ Cuando el Gólem ejecuta `int n`:
 2. Apaga IF y TF (mientras atiende, no lo interrumpen otras campanas).
 3. Salta a la dirección de la tarjeta `n`.
 
-La rutina termina con **`iret`** (*interrupt return*), que saca IP, CS y los interruptores: el programa sigue
-como si nada.
+La rutina termina con **`iret`** (*interrupt return*), que saca IP, CS y los interruptores, y el programa sigue como si nada.
 
 #### Instalar una rutina propia
 DOS tiene dos funciones para las tarjetas:
@@ -6957,19 +6928,15 @@ cómo una compu hace varias cosas «a la vez».
 
 ### Errores habituales
 
-**Ogro: terminar con `ret` en vez de `iret`.** `ret` saca solo IP: CS y los interruptores quedan en la pila, que
-queda corrida 4 bytes. El programa sigue, pero la torre está rota.
+**Ogro: terminar con `ret` en vez de `iret`.** `ret` saca solo IP, así que CS y los interruptores quedan en la pila, que queda corrida 4 bytes. El programa sigue, pero la torre está rota.
 
-**Ogro: la rutina que pisa palancas.** Si la rutina cambia AX o DX sin guardarlos, el programa interrumpido se
-encuentra valores que no puso. Todo con `push` y `pop`.
+**Ogro: la rutina que pisa palancas.** Si la rutina cambia AX o DX sin guardarlos, el programa interrumpido se encuentra valores que no puso. Todo va con `push` y `pop`.
 
-**Esqueleto: DS equivocado adentro.** La rutina puede llegar con cualquier DS: para usar variables, `mov ax, @data`
-y `mov ds, ax` (guardando el DS de antes).
+**Esqueleto: DS equivocado adentro.** La rutina puede llegar con cualquier DS. Para usar variables, van `mov ax, @data` y `mov ds, ax` (guardando el DS de antes).
 
-**Ogro: el vector con el segmento de datos.** La tarjeta tiene que apuntar al **código**: DS = CS al llamar a la
-función 25h, no `@data`.
+**Ogro: el vector con el segmento de datos.** La tarjeta tiene que apuntar al **código**, así que al llamar a la función 25h DS tiene que ser CS, no `@data`.
 
-**Ogro: el reloj con IF apagado.** Si quedó un `cli`, los latidos no llegan: el programa espera para siempre.
+**Ogro: el reloj con IF apagado.** Si quedó un `cli`, los latidos no llegan y el programa espera para siempre.
 
 ### Micro-misión R03-N10-P1 · La campana propia
 
@@ -6993,8 +6960,8 @@ Completá la campana (en AX) y el desplazamiento de la rutina (en DX), para que 
 
 #### Pasos
 1. Hay dos `___`.
-2. El desplazamiento de la rutina: `mov dx, offset campana`.
-3. El servicio 25h instala la campana 60h: `mov ax, 2560h`.
+2. El desplazamiento de la rutina va con `mov dx, offset campana`.
+3. El servicio 25h instala la campana 60h con `mov ax, 2560h`.
 4. Tocá **Ejecutar**. Tiene que salir `Din! Din!`.
 
 #### Código inicial
@@ -7113,7 +7080,7 @@ recompensa: xp 15, oro 15
 La rutina de la campana contesta bien, pero después de cada llamada la torre de platos queda más alta: SP no vuelve a 100h. Un ogro apila platos de más, divertido.
 
 #### Gheco sugiere
-`int` apila **tres** platos: los interruptores, CS e IP. Un `ret` común saca **uno** solo (IP): los otros dos quedan en la torre. **`iret`** saca los tres, en el orden justo.
+`int` apila **tres** platos: los interruptores, CS e IP. Un `ret` común saca **uno** solo (IP), y los otros dos quedan en la torre. **`iret`** saca los tres, en el orden justo.
 
 #### Desafío
 Tocá **Ejecutar** y mirá SP (`00FCh`). Después cambiá el final de la rutina para que SP vuelva a **100h**.
@@ -7210,7 +7177,7 @@ end main
 ```
 
 #### Al superarla
-SP = 100h: la torre queda pareja. El ogro se queda sin platos que apilar. —Tres entran, tres salen —dice Nova.
+SP = 100h, así que la torre queda pareja. El ogro se queda sin platos que apilar. —Tres entran, tres salen —dice Nova.
 
 #### Imagen
 - Una torre de platos de bronce demasiado alta, tambaleándose, en una sala redonda con campanas.
@@ -7318,16 +7285,16 @@ recompensa: xp 15, oro 15
 Un cálculo divide por cero y el Gólem se detiene de golpe: *«Divide overflow»*. —Mi campana 0 suena cada vez que pasa eso —dice {mentor}—. Si escribís su tarjeta, la atendés vos y seguimos.
 
 #### Gheco sugiere
-Dividir por cero toca la campana **0**. La rutina `cero` ya está escrita: muestra un aviso y deja AX en 0. Falta **instalarla**, igual que la 60h pero con AL = 0: `mov ax, 2500h`.
+Dividir por cero toca la campana **0**. La rutina `cero` ya está escrita: muestra un aviso y deja AX en 0. Falta **instalarla**, igual que la 60h pero con AL = 0, o sea, `mov ax, 2500h`.
 
 #### Desafío
 Tocá **Ejecutar** y mirá cómo se detiene. Después escribí las órdenes que instalan `cero` en la campana 0 (donde dice `; tus órdenes`), para que el ojo muestre `No se divide por cero. Sigo vivo.`
 
 #### Pasos
-1. Borrá `; tus órdenes`. Guardá DS: `push ds`.
-2. La rutina está en CS: `mov ax, cs` y `mov ds, ax`.
+1. Borrá `; tus órdenes` y guardá DS con `push ds`.
+2. La rutina está en CS, así que van `mov ax, cs` y `mov ds, ax`.
 3. `mov dx, offset cero`, `mov ax, 2500h` (campana 0) e `int 21h`.
-4. `pop ds`.
+4. Y al final, `pop ds`.
 5. Tocá **Ejecutar**. Tiene que salir `No se divide por cero. Sigo vivo.`
 
 #### Código inicial
@@ -7555,7 +7522,7 @@ end main
 ```
 
 #### Al superarla
-«Desborde! x». La alarma suena justo a tiempo. Nova prueba con 100 + 1 y la alarma no suena: OF quedó en 0. —Un `jo` que no hace falta escribir cada vez —dice.
+«Desborde! x». La alarma suena justo a tiempo. Nova prueba con 100 + 1 y la alarma no suena, porque OF quedó en 0. —Un `jo` que no hace falta escribir cada vez —dice.
 
 #### Imagen
 - Una campana de alarma de bronce sonando con luz roja en una sala redonda, sobre una balanza de bronce volcada.
@@ -7582,8 +7549,8 @@ Completá la campana y la rutina en la instalación, para que el programa espere
 
 #### Pasos
 1. Hay dos `___`.
-2. La rutina: `mov dx, offset latido`.
-3. La campana del reloj es la 1Ch: `mov ax, 251Ch`.
+2. La rutina va con `mov dx, offset latido`.
+3. La campana del reloj es la 1Ch, así que va `mov ax, 251Ch`.
 4. Tocá **Ejecutar**. Tiene que salir `3`.
 
 #### Código inicial

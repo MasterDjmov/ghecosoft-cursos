@@ -146,10 +146,9 @@ main.asm(20) : Error A2056: Symbol already defined: mostrar
 ```
 Usá nombres distintos: `mostrar2`, `fin_menu`…
 
-**Ogro: el salto al revés.** `je` donde iba `jne`: el programa corre, pero hace lo contrario.
+**Ogro: el salto al revés.** Si ponés `je` donde iba `jne`, el programa corre, pero hace lo contrario.
 
-**Ogro: las banderas pisadas.** Entre el `cmp` y el salto hay un `add`, `sub`, `inc` o `dec`: los interruptores ya
-son otros. (`mov` y `lea` no los tocan.)
+**Ogro: las banderas pisadas.** Si entre el `cmp` y el salto hay un `add`, `sub`, `inc` o `dec`, los interruptores ya son otros. (`mov` y `lea` no los tocan.)
 
 ### Micro-misión R02-N01-P1 · La primera comparación
 
@@ -173,7 +172,7 @@ Completá la comparación para que se prenda **ZF**, y fijate que AL siga valien
 
 #### Pasos
 1. Buscá `cmp al, ___`.
-2. Cambiá `___` por `7`: si son iguales, se prende ZF.
+2. Cambiá `___` por `7`. Si son iguales, se prende ZF.
 3. Tocá **Ejecutar**. ZF tiene que quedar en 1 y AL seguir en 7 (`cmp` no cambia nada).
 
 #### Código inicial
@@ -426,8 +425,8 @@ Completá la comparación y el salto para que, con la `s`, BL termine en **1**.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `cmp al, ___`: `'s'`, con comillas simples.
-3. En `je ___`: `abrir` (salta si son iguales).
+2. En `cmp al, ___` va `'s'`, con comillas simples.
+3. En `je ___` va `abrir`, para que salte si son iguales.
 4. Tocá **Ejecutar**. BL tiene que quedar en 1.
 
 #### Código inicial
@@ -536,8 +535,8 @@ Compará con `'R'`. Con `jne equivocada` saltás al mensaje malo; si no saltó, 
 Escribí las órdenes desde cero, donde dice `; tus órdenes`. Kira va a apretar la `R`.
 
 #### Pasos
-1. Borrá `; tus órdenes`. Compará: `cmp al, 'R'` y `jne equivocada` (salta si no es la R).
-2. Si es la R: `lea dx, bien` y `jmp mostrar`.
+1. Borrá `; tus órdenes`. Compará con `cmp al, 'R'` y `jne equivocada`, que salta si no es la R.
+2. Si es la R, van `lea dx, bien` y `jmp mostrar`.
 3. La etiqueta `equivocada:` (sola en su renglón) y debajo `lea dx, mal`.
 4. La etiqueta `mostrar:` y debajo `mov ah, 09h` e `int 21h`.
 5. Tocá **Ejecutar**. Tiene que salir `Pasa, Nova.`
@@ -770,14 +769,11 @@ qué en C un `if` sin llaves se «come» solo la primera línea.
 
 ### Errores habituales
 
-**Ogro: se cayó por el borde.** Te olvidaste el `jmp` al final del primer camino: se ejecuta también el de
-abajo, y salen los dos mensajes.
+**Ogro: se cayó por el borde.** Si te olvidás el `jmp` al final del primer camino, se ejecuta también el de abajo, y salen los dos mensajes.
 
-**Ogro: la condición al revés.** Un `je` donde iba `jne` (o `ja` donde iba `jbe`): el bloque se ejecuta justo
-cuando no tenía que hacerlo.
+**Ogro: la condición al revés.** Con un `je` donde iba `jne` (o `ja` donde iba `jbe`), el bloque se ejecuta justo cuando no tenía que hacerlo.
 
-**Ogro: uno de más o uno de menos.** `ja` donde iba `jae`: el caso del borde (el 3 justo) cae del lado
-equivocado. Probá siempre el valor del borde.
+**Ogro: uno de más o uno de menos.** Con `ja` donde iba `jae`, el caso del borde (el 3 justo) cae del lado equivocado. Probá siempre el valor del borde.
 
 **Ogro: las banderas pisadas.** Un `add` o `dec` entre el `cmp` y el salto cambia los interruptores.
 
@@ -794,7 +790,7 @@ recompensa: xp 10, oro 10
 Para mover la rodilla, el Gólem necesita **más de 3** pociones de aceite. Nova tiene 5 en el cajón. ¿Sobran o faltan?
 
 #### Gheco sugiere
-`cmp pociones, 3` y después `ja sobran`: si hay más de 3, salta. Si no, sigue de largo hasta el mensaje de «faltan» (que ya salta al final con `jmp`).
+`cmp pociones, 3` y después `ja sobran`: si hay más de 3, salta. Si no, sigue de largo hasta el mensaje de «faltan», que ya salta al final con `jmp`.
 
 #### Desafío
 Completá el salto para que, con 5 pociones, el ojo diga `Sobran pociones`.
@@ -999,7 +995,7 @@ Completá el salto para que, con la `x`, BL termine en **1**.
 
 #### Pasos
 1. Buscá `___ sigue`.
-2. Cambiá `___` por `jne` («salta si no es igual»): si no es la x, saltea el sombrero.
+2. Cambiá `___` por `jne` («salta si no es igual»). Si no es la x, saltea el sombrero.
 3. Tocá **Ejecutar**. BL tiene que quedar en 1.
 
 #### Código inicial
@@ -1092,8 +1088,8 @@ Completá la comparación y el salto. Kira va a decir el `7`.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `cmp ah, ___`: `0` (AH tiene el resto de dividir por 2).
-3. En `___ par`: `je` (si el resto es 0, es par).
+2. En `cmp ah, ___` va `0`, porque AH tiene el resto de dividir por 2.
+3. En `___ par` va `je`: si el resto es 0, es par.
 4. Tocá **Ejecutar**. Con el 7 tiene que salir `Es impar.`
 
 #### Código inicial
@@ -1215,9 +1211,9 @@ Después de leer, la fuerza de Kira está en BL y la del ogro en AL. Un solo `cm
 Escribí las órdenes desde cero, donde dice `; tus órdenes`. Kira y el ogro van a decir `5` y `5`.
 
 #### Pasos
-1. Borrá `; tus órdenes`. Compará: `cmp bl, al`.
-2. `ja gana` (BL mayor) y `je empate` (iguales).
-3. Si no: `lea dx, t_pierd` y `jmp mostrar`.
+1. Borrá `; tus órdenes` y compará con `cmp bl, al`.
+2. Después, `ja gana` (BL es mayor) y `je empate` (son iguales).
+3. Si no saltó, `lea dx, t_pierd` y `jmp mostrar`.
 4. `gana:` → `lea dx, t_gana` y `jmp mostrar`.
 5. `empate:` → `lea dx, t_empa`.
 6. `mostrar:` → `mov ah, 09h` e `int 21h`.
@@ -1452,14 +1448,12 @@ iba un número. Validar rangos es lo que separa un programa que se rompe de uno 
 
 ### Errores habituales
 
-**Ogro: el borde que queda afuera.** `jae` donde iba `ja` (o `jbe` donde iba `jb`): el `'9'` o el `'0'` quedan
-del lado equivocado.
+**Ogro: el borde que queda afuera.** Con `jae` donde iba `ja` (o `jbe` donde iba `jb`), el `'9'` o el `'0'` quedan del lado equivocado.
 
 **Ogro: el menú sin caso final.** Si ninguna comparación coincide y no hay un mensaje de «inválida», el Gólem
 sigue de largo y entra al primer caso que encuentre abajo.
 
-**Ogro: comparar el número en vez del carácter.** Después de la `01h`, AL tiene el **carácter** `'4'` (34h), no
-el número 4: se compara con `'4'`, o primero se hace `sub al, '0'`.
+**Ogro: comparar el número en vez del carácter.** Después de la `01h`, AL tiene el **carácter** `'4'` (34h), no el número 4. Por eso se compara con `'4'`, o primero se hace `sub al, '0'`.
 
 ### Micro-misión R02-N03-P1 · ¿Es un dígito?
 
@@ -1474,15 +1468,15 @@ recompensa: xp 10, oro 10
 El primer cliente tiene que decir cuántas sopas quiere, pero aprieta la **k**. Nova tiene que darse cuenta de que eso no es un número.
 
 #### Gheco sugiere
-Dos preguntas: si es **menor** que `'0'`, está afuera (`jb`); si es **mayor** que `'9'`, también (`ja`). Las dos saltan al mismo lugar: `no_digito`.
+Son dos preguntas. Si es **menor** que `'0'`, está afuera (`jb`), y si es **mayor** que `'9'`, también (`ja`). Las dos saltan al mismo lugar: `no_digito`.
 
 #### Desafío
 Completá los dos saltos. El cliente va a apretar la `k`.
 
 #### Pasos
 1. Hay dos `___`, cada uno después de un `cmp`.
-2. Después de `cmp al, '0'`: `jb` («salta si es menor»: está antes del 0).
-3. Después de `cmp al, '9'`: `ja` («salta si es mayor»: está después del 9).
+2. Después de `cmp al, '0'` va `jb` («salta si es menor»), porque está antes del 0.
+3. Después de `cmp al, '9'` va `ja` («salta si es mayor»), porque está después del 9.
 4. Tocá **Ejecutar**. Con la `k` tiene que salir `Eso no es un numero.`
 
 #### Código inicial
@@ -1860,8 +1854,8 @@ Completá el rango de las minúsculas. La tabernera va a apretar la `g`.
 
 #### Pasos
 1. Debajo de `no_mayus:` hay dos `cmp al, ___`.
-2. El primero: `'a'` (la primera minúscula).
-3. El segundo: `'z'` (la última).
+2. El primero es `'a'` (la primera minúscula).
+3. El segundo es `'z'` (la última).
 4. Tocá **Ejecutar**. Con la `g` tiene que salir `Minuscula.`
 
 #### Código inicial
@@ -1995,9 +1989,9 @@ Primero descartá lo que no es un dígito (dos comparaciones). Después, los tra
 Escribí las órdenes desde cero, donde dice `; tus órdenes`. La nota va a ser un `7`.
 
 #### Pasos
-1. Borrá `; tus órdenes`. Lo que no es dígito: `cmp al, '0'`, `jb invalida`, `cmp al, '9'`, `ja invalida`.
-2. Hasta 3: `cmp al, '3'` y `jbe desaprobada`. Hasta 6: `cmp al, '6'` y `jbe aprobada`.
-3. Si no: `lea dx, t_pro` y `jmp mostrar`.
+1. Borrá `; tus órdenes`. Para lo que no es dígito: `cmp al, '0'`, `jb invalida`, `cmp al, '9'` y `ja invalida`.
+2. Hasta 3, `cmp al, '3'` y `jbe desaprobada`. Hasta 6, `cmp al, '6'` y `jbe aprobada`.
+3. Si no, `lea dx, t_pro` y `jmp mostrar`.
 4. `desaprobada:` → `lea dx, t_des` y `jmp mostrar`. `aprobada:` → `lea dx, t_apr` y `jmp mostrar`.
 5. `invalida:` → `lea dx, t_inv`.
 6. `mostrar:` → `mov ah, 09h` e `int 21h`.
@@ -2106,7 +2100,7 @@ end main
 ### Prueba del sello
 
 #### ¿Cómo se pregunta si AL es un dígito?
-Con dos comparaciones: `cmp al, '0'` + `jb` afuera, y `cmp al, '9'` + `ja` afuera.
+Con dos comparaciones: `cmp al, '0'` con `jb` hacia afuera, y `cmp al, '9'` con `ja` hacia afuera.
 
 #### ¿Qué pasa en un menú si falta el caso de «inválida»?
 Si ninguna opción coincide, el Gólem sigue de largo y entra en el primer caso que haya abajo.
@@ -2115,7 +2109,7 @@ Si ninguna opción coincide, el Gólem sigue de largo y entra en el primer caso 
 El primero, el último y uno de afuera de cada lado (los bordes).
 
 #### Después de la `01h`, ¿con qué se compara la tecla `4`: con `4` o con `'4'`?
-Con `'4'`: AL tiene el carácter, no el número.
+Con `'4'`, porque AL tiene el carácter, no el número.
 
 ## R02-N04 · Con signo y sin signo
 
@@ -2245,13 +2239,11 @@ vuelve obvios.
 
 ### Errores habituales
 
-**Ogro: `ja` donde iba `jg`.** Comparar números negativos con saltos sin signo: −1 (`FFh`) «es mayor» que 1.
+**Ogro: `ja` donde iba `jg`.** Si comparás números negativos con saltos sin signo, −1 (`FFh`) «es mayor» que 1.
 
-**Ogro: `jg` para letras o cantidades grandes.** Al revés: un 200 leído con signo es −56, y `jg` dice que es menor
-que 1.
+**Ogro: `jg` para letras o cantidades grandes.** Es al revés: un 200 leído con signo es −56, y `jg` dice que es menor que 1.
 
-**Ogro: el desborde que no se mira.** `127 + 1` en un byte da −128 (y OF = 1): si el número puede crecer, usá 16
-bits.
+**Ogro: el desborde que no se mira.** `127 + 1` en un byte da −128 (y OF = 1). Si el número puede crecer, usá 16 bits.
 
 ### Micro-misión R02-N04-P1 · El termómetro mentiroso
 
@@ -2273,7 +2265,7 @@ El termómetro marca **−1** y el Gólem dice «Hace calor». Un ogro, abrigado
 Tocá **Ejecutar** y mirá lo que dice. Después cambiá el salto para que, con −1, el ojo diga `Hace frio`.
 
 #### Pasos
-1. `ja` compara sin signo: para él, −1 es un número enorme.
+1. `ja` compara sin signo, y para él −1 es un número enorme.
 2. Cambiá `ja  calor` por `jg  calor` (el que entiende negativos).
 3. Tocá **Ejecutar**. Tiene que salir `Hace frio`.
 
@@ -2371,7 +2363,7 @@ Completá la suma para que AL pase de 127 al desborde, y mirá en **Interruptore
 
 #### Pasos
 1. Hay un `___` en `add al, ___`.
-2. Sumale `1`: 127 + 1 se pasa del máximo con signo.
+2. Sumale `1`, así 127 + 1 se pasa del máximo con signo.
 3. Tocá **Ejecutar**. AL tiene que quedar en −128, con OF y SF en 1.
 
 #### Código inicial
@@ -2449,7 +2441,7 @@ Completá el salto para que, con −5, el ojo diga `Gheco debe monedas.`
 
 #### Pasos
 1. Hay un `___` antes de `debe`.
-2. Para «menor que» con signo: `jl`.
+2. Para «menor que» con signo va `jl`.
 3. Tocá **Ejecutar**. Tiene que salir `Gheco debe monedas.`
 
 #### Código inicial
@@ -2544,9 +2536,9 @@ Poné la primera en AL y compará con la segunda. Si AL es **mayor con signo** (
 Escribí las órdenes desde cero, donde dice `; tus órdenes`, para que BL quede con la temperatura más alta.
 
 #### Pasos
-1. Borrá `; tus órdenes`. `mov al, temp1` y `cmp al, temp2`.
-2. Si la primera es mayor (con signo): `jg  primera`.
-3. Si no: `mov bl, temp2` y `jmp listo`.
+1. Borrá `; tus órdenes` y escribí `mov al, temp1` y `cmp al, temp2`.
+2. Si la primera es mayor (con signo), `jg  primera`.
+3. Si no, `mov bl, temp2` y `jmp listo`.
 4. `primera:` → `mov bl, al`. Después, la etiqueta `listo:`.
 5. Tocá **Ejecutar**. BL tiene que quedar en 2.
 
@@ -2875,10 +2867,9 @@ todo lenguaje termina siendo un contador, una comparación y un salto hacia atr�
 
 ### Errores habituales
 
-**Ogro: `loop` con CX en 0.** Da 65.536 vueltas. Si la cantidad puede ser 0, `jcxz` antes del bucle.
+**Ogro: `loop` con CX en 0.** Da 65.536 vueltas. Si la cantidad puede ser 0, poné `jcxz` antes del bucle.
 
-**Ogro: el CX compartido.** Dos `loop` anidados con el mismo CX: el de afuera da una sola vuelta (o infinitas).
-Usá otra palanca para el de afuera.
+**Ogro: el CX compartido.** Con dos `loop` anidados y el mismo CX, el de afuera da una sola vuelta (o infinitas). Usá otra palanca para el de afuera.
 
 **Ogro: pisar CX adentro del cuerpo.** Un `mov cx, …` dentro del bucle (para otra cosa) arruina la cuenta.
 
@@ -2898,15 +2889,15 @@ recompensa: xp 10, oro 10
 Antes de girar la manivela, Nova quiere contar para atrás, como en las carreras: 5, 4, 3, 2, 1.
 
 #### Gheco sugiere
-Poné en CX cuántas vueltas querés. Adentro, CX va valiendo 5, 4, 3, 2, 1: mostralo con `+ '0'`. Al final del cuerpo, `loop` con el nombre de la etiqueta.
+Poné en CX cuántas vueltas querés. Adentro, CX va valiendo 5, 4, 3, 2 y 1, y lo mostrás con `+ '0'`. Al final del cuerpo va `loop` con el nombre de la etiqueta.
 
 #### Desafío
 Completá la cantidad de vueltas y el `loop` para que el ojo muestre la cuenta regresiva.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `mov cx, ___`: las vueltas, `5`.
-3. En `loop ___`: la etiqueta del bucle, `cuenta`.
+2. En `mov cx, ___` van las vueltas: `5`.
+3. En `loop ___` va la etiqueta del bucle, `cuenta`.
 4. Tocá **Ejecutar**. Tiene que salir `5 4 3 2 1`.
 
 #### Código inicial
@@ -2989,14 +2980,14 @@ recompensa: xp 15, oro 15
 Cada vuelta de manivela le da al resorte tanta fuerza como el número de la vuelta: la quinta da 5, la cuarta 4… Nova quiere saber cuánta fuerza juntó en total.
 
 #### Gheco sugiere
-BL es el **acumulador**: empieza en 0. En cada vuelta, sumale CL (que va 5, 4, 3, 2, 1).
+BL es el **acumulador**, y empieza en 0. En cada vuelta, sumale CL (que va 5, 4, 3, 2, 1).
 
 #### Desafío
 Completá la suma de adentro del bucle para que BL termine con la fuerza total.
 
 #### Pasos
 1. Hay un `___` en `add bl, ___`.
-2. Sumá el contador de vueltas: `cl`.
+2. Sumá el contador de vueltas, `cl`.
 3. Tocá **Ejecutar**. BL tiene que quedar en 15.
 
 #### Código inicial
@@ -3175,16 +3166,16 @@ recompensa: xp 15, oro 15
 Para proteger el resorte, Nova quiere levantar una muralla de **3** filas de **6** ladrillos cada una.
 
 #### Gheco sugiere
-El bucle de adentro dibuja una fila con `loop` (CX = 6). El de afuera cuenta las filas con **BL**: después de cada fila, salto de renglón, `dec bl` y `jnz filas` (salta si BL no llegó a 0). Ojo: el `mov cx, 6` va **adentro** del bucle de afuera, para que cada fila empiece de nuevo.
+El bucle de adentro dibuja una fila con `loop` (CX = 6). El de afuera cuenta las filas con **BL**: después de cada fila van el salto de renglón, `dec bl` y `jnz filas`, que salta si BL no llegó a 0. Ojo, el `mov cx, 6` va **adentro** del bucle de afuera, para que cada fila empiece de nuevo.
 
 #### Desafío
 Completá las tres órdenes que faltan para que se dibujen las 3 filas.
 
 #### Pasos
 1. Hay tres `___`.
-2. En `mov bl, ___`: las filas, `3`.
-3. En `mov cx, ___`: los ladrillos por fila, `6`.
-4. Antes de `filas` (después del `dec bl`): `jnz`.
+2. En `mov bl, ___` van las filas: `3`.
+3. En `mov cx, ___`, los ladrillos por fila: `6`.
+4. Antes de `filas` (después del `dec bl`) va `jnz`.
 5. Tocá **Ejecutar**. Tienen que salir tres filas de `######`.
 
 #### Código inicial
@@ -3530,10 +3521,9 @@ el «hasta que».
 
 ### Errores habituales
 
-**Ogro: el bucle infinito.** Un «mientras» en el que nada cambia la condición (falta el `add calor, 3`): «El Gólem
-se quedó dando vueltas».
+**Ogro: el bucle infinito.** Es un «mientras» en el que nada cambia la condición (falta el `add calor, 3`), y el Gólem avisa: «El Gólem se quedó dando vueltas».
 
-**Ogro: uno de más.** `ja` donde iba `jae` da una vuelta extra. Revisá siempre el primer y el último valor.
+**Ogro: uno de más.** Un `ja` donde iba `jae` da una vuelta extra. Revisá siempre el primer y el último valor.
 
 **Ogro: el «mientras» que nunca entra.** Si la condición ya no se cumple de entrada, el cuerpo no se ejecuta ni
 una vez. Si tiene que ejecutarse al menos una vez, es un «hasta que».
@@ -3551,15 +3541,15 @@ recompensa: xp 10, oro 10
 El horno de la cadera necesita llegar a **8** de calor. Cada soplido del fuelle suma 3. Nova sopla **mientras** el calor sea menor que 8.
 
 #### Gheco sugiere
-Arriba de todo, la pregunta: `cmp calor, 8` y, si ya es **mayor o igual**, salir (`jae fin_mientras`). Al final del cuerpo, `jmp mientras` para volver a preguntar.
+Arriba de todo va la pregunta: `cmp calor, 8` y, si ya es **mayor o igual**, salir (`jae fin_mientras`). Al final del cuerpo, `jmp mientras` vuelve a preguntar.
 
 #### Desafío
 Completá el salto de salida y el de vuelta.
 
 #### Pasos
 1. Hay dos `___`.
-2. El de salida, después de `cmp calor, 8`: `jae fin_mientras` (si ya llegó a 8 o más).
-3. El de vuelta, después del `add`: `jmp mientras`.
+2. El de salida, después de `cmp calor, 8`, es `jae fin_mientras` (si ya llegó a 8 o más).
+3. El de vuelta, después del `add`, es `jmp mientras`.
 4. Tocá **Ejecutar**. `[calor]` tiene que quedar en 9.
 
 #### Código inicial
@@ -3645,7 +3635,7 @@ Ejecutá **paso a paso**: ¿qué cambia en cada vuelta? Si `calor` no sube nunca
 Tocá **Ejecutar** y mirá el aviso. Después agregá lo que falta para que el calor suba de a 3 y el bucle termine.
 
 #### Pasos
-1. Dentro del bucle, nada cambia el calor: por eso no termina.
+1. Dentro del bucle nada cambia el calor, y por eso no termina.
 2. Después de `jae fin_mientras`, agregá `add calor, 3`.
 3. Tocá **Ejecutar**. `[calor]` tiene que quedar en 9.
 
@@ -3821,15 +3811,15 @@ recompensa: xp 15, oro 15
 Kira golpea la puerta de la cadera para que le abran: cada **g** es un golpe, y la **x** quiere decir «basta». El Gólem tiene que contar los golpes **hasta que** llegue la x.
 
 #### Gheco sugiere
-El cuerpo va primero: leer una tecla y, si es `'g'`, sumar un golpe. Al final, la pregunta: si **no** es la `'x'`, volver a `hacer`.
+El cuerpo va primero: leer una tecla y, si es `'g'`, sumar un golpe. Al final va la pregunta: si **no** es la `'x'`, volver a `hacer`.
 
 #### Desafío
 Completá la comparación del final y el salto de vuelta. Kira va a golpear `g`, `g`, `z`, `g` y `x`.
 
 #### Pasos
 1. Hay dos `___` después de `no_golpe:`.
-2. Compará con la tecla de salida: `cmp al, 'x'`.
-3. Si no es esa, volvé: `jne hacer`.
+2. Compará con la tecla de salida, `cmp al, 'x'`.
+3. Si no es esa, volvé con `jne hacer`.
 4. Tocá **Ejecutar**. Tiene que salir `Golpes: 3`.
 
 #### Código inicial
@@ -3950,7 +3940,7 @@ Escribí las órdenes desde cero, donde dice `; tus órdenes`. Kira va a dictar 
 
 #### Pasos
 1. Borrá `; tus órdenes`. La etiqueta `leer:`, `mov ah, 01h` e `int 21h` (lee una tecla en AL).
-2. `cmp al, 'a'` y `jne no_a`. Si es una a: `inc aes`.
+2. `cmp al, 'a'` y `jne no_a`. Si es una a, `inc aes`.
 3. `no_a:` → `cmp al, '.'` y `jne leer`.
 4. Mostrá el texto: `lea dx, t_aes`, `mov ah, 09h` e `int 21h`.
 5. Mostrá el número: `mov dl, aes`, `add dl, '0'`, `mov ah, 02h` e `int 21h`.
@@ -4048,10 +4038,10 @@ El «mientras» pregunta antes (puede no ejecutarse nunca); el «hasta que» pre
 Porque nada en el cuerpo cambia lo que mira la condición.
 
 #### En un «mientras calor < 8», ¿con qué salto se sale?
-Con el contrario: `jae` (mayor o igual).
+Con el contrario, `jae` (mayor o igual).
 
 #### ¿Qué conviene usar para leer teclas hasta que el usuario escriba un punto?
-Un «hacer… hasta que»: leer primero y preguntar al final.
+Con un «hacer… hasta que», que lee primero y pregunta al final.
 
 ## R02-N07 · Bits y máscaras: los interruptores de a uno
 
@@ -4108,17 +4098,14 @@ cambia el signo (`5` → `FBh`, −5). Por eso `neg` es lo mismo que `not` y des
 | **invertir** bits | `xor` | 1 en los bits a invertir | `xor x, 00000001b` |
 | **consultar** un bit | `test` | 1 en el bit a mirar | `test x, 1` + `jz` / `jnz` |
 
-Los bits se numeran desde la **derecha**, empezando por el 0. `test` es un `and` que no guarda el resultado: solo
-prende ZF si el bit estaba en 0.
+Los bits se numeran desde la **derecha**, empezando por el 0. `test` es un `and` que no guarda el resultado, así que solo prende ZF si el bit estaba en 0.
 
 #### Mayúsculas y minúsculas
-`'A'` es `01000001b` y `'a'` es `01100001b`: solo cambia el **bit 5** (que vale 32). `or al, 00100000b` pasa a
-minúscula; `and al, 11011111b`, a mayúscula; `xor al, 00100000b` invierte.
+`'A'` es `01000001b` y `'a'` es `01100001b`, así que solo cambia el **bit 5** (que vale 32). `or al, 00100000b` pasa a minúscula, `and al, 11011111b` pasa a mayúscula y `xor al, 00100000b` la invierte.
 
 #### Correr los bits
-- `shl x, 1`: corre los bits a la izquierda (entra un 0 por la derecha; el que se cae va a **CF**): **× 2**.
-- `shr x, 1`: los corre a la derecha: **÷ 2** sin signo. `sar x, 1` hace lo mismo con signo (conserva el bit de
-  signo).
+- `shl x, 1` corre los bits a la izquierda (entra un 0 por la derecha, y el que se cae va a **CF**). Es **× 2**.
+- `shr x, 1` los corre a la derecha, y es **÷ 2** sin signo. `sar x, 1` hace lo mismo con signo (conserva el bit de signo).
 - En el 8086, para correr **más de un lugar**, la cantidad va en CL: `mov cl, 3` y `shl al, cl`.
 
 > **Puente con otras lenguas.** `&`, `|`, `^`, `~`, `<<` y `>>` de C, Python, Java y JavaScript son exactamente
@@ -4178,14 +4165,13 @@ usan solos cuando escribís `x * 8`.
 ```
 main.asm(9) : Error A2030: Instruction or register not accepted in current CPU mode
 ```
-`mov cl, 3` y `shl al, cl`.
+Se arregla con `mov cl, 3` y `shl al, cl`.
 
-**Ogro: la máscara al revés.** `and x, 00000100b` para «apagar el bit 2» apaga **todos los demás** y deja solo
-ese. Para apagar, la máscara tiene 0 donde se apaga.
+**Ogro: la máscara al revés.** Usar `and x, 00000100b` para «apagar el bit 2» apaga **todos los demás** y deja solo ese. Para apagar, la máscara tiene 0 donde se apaga.
 
 **Ogro: `test` y el salto equivocado.** `jz` salta si el bit es **0**; `jnz`, si es 1.
 
-**Ogro: `shr` a un negativo.** `shr` mete ceros: −8 (`F8h`) pasa a 124. Para dividir con signo, `sar`.
+**Ogro: `shr` a un negativo.** `shr` mete ceros, así que −8 (`F8h`) pasa a 124. Para dividir con signo se usa `sar`.
 
 ### Micro-misión R02-N07-P1 · Apagar el freno
 
@@ -4207,7 +4193,7 @@ Completá la máscara para que el tablero quede en `00000101b` (5).
 
 #### Pasos
 1. Hay un `___` en `and tablero, ___`.
-2. Para apagar solo el bit 1 (el freno), la máscara tiene todos en 1 menos ese: `11111101b`.
+2. Para apagar solo el bit 1 (el freno), la máscara tiene todos en 1 menos ese, o sea, `11111101b`.
 3. Tocá **Ejecutar**. `[tablero]` tiene que quedar en 5.
 
 #### Código inicial
@@ -4283,7 +4269,7 @@ Completá la máscara para que AL pase de `'K'` a `'k'` y el ojo la muestre.
 
 #### Pasos
 1. Hay un `___` en `or  al, ___`.
-2. La minúscula tiene prendido el bit 5: `00100000b`.
+2. La minúscula tiene prendido el bit 5, así que va `00100000b`.
 3. Tocá **Ejecutar**. Tiene que salir `k`.
 
 #### Código inicial
@@ -4367,8 +4353,8 @@ Completá el `test` y el salto. Kira va a decir el `6`.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `test al, ___`: el bit de más a la derecha, `1`.
-3. En el salto: si dio cero, es par: `jz  par`.
+2. En `test al, ___` va el bit de más a la derecha, `1`.
+3. En el salto, si dio cero es par, así que va `jz  par`.
 4. Tocá **Ejecutar**. Tiene que salir `Es par.`
 
 #### Código inicial
@@ -4560,7 +4546,7 @@ Escribí las órdenes desde cero, donde dice `; tus órdenes`, para que el ojo m
 
 #### Pasos
 1. Borrá `; tus órdenes`. `mov cx, 8` y la etiqueta `bits:`.
-2. `shl bl, 1`: el bit de la izquierda cae en el acarreo (CF).
+2. `shl bl, 1` hace caer el bit de la izquierda en el acarreo (CF).
 3. `mov dl, '0'`. Si no hubo acarreo, `jnc cero`; si hubo, `mov dl, '1'`.
 4. `cero:` → `mov ah, 02h`, `int 21h` y `loop bits`.
 5. Tocá **Ejecutar**. Tiene que salir `N = 01001110`.
@@ -4660,7 +4646,7 @@ Completá la máscara de las dos órdenes `xor` para que el ojo muestre `Nn`.
 
 #### Pasos
 1. Hay dos `___`, uno en cada `xor`.
-2. Los dos con la misma máscara, la del bit 5: `00100000b`.
+2. Los dos van con la misma máscara, la del bit 5: `00100000b`.
 3. Tocá **Ejecutar**. Tiene que salir `Nn`.
 
 #### Código inicial
@@ -4740,7 +4726,7 @@ Gheco le debe **8** chispas a Nova: en su cajón dice `−8`. Nova le perdona la
 #### Gheco sugiere
 `−8` en un byte es `F8h` = `11111000b`. El bit de más a la izquierda en 1 dice «negativo».
 
-- `shr` corre todo a la derecha y mete un **0** por la izquierda: `01111100b` = 124. El signo se perdió.
+- `shr` corre todo a la derecha y mete un **0** por la izquierda, así que queda `01111100b` = 124. El signo se perdió.
 - **`sar`** (*shift arithmetic right*) corre igual, pero **copia el bit de signo**: `11111100b` = `FCh` = −4.
 
 Para dividir por 2 algo que puede ser negativo, `sar`. Para cantidades sin signo, `shr`.
@@ -4801,7 +4787,7 @@ end main
 ```
 
 #### Al superarla
-AL = `FCh`: −4. Gheco debe la mitad, no ciento veinticuatro. El ogro, que esperaba quedarse con la diferencia, se va rascándose la cabeza.
+AL = `FCh`, o sea, −4. Gheco debe la mitad, no ciento veinticuatro. El ogro, que esperaba quedarse con la diferencia, se va rascándose la cabeza.
 
 #### Imagen
 - Una fila de ocho lucecitas de bronce en la pared de la cintura de un gólem, corriéndose un lugar a la derecha, con la primera de la izquierda que se copia encendida, en una sala mecánica de bronce.
@@ -4830,8 +4816,8 @@ Completá las dos órdenes: la que da vuelta todas las luces del cajón `luces`,
 
 #### Pasos
 1. Hay dos `___`.
-2. El primero da vuelta todos los bits: `not luces`.
-3. El segundo suma uno: `inc al`.
+2. El primero da vuelta todos los bits, con `not luces`.
+3. El segundo suma uno, con `inc al`.
 4. Tocá **Ejecutar**. `[luces]` tiene que quedar en `5Ah` y AL en `FBh`.
 
 #### Código inicial
@@ -4952,8 +4938,7 @@ armas   db 'E', 'A', 'B', 'L', 'D'    ; 5 bytes seguidos
 danio   db 3, 5, 2, 7, 4
 escudos dw 6, 9, 4                    ; 3 words: 6 bytes
 ```
-`armas` es el **primer** cajón; el elemento `i` está en `armas + i`. En un arreglo de **words**, cada elemento
-ocupa 2 cajones: el elemento `i` está en `escudos + 2*i`.
+`armas` es el **primer** cajón, y el elemento `i` está en `armas + i`. En un arreglo de **words**, cada elemento ocupa 2 cajones, así que el elemento `i` está en `escudos + 2*i`.
 
 #### Recorrer con un puntero
 ```asm
@@ -4977,9 +4962,7 @@ Las dos formas valen; la del índice deja a mano la **posición**, útil para sa
 Entre corchetes solo pueden ir **BX, SI, DI y BP**. Se pueden combinar: `[bx + si]`, `[bx + 2]`, `danio[si]`.
 
 #### Matrices
-Una matriz de 3 filas × 4 columnas se guarda **fila tras fila**. El elemento `[fila][col]` está en
-`mapa + fila * 4 + col`. Al revés: si sabés la posición, dividila por 4: el cociente es la fila y el resto la
-columna.
+Una matriz de 3 filas × 4 columnas se guarda **fila tras fila**. El elemento `[fila][col]` está en `mapa + fila * 4 + col`. Y al revés, si sabés la posición, dividila por 4: el cociente es la fila y el resto, la columna.
 
 > **Puente con otras lenguas.** `danio[si]` es el `danio[i]` de C, Python o Java; `[si]` con `inc si` es recorrer
 > con un puntero (`*p++` en C). Y la fórmula de la matriz es la que usa C por dentro con `mapa[fila][col]`.
@@ -5073,7 +5056,7 @@ Usá BX, SI, DI o BP.
 ```
 main.asm(11) : Error A2182: Instruction operand must have size
 ```
-`inc byte ptr [si]` o `inc word ptr [si]`.
+Se arregla con `inc byte ptr [si]` o `inc word ptr [si]`.
 
 ### Micro-misión R02-N08-P1 · El cuarto cajón
 
@@ -5095,7 +5078,7 @@ Completá el índice para que AL quede con el daño de la cuarta arma.
 
 #### Pasos
 1. Hay un `___` en `mov si, ___`.
-2. Se cuenta desde 0: la cuarta arma está en la posición `3`.
+2. Se cuenta desde 0, así que la cuarta arma está en la posición `3`.
 3. Tocá **Ejecutar**. AL tiene que quedar en 7.
 
 #### Código inicial
@@ -5174,8 +5157,8 @@ Completá la lectura y el avance para que el ojo muestre `EABLD`.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `mov dl, [___]`: el índice, `si`.
-3. En `inc ___`: avanzá el índice, `si`.
+2. En `mov dl, [___]` va el índice, `si`.
+3. En `inc ___`, avanzá el índice: `si`.
 4. Tocá **Ejecutar**. Tiene que salir `EABLD`.
 
 #### Código inicial
@@ -5266,7 +5249,7 @@ Los escudos son **words**: cada uno ocupa 2 cajones. Con `inc si`, SI avanza med
 Ejecutá y mirá AX. Después arreglá el avance para que AX termine con la resistencia total: **19**.
 
 #### Pasos
-1. Los escudos son palabras: cada uno ocupa 2 bytes.
+1. Los escudos son palabras, y cada uno ocupa 2 bytes.
 2. Cambiá `inc si` por `add si, 2`.
 3. Tocá **Ejecutar**. AX tiene que quedar en 19.
 
@@ -5439,15 +5422,15 @@ recompensa: xp 15, oro 15
 Para devolver las armas a su lugar, Kira quiere recorrer el arsenal **desde la última hasta la primera**.
 
 #### Gheco sugiere
-Hay 5 armas: la última está en el índice **4**. Empezá SI ahí, mostrá `armas[si]` y **bajá** SI en cada vuelta.
+Hay 5 armas, así que la última está en el índice **4**. Empezá SI ahí, mostrá `armas[si]` y **bajá** SI en cada vuelta.
 
 #### Desafío
 Completá el índice inicial y la orden que lo hace bajar, para que el ojo muestre `DLBAE`.
 
 #### Pasos
 1. Hay dos `___`.
-2. En `mov si, ___`: el último lugar, `4`.
-3. En `___ si`: que baje, `dec`.
+2. En `mov si, ___` va el último lugar, `4`.
+3. En `___ si` va `dec`, para que baje.
 4. Tocá **Ejecutar**. Tiene que salir `DLBAE`.
 
 #### Código inicial
@@ -5643,7 +5626,7 @@ end main
 Un 2: el tercer elemento (el primero es el índice 0).
 
 #### ¿Cuánto avanza SI en un arreglo de words?
-De a 2 (`add si, 2`): cada elemento ocupa dos cajones.
+De a 2 (`add si, 2`), porque cada elemento ocupa dos cajones.
 
 #### ¿Qué palancas pueden ir entre corchetes?
 BX, SI, DI y BP.
@@ -5759,9 +5742,9 @@ a un programador que adivina de uno que encuentra.
 
 ### Errores habituales
 
-**Ogro: las banderas pisadas.** Un `inc` entre el `cmp` y el salto: el salto mira el `inc`, no el `cmp`.
+**Ogro: las banderas pisadas.** Si hay un `inc` entre el `cmp` y el salto, el salto mira el `inc`, no el `cmp`.
 
-**Ogro: el signo equivocado.** `jb` para contar temperaturas bajo cero: −2 (`FEh`) no es menor que 0 sin signo.
+**Ogro: el signo equivocado.** Si usás `jb` para contar temperaturas bajo cero, −2 (`FEh`) no es menor que 0 sin signo.
 
 **Ogro: CX pisado.** Un `mov cx` adentro de un bucle con `loop` lo reinicia en cada vuelta.
 
@@ -5981,7 +5964,7 @@ Tocá **Ejecutar** y mirá el aviso. Después arreglá el bucle de afuera para q
 
 #### Pasos
 1. El bucle de adentro también usa CX y pisa la cuenta de las filas.
-2. Contá las filas con BL: cambiá `mov cx, 2` por `mov bl, 2`.
+2. Contá las filas con BL. Para eso, cambiá `mov cx, 2` por `mov bl, 2`.
 3. Al final, cambiá `loop filas` por `dec bl` y `jnz filas`.
 4. Tocá **Ejecutar**. Tienen que salir dos filas de `###`.
 
@@ -6080,7 +6063,7 @@ El ogro juega su última carta: una **piedra** con un acertijo. —Te dicto núm
 Kira se pone al lado de Nova. —Yo te dicto —le dice—. Vos no te equivoques.
 
 #### Gheco sugiere
-Un «hasta que» con la `01h` hasta el `'.'`. Adentro: si la tecla es un dígito (entre `'0'` y `'9'`), restale `'0'` y sumala a BL; si no, ignorala. Al final: mostrá BL en dos cifras (guardá antes una copia, porque el `div` la rompe) y usá `test` con el bit 0 para elegir «par» o «impar».
+Es un «hasta que» con la `01h` hasta el `'.'`. Adentro, si la tecla es un dígito (entre `'0'` y `'9'`), restale `'0'` y sumala a BL; si no, ignorala. Al final, mostrá BL en dos cifras (guardá antes una copia, porque el `div` la rompe) y usá `test` con el bit 0 para elegir «par» o «impar».
 
 #### Desafío
 Escribí las órdenes desde cero, donde dice `; tus órdenes`. Kira va a dictar `3`, `x`, `5`, `8` y `.`.
@@ -6961,8 +6944,7 @@ mov al, 10000001b
 rol al, 1          ; AL = 00000011b: el 1 de la izquierda entró por la derecha
 ```
 
-Ocho `rol al, 1` dejan AL como estaba: es una rueda. Como `shl`, para girar más de un lugar la cantidad va en
-**CL**: `mov cl, 3` y `rol al, cl`.
+Ocho `rol al, 1` dejan AL como estaba, porque es una rueda. Como con `shl`, para girar más de un lugar la cantidad va en **CL**: `mov cl, 3` y `rol al, cl`.
 
 #### Las dos mitades de un byte
 Cada dígito hexadecimal son **4 bits**. Girar un byte 4 lugares cambia de lugar sus dos dígitos: `3Ch` pasa a
@@ -7088,16 +7070,13 @@ como la de `xlat` son la forma más rápida de traducir: códigos de teclas, col
 ```
 main.asm(9) : Error A2030: Instruction or register not accepted in current CPU mode
 ```
-`mov cl, 4` y `rol al, cl`.
+Se arregla con `mov cl, 4` y `rol al, cl`.
 
-**Ogro: `xlat` sin la tabla en BX.** `xlat` siempre mira BX: si BX señala otra cosa, devuelve cualquier byte.
-`lea bx, hexa` antes.
+**Ogro: `xlat` sin la tabla en BX.** `xlat` siempre mira BX, así que si BX señala otra cosa, devuelve cualquier byte. Antes va `lea bx, hexa`.
 
-**Ogro: CL compartido.** Si CL tiene la cantidad de giro, no lo uses también para contar vueltas con `loop`
-(usa CX): contá con otra palanca (`dec ch` + `jnz`).
+**Ogro: CL compartido.** Si CL tiene la cantidad de giro, no lo uses también para contar vueltas con `loop` (usa CX). Contá con otra palanca (`dec ch` + `jnz`).
 
-**Ogro: el dígito sin máscara.** Después de girar, AL tiene los dos dígitos; sin `and al, 0Fh`, `xlat` busca en
-la posición 75 en vez de la 11.
+**Ogro: el dígito sin máscara.** Después de girar, AL tiene los dos dígitos, y sin `and al, 0Fh`, `xlat` busca en la posición 75 en vez de la 11.
 
 ### Micro-misión R02-N11-P1 · La rueda de la cerradura
 
@@ -7115,7 +7094,7 @@ La cerradura tiene dos lucecitas prendidas, una en cada punta: `10000001b`. Para
 `shl` corre los bits y el que se cae por la izquierda **se pierde**. **`rol`** (*rotate left*) los **gira**: el que se cae por la izquierda vuelve a entrar por la derecha. Con `rol al, 1`, `10000001b` pasa a `00000011b`.
 
 #### Desafío
-Tocá **Ejecutar** y mirá AL (`02h`: se perdió una luz). Después cambiá la orden para que AL quede en `03h`.
+Tocá **Ejecutar** y mirá AL: vale `02h`, porque se perdió una luz. Después cambiá la orden para que AL quede en `03h`.
 
 #### Pasos
 1. `shl` tira el bit que sale por la izquierda.
@@ -7281,8 +7260,8 @@ Completá las dos órdenes: la que gira AL para que quede en **C3h**, y la que d
 
 #### Pasos
 1. Hay dos `___`.
-2. El primero gira las dos mitades de AL: `rol al, cl` (CL ya vale 4).
-3. El segundo intercambia las dos mitades de BX: `xchg bh, bl`.
+2. El primero gira las dos mitades de AL con `rol al, cl` (CL ya vale 4).
+3. El segundo intercambia las dos mitades de BX con `xchg bh, bl`.
 4. Tocá **Ejecutar**. AL tiene que quedar en `C3h` y BX en `3412h`.
 
 #### Código inicial
@@ -7465,18 +7444,18 @@ La puerta pide la contraseña final: el código de la letra **Z** en hexadecimal
 `'Z'` es un byte con dos dígitos hexadecimales. Para mostrarlos:
 
 1. **El de la izquierda:** copiá la letra en AL y corréla 4 lugares a la derecha (`shr al, cl`, con CL = 4). Buscá su letra con `xlat` y mostrala.
-2. **El de la derecha:** copiá la letra otra vez en AL y quedate con los 4 bits de la derecha (`and al, 0Fh`). `xlat` y mostrala.
+2. **El de la derecha:** copiá la letra otra vez en AL y quedate con los 4 bits de la derecha (`and al, 0Fh`). Buscala con `xlat` y mostrala.
 
-Guardá la letra en CH: la `02h` cambia AL.
+Guardá la letra en CH, porque la `02h` cambia AL.
 
 #### Desafío
 Escribí las órdenes desde cero, donde dice `; tus órdenes`, para que el ojo muestre el código de la Z: **5A**.
 
 #### Pasos
-1. Borrá `; tus órdenes`. La cifra de arriba: `mov al, ch` y `shr al, cl` (CL vale 4).
+1. Borrá `; tus órdenes`. Para la cifra de arriba, `mov al, ch` y `shr al, cl` (CL vale 4).
 2. Buscala en la tabla y mostrala: `xlat`, `mov dl, al`, `mov ah, 02h` e `int 21h`.
-3. La cifra de abajo: `mov al, ch` y `and al, 0Fh`.
-4. Lo mismo: `xlat`, `mov dl, al`, `mov ah, 02h` e `int 21h`.
+3. Para la cifra de abajo, `mov al, ch` y `and al, 0Fh`.
+4. Y lo mismo que antes: `xlat`, `mov dl, al`, `mov ah, 02h` e `int 21h`.
 5. Tocá **Ejecutar**. Tiene que salir `5A`.
 
 #### Código inicial
@@ -7564,7 +7543,7 @@ recompensa: xp 20, oro 20
 Del otro lado de la puerta hay un contador de pasos del Gólem tan grande que ocupa dos ruedas: DX tiene la parte alta y AX la baja. Hay que **duplicarlo**. Nova corre las dos ruedas con `shl`… y un goblin se queda con un bit en el bolsillo.
 
 #### Gheco sugiere
-DX:AX = `0001h:8000h`. `shl ax, 1` deja AX en 0 y el bit de arriba cae en **CF**. Pero `shl dx, 1` mete un **0** por la derecha: el bit que cayó de AX se pierde, y DX queda en 2 en vez de 3.
+DX:AX = `0001h:8000h`. `shl ax, 1` deja AX en 0, y el bit de arriba cae en **CF**. Pero `shl dx, 1` mete un **0** por la derecha, así que el bit que cayó de AX se pierde y DX queda en 2 en vez de 3.
 
 **`rcl`** (*rotate through carry left*) gira pasando por CF: lo que había en CF entra por la derecha. Con `rcl dx, 1`, el bit que se cayó de AX llega a DX. Para dividir por 2 es al revés: `shr dx, 1` y `rcr ax, 1`.
 
@@ -7627,7 +7606,7 @@ end main
 ```
 
 #### Al superarla
-DX:AX = `0003h:0000h`: el doble exacto. El goblin se revisa el bolsillo y está vacío: el bit pasó por CF y llegó a destino. —Una rueda de nueve —dice Nova—. La novena es el interruptor.
+DX:AX = `0003h:0000h`, el doble exacto. El goblin se revisa el bolsillo y está vacío: el bit pasó por CF y llegó a destino. —Una rueda de nueve —dice Nova—. La novena es el interruptor.
 
 #### Imagen
 - Dos ruedas de lucecitas de bronce una al lado de la otra en una pared mecánica, con una chispa cian saltando de la rueda de la derecha a la de la izquierda a través de una perilla en el medio.
@@ -7641,7 +7620,7 @@ DX:AX = `0003h:0000h`: el doble exacto. El goblin se revisa el bolsillo y está 
 `shl` pierde el bit que se cae; `rol` lo vuelve a meter por el otro lado.
 
 #### ¿Cómo se gira AL tres lugares en el 8086?
-`mov cl, 3` y `rol al, cl` (o `ror`): `rol al, 3` no existe.
+Con `mov cl, 3` y `rol al, cl` (o `ror`), porque `rol al, 3` no existe.
 
 #### ¿Qué hace `xlat`?
 Reemplaza AL por el byte de la tabla que señala BX, en la posición AL.
@@ -7650,8 +7629,7 @@ Reemplaza AL por el byte de la tabla que señala BX, en la posición AL.
 Con `xchg ah, al`.
 
 #### ¿Qué diferencia hay entre `rol` y `rcl`?
-`rol` gira los 8 bits (el que cae entra por el otro lado); `rcl` gira 9: el que cae va a CF y lo que había en CF
-entra. Sirve para correr números de dos palancas.
+`rol` gira los 8 bits, y el que cae entra por el otro lado. `rcl` gira 9: el que cae va a CF y lo que había en CF entra. Sirve para correr números de dos palancas.
 
 ## R02-N12 · Las órdenes de fila: `lodsb`, `stosb`, `movsb`, `scasb`, `cmpsb` y `rep`
 
@@ -7805,14 +7783,11 @@ de las más cuidadas de toda la programación.
 **Goblin: el ES que falta.** Sin `mov es, ax`, `stosb`, `movsb`, `scasb` y `cmpsb` trabajan en otro lado de la
 memoria: el destino queda vacío y, al mostrarlo, el Gólem dice *«la cadena no termina en '$'»*.
 
-**Ogro: CX sin cargar.** `rep` repite CX veces: si CX quedó en 0, no hace nada; si quedó con basura, recorre
-miles de cajones.
+**Ogro: CX sin cargar.** `rep` repite CX veces. Si CX quedó en 0, no hace nada, y si quedó con basura, recorre miles de cajones.
 
-**Ogro: `rep` con `scasb` o `cmpsb`.** `rep scasb` no se detiene al encontrar: para buscar es `repne`, y para
-comparar, `repe`.
+**Ogro: `rep` con `scasb` o `cmpsb`.** `rep scasb` no se detiene al encontrar. Para buscar va `repne`, y para comparar, `repe`.
 
-**Ogro: DI pasado de largo.** Después de `repne scasb`, DI quedó **uno después** de lo que encontró: la posición
-es DI − 1.
+**Ogro: DI pasado de largo.** Después de `repne scasb`, DI quedó **uno después** de lo que encontró, así que la posición es DI − 1.
 
 **Ogro: el sentido olvidado.** Si alguien dejó DF en 1 (`std`), todo va para atrás. Un `cld` antes no cuesta nada.
 
@@ -7829,7 +7804,7 @@ recompensa: xp 15, oro 15
 Por la cinta de la izquierda pasa un nombre, letra por letra, y la mano mecánica las va tomando una por una: **K**, **I**, **R**, **A**. Kira se ríe: es el suyo.
 
 #### Gheco sugiere
-**`lodsb`** toma el cajón que señala SI, lo deja en AL y corre SI al siguiente: es `mov al, [si]` y `inc si` en una sola orden (el `*p++` de C). Para leer no hace falta ES: SI trabaja con DS.
+**`lodsb`** toma el cajón que señala SI, lo deja en AL y corre SI al siguiente. Es `mov al, [si]` y `inc si` en una sola orden (el `*p++` de C). Para leer no hace falta ES, porque SI trabaja con DS.
 
 #### Desafío
 Completá la orden que toma la letra, para que el ojo muestre **KIRA**.
@@ -8020,7 +7995,7 @@ recompensa: xp 15, oro 15
 Nova quiere una copia del nombre `NOVA` para guardarla en otra fila. Usa `rep movsb`, pero cuando la muestra, un **goblin** se ríe: *«la cadena no termina en '$'»*. La copia nunca llegó.
 
 #### Gheco sugiere
-**`movsb`** copia el cajón de [SI] al de [DI] y corre los dos: ¡la única orden que va de cajón a cajón! Con `rep`, copia CX cajones. Es el `memcpy` de C.
+**`movsb`** copia el cajón de [SI] al de [DI] y corre los dos. ¡Es la única orden que va de cajón a cajón! Con `rep`, copia CX cajones. Es el `memcpy` de C.
 
 Pero DI trabaja con **ES**, y al empezar ES no señala `.data`. La copia se fue a otro lado de la memoria y `copia` quedó vacía. Falta `mov es, ax` al lado de `mov ds, ax`.
 
@@ -8197,7 +8172,7 @@ end main
 ```
 
 #### Al superarla
-BX = 3: la J es la cuarta letra (la 0 es la F). La cinta se detuvo justo después de ella, sin recorrer el resto. —Para cuando la encuentra —dice Nova—. No pierde tiempo.
+BX = 3, porque la J es la cuarta letra (la 0 es la F). La cinta se detuvo justo después de ella, sin recorrer el resto. —Para cuando la encuentra —dice Nova—. No pierde tiempo.
 
 #### Imagen
 - Una cinta transportadora de bronce detenida, con seis cajoncitos lisos; uno de ellos brilla con luz cian.
@@ -8218,7 +8193,7 @@ recompensa: xp 20, oro 20
 La compuerta del codo tiene una contraseña de cinco letras grabada (`GOLEM`), y Nova tiene la suya en otra fila. La compuerta solo se abre si las dos filas son **iguales**, letra por letra.
 
 #### Gheco sugiere
-**`cmpsb`** compara el cajón de [SI] con el de [DI] y corre los dos. Con **`repe`** delante, sigue mientras sean **iguales** y queden vueltas. Al terminar, si todas coincidieron, ZF = 1: un `jne` después sabe si hubo alguna distinta.
+**`cmpsb`** compara el cajón de [SI] con el de [DI] y corre los dos. Con **`repe`** delante, sigue mientras sean **iguales** y queden vueltas. Al terminar, si todas coincidieron, ZF = 1, así que un `jne` después sabe si hubo alguna distinta.
 
 Es el `strcmp` o el `memcmp` de C, o el `==` entre dos textos de Python.
 
@@ -8229,7 +8204,7 @@ Escribí las órdenes donde dice `; tus órdenes`: que SI señale `clave`, DI se
 1. Borrá `; tus órdenes`.
 2. `lea si, clave` y `lea di, intento`.
 3. `mov cx, 5`.
-4. Compará mientras sean iguales: `repe cmpsb`.
+4. Compará mientras sean iguales, con `repe cmpsb`.
 5. Tocá **Ejecutar**. Tiene que salir `Adelante`.
 
 #### Código inicial
@@ -8331,7 +8306,7 @@ SI (origen, con DS), DI (destino, con ES), AL o AX (lo que se lleva) y CX (cuán
 Porque DI trabaja con ES, y en `.model small` ES no señala `.data` al empezar.
 
 #### ¿Qué orden de C es `rep movsb`? ¿Y `rep stosb`?
-`memcpy` y `memset`.
+Con `memcpy` y `memset`.
 
 #### Después de `repne scasb`, ¿cómo sabés si encontró la letra y dónde?
 Si ZF = 1, la encontró; está un cajón antes de donde quedó DI.
@@ -8373,8 +8348,7 @@ En **BCD** (*binary coded decimal*), cada cifra decimal se guarda en 4 bits, sin
 | 19 | `13h` | `19h` | `01h 09h` |
 | 47 | `2Fh` | `47h` | `04h 07h` |
 
-La ventaja: para mostrar `19h` alcanza con mirar cada medio byte, sin dividir. La desventaja: las cuentas comunes
-dan cualquier cosa (`19h + 1` da `1Ah`, que no es una cifra), y hay que **ajustarlas**.
+La ventaja es que para mostrar `19h` alcanza con mirar cada medio byte, sin dividir. La desventaja es que las cuentas comunes dan cualquier cosa (`19h + 1` da `1Ah`, que no es una cifra), y hay que **ajustarlas**.
 
 #### Separar y juntar cifras: `aam` y `aad`
 - **`aam`** (*ASCII adjust after multiply*) divide AL por 10: deja las **decenas en AH** y las **unidades en AL**.
@@ -8465,15 +8439,14 @@ emu8086 para mostrar números de dos cifras.
 
 ### Errores habituales
 
-**Ogro: el ajuste antes de la cuenta.** `daa` y `aaa` van **después** del `add`; antes no ajustan nada.
+**Ogro: el ajuste antes de la cuenta.** `daa` y `aaa` van **después** del `add`. Antes no ajustan nada.
 
 **Ogro: mezclar las dos formas.** `aaa` es para una cifra por byte; `daa`, para dos. Con el ajuste equivocado, el
 resultado no es BCD.
 
-**Goblin: `aam` con un número de más de dos cifras.** Con AL = 150, `aam` deja AH = 15: el 15 no es una cifra.
-Para tres cifras, primero dividí por 100.
+**Goblin: `aam` con un número de más de dos cifras.** Con AL = 150, `aam` deja AH = 15, y el 15 no es una cifra. Para tres cifras, primero dividí por 100.
 
-**Ogro: CF olvidado.** Si `daa` da más de 99, la cifra que sobra queda en CF: hay que llevarla al byte siguiente.
+**Ogro: CF olvidado.** Si `daa` da más de 99, la cifra que sobra queda en CF, y hay que llevarla al byte siguiente.
 
 ### Micro-misión R02-N13-P1 · Las dos cifras de una vez
 
@@ -8586,7 +8559,7 @@ recompensa: xp 15, oro 15
 Kira dejó escritas dos cifras para poner el reloj en hora: un **3** y un **8**. El reloj quiere un solo número: el 38.
 
 #### Gheco sugiere
-**`aad`** hace lo contrario que `aam`: junta las decenas de AH y las unidades de AL en un solo número: AL = AH × 10 + AL, y AH queda en 0. Con AH = 3 y AL = 8, AL queda en 38 (`26h`).
+**`aad`** hace lo contrario que `aam`: junta las decenas de AH y las unidades de AL en un solo número. Es decir, AL = AH × 10 + AL, y AH queda en 0. Con AH = 3 y AL = 8, AL queda en 38 (`26h`).
 
 #### Desafío
 Completá la orden que junta las cifras, para que AX quede en **38** (`0026h`).
@@ -8644,7 +8617,7 @@ end main
 ```
 
 #### Al superarla
-AX = `0026h`: 38. El reloj del pecho se acomoda solo. —Una tecla y otra tecla, y un número —dice Nova—. Me sirve para leer números del teclado.
+AX = `0026h`, o sea, 38. El reloj del pecho se acomoda solo. —Una tecla y otra tecla, y un número —dice Nova—. Me sirve para leer números del teclado.
 
 #### Imagen
 - Dos ventanitas de bronce con cifras de luz lisas que se juntan en una sola, en un reloj redondo de bronce.
@@ -8664,7 +8637,7 @@ recompensa: xp 15, oro 15
 El contador de segundos guarda una cifra por byte: AL tiene un **7**. Nova le suma **5**, y en vez de 12 aparece `0Ch`. —¡Eso no es una cifra!
 
 #### Gheco sugiere
-Con una cifra por byte (BCD desempaquetado), después del `add` va **`aaa`**: si AL pasó de 9, le resta 10 y suma 1 en AH (se lleva uno). `7 + 5` queda AH = 1 y AL = 2: el 12. Para restas, `aas`.
+Con una cifra por byte (BCD desempaquetado), después del `add` va **`aaa`**. Si AL pasó de 9, le resta 10 y suma 1 en AH (se lleva uno), así que `7 + 5` queda AH = 1 y AL = 2: el 12. Para las restas está `aas`.
 
 #### Desafío
 Completá la orden de ajuste, para que AX quede en `0102h` (un 1 y un 2).
@@ -8827,8 +8800,8 @@ Escribí las dos órdenes donde dice `; tus órdenes`: la resta de un minuto y s
 
 #### Pasos
 1. Borrá `; tus órdenes`.
-2. Restá un minuto: `sub al, 1`.
-3. Ajustá la resta: `das`.
+2. Restá un minuto con `sub al, 1`.
+3. Ajustá la resta con `das`.
 4. Tocá **Ejecutar**. AL tiene que quedar en `19h`.
 
 #### Código inicial
@@ -8892,7 +8865,7 @@ end main
 Como `47h`: un 4 en el medio byte de arriba y un 7 en el de abajo.
 
 #### ¿Qué hace `aam`?
-Divide AL por 10: las decenas quedan en AH y las unidades en AL.
+Divide AL por 10. Las decenas quedan en AH, y las unidades, en AL.
 
 #### ¿Por qué hace falta `daa` después de `add` en BCD?
 Porque el procesador suma en binario: `19h + 1` da `1Ah`, y `daa` lo corrige a `20h`.

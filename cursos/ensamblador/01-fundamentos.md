@@ -96,8 +96,7 @@ add dl, '0'      ; DL = 3 + 48 = 51 = '3'
 mov ah, 02h
 int 21h          ; muestra 3
 ```
-`add` suma: `add destino, valor` es como `destino = destino + valor`. Solo sirve para un dígito (0 a 9); los
-números más grandes vienen más adelante.
+`add` suma, y `add destino, valor` es como `destino = destino + valor`. Este truco solo sirve para un dígito (0 a 9); los números más grandes vienen más adelante.
 
 > **Puente con otras lenguas.** Es lo que hace `str(3)` en Python o `%d` en el `printf` de C: convertir un
 > número en los caracteres que lo representan.
@@ -149,15 +148,11 @@ función sin copiarlos.
 
 ### Errores habituales
 
-**Orco: el texto sin `$`.** Si falta el `'$'`, DOS sigue escribiendo cajones de más hasta toparse con uno
-por casualidad: sale basura, o el Gólem se detiene: `INT 21h/09h: la cadena no termina en '$'`.
+**Orco: el texto sin `$`.** Si falta el `'$'`, DOS sigue escribiendo cajones de más hasta toparse con uno por casualidad. Sale basura, o el Gólem se detiene con `INT 21h/09h: la cadena no termina en '$'`.
 
-**Ogro: el `offset` que falta.** `mov dx, saludo` → para el ensamblador, `saludo` es un **byte** (la H) y DX
-es de 16 bits: aparece un goblin, `Operands must be the same size: 2 - 1`. Lo que se quería era la
-**dirección**: `mov dx, offset saludo`.
+**Ogro: el `offset` que falta.** Con `mov dx, saludo`, para el ensamblador `saludo` es un **byte** (la H) y DX es de 16 bits, así que aparece un goblin: `Operands must be the same size: 2 - 1`. Lo que se quería era la **dirección**, o sea, `mov dx, offset saludo`.
 
-**Ogro: el dígito sin `'0'`.** `mov dl, 5` y función 02h muestra un símbolo raro (el carácter de código 5),
-no un 5.
+**Ogro: el dígito sin `'0'`.** Con `mov dl, 5` y la función 02h sale un símbolo raro (el carácter de código 5), no un 5.
 
 ### Referencias
 
@@ -285,7 +280,7 @@ El texto ya está guardado en `saludo`. Completá la orden para que DX tenga **s
 
 #### Pasos
 1. Buscá `mov dx, ___`.
-2. Cambiá `___` por `offset saludo`: `offset` da la dirección donde empieza el texto.
+2. Cambiá `___` por `offset saludo`. `offset` da la dirección donde empieza el texto.
 3. Tocá **Ejecutar**. Tiene que salir `Hola, soy Nova`.
 
 #### Código inicial
@@ -530,7 +525,7 @@ Agregá la orden que falta para que el ojo muestre el dígito **4**.
 
 #### Pasos
 1. Buscá el `___` solo, debajo de `mov dl, 4`.
-2. Cambialo por `add dl, '0'`: suma el código del carácter `0` y el número pasa a ser el dígito.
+2. Cambialo por `add dl, '0'`, que suma el código del carácter `0`; así el número pasa a ser el dígito.
 3. Tocá **Ejecutar**. El ojo tiene que mostrar `4`.
 
 #### Código inicial
@@ -611,8 +606,8 @@ Completá el programa para que el ojo muestre **Palancas: 5** (el texto ya termi
 
 #### Pasos
 1. Hay dos `mov ah, ___`.
-2. El primero (después de `offset etiqueta`) muestra un texto entero: `09h`.
-3. El segundo (después de `add dl, '0'`) muestra un solo carácter: `02h`.
+2. El primero (después de `offset etiqueta`) muestra un texto entero, así que va `09h`.
+3. El segundo (después de `add dl, '0'`) muestra un solo carácter, así que va `02h`.
 4. Tocá **Ejecutar**. Tiene que salir `Palancas: 5`.
 
 #### Código inicial
@@ -854,8 +849,7 @@ un número «se da vuelta» cuando se pasa de largo (el overflow), por qué en C
 main.asm(11) : Error A2048: Operands must be the same size: 2 - 1
 ```
 
-**Goblin: de memoria a memoria.** `mov guardadas, pociones`: el 8086 no copia de un cajón a otro; hace falta pasar
-por una palanca.
+**Goblin: de memoria a memoria.** `mov guardadas, pociones` no se puede, porque el 8086 no copia de un cajón a otro: hace falta pasar por una palanca.
 
 **Goblin: `xchg` entre dos cajones.** `xchg llave1, llave2` tampoco existe:
 ```
@@ -864,8 +858,7 @@ main.asm(12) : Error A2049: Invalid instruction operands
 Se trae uno a una palanca, se intercambia con el otro cajón y se devuelve: `mov al, llave1`,
 `xchg al, llave2`, `mov llave1, al`.
 
-**Ogro: el intercambio que pierde un valor.** `mov al, bl` y después `mov bl, al` deja los **dos** iguales: el
-primer `mov` ya pisó lo que había en AL.
+**Ogro: el intercambio que pierde un valor.** `mov al, bl` y después `mov bl, al` deja los **dos** iguales, porque el primer `mov` ya pisó lo que había en AL.
 
 **Esqueleto: el nombre que no existe.** Un error de tipeo (`pocion` en vez de `pociones`):
 ```
@@ -974,15 +967,15 @@ recompensa: xp 10, oro 10
 Nova encuentra dos pociones más tiradas en un pasillo. Ahora tiene **5**, y el cajón todavía dice 3.
 
 #### Gheco sugiere
-Para escribir en un cajón, el nombre va de destino: `mov pociones, 5`. Como en Python `pociones = 5`.
+Para escribir en un cajón, el nombre va de destino: `mov pociones, 5`, como `pociones = 5` en Python.
 
 #### Desafío
 Completá la orden para que el cajón **pociones** pase a tener **5**.
 
 #### Pasos
 1. Buscá `mov ___, ___`.
-2. El primero es el cajón: `pociones`. El segundo, el valor nuevo: `5`.
-3. Queda: `mov pociones, 5`. Tocá **Ejecutar**.
+2. El primero es el cajón, `pociones`, y el segundo, el valor nuevo, `5`.
+3. Queda `mov pociones, 5`. Tocá **Ejecutar**.
 
 #### Código inicial
 ```asm
@@ -1050,7 +1043,7 @@ recompensa: xp 10, oro 10
 Gheco aparece con una poción más en la cola. —¿Hay que sacar todo, sumar y volver a guardar?
 
 #### Gheco sugiere
-No: `inc pociones` suma 1 **directo en el cajón**. `dec` resta 1. Es el `pociones++` de C o el `pociones += 1` de Python.
+No hace falta: `inc pociones` suma 1 **directo en el cajón**, y `dec` resta 1. Es el `pociones++` de C o el `pociones += 1` de Python.
 
 #### Desafío
 Agregá la orden que suma **una** poción, para que el cajón quede en **4**.
@@ -1126,7 +1119,7 @@ recompensa: xp 10, oro 10
 La vida del Gólem es **300**, y no entra en un cajón chico (hasta 255). {mentor} le muestra a Nova un cajón **doble**.
 
 #### Gheco sugiere
-`dw` declara un *word*: dos bytes, hasta 65535. Se lee con una palanca entera de 16 bits: `mov ax, vida`.
+`dw` declara un *word*, que ocupa dos bytes y llega hasta 65535. Se lee con una palanca entera de 16 bits: `mov ax, vida`.
 
 #### Desafío
 Declará `vida` como **word** con el valor **300** y copiala en **AX**.
@@ -1206,7 +1199,7 @@ recompensa: xp 15, oro 15
 Nova intenta llevar sus pociones a la palanca AX y aparece un **goblin**, riéndose: *«Operands must be the same size: 2 - 1»*.
 
 #### Gheco sugiere
-`pociones` es de **1 byte** y `AX` de **2**. Usá la mitad de 1 byte: `AL`. El mensaje dice los tamaños: 2 (AX) contra 1 (pociones).
+`pociones` es de **1 byte** y `AX` de **2**, así que hay que usar la mitad de 1 byte, `AL`. El mensaje dice los tamaños: 2 (AX) contra 1 (pociones).
 
 #### Desafío
 Tocá **Ejecutar** para ver el error del goblin. Después arreglá la orden para que las pociones queden en **AL**.
@@ -1283,7 +1276,7 @@ recompensa: xp 20, oro 20
 —¿Cuántas pociones puedo cargar como máximo? —pregunta Nova. —**Nueve** —responde {mentor}—. Siempre nueve. Eso no es un cajón: es una regla.
 
 #### Gheco sugiere
-`MAXIMO equ 9` define una **constante**: no ocupa cajón, el ensamblador cambia el nombre por el 9. Se usa como un número: `mov bl, MAXIMO`.
+`MAXIMO equ 9` define una **constante**. No ocupa cajón, porque el ensamblador cambia el nombre por el 9, y se usa como un número: `mov bl, MAXIMO`.
 
 #### Desafío
 Completá la constante con el valor **9** y cargala en **BL**. Después mostrala en el ojo como dígito (las órdenes de mostrar ya están).
@@ -1475,7 +1468,7 @@ recompensa: xp 10, oro 10
 xchg al, bl
 ```
 
-Es el `std::swap(a, b)` de C++ o el `a, b = b, a` de Python. Las dos tienen que ser del **mismo tamaño**: `xchg al, bl` sí (byte con byte), `xchg al, bx` no.
+Es el `std::swap(a, b)` de C++ o el `a, b = b, a` de Python. Las dos tienen que ser del **mismo tamaño**: `xchg al, bl` se puede (byte con byte), pero `xchg al, bx`, no.
 
 #### Desafío
 Completá la orden que intercambia **AL** y **BL** de una sola vez.
@@ -1640,7 +1633,7 @@ En la pestaña Cajones, los dos bytes se cruzan: `50` (la P) y `43` (la C). El g
 `db` reserva 1 byte (hasta 255); `dw` reserva 2 bytes, un word (hasta 65535).
 
 #### ¿Por qué `mov ax, pociones` da error si `pociones` es `db`?
-Porque AX es de 2 bytes y pociones de 1: los tamaños tienen que coincidir. Se usa AL.
+Porque AX es de 2 bytes y pociones, de 1, y los tamaños tienen que coincidir. Se usa AL.
 
 #### ¿Cómo se pasa el valor de un cajón a otro?
 Pasando por una palanca: `mov al, uno` y después `mov otro, al`.
@@ -1652,7 +1645,7 @@ No: el ensamblador reemplaza el nombre por su valor antes de traducir.
 Porque el primer `mov` pisa lo que tenía AL: los dos quedan iguales. Hace falta una palanca de apoyo o `xchg`.
 
 #### ¿Se puede hacer `xchg uno, otro` con dos variables?
-No: como `mov`, uno de los dos tiene que ser una palanca. `mov al, uno`, `xchg al, otro`, `mov uno, al`.
+No. Como con `mov`, uno de los dos tiene que ser una palanca: `mov al, uno`, `xchg al, otro` y `mov uno, al`.
 
 ## R01-N03 · Dirección y contenido: dónde vive cada cajón
 
@@ -1836,8 +1829,7 @@ main.asm(12) : Error A2048: Operands must be the same size: 1 - 2
 ```
 Se arregla con `byte ptr monedas`.
 
-**Orco: el texto sin `'$'`.** `mochila db 5 dup('-')` sin el `'$'` final: la 09h sigue mostrando los cajones
-que vienen después, hasta encontrar un `'$'` en cualquier lado.
+**Orco: el texto sin `'$'`.** Si `mochila db 5 dup('-')` queda sin el `'$'` final, la 09h sigue mostrando los cajones que vienen después, hasta encontrar un `'$'` en cualquier lado.
 
 ### Micro-misión R01-N03-P1 · ¿En qué cajón vivís?
 
@@ -1859,8 +1851,8 @@ Completá las dos órdenes: que **BX** quede con la **dirección** de `pociones`
 
 #### Pasos
 1. Hay dos `___`.
-2. En `mov bx, ___ pociones`, cambiá `___` por `offset`: BX guarda la dirección.
-3. En `mov al, ___`, cambiá `___` por `pociones`: AL guarda lo que hay adentro.
+2. En `mov bx, ___ pociones`, cambiá `___` por `offset`, para que BX guarde la dirección.
+3. En `mov al, ___`, cambiá `___` por `pociones`, para que AL guarde lo que hay adentro.
 4. Tocá **Ejecutar** y mirá BX y AL en el tablero.
 
 #### Código inicial
@@ -1941,9 +1933,9 @@ Completá la orden con `lea` para que el ojo muestre el saludo de Nova.
 
 #### Pasos
 1. Buscá `lea ___, ___`.
-2. El primero es el registro que recibe la dirección: `dx`.
-3. El segundo es el texto: `saludo`.
-4. Queda: `lea dx, saludo`. Tocá **Ejecutar**.
+2. El primero es el registro que recibe la dirección, `dx`.
+3. El segundo es el texto, `saludo`.
+4. Queda `lea dx, saludo`. Tocá **Ejecutar**.
 
 #### Código inicial
 ```asm
@@ -2303,7 +2295,7 @@ Tocá **Ejecutar** para ver al goblin. Después arreglá la orden para que **AL*
 #### Pasos
 1. Tocá **Ejecutar** y leé el error: `monedas` es de dos bytes y AL es de uno.
 2. Buscá `mov al, monedas`.
-3. Cambiala por `mov al, byte ptr monedas+1`: el byte de arriba, que está segundo.
+3. Cambiala por `mov al, byte ptr monedas+1`, que es el byte de arriba (está segundo).
 4. Tocá **Ejecutar**. El ojo tiene que mostrar `A`.
 
 #### Código inicial
@@ -2667,8 +2659,7 @@ operativo las teclas, las guardan en una bolsa de cajones y averiguan dónde ter
 
 ### Errores habituales
 
-**Orco: la bolsa sin formato.** `nombre db 20 dup(?)`: el primer cajón (el máximo) queda con cualquier valor, y
-DOS puede escribir de más y pisar las variables que siguen. Siempre `máximo, ?, máximo dup(?)`.
+**Orco: la bolsa sin formato.** Con `nombre db 20 dup(?)`, el primer cajón (el máximo) queda con cualquier valor, y DOS puede escribir de más y pisar las variables que siguen. Siempre va `máximo, ?, máximo dup(?)`.
 
 **Ogro: mostrar desde `nombre`.** El texto empieza en `nombre+2`: si se muestra desde `nombre`, aparecen dos
 signos raros antes (el máximo y la cantidad).
@@ -2676,8 +2667,7 @@ signos raros antes (el máximo y la cantidad).
 **Orco: el `'$'` que falta.** Sin el `'$'` a mano, la `09h` sigue mostrando lo que haya en los cajones hasta
 encontrar algún `'$'`.
 
-**Ogro: la tecla perdida.** Leer con `01h` y llamar a la `09h` antes de guardar AL: cuando la querés usar, AL ya
-vale `'$'`.
+**Ogro: la tecla perdida.** Si leés con `01h` y llamás a la `09h` antes de guardar AL, cuando la querés usar AL ya vale `'$'`.
 
 **Goblin: el cajón sin tamaño.** `mov [si], '$'` no dice si es uno o dos cajones:
 ```
@@ -3025,7 +3015,7 @@ Kira quiere decir su nombre entero, y las letras llegan tan rápido que Nova no 
 La bolsa de la `0Ah` se declara `máximo, ?, máximo dup(?)`. El primer número dice cuántas letras entran (contando el Enter); el `?` lo llena DOS con la cantidad; la fila es para las letras.
 
 #### Desafío
-Completá la bolsa para que entren **hasta 20 letras** (más el Enter: 21) y ejecutá. Kira va a escribir `Kira`: al final, el cajón de la cantidad tiene que tener un **4**.
+Completá la bolsa para que entren **hasta 20 letras** (más el Enter: 21) y ejecutá. Kira va a escribir `Kira`, así que al final el cajón de la cantidad tiene que tener un **4**.
 
 #### Pasos
 1. Buscá `nombre db ___, ?, ___ dup(?)`.
@@ -3262,7 +3252,7 @@ Tocá **Ejecutar** y mirá los dos signos raros. Después arreglá desde dónde 
 #### Pasos
 1. Tocá **Ejecutar**: los signos raros son los dos primeros bytes de la bolsa (el tamaño y la cantidad).
 2. Buscá `lea dx, nombre` (el segundo, el que muestra el nombre).
-3. Cambialo por `lea dx, nombre+2`: las letras empiezan dos lugares después.
+3. Cambialo por `lea dx, nombre+2`, porque las letras empiezan dos lugares después.
 4. Tocá **Ejecutar**. Tiene que salir `Axon: Hola, Gheco`.
 
 #### Código inicial
@@ -3490,7 +3480,7 @@ Las dos esperan una tecla y la dejan en AL; la 01h la muestra (eco) y la 07h no.
 Porque la próxima llamada a DOS lo pisa: después de una 09h, AL queda con `'$'`.
 
 #### En `buf db 10, ?, 10 dup(?)`, ¿cuántas letras se pueden escribir como máximo?
-Nueve: el máximo (10) cuenta también el Enter.
+Nueve, porque el máximo (10) cuenta también el Enter.
 
 #### Después de una 0Ah, ¿dónde está la cantidad de letras y dónde empieza el texto?
 La cantidad, en `buf+1`; el texto, en `buf+2`.
@@ -3553,8 +3543,7 @@ Todavía no las usás para decidir (eso viene con el `cmp` y los saltos), pero y
 que el Gólem **recuerda** cómo le fue en la última cuenta.
 
 #### Los números negativos
-Un byte va de 0 a 255… **o** de −128 a 127: depende de cómo lo mires. −1 se guarda como `FFh`, −2 como `FEh`.
-El Gólem no sabe si un número «tiene signo»: vos elegís cómo leerlo. `neg al` le da vuelta el signo.
+Un byte va de 0 a 255… **o** de −128 a 127, según cómo lo mires. −1 se guarda como `FFh`, y −2, como `FEh`. El Gólem no sabe si un número «tiene signo»: sos vos quien elige cómo leerlo. `neg al` le da vuelta el signo.
 
 #### Dar la vuelta
 Si una cuenta se pasa del cajón, el número **da la vuelta**, como un cuentakilómetros: `AL = 250` más `10` da
@@ -3585,8 +3574,7 @@ div bl           ; AL = 4 (cociente), AH = 1 (resto)
 | byte (`div bl`) | AX | AL | AH |
 | word (`div bx`) | DX:AX | AX | DX |
 
-El dividendo es **AX completo**: si AH tiene algo, el Gólem divide otro número. Antes de un `div` de un byte,
-`mov ah, 0`.
+El dividendo es **AX completo**, así que si AH tiene algo, el Gólem divide otro número. Por eso, antes de un `div` de un byte va `mov ah, 0`.
 
 > **Puente con otras lenguas.** `div bl` hace el `/` y el `%` de C, Python o Java **en una sola orden**. Y
 > dividir por cero acá detiene todo, igual que en C (el famoso «Divide overflow» es esa misma excepción del
@@ -3685,15 +3673,14 @@ main.asm(11) : Error A2049: Invalid instruction operands
 ```
 Primero `mov bl, 5` y después `div bl`.
 
-**Ogro: AH sucio antes de dividir.** Si AH vale cualquier cosa, `div bl` divide un número enorme; si el cociente
-no entra en AL (o dividís por 0), el Gólem se detiene: *Divide overflow*. Antes de `div bl`, `mov ah, 0`.
+**Ogro: AH sucio antes de dividir.** Si AH vale cualquier cosa, `div bl` divide un número enorme; si el cociente no entra en AL (o dividís por 0), el Gólem se detiene con *Divide overflow*. Por eso, antes de `div bl` va `mov ah, 0`.
 
 **Ogro: buscar el resultado en la palanca equivocada.** Después de `mul bl` el resultado está en AX, no en BL;
 después de `div bl`, el resto está en AH.
 
-**Ogro: el resto pisado.** `mov ah, 02h` borra el resto que estaba en AH: guardalo antes en otra palanca.
+**Ogro: el resto pisado.** `mov ah, 02h` borra el resto que estaba en AH, así que hay que guardarlo antes en otra palanca.
 
-**Ogro: se pasó de 255.** `add al, 200` con `AL = 100` da 44 (y CF = 1): el byte dio la vuelta.
+**Ogro: se pasó de 255.** `add al, 200` con `AL = 100` da 44 (y CF = 1), porque el byte dio la vuelta.
 
 ### Micro-misión R01-N05-P1 · El botín
 
@@ -3720,8 +3707,8 @@ Completá las dos órdenes que faltan para que BL termine con las pociones que l
 
 #### Pasos
 1. Hay dos `___`, al principio de dos órdenes.
-2. En la que compra 3: `add` (suma). Queda `add bl, 3`.
-3. En la que usa 2: `sub` (resta). Queda `sub bl, 2`.
+2. En la que compra 3 va `add` (suma), y queda `add bl, 3`.
+3. En la que usa 2 va `sub` (resta), y queda `sub bl, 2`.
 4. Tocá **Ejecutar**. Tiene que salir `Pociones: 5`.
 
 #### Código inicial
@@ -3823,7 +3810,7 @@ CL empieza en 3. Agregá lo que falta para que llegue a **0** y se prenda **ZF**
 
 #### Pasos
 1. Buscá las órdenes `dec cl` (cada una resta 1).
-2. CL empieza en 3: hacen falta tres. Agregá otra línea `dec cl` debajo de la última.
+2. CL empieza en 3, así que hacen falta tres. Agregá otra línea `dec cl` debajo de la última.
 3. Tocá **Ejecutar**. CL tiene que quedar en 0 y ZF en 1.
 
 #### Código inicial
@@ -3897,7 +3884,7 @@ recompensa: xp 15, oro 15
 Kira cuenta las monedas del saco: **250**, y le regalan **10** más. Nova suma en AL… y el Gólem dice que hay **4**. Un ogro se ríe: el programa corrió perfecto.
 
 #### Gheco sugiere
-AL es de un byte: llega hasta 255 y después da la vuelta (y prende **CF**). AX es de dos bytes: llega hasta 65535. Hacé la cuenta en **AX**.
+AL es de un byte, así que llega hasta 255 y después da la vuelta (y prende **CF**). AX, que es de dos bytes, llega hasta 65535. Hacé la cuenta en **AX**.
 
 #### Desafío
 Ejecutalo y mirá AL y CF. Después cambiá el programa para que la cuenta se haga en **AX** y dé **260**, sin que se prenda CF.
@@ -4090,9 +4077,9 @@ Completá la división para que AL quede con lo que le toca a cada uno y AH con 
 
 #### Pasos
 1. Hay tres `___`.
-2. `mov ax, ___`: lo que se reparte, `8`.
-3. `mov bl, ___`: entre cuántos, `3`.
-4. `div ___`: dividí por `bl`.
+2. En `mov ax, ___` va lo que se reparte: `8`.
+3. En `mov bl, ___`, entre cuántos se reparte: `3`.
+4. En `div ___`, dividí por `bl`.
 5. Tocá **Ejecutar**. AL tiene que valer 2 y AH también 2.
 
 #### Código inicial
@@ -4435,7 +4422,7 @@ Porque el dividendo es AX entero: si AH tiene algo, se divide otro número (y pu
 `FFh` (255, si se lo lee sin signo).
 
 #### ¿Qué bandera se prende si una cuenta da 0? ¿Y si una suma se pasa de 255 en un byte?
-ZF; y CF.
+ZF. Y si se pasa de 255, CF.
 
 ## R01-N06 · Jefe: el Slime de las Palancas
 
@@ -4606,7 +4593,7 @@ Tocá **Ejecutar**, buscá la línea del error y arreglala para que el ojo muest
 
 #### Pasos
 1. Tocá **Ejecutar** y mirá en qué línea está el error.
-2. Buscá `mov dl 'N'`: falta la coma.
+2. Buscá `mov dl 'N'`: le falta la coma.
 3. Cambiala por `mov dl, 'N'`.
 4. Tocá **Ejecutar**. El ojo tiene que mostrar `N`.
 
@@ -4686,7 +4673,7 @@ Tocá **Ejecutar**, leé el error y arreglá el número para que CL quede con **
 
 #### Pasos
 1. Tocá **Ejecutar** y leé el error.
-2. Buscá `mov cl, FFh`: un hexa que empieza con letra lleva un `0` adelante.
+2. Buscá `mov cl, FFh`. Un hexa que empieza con letra lleva un `0` adelante.
 3. Cambialo por `mov cl, 0FFh`.
 4. Tocá **Ejecutar**. CL tiene que valer 255.
 
@@ -4843,9 +4830,9 @@ No intentes ver los tres a la vez. Ejecutá, arreglá **el que te muestra**, y v
 Arreglá los tres errores, de a uno, para que el ojo diga `Brazo libre`.
 
 #### Pasos
-1. Tocá **Ejecutar** y arreglá el primer error: en `texto db 'Brazo libre$`, falta cerrar la comilla. Queda `'Brazo libre$'`.
-2. Ejecutá de nuevo. Segundo error: `mov ds ax` necesita coma. Queda `mov ds, ax`.
-3. Ejecutá de nuevo. Tercer error: antes de `end main`, agregá la línea `main endp`.
+1. Tocá **Ejecutar** y arreglá el primer error: en `texto db 'Brazo libre$`, falta cerrar la comilla, así que queda `'Brazo libre$'`.
+2. Ejecutá de nuevo. El segundo error es que `mov ds ax` necesita coma, así que queda `mov ds, ax`.
+3. Ejecutá de nuevo. Para el tercer error, agregá la línea `main endp` antes de `end main`.
 4. Tocá **Ejecutar**. Tiene que salir `Brazo libre`.
 
 #### Código inicial
@@ -5044,4 +5031,4 @@ El primero que muestra; después se vuelve a ejecutar, porque un error puede arr
 Porque empieza con letra y el ensamblador lo toma como un nombre; se escribe `0FFh`.
 
 #### ¿Cómo se pasa la tecla `'7'` al número 7?
-Restándole `'0'`: `sub al, '0'`.
+Restándole `'0'`, con `sub al, '0'`.

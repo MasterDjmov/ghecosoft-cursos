@@ -1121,7 +1121,7 @@ SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
 división con cortocircuito (`n != 0 and total / n`) o con un `if` (05).
 
 **Ogros (corre, pero calcula mal):**
-- Esperar un entero de `/`: `10 / 2` es `5.0`. Si necesitás entero, `//`.
+- Esperar un entero de `/`: `10 / 2` es `5.0`. Si necesitás un entero, usá `//`.
 - Olvidar que `and` va antes que `or`: `a and b or c` es `(a and b) or c`.
 - `x == 1 or 2` **siempre** es verdadero (`2` es verdadero). Lo correcto es
   `x == 1 or x == 2` (o `x in (1, 2)`, en 06).
@@ -2072,8 +2072,7 @@ Si no estás seguro de que esté, usá `find` y fijate si da `-1`.
 - Olvidar los paréntesis: `nombre.upper` (sin `()`) no llama al método; muestra
   algo como `<built-in method upper ...>`.
 - Pensar que `texto[2:5]` incluye la posición 5: no la incluye.
-- Comparar sin normalizar: `"Mia" == "mia"` es `False`. Compará
-  `a.lower() == b.lower()`.
+- Comparar sin normalizar: `"Mia" == "mia"` es `False`, así que compará `a.lower() == b.lower()`.
 
 ### Micro-misión R01-N03-P1 · El cartel que no se entiende
 
@@ -6414,10 +6413,9 @@ Entender las referencias evita los bugs más difíciles de encontrar: una planti
 
 Este tema casi nunca da error: da **resultados equivocados**. Es territorio del
 **troll**.
-- **"Hice una copia" con `=`**: `respaldo = lista` no copia. Usá `lista.copy()`.
-- **Copia superficial de datos anidados**: `mapa.copy()` comparte las filas. Usá
-  `copy.deepcopy(mapa)`.
-- **`[[0] * n] * m`**: todas las filas son la misma. Usá una comprehension.
+- **«Hice una copia» con `=`**: `respaldo = lista` no copia, así que usá `lista.copy()`.
+- **Copia superficial de datos anidados**: `mapa.copy()` comparte las filas, así que usá `copy.deepcopy(mapa)`.
+- **`[[0] * n] * m`**: todas las filas son la misma, así que usá una comprehension.
 - **Confundir `is` con `==`**: `a is b` puede ser `False` aunque `a == b` sea
   `True`.
 - **Esperar que `+=` se comporte igual en todos los tipos**: en una lista
@@ -10251,7 +10249,7 @@ La Hidra combina a todas las criaturas del bloque:
 
 - **Goblin**: comparar `"3"` con un número. Convertí con `int()` **después** de verificar con `.isdigit()`.
 - **Orco**: `partes[2]` cuando el usuario escribió solo `comprar pocion` → `IndexError`. Revisá `len(partes)` antes de usar las posiciones.
-- **Orco**: `inventario[objeto]` de un objeto que no tenés → `KeyError`. Usá `inventario.get(objeto, 0)`.
+- **Orco**: `inventario[objeto]` de un objeto que no tenés da `KeyError`. Usá `inventario.get(objeto, 0)`.
 - **Ogro**: descontar el oro **antes** de revisar si alcanza, y quedar con oro negativo.
 - **Troll**: una función que modifica el inventario "a medias" y después falla.
 

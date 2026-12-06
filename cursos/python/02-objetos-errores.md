@@ -4263,7 +4263,7 @@ Toda aplicación que recibe datos de afuera (un formulario, un archivo subido, l
 
 El Archivista combina a todas las criaturas de la rama:
 
-- **Goblin**: un campo con el tipo equivocado (`"vida": "mucha"`). Revisá con `isinstance`.
+- **Goblin**: un campo con el tipo equivocado (`"vida": "mucha"`). Revisalo con `isinstance`.
 - **Orco**: el campo que falta (`KeyError`). Revisá antes de usarlo.
 - **Slime**: el JSON cortado a la mitad (`json.JSONDecodeError`).
 - **Ogro**: atrapar el error y seguir como si nada, sin avisar qué se perdió.

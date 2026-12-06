@@ -233,7 +233,7 @@ Otros clásicos:
 
 - **Olvidar las comillas**: `print(Hola)` → `NameError` (busca una variable `Hola`).
 - **Escribir `Print`** con mayúscula → `NameError`.
-- **Sumar texto y número**: `"Oro: " + 15` → `TypeError`. Usá una f-string.
+- **Sumar texto y número**: `"Oro: " + 15` da `TypeError`, así que usá una f-string.
 
 ### Micro-misión R00-N01-P1 · El pergamino habla
 

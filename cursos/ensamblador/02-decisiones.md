@@ -6233,7 +6233,7 @@ temas: maq.banderas, maq.numeracion, prog.operadores
 
 ### Crónica
 
-Kira baja a la bóveda del Gólem con las cuentas del Gremio de las Forjas: deudas que hay que repartir y un tesoro que hay que sumar. —Las deudas son números negativos —dice—, y el tesoro es tan grande que no entra en ninguna palanca.
+Kira baja a la bóveda del Gólem con las cuentas del Gremio de las Forjas. Trae deudas para repartir y un tesoro para sumar. —Las deudas son números negativos —dice—, y el tesoro es tan grande que no entra en ninguna palanca.
 
 —`mul` y `div` no entienden de deudas —advierte Gheco—. Y una palanca llega hasta 65535. Vamos a necesitar órdenes nuevas.
 
@@ -6252,8 +6252,7 @@ con `adc` y `sbb`.
 ### Explicación
 
 #### `imul` e `idiv`: `mul` y `div` con signo
-`mul` y `div` leen los números **sin signo**: para ellos `−7` (`F9h`) es 249. Sus primos con **i** (*integer*,
-entero con signo) los leen con signo:
+`mul` y `div` leen los números **sin signo**, así que para ellos `−7` (`F9h`) es 249. Sus primos con **i** (*integer*, entero con signo) sí los leen con signo:
 
 ```asm
 mov al, -7
@@ -6270,9 +6269,8 @@ Usan las mismas palancas que `mul` y `div`:
 | `idiv fuente` | AL = AX ÷ fuente, AH = resto | AX = DX:AX ÷ fuente, DX = resto |
 
 #### `cbw` y `cwd`: estirar sin perder el signo
-`idiv bl` divide **AX entero**. Si AL tiene −7 (`F9h`) y ponés `mov ah, 0`, AX queda en `00F9h` = **249**: el
-Gólem divide otro número. Para que AX sea −7 (`FFF9h`), AH tiene que llenarse con **unos** cuando AL es negativo,
-y con ceros cuando es positivo. Eso hace **`cbw`** (*convert byte to word*): estira AL hasta AX copiando el signo.
+`idiv bl` divide **AX entero**. Si AL tiene −7 (`F9h`) y ponés `mov ah, 0`, AX queda en `00F9h`, que es **249**, y el Gólem termina dividiendo otro número. Para que AX sea −7 (`FFF9h`), AH tiene que llenarse con **unos** cuando AL es negativo,
+y con ceros cuando es positivo. Eso es lo que hace **`cbw`** (*convert byte to word*): estira AL hasta AX y copia el signo.
 
 `cwd` (*convert word to double word*) hace lo mismo un piso más arriba: estira AX hasta **DX:AX**, para un
 `idiv` de 16 bits.
@@ -6283,22 +6281,18 @@ y con ceros cuando es positivo. Eso hace **`cbw`** (*convert byte to word*): est
 | dividir DX:AX por un word | `mov dx, 0` + `div` | `cwd` + `idiv` |
 
 #### El resto con signo
-`idiv` corta el cociente **hacia el cero**: −7 ÷ 2 da **−3**, y el resto se queda con el signo del dividendo:
+`idiv` corta el cociente **hacia el cero**. Por eso −7 ÷ 2 da **−3**, y el resto se queda con el signo del dividendo:
 **−1** (porque −3 × 2 − 1 = −7).
 
 #### Números que no entran: `adc` y `sbb`
-Una palanca llega a 65535. Para números más grandes, se usan **dos**: DX con la parte alta y AX con la baja
-(DX:AX, como deja `mul`). Para sumar dos números así, primero se suman las partes bajas con `add`; si se pasan,
-se prende **CF**. Después, las altas con **`adc`** (*add with carry*), que suma además ese CF: el «me llevo uno»
-de la escuela.
+Una palanca llega hasta 65535. Para números más grandes se usan **dos**: DX guarda la parte alta y AX la baja (DX:AX, igual que deja `mul`). Para sumar dos números así, primero se suman las partes bajas con `add`, y si se pasan, se prende **CF**. Después se suman las altas con **`adc`** (*add with carry*), que además suma ese CF. Es el «me llevo uno» de la escuela.
 
 ```asm
 add ax, bx       ; las partes bajas (CF = 1 si se pasaron)
 adc dx, cx       ; las altas, más el 1 que me llevé
 ```
 
-Para restar es igual: `sub` las bajas y **`sbb`** (*subtract with borrow*) las altas, que resta además el «pedí
-prestado».
+Para restar es igual: `sub` para las bajas y **`sbb`** (*subtract with borrow*) para las altas, que además resta el «pedí prestado».
 
 > **Puente con otras lenguas.** `imul` e `idiv` son el `*` y el `/` de C con `int`; `mul` y `div`, con
 > `unsigned`. C y Java también cortan hacia el cero: `-7 / 2` da `-3` y `-7 % 2` da `-1`. Python no: `-7 // 2`
@@ -6389,17 +6383,15 @@ grandes, pero los números enormes (las claves de la criptografía) se siguen su
 
 ### Errores habituales
 
-**Ogro: `mul` con una deuda.** `mul` lee −7 como 249: el resultado es enorme y positivo. Con signo, `imul`.
+**Ogro: `mul` con una deuda.** `mul` lee −7 como 249, y el resultado sale enorme y positivo. Para multiplicar con signo se usa `imul`.
 
-**Ogro: `mov ah, 0` antes de `idiv`.** Con AL negativo, AX deja de ser el mismo número. Antes de `idiv bl`, `cbw`.
+**Ogro: `mov ah, 0` antes de `idiv`.** Si AL es negativo, AX deja de ser el mismo número. Antes de `idiv bl` va `cbw`.
 
-**Ogro: el `cwd` que falta.** Si DX tiene basura (o un 0 con AX negativo), `idiv bx` divide otro número; a veces
-el cociente no entra y el Gólem se detiene: *«Divide overflow»*.
+**Ogro: el `cwd` que falta.** Si DX tiene basura (o un 0 con AX negativo), `idiv bx` divide otro número. A veces el cociente no entra y el Gólem se detiene con *«Divide overflow»*.
 
-**Ogro: `add` donde iba `adc`.** Sumar las partes altas con `add` olvida el «me llevo uno»: el resultado queda
-65536 por debajo.
+**Ogro: `add` donde iba `adc`.** Si las partes altas se suman con `add`, se pierde el «me llevo uno» y el resultado queda 65536 por debajo.
 
-**Goblin: `cbw` con operandos.** `cbw al` no existe: `cbw` y `cwd` no llevan nada, siempre trabajan con AL, AX y DX.
+**Goblin: `cbw` con operandos.** `cbw al` no existe. `cbw` y `cwd` no llevan operandos: siempre trabajan con AL, AX y DX.
 
 ### Micro-misión R02-N10-P1 · La deuda que se triplica
 
@@ -6415,9 +6407,9 @@ recompensa: xp 15, oro 15
 Gheco le debe **7** chispas al Gremio, y por cada día de atraso la deuda se triplica. Nova multiplica con `mul` y un ogro aparece contento: según el Gólem, ¡el Gremio le debe 747 chispas a Gheco!
 
 #### Gheco sugiere
-La deuda es **−7**, que en un byte se guarda como `F9h`. `mul` no sabe de signos: lee 249, y 249 × 3 = 747 (`02EBh`).
+La deuda es **−7**, que en un byte se guarda como `F9h`. `mul` no sabe de signos, así que lee 249, y 249 × 3 = 747 (`02EBh`).
 
-**`imul`** es `mul` **con signo**: lee −7 y da −21, que en AX es `FFEBh`. Mismas palancas: el otro factor va en AL y el resultado queda en AX.
+**`imul`** es `mul` **con signo**: lee −7 y da −21, que en AX es `FFEBh`. Usa las mismas palancas: el otro factor va en AL y el resultado queda en AX.
 
 #### Desafío
 Tocá **Ejecutar** y mirá AX en el tablero (`02EBh`). Después cambiá la orden para que AX quede en **−21** (`FFEBh`).
@@ -6499,7 +6491,7 @@ recompensa: xp 15, oro 15
 Gheco y Nova deciden repartir la deuda de **−7** entre los dos. Nova divide con `idiv`, que entiende de signos… y el Gólem dice que a cada uno le toca **124**. El ogro vuelve corriendo.
 
 #### Gheco sugiere
-`idiv bl` divide **AX entero**, no solo AL. Con `mov ah, 0`, AX queda en `00F9h`: 249, no −7.
+`idiv bl` divide **AX entero**, no solo AL. Con `mov ah, 0`, AX queda en `00F9h`, que es 249 y no −7.
 
 Para que AX sea −7 (`FFF9h`), AH tiene que llenarse con **unos**, porque AL es negativo. **`cbw`** (*convert byte to word*) lo hace solo: si AL es negativo, AH = `FFh`; si es positivo, AH = 0. No lleva operandos.
 
@@ -6583,7 +6575,7 @@ recompensa: xp 15, oro 15
 ```
 
 #### Escena
-El Gremio entero debe **700** chispas, y la deuda se reparte entre **3** talleres. Es un número grande, así que va en un word, y la división es de 16 bits: divide **DX:AX**.
+El Gremio entero debe **700** chispas, y la deuda se reparte entre **3** talleres. Es un número grande, así que va en un word y la división es de 16 bits, es decir, divide **DX:AX**.
 
 #### Gheco sugiere
 Con un word, `idiv bx` divide el número de 32 bits que forman **DX:AX**. Con `mov dx, 0` y AX = −700, DX:AX es un número positivo enorme.
@@ -6651,7 +6643,7 @@ end main
 ```
 
 #### Al superarla
-−233 por taller, y sobra −1. Kira lo anota en su libreta. —Con un byte: `cbw`. Con un word: `cwd` —repasa Nova—. Siempre antes de `idiv`.
+A cada taller le tocan −233, y sobra −1. Kira lo anota en su libreta. —Con un byte va `cbw`, y con un word, `cwd` —repasa Nova—. Siempre antes de `idiv`.
 
 #### Imagen
 - Tres yunques de bronce en fila en una bóveda, cada uno con una pila igual de monedas doradas lisas.
@@ -6673,12 +6665,12 @@ recompensa: xp 15, oro 15
 El tesoro del Gólem es tan grande que ocupa dos palancas: DX tiene la parte alta y AX la baja. Nova le suma una moneda… y el tesoro, en vez de crecer, se achica 65535 monedas.
 
 #### Gheco sugiere
-DX:AX = `0001h:FFFFh` (131.071 monedas). `add ax, 1` hace dar la vuelta a AX (`0000h`) y prende **CF**: «me llevo uno». Pero `add dx, 0` no lo mira, y ese uno se pierde.
+DX:AX vale `0001h:FFFFh` (131.071 monedas). `add ax, 1` hace que AX dé la vuelta (`0000h`) y prende **CF**, el «me llevo uno». Pero `add dx, 0` no lo mira, y ese uno se pierde.
 
-**`adc`** (*add with carry*) suma lo que le pedís **más CF**: `adc dx, 0` suma el uno que se llevó la parte baja. Como en la escuela, cuando sumás columnas.
+**`adc`** (*add with carry*) suma lo que le pedís **más CF**, así que `adc dx, 0` suma el uno que se llevó la parte baja, como cuando sumás en columnas en la escuela.
 
 #### Desafío
-Cambiá la orden de la parte alta para que sume el acarreo, y que DX:AX quede en `0002h:0000h` (131.072 monedas).
+Cambiá la orden de la parte alta para que sume el acarreo y DX:AX quede en `0002h:0000h` (131.072 monedas).
 
 #### Pasos
 1. `add dx, 0` no suma el acarreo que dejó la parte baja.
@@ -6736,7 +6728,7 @@ end main
 ```
 
 #### Al superarla
-DX = 2, AX = 0: 131.072 monedas, una más que antes. {mentor} hace sonar algo en su pecho, como una risa. —Así sumaba yo los números grandes cuando era joven —dice—. De a pedazos, llevándome uno.
+DX vale 2 y AX, 0: son 131.072 monedas, una más que antes. {mentor} hace sonar algo en su pecho, como una risa. —Así sumaba yo los números grandes cuando era joven —dice—. De a pedazos, llevándome uno.
 
 #### Imagen
 - Dos pilas enormes de monedas doradas lisas en una bóveda de bronce, una muy alta y otra baja, con una sola moneda brillante pasando de una a la otra por el aire.
@@ -6758,10 +6750,10 @@ recompensa: xp 15, oro 15
 Ahora hay que **pagar** una moneda del tesoro de 131.072 (`0002h:0000h`). La parte baja está en cero: va a tener que pedirle prestado a la alta.
 
 #### Gheco sugiere
-`sub ax, 1` con AX en 0 da la vuelta hacia abajo (`FFFFh`) y prende **CF**: «pedí prestado». La parte alta tiene que devolverlo: **`sbb`** (*subtract with borrow*) resta lo que le pedís **más CF**. Es el `adc` de las restas.
+Con AX en 0, `sub ax, 1` da la vuelta hacia abajo (`FFFFh`) y prende **CF**, el «pedí prestado». La parte alta tiene que devolverlo, y para eso está **`sbb`** (*subtract with borrow*), que resta lo que le pedís **más CF**. Es el `adc` de las restas.
 
 #### Desafío
-Cambiá la orden de la parte alta para que reste el préstamo, y que DX:AX quede en `0001h:FFFFh` (131.071).
+Cambiá la orden de la parte alta para que reste el préstamo y DX:AX quede en `0001h:FFFFh` (131.071).
 
 #### Pasos
 1. `sub dx, 0` no resta el préstamo.
@@ -6819,7 +6811,7 @@ end main
 ```
 
 #### Al superarla
-`0001h:FFFFh`. El tesoro bajó exactamente una moneda. —`add` con `adc`, `sub` con `sbb` —dice Nova—. Siempre de a dos, y siempre la parte baja primero.
+DX:AX queda en `0001h:FFFFh`: el tesoro bajó exactamente una moneda. —`add` con `adc`, `sub` con `sbb` —dice Nova—. Siempre de a dos, y siempre la parte baja primero.
 
 #### Imagen
 - Una pila de monedas doradas lisas en una bóveda de bronce; una moneda se va flotando hacia afuera por una ventanilla de bronce.
@@ -6836,13 +6828,13 @@ recompensa: xp 20, oro 20
 ```
 
 #### Escena
-Kira trae el tesoro del Gremio para guardarlo junto al del Gólem: **70.000** monedas cada uno. Ninguno de los dos entra en una sola palanca, y la suma tampoco.
+Kira trae el tesoro del Gremio para guardarlo junto al del Gólem. Cada uno tiene **70.000** monedas, y ninguno de los dos entra en una sola palanca. La suma, tampoco.
 
 #### Gheco sugiere
-70.000 es `0001h:1170h`. El tesoro del Gólem está en DX:AX y el del Gremio en CX:BX. Sumá primero las partes **bajas** (AX con BX) y después las **altas** (DX con CX) **llevándote** el acarreo.
+En hexadecimal, 70.000 es `0001h:1170h`. El tesoro del Gólem está en DX:AX y el del Gremio en CX:BX. Sumá primero las partes **bajas** (AX con BX) y después las **altas** (DX con CX) **llevándote** el acarreo.
 
 #### Desafío
-Escribí las dos órdenes, donde dice `; tus órdenes`, para que DX:AX quede con la suma: **140.000** (`0002h:22E0h`).
+Escribí las dos órdenes donde dice `; tus órdenes`, para que DX:AX quede con la suma, que es **140.000** (`0002h:22E0h`).
 
 #### Pasos
 1. Borrá `; tus órdenes`.
@@ -6904,7 +6896,7 @@ end main
 ```
 
 #### Al superarla
-`0002h:22E0h`: 140.000 monedas. Kira silba. —Es más de lo que el Gremio vio junto en toda su historia. —Y entra en dos palancas —dice Nova—. Si hiciera falta, con `adc` sumaría en tres, o en diez.
+DX:AX queda en `0002h:22E0h`, o sea, 140.000 monedas. Kira silba. —Es más de lo que el Gremio vio junto en toda su historia. —Y entra en dos palancas —dice Nova—. Si hiciera falta, con `adc` sumaría en tres, o en diez.
 
 #### Imagen
 - Dos montañas de monedas doradas lisas juntándose en una sola, enorme, en una bóveda de bronce.

@@ -210,6 +210,19 @@
     const started = new Set();
     Object.defineProperty(window, '__begin__', { value: (index) => started.add(index) });
 
+    // js-instrument.js envuelve cada import() en __load__: lo que carga de verdad (React.lazy) se espera antes del Estado.
+    const loads = new Set();
+    let loaded = 0;
+    Object.defineProperty(window, '__load__', {
+        value(promise) {
+            loaded++;
+            loads.add(promise);
+            const done = () => loads.delete(promise);
+            promise.then(done, done);
+            return promise;
+        },
+    });
+
     Object.defineProperty(window, '__tick__', {
         value() {
             if (dead) throw new Stopped(stopReason ?? 'Se cortó la ejecución.');
@@ -1350,21 +1363,27 @@
     // React Router en la caja (D132): BrowserRouter y createBrowserRouter pasan a ser de memoria, empiezan en la ruta de
     // la consigna (o en /) y le cuentan al mundo adónde fueron; el mundo los puede mandar «atrás» o a otra ruta.
     const ROUTER_SHIM = `import { createElement, useEffect } from 'react';
-const inicio = () => [window.__cajaRutaInicial ?? '/'];
-function Direccion() {
+// Con basename (la app publicada en una carpeta, como /borde/), la dirección completa lleva la carpeta adelante.
+const conBase = (base, ruta) => {
+    const b = String(base ?? '').replace(/\\/+$/, '');
+    if (!b || ruta === b || ruta.startsWith(b + '/')) return ruta;
+    return b + (ruta === '/' ? '' : ruta);
+};
+const inicio = (base) => [conBase(base, window.__cajaRutaInicial ?? '/')];
+function Direccion({ base }) {
     const lugar = M.useLocation();
     const navegar = M.useNavigate();
     useEffect(() => { window.__cajaNavegar = navegar; }, [navegar]);
-    useEffect(() => { window.__cajaRuta(lugar.pathname + lugar.search + lugar.hash); }, [lugar]);
+    useEffect(() => { window.__cajaRuta(conBase(base, lugar.pathname) + lugar.search + lugar.hash); }, [lugar]);
     return null;
 }
 export function BrowserRouter({ children, basename }) {
-    return createElement(M.MemoryRouter, { initialEntries: inicio(), basename }, createElement(Direccion), children);
+    return createElement(M.MemoryRouter, { initialEntries: inicio(basename), basename }, createElement(Direccion, { base: basename }), children);
 }
 export const HashRouter = BrowserRouter;
 export function createBrowserRouter(routes, options = {}) {
-    const router = M.createMemoryRouter(routes, { ...options, initialEntries: inicio() });
-    const avisar = (state) => window.__cajaRuta(state.location.pathname + state.location.search + state.location.hash);
+    const router = M.createMemoryRouter(routes, { ...options, initialEntries: inicio(options.basename) });
+    const avisar = (state) => window.__cajaRuta(conBase(options.basename, state.location.pathname) + state.location.search + state.location.hash);
     avisar(router.state);
     router.subscribe(avisar);
     window.__cajaNavegar = (destino) => router.navigate(destino);
@@ -1460,8 +1479,8 @@ export const createHashRouter = createBrowserRouter;
         }
         // Lo que dejó volando el último evento (un pedido al Puerto, y los que salen de su respuesta) se espera, como
         // en un navegador; los temporizadores no, porque un bucle del juego no termina nunca.
-        const flying = () => requests.some((r) => r.status === '…');
-        for (let calm = 0; events.length && !dead && calm < 4;) {
+        const flying = () => loads.size > 0 || requests.some((r) => r.status === '…');
+        for (let calm = 0; (events.length || loads.size) && !dead && calm < 4;) {
             if (flying()) {
                 calm = 0;
                 await advance(Infinity, () => !flying());
@@ -1470,6 +1489,9 @@ export const createHashRouter = createBrowserRouter;
                 await idle();
             }
         }
+        // Después de un React.lazy, React tarda un poco (300 ms, con un temporizador) en cambiar el «Cargando…» por
+        // la pieza: el reloj avanza un segundo.
+        if (loaded && !dead) await advance(now + 1000, undefined, undefined, false);
         const state = CONFIG.checks ? [...eventProblems.map((p) => `! ${p}`), ...stateLines(CONFIG.checks)].join('\n') : null;
         post('done', {
             output,

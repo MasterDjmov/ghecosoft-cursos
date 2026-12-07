@@ -14,7 +14,26 @@ import { explainTypeErrors, summarizeTypeErrors } from './ts-errors.js';
 const ROOT_PAGE = '<div id="root"></div>';
 const CSS_TYPES = `declare module '*.module.css' { const classes: { readonly [name: string]: string }; export default classes; }
 declare module '*.css';
+interface ImportMetaEnv { readonly MODE: string; readonly DEV: boolean; readonly PROD: boolean; readonly BASE_URL: string; readonly [key: string]: any }
+interface ImportMeta { readonly env: ImportMetaEnv }
 `;
+
+/**
+ * Las variables de entorno (R05-N08), como las da Vite al publicar (npm run build): las de .env y, encima, las de
+ * .env.production; solo las que empiezan con VITE_ (las otras no llegan al navegador). En la caja, Ejecutar es como
+ * la versión publicada.
+ */
+export function viteEnv(files) {
+    const env = { MODE: 'production', DEV: false, PROD: true, BASE_URL: '/' };
+    for (const name of ['.env', '.env.production']) {
+        for (const line of String(files[name] ?? '').split('\n')) {
+            const m = line.match(/^\s*([A-Za-z_][\w]*)\s*=\s*(.*?)\s*$/);
+            if (!m || !m[1].startsWith('VITE_')) continue;
+            env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+        }
+    }
+    return env;
+}
 
 let library = null;
 let nativeLibrary = null;
@@ -141,10 +160,14 @@ export async function runReact(code, options = {}) {
     const sources = { [main]: code, 'caja-css.d.ts': CSS_TYPES };
     const raw = {};
     const css = {};
+    const envFiles = {};
     for (const [name, text] of Object.entries(options.files ?? {})) {
         if (name.endsWith('.css')) css[name] = text;
+        else if (name.startsWith('.env')) envFiles[name] = text;
         else sources[name] = text;
     }
+    const env = `(${JSON.stringify(viteEnv(envFiles))})`;
+    const withEnv = (js) => String(js ?? '').replace(/\bimport\.meta\.env\b/g, env);
     for (const [name, text] of Object.entries(css)) {
         raw[name] = cssModule(name, TAILWIND_IMPORT.test(text) ? await tailwind(text, sources) : text);
     }
@@ -179,7 +202,7 @@ export async function runReact(code, options = {}) {
     const origin = {};
     for (const name of Object.keys(sources)) {
         if (!isCode(name) || (own && name === main)) continue;
-        files[toJs(name)] = compiled.js[toJs(name)] ?? '';
+        files[toJs(name)] = withEnv(compiled.js[toJs(name)]);
         origin[toJs(name)] = name;
     }
     if (!own && !/\bexport\s+default\b|\bas\s+default\b/.test(compiled.js[mainJs] ?? '')) {
@@ -187,7 +210,7 @@ export async function runReact(code, options = {}) {
     }
     // Sin createRoot propio, la caja monta el componente como lo haría el main.tsx de Vite.
     const entry = own
-        ? compiled.js[mainJs]
+        ? withEnv(compiled.js[mainJs])
         : `import App from './${mainJs}';\nimport { createElement } from 'react';\nimport { createRoot } from 'react-dom/client';\ncreateRoot(document.getElementById('root')).render(createElement(App));\n`;
 
     options.onStatus?.('Ejecutando…');

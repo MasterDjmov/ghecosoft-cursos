@@ -91,6 +91,11 @@ export function instrument(source, index = 0, files = [], looseImports = false) 
     };
     walk(ast, (node) => {
         if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration', 'ImportExpression'].includes(node.type)) renamed(node.source);
+        // Un import() (React.lazy) carga de verdad, fuera del reloj de la caja: __load__ lo anota para esperarlo al final.
+        if (node.type === 'ImportExpression') {
+            edits.push([node.start, '__load__(']);
+            edits.push([node.end, ')']);
+        }
         if (LOOPS.has(node.type)) {
             const body = node.body;
             if (body.type === 'BlockStatement') {

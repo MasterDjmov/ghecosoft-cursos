@@ -19,7 +19,8 @@ namespace App\Support;
  *                        (por ejemplo {"noUncheckedIndexedAccess": true} o {"strict": false})
  *   En TypeScript, «Archivos» también acepta un `.js` sin tipos junto a su `.d.ts` (la declaración de sus tipos).
  *   React (D132): «Archivos» acepta `.tsx`, `.jsx` y `.css` (también `.module.css`); en «Eventos», `atrás` e `ir /ruta`
- *   (React Router); en «Estado», `dibujos Componente` (cuántas veces se dibujó), `componentes` (el árbol con sus props
+ *   (React Router); también `.env` y `.env.production` (R05-N08: las variables VITE_ que lee import.meta.env, como en la
+ *   versión publicada); en «Estado», `dibujos Componente` (cuántas veces se dibujó), `componentes` (el árbol con sus props
  *   y su estado) y `ruta`;
  *   #### Ruta            solo React: la dirección donde empieza React Router (por ejemplo /libros/3)
  *
@@ -70,7 +71,7 @@ class JsMission
     /** «vec2.js» y su bloque de código, uno detrás del otro → ['vec2.js' => código]. */
     public static function files(string $text): array
     {
-        preg_match_all('/^\s*([\w.-]+\.(?:[jt]sx?|css))\s*\n(`{3,}|~{3,})[\w-]*\n(.*?)\n\s*\2\s*$/msu', $text, $found, PREG_SET_ORDER);
+        preg_match_all('/^\s*([\w.-]+\.(?:[jt]sx?|css)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n(.*?)\n\s*\2\s*$/msu', $text, $found, PREG_SET_ORDER);
 
         return collect($found)->mapWithKeys(fn ($m) => [$m[1] => $m[3]])->all();
     }

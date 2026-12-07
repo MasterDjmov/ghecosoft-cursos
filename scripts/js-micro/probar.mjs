@@ -75,7 +75,7 @@ function missions(text) {
 
 function filesOf(text) {
     const files = {};
-    for (const m of String(text ?? '').matchAll(/^\s*([\w.-]+\.(?:[jt]sx?|css))\s*\n(`{3,}|~{3,})[\w-]*\n([\s\S]*?)\n\s*\2\s*$/gm)) files[m[1]] = m[3];
+    for (const m of String(text ?? '').matchAll(/^\s*([\w.-]+\.(?:[jt]sx?|css)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n([\s\S]*?)\n\s*\2\s*$/gm)) files[m[1]] = m[3];
     return files;
 }
 

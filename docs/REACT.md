@@ -173,7 +173,7 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 |---|---|---|
 | 1 ✓ (2026-12-07, probada) | **React en la caja**: el paquete (React, `react-dom`, React Router, Zustand), los `.tsx` con el TypeScript del navegador, varios archivos y CSS Modules, el árbol de componentes y los dibujos en el tablero, las micro-misiones de página y de pruebas, el Taller de Vex, y sus pruebas en Chrome | escribir una app en *Herramientas → El Taller de Vex* |
 | 2 ✓ (2026-12-07, probada) | La historia aprobada y el curso: Clase 0, R01 y R02, con `probar.mjs`; Próximamente en la portada | la Clase 0 y los Talleres de Piezas |
-| 3 (en curso: R03, R04 y casi toda R05) | R03 a R07 (con Zustand y el puente a React Native) y las Sendas; la simulación | todo el curso |
+| 3 (en curso: R03 y R04; R05 sin N07–N08; R06 N01–N04) | R03 a R07 (con Zustand y el puente a React Native) y las Sendas; la simulación | todo el curso |
 | 4 | «Llevalo a tu compu» (el `.zip` de Vite) | correrlo con `npm run dev` |
 | 5 | Imágenes: proyecto de Stitch, logo, prisma, Vex y sus aspectos, Vatio, Jexa, Zus, la gente, los jefes, los ítems, el mapa y las escenas; juego, enciclopedia, landing y propaganda | publicarlo |
 | 6 | La temporada de inglés de Prismalia | — |
@@ -223,6 +223,8 @@ Faltan además R06 (la Torre del Vidriero), R07 (el Muelle de los Espejos), las 
   - N07, los formularios de préstamo con acciones.
 - **N08, jefe: el Dragón de Neón.**
 - Las **pruebas** de cada capa (que FullCursos tiene en los dos proyectos) se suman según lo que se decida para R05-N07.
+
+**Hechos de R06 (2026-12-07), siguiendo esa propuesta:** N01 a N04, *Las Runas Gemelas* completas: el motor sin pantalla (Fisher-Yates con el azar como parámetro, voltear y comprobar), todas las reglas en un reducer (la unión de acciones, la tercera runa, ganar y derivar), los dos relojes en `useJuego` (y el troll del mazo que se mezcla en cada dibujo) y la pantalla (cartas accesibles, el aviso derivado, el récord con `persist`, `key` para el nivel y el brillo con CSS y `prefers-reduced-motion`). Desde N02 el motor va en `runas.ts` y desde N04 el juego en `juego.ts`, en `#### Archivos`: el archivo principal queda solo con la pantalla. Al final, Vex encuentra en el taller **el plano de sí misma**, con una pieza en el pecho marcada *Biblioteca*. Siguen la Biblioteca del Gremio (N05 a N07) y el Dragón de Neón (N08).
 
 La gente nueva de la historia (Ohm, Flux, Lía, Tomi y Bru, la señora Lumen, Tesela, Chispa, el Espectro del `any` y el Ladrón de Vidrios) está descrita en [historias/react.md](historias/react.md), para las escenas.
 

@@ -71,7 +71,7 @@ const EXPLAIN = {
     TS2511: ['Ogro', 'una clase `abstract` no se puede crear con `new`: se crea una de las que heredan.'],
     TS2366: ['Ogro', 'la función promete devolver un valor, pero hay un camino que no devuelve nada.'],
     TS2355: ['Ogro', 'la función dice qué tipo devuelve, pero no tiene `return`.'],
-    TS7006: ['Ogro', 'el parámetro no tiene tipo: en el Mirador toda pieza lleva su medida (`nombre: string`).'],
+    TS7006: ['Ogro', 'el parámetro no tiene tipo: escribile su tipo (`nombre: string`).'],
     TS7005: ['Ogro', 'la variable quedó con tipo `any`: decile qué tipo tiene.'],
     TS4114: ['Ogro', 'ese método reemplaza al de la clase de arriba: escribí `override` adelante.'],
     TS2375: ['Orco', 'con `exactOptionalPropertyTypes`, una propiedad opcional se omite: no se le pone `undefined`.'],

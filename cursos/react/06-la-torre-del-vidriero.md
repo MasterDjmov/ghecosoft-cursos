@@ -8393,3 +8393,2385 @@ Cada libro tiene su ficha, en su dirección: *Cartas de neón* en `/libros/l2`, 
 - Una ficha de libro de luz flotando sobre el mostrador, con la dirección `/libros/l2` arriba; al lado, otra con un aviso de error.
 - Ohm (robot bajito de latón, un ojo ámbar) y Jexa (medusa gigante de luz violeta) miran.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+## R06-N07 · La Biblioteca del Gremio (3): buscar y prestar
+
+```meta
+tipo: tema
+padre: R06-N06
+precio: 10
+criatura: goblin
+temas: react.formularios, react.accesibilidad
+usa: react.router, react.acciones, react.refs, react.hooks-propios, web.http
+```
+
+### Crónica
+
+La Biblioteca ya muestra sus libros. Ahora llegan los socios: Lía quiere buscar, Flux quiere llevarse uno (aunque debe otro) y Lucio, que no ve, quiere usar el mostrador como cualquiera.
+
+—Un mostrador de verdad —dice Ohm— busca, presta y dice que no cuando hay que decir que no. Y se lo dice a **todos**.
+
+### Objetivos
+
+- Guardar la búsqueda en la **dirección** (`/libros?q=neon`) y filtrar sin importar mayúsculas ni tildes.
+- Que la API **vuelva a revisar** las reglas y conteste **409** si algo choca.
+- Prestar con un formulario de React 19 (`useActionState`) que muestra el error de la API sin caerse.
+- Un campo **accesible**: `aria-invalid`, `aria-describedby` y el **foco** al problema.
+- Que la ficha se **actualice** sola después de prestar.
+
+### Antes de empezar
+
+- R05-N03 (`useSearchParams`), R05-N04 (acciones y `useActionState`), R05-N06 (accesibilidad) y R06-N06 (la API y `useConsulta`).
+- Los códigos HTTP (404, 409, 400) se ven en el Puerto de PHP, en las APIs REST; acá alcanza con saber qué quiere decir cada uno.
+
+### Explicación
+
+#### La API ahora presta y devuelve
+```ts
+interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+  listarSocios(): Promise<Socio[]>;
+  listarPrestamos(): Promise<Prestamo[]>;
+  prestar(libroId: string, socioId: string): Promise<Prestamo>;
+  devolver(prestamoId: string): Promise<Prestamo>;
+}
+```
+`prestar` crea el préstamo (desde hoy, vence en 14 días) y lo devuelve; `devolver` le pone la fecha de devolución.
+
+#### La búsqueda, en la dirección
+```tsx
+const [params, setParams] = useSearchParams();
+const q = params.get('q') ?? '';
+setParams({ q: 'neon' });   // la dirección pasa a ser /libros?q=neon
+```
+Si la búsqueda está en la dirección, se puede **guardar**, **compartir** y volver con **Atrás**. Para que «neon» encuentre «neón», se comparan los dos textos sin tildes ni mayúsculas:
+```ts
+const normalizar = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+```
+`normalize('NFD')` separa la letra de su tilde (`ó` → `o` + `´`), y el `replace` borra las tildes.
+
+#### Las reglas se revisan dos veces
+- En la **pantalla**, lo fácil y rápido: que haya un socio elegido. Así se avisa sin esperar.
+- En la **API**, todo, otra vez: la pantalla puede tener datos viejos, o alguien puede saltearla. Si algo choca, la API contesta **409** con el motivo:
+```ts
+const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+if (motivo) return fallar(motivo, 409);
+```
+| Código | Quiere decir | En la Biblioteca |
+|---|---|---|
+| 404 | no existe | el libro `l9` |
+| 409 | choca con una regla | Flux debe un libro |
+| 400 | los datos están mal | falta el socio |
+
+#### El formulario: la acción devuelve lo que se muestra
+```tsx
+type Resultado = { error: string } | { ok: string } | null;
+
+const [resultado, prestar, enviando] = useActionState(async (_antes: Resultado, form: FormData): Promise<Resultado> => {
+  const socioId = String(form.get('socio') ?? '');
+  if (!socioId) return { error: 'Elegí un socio' };
+  try {
+    const prestamo = await api.prestar(libroId, socioId);
+    return { ok: `Prestado hasta el ${formatearFecha(prestamo.vence)}` };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : 'Algo falló' };
+  }
+}, null);
+```
+Sin el `try`/`catch`, el error de la API sale de la acción y **tira abajo la pantalla** (o la ataja el límite de error más cercano, R05-N05).
+
+#### Un campo que se entiende
+```tsx
+<label htmlFor="socio">Socio</label>
+<select id="socio" name="socio" ref={socioRef}
+  aria-invalid={error ? true : undefined}
+  aria-describedby={error ? 'error-socio' : undefined}>
+  …
+</select>
+{error && <p id="error-socio" role="alert">{error}</p>}
+```
+- `htmlFor` une la etiqueta con el campo (R05-N06).
+- `aria-invalid` avisa que **tiene un problema**; `aria-describedby` dice **dónde está la explicación**.
+- `role="alert"` hace que el lector lea el aviso apenas aparece.
+- Y el **foco**: cuando llega un error, se lo lleva al campo, para que quien usa el teclado o un lector llegue directo:
+```tsx
+useEffect(() => {
+  if (error) socioRef.current?.focus();
+}, [resultado]);
+```
+
+#### Que la ficha se entere
+`useConsulta` pide de nuevo cuando cambia la clave. Con un número que sube en cada préstamo:
+```tsx
+const [version, setVersion] = useState(0);
+const consulta = useConsulta(`libro:${id}:${version}`, (a) => Promise.all([a.obtenerLibro(id), a.listarPrestamos()]));
+<Prestar libroId={id} alPrestar={() => setVersion((v) => v + 1)} />
+```
+`Promise.all` pide las dos cosas a la vez y espera las dos.
+
+### Código de ejemplo
+
+```tsx
+import { useActionState, useEffect, useRef } from 'react';
+
+// Una API de mentira, en una sola pieza (en la Biblioteca está en api.ts)
+class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.estado = estado;
+  }
+}
+
+const vencidos = new Set(['Flux']);   // quién tiene un préstamo vencido
+
+function prestar(socio: string): Promise<string> {
+  return new Promise((ok, falla) =>
+    setTimeout(() => {
+      if (vencidos.has(socio)) falla(new ErrorApi(`${socio} tiene un préstamo vencido`, 409));
+      else ok('21/12/2026');
+    }, 300),
+  );
+}
+
+type Resultado = { error: string } | { ok: string } | null;
+
+export default function Prestamo() {
+  const campo = useRef<HTMLSelectElement>(null);
+
+  const [resultado, enviar, enviando] = useActionState(async (_antes: Resultado, form: FormData): Promise<Resultado> => {
+    const socio = String(form.get('socio') ?? '');
+    if (!socio) return { error: 'Elegí un socio' };            // 1. se revisa acá…
+    try {
+      const vence = await prestar(socio);                       // 2. …y también en la API
+      return { ok: `Prestado hasta el ${vence}` };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'Algo falló' };
+    }
+  }, null);
+
+  const error = resultado && 'error' in resultado ? resultado.error : null;
+
+  useEffect(() => {
+    if (error) campo.current?.focus();                          // 3. el foco, al campo con el problema
+  }, [resultado]);
+
+  return (
+    <form action={enviar}>
+      <label htmlFor="socio">Socio</label>
+      <select id="socio" name="socio" ref={campo}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? 'error-socio' : undefined}>
+        <option value="">Elegí…</option>
+        <option>Ohm</option>
+        <option>Flux</option>
+      </select>
+      {error && <p id="error-socio" role="alert">{error}</p>}
+      {resultado && 'ok' in resultado && <p role="status">{resultado.ok}</p>}
+      <button disabled={enviando}>{enviando ? 'Prestando…' : 'Prestar'}</button>
+    </form>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+Así son los formularios de las apps reales: la pantalla avisa rápido, el servidor tiene la última palabra, el error llega claro y nadie queda afuera. Una búsqueda en la dirección se puede compartir como un enlace, y una pantalla que pide de nuevo después de cambiar algo nunca muestra datos viejos.
+
+### Errores habituales
+
+**Goblin: buscar con `includes` a secas.** «neon» no encuentra «neón», ni «cartas» a «Cartas»: normalizá los dos lados.
+
+**Revisar solo en la pantalla.** La API tiene que revisar también: es la que guarda.
+
+**La acción sin `try`/`catch`.** Un «no» de la API tira abajo la pantalla.
+
+**`aria-describedby` con un `id` que no existe.** El lector no encuentra la explicación: el `id` del aviso y el del atributo tienen que ser iguales.
+
+**El foco que se va solo.** Un `focus()` en cada dibujo (sin efecto) le roba el foco a quien escribe: va en un efecto, cuando cambia el resultado.
+
+**Cambiar algo y no volver a pedir.** La ficha queda vieja: cambiá la clave.
+
+### Referencias
+
+- [useSearchParams](https://reactrouter.com/api/hooks/useSearchParams) (React Router, en inglés).
+- [useActionState](https://es.react.dev/reference/react/useActionState) (en castellano).
+- [aria-invalid](https://developer.mozilla.org/es/docs/Web/Accessibility/ARIA/Attributes/aria-invalid) (MDN).
+- [409 Conflict](https://developer.mozilla.org/es/docs/Web/HTTP/Status/409) (MDN, en castellano).
+
+### Micro-misión R06-N07-P1 · Buscar con la dirección
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Lía
+criatura: goblin
+carta: La búsqueda en la dirección | /libros?q=neon · params.get('q') la lee, setParams la cambia · se puede guardar y compartir
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Lía busca «neon» en el mostrador. La dirección cambia a `/libros?q=neon`… pero la lista sigue mostrando los tres libros.
+
+#### Gheco sugiere
+La búsqueda ya se guarda en la **dirección**: el formulario llama a `setParams({ q: texto })` y la dirección queda `/libros?q=neon`. Falta **leerla**, con `params.get('q')` (si no hay, da `null`; por eso el `?? ''`):
+
+```tsx
+const q = params.get('q') ?? '';
+```
+
+Y filtrar los libros que la tienen en el título. `normalizar` saca las mayúsculas y las tildes, para que «neon» encuentre «neón»:
+
+```tsx
+consulta.datos.filter((l) => normalizar(l.titulo).includes(normalizar(q)))
+```
+
+#### Desafío
+Hacé que la lista muestre solo los libros que coinciden con la búsqueda.
+
+#### Pasos
+1. Cambiá `const q = '';` por `params.get('q') ?? ''`.
+2. Cambiá `encontrados` por el `filter` de arriba.
+3. Tocá **Ejecutar**: se escribe «neon» y se busca.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import { DIAS_DE_PRESTAMO, estaActivo, motivoParaNoPrestar, sumarDias, type Libro, type Socio, type Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+  listarSocios(): Promise<Socio[]>;
+  listarPrestamos(): Promise<Prestamo[]>;
+  prestar(libroId: string, socioId: string): Promise<Prestamo>;
+  devolver(prestamoId: string): Promise<Prestamo>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const HOY = '2026-12-07';
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, hoy = HOY, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+    listarSocios: () => responder(db.socios),
+    listarPrestamos: () => responder(db.prestamos),
+    prestar: (libroId, socioId) => {
+      const libro = db.libros.find((l) => l.id === libroId);
+      const socio = db.socios.find((s) => s.id === socioId);
+      if (!libro || !socio) return fallar('Falta el libro o el socio', 404);
+      const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+      if (motivo) return fallar(motivo, 409);
+      const prestamo: Prestamo = {
+        id: `p${db.prestamos.length + 1}`, libroId, socioId,
+        desde: hoy, vence: sumarDias(hoy, DIAS_DE_PRESTAMO), devuelto: null,
+      };
+      db.prestamos.push(prestamo);
+      return responder(prestamo);
+    },
+    devolver: (prestamoId) => {
+      const prestamo = db.prestamos.find((p) => p.id === prestamoId);
+      if (!prestamo) return fallar(`No existe el préstamo «${prestamoId}»`, 404);
+      if (!estaActivo(prestamo)) return fallar('Ese préstamo ya se devolvió', 409);
+      prestamo.devuelto = hoy;
+      return responder(prestamo);
+    },
+  };
+}
+```
+datos.tsx
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Api } from './api';
+
+export const ContextoApi = createContext<Api | null>(null);
+
+export function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+export type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+export function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  const api = useApi();
+  const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+    setConsulta({ estado: 'cargando' });
+    pedir(api).then(
+      (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+      (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+    );
+    return () => { vigente = false; };
+  }, [clave, api]);   // la clave decide cuándo volver a pedir
+
+  return consulta;
+}
+```
+
+#### Ruta
+```
+/libros
+```
+
+#### Eventos
+```
+esperar 500
+escribir #q neon
+enviar form
+```
+
+#### Estado
+```
+li
+ruta
+```
+
+#### Código inicial
+```tsx
+import type { FormEvent } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useConsulta } from './datos';
+
+// «Cartas de neón» → «cartas de neon»: sin mayúsculas ni tildes
+const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+function Libros() {
+  const [params, setParams] = useSearchParams();
+  const consulta = useConsulta('libros', (api) => api.listarLibros());
+  const q = '';   // acá: leé la «q» de la dirección
+
+  function buscar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const texto = String(new FormData(e.currentTarget).get('q') ?? '').trim();
+    setParams(texto ? { q: texto } : {});
+  }
+
+  if (consulta.estado !== 'listo') return <p>Cargando…</p>;
+  const encontrados = consulta.datos;   // acá: quedate con los que tienen la «q» en el título
+
+  return (
+    <>
+      <form role="search" onSubmit={buscar}>
+        <label htmlFor="q">Buscar</label>
+        <input id="q" name="q" defaultValue={q} />
+        <button>Buscar</button>
+      </form>
+      <ul>
+        {encontrados.map((l) => <li key={l.id}>{l.titulo}</li>)}
+      </ul>
+    </>
+  );
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros" element={<Libros />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Cartas de neón
+ruta: /libros?q=neon
+```
+
+#### Solución
+```tsx
+import type { FormEvent } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useConsulta } from './datos';
+
+// «Cartas de neón» → «cartas de neon»: sin mayúsculas ni tildes
+const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+function Libros() {
+  const [params, setParams] = useSearchParams();
+  const consulta = useConsulta('libros', (api) => api.listarLibros());
+  const q = params.get('q') ?? '';
+
+  function buscar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const texto = String(new FormData(e.currentTarget).get('q') ?? '').trim();
+    setParams(texto ? { q: texto } : {});
+  }
+
+  if (consulta.estado !== 'listo') return <p>Cargando…</p>;
+  const encontrados = consulta.datos.filter((l) => normalizar(l.titulo).includes(normalizar(q)));
+
+  return (
+    <>
+      <form role="search" onSubmit={buscar}>
+        <label htmlFor="q">Buscar</label>
+        <input id="q" name="q" defaultValue={q} />
+        <button>Buscar</button>
+      </form>
+      <ul>
+        {encontrados.map((l) => <li key={l.id}>{l.titulo}</li>)}
+      </ul>
+    </>
+  );
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros" element={<Libros />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Al superarla
+La lista se queda con *Cartas de neón*. Lía copia la dirección en su brazalete: —Así se la paso a Flux, y él ve lo mismo que yo.
+
+#### Imagen
+- El mostrador de la Biblioteca con un buscador de luz que dice *neon* y un solo libro encendido; arriba, la dirección `/libros?q=neon`.
+- Lía (chica de 12, pelo castaño atado, campera de calle cerrada, zapatillas con luces) con el brazalete en alto; un goblin de estática que se va.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N07-P2 · El préstamo que choca
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Flux, Ohm
+criatura: ogre
+carta: 409, choca con una regla | la API revisa las reglas otra vez · motivoParaNoPrestar · lo que pide la pantalla no se cree a ciegas
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Flux se lleva el *Manual del Vidriero*, aunque tiene *Los hilos de Jexa* vencido desde hace seis días. La biblioteca de mentira le prestó sin preguntar.
+
+#### Gheco sugiere
+La pantalla puede equivocarse (o alguien puede saltearla): la API **vuelve a revisar** las reglas antes de guardar. Usá la regla del modelo, `motivoParaNoPrestar`, que da un texto si no se puede o `null` si se puede:
+
+```ts
+const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+if (motivo) return fallar(motivo, 409);
+```
+
+**409** es el código HTTP de «choca con una regla» (en inglés, *conflict*).
+
+#### Desafío
+Hacé que la API no preste si hay un motivo, con un 409.
+
+#### Pasos
+1. Tocá **Ejecutar**: Flux se lleva el libro.
+2. Donde dice `// acá`, agregá las dos líneas de arriba.
+3. Tocá **Ejecutar**: Flux recibe un 409 y Ohm, su libro.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+
+#### Estado
+```
+.flux
+.ohm
+```
+
+#### Código inicial
+```tsx
+import { Suspense, use } from 'react';
+import { DIAS_DE_PRESTAMO, formatearFecha, motivoParaNoPrestar, sumarDias, type Libro, type Socio, type Prestamo } from './modelo';
+
+class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+  ],
+  socios: [{ id: 's1', nombre: 'Ohm' }, { id: 's2', nombre: 'Flux' }],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  ],
+};
+
+function crearApiSimulada(datos: Datos, hoy: string, demora = 300) {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    prestar(libroId: string, socioId: string): Promise<Prestamo> {
+      const libro = db.libros.find((l) => l.id === libroId);
+      const socio = db.socios.find((s) => s.id === socioId);
+      if (!libro || !socio) return fallar('Falta el libro o el socio', 404);
+      // acá: si motivoParaNoPrestar da un motivo, fallá con un 409
+
+      const prestamo: Prestamo = {
+        id: `p${db.prestamos.length + 1}`, libroId, socioId,
+        desde: hoy, vence: sumarDias(hoy, DIAS_DE_PRESTAMO), devuelto: null,
+      };
+      db.prestamos.push(prestamo);
+      return responder(prestamo);
+    },
+  };
+}
+
+// La prueba: Flux tiene un préstamo vencido; Ohm, ninguno
+const api = crearApiSimulada(DATOS, '2026-12-07');
+const intentar = (pedido: Promise<Prestamo>) =>
+  pedido.then(
+    (p) => `Prestado hasta el ${formatearFecha(p.vence)}`,
+    (e: unknown) => (e instanceof ErrorApi ? `${e.message} (${e.estado})` : 'Algo falló'),
+  );
+const resultados = Promise.all([intentar(api.prestar('l1', 's2')), intentar(api.prestar('l2', 's1'))]);
+
+function Resultados() {
+  const [flux, ohm] = use(resultados);
+  return (
+    <ul>
+      <li className="flux">{flux}</li>
+      <li className="ohm">{ohm}</li>
+    </ul>
+  );
+}
+
+export default function Prueba() {
+  return (
+    <Suspense fallback={<p>Prestando…</p>}>
+      <Resultados />
+    </Suspense>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.flux: Flux tiene un préstamo vencido: primero tiene que devolverlo (409)
+.ohm: Prestado hasta el 21/12/2026
+```
+
+#### Solución
+```tsx
+import { Suspense, use } from 'react';
+import { DIAS_DE_PRESTAMO, formatearFecha, motivoParaNoPrestar, sumarDias, type Libro, type Socio, type Prestamo } from './modelo';
+
+class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+  ],
+  socios: [{ id: 's1', nombre: 'Ohm' }, { id: 's2', nombre: 'Flux' }],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  ],
+};
+
+function crearApiSimulada(datos: Datos, hoy: string, demora = 300) {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    prestar(libroId: string, socioId: string): Promise<Prestamo> {
+      const libro = db.libros.find((l) => l.id === libroId);
+      const socio = db.socios.find((s) => s.id === socioId);
+      if (!libro || !socio) return fallar('Falta el libro o el socio', 404);
+      const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+      if (motivo) return fallar(motivo, 409);
+
+      const prestamo: Prestamo = {
+        id: `p${db.prestamos.length + 1}`, libroId, socioId,
+        desde: hoy, vence: sumarDias(hoy, DIAS_DE_PRESTAMO), devuelto: null,
+      };
+      db.prestamos.push(prestamo);
+      return responder(prestamo);
+    },
+  };
+}
+
+// La prueba: Flux tiene un préstamo vencido; Ohm, ninguno
+const api = crearApiSimulada(DATOS, '2026-12-07');
+const intentar = (pedido: Promise<Prestamo>) =>
+  pedido.then(
+    (p) => `Prestado hasta el ${formatearFecha(p.vence)}`,
+    (e: unknown) => (e instanceof ErrorApi ? `${e.message} (${e.estado})` : 'Algo falló'),
+  );
+const resultados = Promise.all([intentar(api.prestar('l1', 's2')), intentar(api.prestar('l2', 's1'))]);
+
+function Resultados() {
+  const [flux, ohm] = use(resultados);
+  return (
+    <ul>
+      <li className="flux">{flux}</li>
+      <li className="ohm">{ohm}</li>
+    </ul>
+  );
+}
+
+export default function Prueba() {
+  return (
+    <Suspense fallback={<p>Prestando…</p>}>
+      <Resultados />
+    </Suspense>
+  );
+}
+```
+
+#### Al superarla
+El mostrador le contesta a Flux con su motivo. Flux protesta, pero devuelve *Los hilos de Jexa*. Ohm se lleva *Cartas de neón* hasta el 21 de diciembre.
+
+#### Imagen
+- El mostrador de la Biblioteca con un sello rojo *409* sobre una ficha de préstamo.
+- Flux (muchacho flaco, mono oscuro con ribetes de neón naranja, guantes) con los brazos cruzados; Ohm (robot bajito de latón, un ojo ámbar) con un libro bajo el brazo; un ogro de estática con un sello.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N07-P3 · Prestar desde el formulario
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Flux
+carta: El error, de vuelta al formulario | try { await api.prestar(…) } catch (e) { return { error } } · la acción devuelve lo que se muestra
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+La ficha de *Cartas de neón* tiene su formulario para prestar. Flux lo prueba… y la pantalla entera se cae: la API dijo que no, y nadie atajó el error.
+
+#### Gheco sugiere
+Con `useActionState` (R05-N04), lo que **devuelve** la acción es lo que se muestra. Si `api.prestar` falla, `await` tira el error, y si nadie lo ataja, se cae la pantalla. Atajalo con `try`/`catch` y **devolvé** el error como un resultado más:
+
+```tsx
+try {
+  const prestamo = await api.prestar(libroId, socioId);
+  alPrestar();
+  return { ok: `Prestado hasta el ${formatearFecha(prestamo.vence)}` };
+} catch (e) {
+  return { error: e instanceof Error ? e.message : 'Algo falló' };
+}
+```
+
+#### Desafío
+Hacé que el error de la API se muestre en el formulario.
+
+#### Pasos
+1. Tocá **Ejecutar**: Flux pide prestado y la pantalla se cae.
+2. Envolvé las tres líneas de la acción con el `try`/`catch` de arriba.
+3. Tocá **Ejecutar**.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import { DIAS_DE_PRESTAMO, estaActivo, motivoParaNoPrestar, sumarDias, type Libro, type Socio, type Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+  listarSocios(): Promise<Socio[]>;
+  listarPrestamos(): Promise<Prestamo[]>;
+  prestar(libroId: string, socioId: string): Promise<Prestamo>;
+  devolver(prestamoId: string): Promise<Prestamo>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const HOY = '2026-12-07';
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, hoy = HOY, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+    listarSocios: () => responder(db.socios),
+    listarPrestamos: () => responder(db.prestamos),
+    prestar: (libroId, socioId) => {
+      const libro = db.libros.find((l) => l.id === libroId);
+      const socio = db.socios.find((s) => s.id === socioId);
+      if (!libro || !socio) return fallar('Falta el libro o el socio', 404);
+      const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+      if (motivo) return fallar(motivo, 409);
+      const prestamo: Prestamo = {
+        id: `p${db.prestamos.length + 1}`, libroId, socioId,
+        desde: hoy, vence: sumarDias(hoy, DIAS_DE_PRESTAMO), devuelto: null,
+      };
+      db.prestamos.push(prestamo);
+      return responder(prestamo);
+    },
+    devolver: (prestamoId) => {
+      const prestamo = db.prestamos.find((p) => p.id === prestamoId);
+      if (!prestamo) return fallar(`No existe el préstamo «${prestamoId}»`, 404);
+      if (!estaActivo(prestamo)) return fallar('Ese préstamo ya se devolvió', 409);
+      prestamo.devuelto = hoy;
+      return responder(prestamo);
+    },
+  };
+}
+```
+datos.tsx
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Api } from './api';
+
+export const ContextoApi = createContext<Api | null>(null);
+
+export function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+export type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+export function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  const api = useApi();
+  const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+    setConsulta({ estado: 'cargando' });
+    pedir(api).then(
+      (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+      (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+    );
+    return () => { vigente = false; };
+  }, [clave, api]);   // la clave decide cuándo volver a pedir
+
+  return consulta;
+}
+```
+
+#### Ruta
+```
+/libros/l2
+```
+
+#### Eventos
+```
+esperar 500
+elegir #socio s2
+enviar form
+esperar 500
+```
+
+#### Estado
+```
+.error
+.error @role
+```
+
+#### Código inicial
+```tsx
+import { useActionState, useRef, useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useApi, useConsulta, type Consulta } from './datos';
+import { disponibles, formatearFecha } from './modelo';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+type Resultado = { error: string } | { ok: string } | null;
+
+function Prestar({ libroId, alPrestar }: { libroId: string; alPrestar: () => void }) {
+  const api = useApi();
+  const socios = useConsulta('socios', (a) => a.listarSocios());
+  const socioRef = useRef<HTMLSelectElement>(null);
+
+  const [resultado, prestar, enviando] = useActionState(async (_antes: Resultado, form: FormData): Promise<Resultado> => {
+    const socioId = String(form.get('socio') ?? '');
+    if (!socioId) return { error: 'Elegí un socio' };
+    const prestamo = await api.prestar(libroId, socioId);   // acá: si falla, devolvé { error: … }
+    alPrestar();
+    return { ok: `Prestado hasta el ${formatearFecha(prestamo.vence)}` };
+  }, null);
+
+  const error = resultado && 'error' in resultado ? resultado.error : null;
+
+
+  return (
+    <form action={prestar}>
+      <label htmlFor="socio">Socio</label>
+      <Mostrar consulta={socios}>
+        {(lista) => (
+          <select id="socio" name="socio" ref={socioRef}>
+            <option value="">Elegí…</option>
+            {lista.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+          </select>
+        )}
+      </Mostrar>
+      {error && <p id="error-socio" className="error" role="alert">{error}</p>}
+      {resultado && 'ok' in resultado && <p className="ok" role="status">{resultado.ok}</p>}
+      <button disabled={enviando}>{enviando ? 'Prestando…' : 'Prestar'}</button>
+    </form>
+  );
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (a) => Promise.all([a.obtenerLibro(id), a.listarPrestamos()]));
+
+  return (
+    <article>
+      <Mostrar consulta={consulta}>
+        {([libro, prestamos]) => (
+          <>
+            <h2>{libro.titulo}</h2>
+            <p className="disponibles">Disponibles: {disponibles(libro, prestamos)}</p>
+          </>
+        )}
+      </Mostrar>
+      <Prestar libroId={id} alPrestar={() => {}} />
+    </article>
+  );
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.error: Flux tiene un préstamo vencido: primero tiene que devolverlo
+.error @role: alert
+```
+
+#### Solución
+```tsx
+import { useActionState, useRef, useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useApi, useConsulta, type Consulta } from './datos';
+import { disponibles, formatearFecha } from './modelo';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+type Resultado = { error: string } | { ok: string } | null;
+
+function Prestar({ libroId, alPrestar }: { libroId: string; alPrestar: () => void }) {
+  const api = useApi();
+  const socios = useConsulta('socios', (a) => a.listarSocios());
+  const socioRef = useRef<HTMLSelectElement>(null);
+
+  const [resultado, prestar, enviando] = useActionState(async (_antes: Resultado, form: FormData): Promise<Resultado> => {
+    const socioId = String(form.get('socio') ?? '');
+    if (!socioId) return { error: 'Elegí un socio' };
+    try {
+      const prestamo = await api.prestar(libroId, socioId);
+      alPrestar();
+      return { ok: `Prestado hasta el ${formatearFecha(prestamo.vence)}` };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'Algo falló' };
+    }
+  }, null);
+
+  const error = resultado && 'error' in resultado ? resultado.error : null;
+
+
+  return (
+    <form action={prestar}>
+      <label htmlFor="socio">Socio</label>
+      <Mostrar consulta={socios}>
+        {(lista) => (
+          <select id="socio" name="socio" ref={socioRef}>
+            <option value="">Elegí…</option>
+            {lista.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+          </select>
+        )}
+      </Mostrar>
+      {error && <p id="error-socio" className="error" role="alert">{error}</p>}
+      {resultado && 'ok' in resultado && <p className="ok" role="status">{resultado.ok}</p>}
+      <button disabled={enviando}>{enviando ? 'Prestando…' : 'Prestar'}</button>
+    </form>
+  );
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (a) => Promise.all([a.obtenerLibro(id), a.listarPrestamos()]));
+
+  return (
+    <article>
+      <Mostrar consulta={consulta}>
+        {([libro, prestamos]) => (
+          <>
+            <h2>{libro.titulo}</h2>
+            <p className="disponibles">Disponibles: {disponibles(libro, prestamos)}</p>
+          </>
+        )}
+      </Mostrar>
+      <Prestar libroId={id} alPrestar={() => {}} />
+    </article>
+  );
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Al superarla
+El formulario le muestra el motivo a Flux, y la ficha sigue en pie. —Un «no» con motivo —dice Ohm— es mejor que una pared que se cae.
+
+#### Imagen
+- Un formulario de luz sobre la ficha de *Cartas de neón*, con un aviso rojo debajo del campo.
+- Flux (muchacho flaco, mono oscuro con ribetes de neón naranja, guantes) leyendo el aviso.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N07-P4 · Un campo que se entiende
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Lucio
+carta: Campo accesible | aria-invalid: este campo tiene un problema · aria-describedby: el problema está en este texto · el lector los lee juntos
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Lucio, que no ve, usa la biblioteca con su lector de pantalla y su perro guía de cristal. Envía el formulario sin elegir socio: el aviso aparece, pero el lector, cuando él vuelve al campo, solo dice *Socio*. No sabe que hay un problema ni cuál.
+
+#### Gheco sugiere
+Dos atributos unen el campo con su error (R05-N06):
+
+- `aria-invalid={true}` dice que el campo **tiene un problema**.
+- `aria-describedby="error-socio"` dice **dónde está la explicación**: el elemento con ese `id`.
+
+Así, al llegar al campo, el lector dice: *Socio, no válido, Elegí un socio*. Solo van cuando hay error; con `undefined`, React no pone el atributo:
+
+```tsx
+aria-invalid={error ? true : undefined}
+aria-describedby={error ? 'error-socio' : undefined}
+```
+
+#### Desafío
+Uní el campo con su error.
+
+#### Pasos
+1. En el `<select id="socio" …>`, agregá los dos atributos de arriba.
+2. Tocá **Ejecutar**: se envía sin socio.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import { DIAS_DE_PRESTAMO, estaActivo, motivoParaNoPrestar, sumarDias, type Libro, type Socio, type Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+  listarSocios(): Promise<Socio[]>;
+  listarPrestamos(): Promise<Prestamo[]>;
+  prestar(libroId: string, socioId: string): Promise<Prestamo>;
+  devolver(prestamoId: string): Promise<Prestamo>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const HOY = '2026-12-07';
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, hoy = HOY, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+    listarSocios: () => responder(db.socios),
+    listarPrestamos: () => responder(db.prestamos),
+    prestar: (libroId, socioId) => {
+      const libro = db.libros.find((l) => l.id === libroId);
+      const socio = db.socios.find((s) => s.id === socioId);
+      if (!libro || !socio) return fallar('Falta el libro o el socio', 404);
+      const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+      if (motivo) return fallar(motivo, 409);
+      const prestamo: Prestamo = {
+        id: `p${db.prestamos.length + 1}`, libroId, socioId,
+        desde: hoy, vence: sumarDias(hoy, DIAS_DE_PRESTAMO), devuelto: null,
+      };
+      db.prestamos.push(prestamo);
+      return responder(prestamo);
+    },
+    devolver: (prestamoId) => {
+      const prestamo = db.prestamos.find((p) => p.id === prestamoId);
+      if (!prestamo) return fallar(`No existe el préstamo «${prestamoId}»`, 404);
+      if (!estaActivo(prestamo)) return fallar('Ese préstamo ya se devolvió', 409);
+      prestamo.devuelto = hoy;
+      return responder(prestamo);
+    },
+  };
+}
+```
+datos.tsx
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Api } from './api';
+
+export const ContextoApi = createContext<Api | null>(null);
+
+export function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+export type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+export function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  const api = useApi();
+  const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+    setConsulta({ estado: 'cargando' });
+    pedir(api).then(
+      (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+      (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+    );
+    return () => { vigente = false; };
+  }, [clave, api]);   // la clave decide cuándo volver a pedir
+
+  return consulta;
+}
+```
+
+#### Ruta
+```
+/libros/l2
+```
+
+#### Eventos
+```
+esperar 500
+enviar form
+esperar 100
+```
+
+#### Estado
+```
+#socio @aria-invalid
+#socio @aria-describedby
+#error-socio
+```
+
+#### Código inicial
+```tsx
+import { useActionState, useRef, useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useApi, useConsulta, type Consulta } from './datos';
+import { disponibles, formatearFecha } from './modelo';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+type Resultado = { error: string } | { ok: string } | null;
+
+function Prestar({ libroId, alPrestar }: { libroId: string; alPrestar: () => void }) {
+  const api = useApi();
+  const socios = useConsulta('socios', (a) => a.listarSocios());
+  const socioRef = useRef<HTMLSelectElement>(null);
+
+  const [resultado, prestar, enviando] = useActionState(async (_antes: Resultado, form: FormData): Promise<Resultado> => {
+    const socioId = String(form.get('socio') ?? '');
+    if (!socioId) return { error: 'Elegí un socio' };
+    try {
+      const prestamo = await api.prestar(libroId, socioId);
+      alPrestar();
+      return { ok: `Prestado hasta el ${formatearFecha(prestamo.vence)}` };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'Algo falló' };
+    }
+  }, null);
+
+  const error = resultado && 'error' in resultado ? resultado.error : null;
+
+
+  return (
+    <form action={prestar}>
+      <label htmlFor="socio">Socio</label>
+      <Mostrar consulta={socios}>
+        {(lista) => (
+          <select id="socio" name="socio" ref={socioRef}>
+            <option value="">Elegí…</option>
+            {lista.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+          </select>
+        )}
+      </Mostrar>
+      {error && <p id="error-socio" className="error" role="alert">{error}</p>}
+      {resultado && 'ok' in resultado && <p className="ok" role="status">{resultado.ok}</p>}
+      <button disabled={enviando}>{enviando ? 'Prestando…' : 'Prestar'}</button>
+    </form>
+  );
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (a) => Promise.all([a.obtenerLibro(id), a.listarPrestamos()]));
+
+  return (
+    <article>
+      <Mostrar consulta={consulta}>
+        {([libro, prestamos]) => (
+          <>
+            <h2>{libro.titulo}</h2>
+            <p className="disponibles">Disponibles: {disponibles(libro, prestamos)}</p>
+          </>
+        )}
+      </Mostrar>
+      <Prestar libroId={id} alPrestar={() => {}} />
+    </article>
+  );
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+#socio @aria-invalid: true
+#socio @aria-describedby: error-socio
+#error-socio: Elegí un socio
+```
+
+#### Solución
+```tsx
+import { useActionState, useRef, useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useApi, useConsulta, type Consulta } from './datos';
+import { disponibles, formatearFecha } from './modelo';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+type Resultado = { error: string } | { ok: string } | null;
+
+function Prestar({ libroId, alPrestar }: { libroId: string; alPrestar: () => void }) {
+  const api = useApi();
+  const socios = useConsulta('socios', (a) => a.listarSocios());
+  const socioRef = useRef<HTMLSelectElement>(null);
+
+  const [resultado, prestar, enviando] = useActionState(async (_antes: Resultado, form: FormData): Promise<Resultado> => {
+    const socioId = String(form.get('socio') ?? '');
+    if (!socioId) return { error: 'Elegí un socio' };
+    try {
+      const prestamo = await api.prestar(libroId, socioId);
+      alPrestar();
+      return { ok: `Prestado hasta el ${formatearFecha(prestamo.vence)}` };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'Algo falló' };
+    }
+  }, null);
+
+  const error = resultado && 'error' in resultado ? resultado.error : null;
+
+
+  return (
+    <form action={prestar}>
+      <label htmlFor="socio">Socio</label>
+      <Mostrar consulta={socios}>
+        {(lista) => (
+          <select id="socio" name="socio" ref={socioRef}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'error-socio' : undefined}>
+            <option value="">Elegí…</option>
+            {lista.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+          </select>
+        )}
+      </Mostrar>
+      {error && <p id="error-socio" className="error" role="alert">{error}</p>}
+      {resultado && 'ok' in resultado && <p className="ok" role="status">{resultado.ok}</p>}
+      <button disabled={enviando}>{enviando ? 'Prestando…' : 'Prestar'}</button>
+    </form>
+  );
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (a) => Promise.all([a.obtenerLibro(id), a.listarPrestamos()]));
+
+  return (
+    <article>
+      <Mostrar consulta={consulta}>
+        {([libro, prestamos]) => (
+          <>
+            <h2>{libro.titulo}</h2>
+            <p className="disponibles">Disponibles: {disponibles(libro, prestamos)}</p>
+          </>
+        )}
+      </Mostrar>
+      <Prestar libroId={id} alPrestar={() => {}} />
+    </article>
+  );
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Al superarla
+Lucio vuelve al campo y el lector le dice todo junto: *Socio, no válido, Elegí un socio*. Sonríe. —Ahora sí me habla el mostrador.
+
+#### Imagen
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en el mostrador; a su lado, su perro guía de cristal con un arnés de luz.
+- Un campo de formulario de luz con un hilo que lo une a su aviso.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N07-P5 · El foco, al problema
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Lucio
+carta: Mover el foco | useEffect cuando cambia el resultado · ref.current?.focus() · quien usa el teclado o un lector llega directo al problema
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+El aviso ya se entiende, pero Lucio tiene que buscar el campo que falló: después de enviar, su lector se queda en el botón.
+
+#### Gheco sugiere
+Cuando llega un error, **llevá el foco** al campo con el problema. El campo ya tiene su referencia (`socioRef`, R04). Un efecto que corre cada vez que cambia el `resultado`:
+
+```tsx
+useEffect(() => {
+  if (error) socioRef.current?.focus();
+}, [resultado]);
+```
+
+`?.` (R01) no hace nada si la referencia todavía está vacía.
+
+#### Desafío
+Mové el foco al campo cuando hay un error.
+
+#### Pasos
+1. Donde dice `// acá`, agregá el efecto de arriba.
+2. Tocá **Ejecutar**: se envía sin socio.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import { DIAS_DE_PRESTAMO, estaActivo, motivoParaNoPrestar, sumarDias, type Libro, type Socio, type Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+  listarSocios(): Promise<Socio[]>;
+  listarPrestamos(): Promise<Prestamo[]>;
+  prestar(libroId: string, socioId: string): Promise<Prestamo>;
+  devolver(prestamoId: string): Promise<Prestamo>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const HOY = '2026-12-07';
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, hoy = HOY, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+    listarSocios: () => responder(db.socios),
+    listarPrestamos: () => responder(db.prestamos),
+    prestar: (libroId, socioId) => {
+      const libro = db.libros.find((l) => l.id === libroId);
+      const socio = db.socios.find((s) => s.id === socioId);
+      if (!libro || !socio) return fallar('Falta el libro o el socio', 404);
+      const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+      if (motivo) return fallar(motivo, 409);
+      const prestamo: Prestamo = {
+        id: `p${db.prestamos.length + 1}`, libroId, socioId,
+        desde: hoy, vence: sumarDias(hoy, DIAS_DE_PRESTAMO), devuelto: null,
+      };
+      db.prestamos.push(prestamo);
+      return responder(prestamo);
+    },
+    devolver: (prestamoId) => {
+      const prestamo = db.prestamos.find((p) => p.id === prestamoId);
+      if (!prestamo) return fallar(`No existe el préstamo «${prestamoId}»`, 404);
+      if (!estaActivo(prestamo)) return fallar('Ese préstamo ya se devolvió', 409);
+      prestamo.devuelto = hoy;
+      return responder(prestamo);
+    },
+  };
+}
+```
+datos.tsx
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Api } from './api';
+
+export const ContextoApi = createContext<Api | null>(null);
+
+export function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+export type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+export function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  const api = useApi();
+  const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+    setConsulta({ estado: 'cargando' });
+    pedir(api).then(
+      (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+      (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+    );
+    return () => { vigente = false; };
+  }, [clave, api]);   // la clave decide cuándo volver a pedir
+
+  return consulta;
+}
+```
+
+#### Ruta
+```
+/libros/l2
+```
+
+#### Eventos
+```
+esperar 500
+enviar form
+esperar 100
+```
+
+#### Estado
+```
+foco
+```
+
+#### Código inicial
+```tsx
+import { useActionState, useRef, useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useApi, useConsulta, type Consulta } from './datos';
+import { disponibles, formatearFecha } from './modelo';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+type Resultado = { error: string } | { ok: string } | null;
+
+function Prestar({ libroId, alPrestar }: { libroId: string; alPrestar: () => void }) {
+  const api = useApi();
+  const socios = useConsulta('socios', (a) => a.listarSocios());
+  const socioRef = useRef<HTMLSelectElement>(null);
+
+  const [resultado, prestar, enviando] = useActionState(async (_antes: Resultado, form: FormData): Promise<Resultado> => {
+    const socioId = String(form.get('socio') ?? '');
+    if (!socioId) return { error: 'Elegí un socio' };
+    try {
+      const prestamo = await api.prestar(libroId, socioId);
+      alPrestar();
+      return { ok: `Prestado hasta el ${formatearFecha(prestamo.vence)}` };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'Algo falló' };
+    }
+  }, null);
+
+  const error = resultado && 'error' in resultado ? resultado.error : null;
+
+  // acá: cuando llega un error, llevá el foco al campo
+
+  return (
+    <form action={prestar}>
+      <label htmlFor="socio">Socio</label>
+      <Mostrar consulta={socios}>
+        {(lista) => (
+          <select id="socio" name="socio" ref={socioRef}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'error-socio' : undefined}>
+            <option value="">Elegí…</option>
+            {lista.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+          </select>
+        )}
+      </Mostrar>
+      {error && <p id="error-socio" className="error" role="alert">{error}</p>}
+      {resultado && 'ok' in resultado && <p className="ok" role="status">{resultado.ok}</p>}
+      <button disabled={enviando}>{enviando ? 'Prestando…' : 'Prestar'}</button>
+    </form>
+  );
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (a) => Promise.all([a.obtenerLibro(id), a.listarPrestamos()]));
+
+  return (
+    <article>
+      <Mostrar consulta={consulta}>
+        {([libro, prestamos]) => (
+          <>
+            <h2>{libro.titulo}</h2>
+            <p className="disponibles">Disponibles: {disponibles(libro, prestamos)}</p>
+          </>
+        )}
+      </Mostrar>
+      <Prestar libroId={id} alPrestar={() => {}} />
+    </article>
+  );
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+foco: select#socio
+```
+
+#### Solución
+```tsx
+import { useActionState, useRef, useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useApi, useConsulta, type Consulta } from './datos';
+import { disponibles, formatearFecha } from './modelo';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+type Resultado = { error: string } | { ok: string } | null;
+
+function Prestar({ libroId, alPrestar }: { libroId: string; alPrestar: () => void }) {
+  const api = useApi();
+  const socios = useConsulta('socios', (a) => a.listarSocios());
+  const socioRef = useRef<HTMLSelectElement>(null);
+
+  const [resultado, prestar, enviando] = useActionState(async (_antes: Resultado, form: FormData): Promise<Resultado> => {
+    const socioId = String(form.get('socio') ?? '');
+    if (!socioId) return { error: 'Elegí un socio' };
+    try {
+      const prestamo = await api.prestar(libroId, socioId);
+      alPrestar();
+      return { ok: `Prestado hasta el ${formatearFecha(prestamo.vence)}` };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'Algo falló' };
+    }
+  }, null);
+
+  const error = resultado && 'error' in resultado ? resultado.error : null;
+
+  useEffect(() => {
+    if (error) socioRef.current?.focus();
+  }, [resultado]);
+
+  return (
+    <form action={prestar}>
+      <label htmlFor="socio">Socio</label>
+      <Mostrar consulta={socios}>
+        {(lista) => (
+          <select id="socio" name="socio" ref={socioRef}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'error-socio' : undefined}>
+            <option value="">Elegí…</option>
+            {lista.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+          </select>
+        )}
+      </Mostrar>
+      {error && <p id="error-socio" className="error" role="alert">{error}</p>}
+      {resultado && 'ok' in resultado && <p className="ok" role="status">{resultado.ok}</p>}
+      <button disabled={enviando}>{enviando ? 'Prestando…' : 'Prestar'}</button>
+    </form>
+  );
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (a) => Promise.all([a.obtenerLibro(id), a.listarPrestamos()]));
+
+  return (
+    <article>
+      <Mostrar consulta={consulta}>
+        {([libro, prestamos]) => (
+          <>
+            <h2>{libro.titulo}</h2>
+            <p className="disponibles">Disponibles: {disponibles(libro, prestamos)}</p>
+          </>
+        )}
+      </Mostrar>
+      <Prestar libroId={id} alPrestar={() => {}} />
+    </article>
+  );
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Al superarla
+Lucio envía y su lector salta al campo: *Socio, no válido, Elegí un socio*. Elige a Ohm sin buscar nada. El perro de cristal mueve la cola.
+
+#### Imagen
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) elige en el formulario; el campo brilla con un aro de foco cian.
+- Su perro guía de cristal mueve la cola.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N07-P6 · Que la ficha se entere
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Ohm, Jexa
+carta: Volver a pedir | una versión en la clave · alPrestar suma uno · la clave cambia y useConsulta pide otra vez
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Ohm se lleva *Cartas de neón*. El formulario dice *Prestado*… pero la ficha sigue diciendo *Disponibles: 1*. Nadie le avisó que tenía que volver a pedir.
+
+#### Gheco sugiere
+`useConsulta` vuelve a pedir cuando **cambia la clave** (R06-N06). La ficha ya tiene un número, `version`, que sube cuando se presta (`alPrestar`). Sumalo a la clave:
+
+```tsx
+useConsulta(`libro:${id}:${version}`, …)
+```
+
+Cada préstamo cambia la clave, y la ficha pide el libro y los préstamos de nuevo.
+
+#### Desafío
+Hacé que la ficha se actualice después de prestar.
+
+#### Pasos
+1. En la clave de `useConsulta`, sumá `:${version}`.
+2. Tocá **Ejecutar**: Ohm se lleva el libro.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import { DIAS_DE_PRESTAMO, estaActivo, motivoParaNoPrestar, sumarDias, type Libro, type Socio, type Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+  listarSocios(): Promise<Socio[]>;
+  listarPrestamos(): Promise<Prestamo[]>;
+  prestar(libroId: string, socioId: string): Promise<Prestamo>;
+  devolver(prestamoId: string): Promise<Prestamo>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const HOY = '2026-12-07';
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, hoy = HOY, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+    listarSocios: () => responder(db.socios),
+    listarPrestamos: () => responder(db.prestamos),
+    prestar: (libroId, socioId) => {
+      const libro = db.libros.find((l) => l.id === libroId);
+      const socio = db.socios.find((s) => s.id === socioId);
+      if (!libro || !socio) return fallar('Falta el libro o el socio', 404);
+      const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+      if (motivo) return fallar(motivo, 409);
+      const prestamo: Prestamo = {
+        id: `p${db.prestamos.length + 1}`, libroId, socioId,
+        desde: hoy, vence: sumarDias(hoy, DIAS_DE_PRESTAMO), devuelto: null,
+      };
+      db.prestamos.push(prestamo);
+      return responder(prestamo);
+    },
+    devolver: (prestamoId) => {
+      const prestamo = db.prestamos.find((p) => p.id === prestamoId);
+      if (!prestamo) return fallar(`No existe el préstamo «${prestamoId}»`, 404);
+      if (!estaActivo(prestamo)) return fallar('Ese préstamo ya se devolvió', 409);
+      prestamo.devuelto = hoy;
+      return responder(prestamo);
+    },
+  };
+}
+```
+datos.tsx
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Api } from './api';
+
+export const ContextoApi = createContext<Api | null>(null);
+
+export function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+export type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+export function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  const api = useApi();
+  const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+    setConsulta({ estado: 'cargando' });
+    pedir(api).then(
+      (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+      (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+    );
+    return () => { vigente = false; };
+  }, [clave, api]);   // la clave decide cuándo volver a pedir
+
+  return consulta;
+}
+```
+
+#### Ruta
+```
+/libros/l2
+```
+
+#### Eventos
+```
+esperar 500
+elegir #socio s1
+enviar form
+esperar 1000
+```
+
+#### Estado
+```
+.ok
+.disponibles
+```
+
+#### Código inicial
+```tsx
+import { useActionState, useRef, useEffect, useState, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useApi, useConsulta, type Consulta } from './datos';
+import { disponibles, formatearFecha } from './modelo';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+type Resultado = { error: string } | { ok: string } | null;
+
+function Prestar({ libroId, alPrestar }: { libroId: string; alPrestar: () => void }) {
+  const api = useApi();
+  const socios = useConsulta('socios', (a) => a.listarSocios());
+  const socioRef = useRef<HTMLSelectElement>(null);
+
+  const [resultado, prestar, enviando] = useActionState(async (_antes: Resultado, form: FormData): Promise<Resultado> => {
+    const socioId = String(form.get('socio') ?? '');
+    if (!socioId) return { error: 'Elegí un socio' };
+    try {
+      const prestamo = await api.prestar(libroId, socioId);
+      alPrestar();
+      return { ok: `Prestado hasta el ${formatearFecha(prestamo.vence)}` };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'Algo falló' };
+    }
+  }, null);
+
+  const error = resultado && 'error' in resultado ? resultado.error : null;
+
+  useEffect(() => {
+    if (error) socioRef.current?.focus();
+  }, [resultado]);
+
+  return (
+    <form action={prestar}>
+      <label htmlFor="socio">Socio</label>
+      <Mostrar consulta={socios}>
+        {(lista) => (
+          <select id="socio" name="socio" ref={socioRef}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'error-socio' : undefined}>
+            <option value="">Elegí…</option>
+            {lista.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+          </select>
+        )}
+      </Mostrar>
+      {error && <p id="error-socio" className="error" role="alert">{error}</p>}
+      {resultado && 'ok' in resultado && <p className="ok" role="status">{resultado.ok}</p>}
+      <button disabled={enviando}>{enviando ? 'Prestando…' : 'Prestar'}</button>
+    </form>
+  );
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const [version, setVersion] = useState(0);
+  const consulta = useConsulta(`libro:${id}`, (a) => Promise.all([a.obtenerLibro(id), a.listarPrestamos()]));   // acá: sumá la versión a la clave
+
+  return (
+    <article>
+      <Mostrar consulta={consulta}>
+        {([libro, prestamos]) => (
+          <>
+            <h2>{libro.titulo}</h2>
+            <p className="disponibles">Disponibles: {disponibles(libro, prestamos)}</p>
+          </>
+        )}
+      </Mostrar>
+      <Prestar libroId={id} alPrestar={() => setVersion((v) => v + 1)} />
+    </article>
+  );
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.ok: Prestado hasta el 21/12/2026
+.disponibles: Disponibles: 0
+```
+
+#### Solución
+```tsx
+import { useActionState, useRef, useEffect, useState, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useApi, useConsulta, type Consulta } from './datos';
+import { disponibles, formatearFecha } from './modelo';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+type Resultado = { error: string } | { ok: string } | null;
+
+function Prestar({ libroId, alPrestar }: { libroId: string; alPrestar: () => void }) {
+  const api = useApi();
+  const socios = useConsulta('socios', (a) => a.listarSocios());
+  const socioRef = useRef<HTMLSelectElement>(null);
+
+  const [resultado, prestar, enviando] = useActionState(async (_antes: Resultado, form: FormData): Promise<Resultado> => {
+    const socioId = String(form.get('socio') ?? '');
+    if (!socioId) return { error: 'Elegí un socio' };
+    try {
+      const prestamo = await api.prestar(libroId, socioId);
+      alPrestar();
+      return { ok: `Prestado hasta el ${formatearFecha(prestamo.vence)}` };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'Algo falló' };
+    }
+  }, null);
+
+  const error = resultado && 'error' in resultado ? resultado.error : null;
+
+  useEffect(() => {
+    if (error) socioRef.current?.focus();
+  }, [resultado]);
+
+  return (
+    <form action={prestar}>
+      <label htmlFor="socio">Socio</label>
+      <Mostrar consulta={socios}>
+        {(lista) => (
+          <select id="socio" name="socio" ref={socioRef}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'error-socio' : undefined}>
+            <option value="">Elegí…</option>
+            {lista.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+          </select>
+        )}
+      </Mostrar>
+      {error && <p id="error-socio" className="error" role="alert">{error}</p>}
+      {resultado && 'ok' in resultado && <p className="ok" role="status">{resultado.ok}</p>}
+      <button disabled={enviando}>{enviando ? 'Prestando…' : 'Prestar'}</button>
+    </form>
+  );
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const [version, setVersion] = useState(0);
+  const consulta = useConsulta(`libro:${id}:${version}`, (a) => Promise.all([a.obtenerLibro(id), a.listarPrestamos()]));
+
+  return (
+    <article>
+      <Mostrar consulta={consulta}>
+        {([libro, prestamos]) => (
+          <>
+            <h2>{libro.titulo}</h2>
+            <p className="disponibles">Disponibles: {disponibles(libro, prestamos)}</p>
+          </>
+        )}
+      </Mostrar>
+      <Prestar libroId={id} alPrestar={() => setVersion((v) => v + 1)} />
+    </article>
+  );
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Al superarla
+La ficha baja a *Disponibles: 0* sola. Jexa enrolla el tentáculo, satisfecha. —El mostrador está listo para la red —dice—. Mañana la conectamos al Puerto, y vemos qué dice de esos *Planos de piezas*.
+
+#### Imagen
+- La ficha de *Cartas de neón* con un contador que baja de 1 a 0; un libro de luz que se va volando hacia Ohm.
+- Ohm (robot bajito de latón, un ojo ámbar) con el libro; Jexa (medusa gigante de luz violeta con borde cian) mira por la ventana hacia el Puerto.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.

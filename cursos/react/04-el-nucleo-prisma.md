@@ -3858,7 +3858,7 @@ Zus pega una etiqueta en cada cajita: *carreras*, *puzles*. Desde ese día, cada
 ```meta
 lugar: El Arcade de Luz
 personajes: Vex, Gheco, Zus, Bru
-carta: Empezar de nuevo | useX.persist.clearStorage() borra la clave · useX.setState({ … }) vuelve al inicio
+carta: Empezar de nuevo | primero useX.setState({ … }) vuelve al inicio · después useX.persist.clearStorage() borra la clave
 recompensa: xp 15, monedas 4
 ```
 
@@ -4095,3 +4095,770 @@ Esa noche vuelve la tormenta. El Núcleo se apaga un instante, y cuando vuelve, 
 - El Arcade de Luz de noche, con relámpagos afuera y las pantallas encendidas mostrando récords.
 - Lía, Tomi y Bru (campera violeta, buzo celeste, campera amarilla; ropa cerrada) gritan de alegría.
 - Zus (dron de vidrio y latón, un ojo ámbar) dando vueltas en el aire; Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco.
+
+## R04-N06 · Tipos, partes y el Núcleo afuera de React
+
+```meta
+tipo: tema
+padre: R04-N05
+precio: 10
+criatura: goblin
+temas: react.store
+usa: cal.tipos, js.modulos
+```
+
+### Crónica
+
+El Núcleo crece. Cada barrio pide su parte: la energía, las fichas del Arcade, los carteles, el tranvía. Zus ya no da abasto, y el almacén es un único bloque enorme que nadie se anima a tocar.
+
+—El Vidriero lo pensó en **partes** —dice Zus, mostrándole a Vex unos planos viejos—. Cada parte, su cuaderno. Y todas juntas, un solo Núcleo. Además… —baja la voz— el Núcleo no es solo para los carteles. Las máquinas de afuera también le pueden **preguntar** y **escuchar**.
+
+### Objetivos
+
+- Tipar el almacén: el tipo con sus datos y sus acciones, y que TypeScript avise si algo no encaja.
+- Partir un almacén grande en **partes** (*slices*) con `StateCreator`, y juntarlas en uno solo.
+- Leer y cambiar el almacén **afuera** de las piezas: `getState()` y `setState()`.
+- **Escuchar** los cambios con `subscribe`.
+
+### Antes de empezar
+
+- R04-N01 a R04-N05.
+- R01: tipos, `type` y funciones tipadas. Los tipos que se combinan con `&` (intersección) están en el Mirador (TypeScript), R02.
+
+### Explicación
+
+#### El tipo del almacén
+```tsx
+type Arcade = {
+  fichas: number;
+  usar: () => void;
+  comprar: (cuantas: number) => void;
+};
+
+const useArcade = create<Arcade>()((set) => ({ … }));
+```
+Con `create<Arcade>()`, TypeScript revisa que el almacén tenga **todo** lo del tipo, y que cada acción se llame con lo que corresponde: `comprar('cinco')` no compila.
+
+#### Partes que se juntan
+```tsx
+import { create, type StateCreator } from 'zustand';
+
+type Energia = { energia: number; cargar: () => void };
+type Fichas = { fichas: number; usar: () => void };
+type Ciudad = Energia & Fichas;            // las dos partes juntas
+
+const crearEnergia: StateCreator<Ciudad, [], [], Energia> = (set) => ({
+  energia: 0,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+});
+
+const crearFichas: StateCreator<Ciudad, [], [], Fichas> = (set) => ({
+  fichas: 3,
+  usar: () => set((s) => ({ fichas: s.fichas - 1 })),
+});
+
+const useCiudad = create<Ciudad>()((...a) => ({
+  ...crearEnergia(...a),
+  ...crearFichas(...a),
+}));
+```
+- Cada **parte** es una función como la de siempre, con su tipo: `StateCreator<TodoElAlmacén, [], [], LoQueDaEstaParte>`. (Los dos `[]` del medio son para los agregados como `persist`; acá van vacíos.)
+- `Energia & Fichas` es un tipo que tiene **las dos** cosas.
+- `(...a) =>` junta los tres datos que recibe la función (`set`, `get` y el almacén) y se los pasa a cada parte.
+- Cada parte puede leer las **otras** con `get()`, porque su `get` es el de todo el almacén.
+
+Cada parte puede ir en su propio archivo, y el almacén las junta.
+
+#### Afuera de las piezas
+```tsx
+useArcade.getState().fichas;          // leer, sin gancho
+useArcade.getState().usar();          // llamar a una acción
+useArcade.setState({ fichas: 10 });   // cambiar, desde afuera
+```
+Sirve en funciones comunes, temporizadores o código que no es una pieza.
+
+#### Escuchar
+```tsx
+const dejar = useArcade.subscribe((estado, anterior) => {
+  console.log('fichas:', anterior.fichas, '→', estado.fichas);
+});
+```
+`subscribe` llama a la función en **cada** cambio, con el estado nuevo y el anterior. Devuelve una función para dejar de escuchar (si lo usás adentro de un efecto, va en la limpieza).
+
+### Código de ejemplo
+
+```tsx
+import { create, type StateCreator } from 'zustand';
+
+type Energia = { energia: number; cargar: () => void };
+type Carteles = { encendidos: number; encender: () => void };
+type Ciudad = Energia & Carteles;
+
+const crearEnergia: StateCreator<Ciudad, [], [], Energia> = (set) => ({
+  energia: 20,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+});
+
+const crearCarteles: StateCreator<Ciudad, [], [], Carteles> = (set, get) => ({
+  encendidos: 0,
+  encender: () => {
+    if (get().energia < 10) return;
+    set((s) => ({ encendidos: s.encendidos + 1, energia: s.energia - 10 }));
+  },
+});
+
+const useCiudad = create<Ciudad>()((...a) => ({ ...crearEnergia(...a), ...crearCarteles(...a) }));
+
+useCiudad.subscribe((s) => console.log('Zus anota: energía', s.energia, 'carteles', s.encendidos));
+
+export default function App() {
+  const { energia, encendidos, cargar, encender } = useCiudad();
+  return (
+    <main>
+      <p>{energia} de energía, {encendidos} carteles</p>
+      <button onClick={cargar}>Cargar</button>
+      <button onClick={encender}>Encender un cartel</button>
+    </main>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+En una app grande, el almacén se parte por temas (el usuario, el carrito, las preferencias, la partida), cada parte en su archivo, y los tipos avisan si algo no encaja. `getState` y `subscribe` sirven para lo que no es una pieza: guardar un registro, mandar estadísticas, avisarle algo a otra biblioteca.
+
+### Errores habituales
+
+**Goblin: al almacén le falta algo de su tipo.** TypeScript lo marca en el `create`. (Si sobra algo que el tipo no tiene, no siempre avisa: agregá al tipo todo lo nuevo.)
+
+**Usar `getState` adentro de una pieza para mostrar algo.** No se redibuja cuando cambia: en una pieza, siempre el gancho con selector.
+
+**Olvidarse de dejar de escuchar.** Un `subscribe` adentro de un efecto sin limpieza deja oyentes fantasma (como los relojes de las Avenidas).
+
+### Referencias
+
+- [Guía de TypeScript](https://zustand.docs.pmnd.rs/guides/typescript) (en inglés).
+- [Partir el almacén en partes](https://zustand.docs.pmnd.rs/guides/slices-pattern) (en inglés).
+
+### Micro-misión R04-N06-P1 · La perilla del plano
+
+```meta
+lugar: La sala de planos del Núcleo
+personajes: Vex, Gheco, Zus
+criatura: goblin
+carta: El tipo manda | create<Tipo>() revisa que el almacén tenga todo lo del tipo · si el plano la tiene, el Núcleo también
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Zus anotó una perilla nueva en el plano del Núcleo (el tipo), **vaciar**, pero se olvidó de construirla. Un **goblin** se ofrece a fabricarla él, «barata, barata».
+
+#### Gheco sugiere
+Con `create<Nucleo>()`, TypeScript compara el almacén con el tipo. Si el tipo dice que hay una acción `vaciar` y el almacén no la tiene, **no compila**: falta una perilla.
+
+```tsx
+vaciar: () => set({ energia: 0 }),
+```
+
+Esta micro-misión solo revisa los tipos: tiene que quedar `Compila sin errores`.
+
+#### Desafío
+Construí la acción `vaciar` en el almacén.
+
+#### Pasos
+1. Tocá **Ejecutar**: sale un error en la línea del `create`, porque falta `vaciar`.
+2. Debajo de `cargar`, agregá `vaciar: () => set({ energia: 0 }),`.
+3. Tocá **Ejecutar**. Tiene que decir `Compila sin errores`.
+
+#### Compilador
+```
+sí
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Nucleo = {
+  energia: number;
+  cargar: () => void;
+  vaciar: () => void;
+};
+
+const useNucleo = create<Nucleo>()((set) => ({
+  energia: 0,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+}));
+
+export default function Sala() {
+  const energia = useNucleo((s) => s.energia);
+  return <p>{energia}</p>;
+}
+```
+
+#### Salida esperada
+```
+Compila sin errores
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Nucleo = {
+  energia: number;
+  cargar: () => void;
+  vaciar: () => void;
+};
+
+const useNucleo = create<Nucleo>()((set) => ({
+  energia: 0,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+  vaciar: () => set({ energia: 0 }),
+}));
+
+export default function Sala() {
+  const energia = useNucleo((s) => s.energia);
+  return <p>{energia}</p>;
+}
+```
+
+#### Al superarla
+La perilla *vaciar* aparece en el tablero, igualita a la del plano. El goblin guarda su perilla trucha y se va: no hacía falta.
+
+#### Imagen
+- Una mesa con planos de luz del Núcleo y, al lado, el tablero con una perilla nueva igual a la del plano.
+- Un goblin de vidrio que se va con una perilla trucha bajo el brazo.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) avergonzado; Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) atornilla la perilla; Gheco.
+
+### Micro-misión R04-N06-P2 · Cinco no es «cinco»
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Zus, Tomi
+criatura: goblin
+carta: Acciones tipadas | comprar: (cuantas: number) => void · comprar('cinco') no compila · TypeScript revisa cada llamada
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Tomi programó el botón de comprar fichas y escribió la cantidad **con letras**. Un **goblin** se frota las manos: con eso, la máquina sumaría cualquier cosa.
+
+#### Gheco sugiere
+Como el tipo dice `comprar: (cuantas: number) => void`, TypeScript revisa cada llamada: `comprar('cinco')` no compila. Va el número: `comprar(5)`.
+
+#### Desafío
+Arreglá la llamada a `comprar`.
+
+#### Pasos
+1. Tocá **Ejecutar**: sale un error en la línea del botón.
+2. Cambiá `comprar('cinco')` por `comprar(5)`.
+3. Tocá **Ejecutar**. Tiene que decir `Compila sin errores`.
+
+#### Compilador
+```
+sí
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Arcade = { fichas: number; comprar: (cuantas: number) => void };
+
+const useArcade = create<Arcade>()((set) => ({
+  fichas: 0,
+  comprar: (cuantas) => set((s) => ({ fichas: s.fichas + cuantas })),
+}));
+
+export default function Mostrador() {
+  const comprar = useArcade((s) => s.comprar);
+  return <button onClick={() => comprar('cinco')}>Comprar 5</button>;
+}
+```
+
+#### Salida esperada
+```
+Compila sin errores
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Arcade = { fichas: number; comprar: (cuantas: number) => void };
+
+const useArcade = create<Arcade>()((set) => ({
+  fichas: 0,
+  comprar: (cuantas) => set((s) => ({ fichas: s.fichas + cuantas })),
+}));
+
+export default function Mostrador() {
+  const comprar = useArcade((s) => s.comprar);
+  return <button onClick={() => comprar(5)}>Comprar 5</button>;
+}
+```
+
+#### Al superarla
+El botón de comprar ahora dice *5* con un número de verdad. El goblin, que esperaba sumar *cinco* letras a las fichas, se queda con las manos vacías.
+
+#### Imagen
+- Un mostrador de fichas del Arcade con un botón que dice *Comprar 5*.
+- Tomi (11 años, buzo celeste con capucha, auriculares) se ríe de su error.
+- Un goblin de vidrio con un cartelito que dice *cinco*, decepcionado; Vex (androide de vitral con piernas) y Gheco.
+
+### Micro-misión R04-N06-P3 · Dos cuadernos, un Núcleo
+
+```meta
+lugar: La sala de planos del Núcleo
+personajes: Vex, Gheco, Zus
+carta: Partes | const crearX: StateCreator<Todo, [], [], X> = (set) => ({ … }) · create<Todo>()((...a) => ({ ...crearX(...a), ...crearY(...a) }))
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+En los planos del Vidriero, el Núcleo está dibujado en **cuadernos**: uno para la energía, otro para las fichas. Zus ya pasó a limpio el de la energía; falta el de las fichas, y juntarlos.
+
+#### Gheco sugiere
+Cada parte tiene su tipo y su función, con `StateCreator`:
+
+```tsx
+const crearFichas: StateCreator<Ciudad, [], [], Fichas> = (set) => ({
+  fichas: 3,
+  usar: () => set((s) => ({ fichas: s.fichas - 1 })),
+});
+```
+
+Y el almacén las junta: `create<Ciudad>()((...a) => ({ ...crearEnergia(...a), ...crearFichas(...a) }))`.
+
+#### Desafío
+Escribí la parte de las fichas y juntá las dos.
+
+#### Pasos
+1. Cambiá el `___` de `crearFichas` por la función de arriba (sin la primera parte, que ya está).
+2. En el `create`, agregá `...crearFichas(...a),` debajo de `...crearEnergia(...a),`.
+3. Tocá **Ejecutar**. Carga una vez y usa una ficha: `10 de energía, 2 fichas`.
+
+#### Eventos
+```
+click button "Cargar"
+click button "Usar ficha"
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { create, type StateCreator } from 'zustand';
+
+type Energia = { energia: number; cargar: () => void };
+type Fichas = { fichas: number; usar: () => void };
+type Ciudad = Energia & Fichas;
+
+const crearEnergia: StateCreator<Ciudad, [], [], Energia> = (set) => ({
+  energia: 0,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+});
+
+const crearFichas: StateCreator<Ciudad, [], [], Fichas> = ___;
+
+const useCiudad = create<Ciudad>()((...a) => ({
+  ...crearEnergia(...a),
+}));
+
+export default function App() {
+  const { energia, fichas, cargar, usar } = useCiudad();
+  return (
+    <main>
+      <p>{energia} de energía, {fichas} fichas</p>
+      <button onClick={cargar}>Cargar</button>
+      <button onClick={usar}>Usar ficha</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: 10 de energía, 2 fichas
+```
+
+#### Solución
+```tsx
+import { create, type StateCreator } from 'zustand';
+
+type Energia = { energia: number; cargar: () => void };
+type Fichas = { fichas: number; usar: () => void };
+type Ciudad = Energia & Fichas;
+
+const crearEnergia: StateCreator<Ciudad, [], [], Energia> = (set) => ({
+  energia: 0,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+});
+
+const crearFichas: StateCreator<Ciudad, [], [], Fichas> = (set) => ({
+  fichas: 3,
+  usar: () => set((s) => ({ fichas: s.fichas - 1 })),
+});
+
+const useCiudad = create<Ciudad>()((...a) => ({
+  ...crearEnergia(...a),
+  ...crearFichas(...a),
+}));
+
+export default function App() {
+  const { energia, fichas, cargar, usar } = useCiudad();
+  return (
+    <main>
+      <p>{energia} de energía, {fichas} fichas</p>
+      <button onClick={cargar}>Cargar</button>
+      <button onClick={usar}>Usar ficha</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Los dos cuadernos se encastran en el cristal del Núcleo como dos piezas de un rompecabezas. Por fuera, sigue siendo un solo Núcleo; por dentro, cada cosa está en su lugar.
+
+#### Imagen
+- Dos cuadernos de vidrio encastrándose en el cristal del Núcleo como piezas de rompecabezas, uno con un rayo dibujado y otro con fichas.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) los guía con la hélice.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) encastra el segundo; Gheco.
+
+### Micro-misión R04-N06-P4 · El cobrador automático
+
+```meta
+lugar: La entrada del Arcade
+personajes: Vex, Gheco, Zus, Ohm
+carta: Afuera de las piezas | useX.getState().dato · useX.getState().accion() · para funciones comunes, no para mostrar
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Ohm instaló en la entrada del Arcade un **cobrador automático**: una máquina que no es una pieza, sino una función común. Cada vez que alguien entra, cobra una ficha… si quedan. Pero no sabe cómo hablar con el Núcleo.
+
+#### Gheco sugiere
+Afuera de las piezas no se pueden usar ganchos. El almacén tiene `getState()`, que devuelve todo el estado actual, acciones incluidas:
+
+```tsx
+function cobrar() {
+  if (useArcade.getState().fichas === 0) return 'Sin fichas';
+  useArcade.getState().usar();
+  return 'Adelante';
+}
+```
+
+#### Desafío
+Completá la función `cobrar`.
+
+#### Pasos
+1. En `cobrar`, cambiá el `// tu cobro` por las tres líneas de arriba.
+2. Tocá **Ejecutar**. Quedan 2 fichas y entran tres: los avisos tienen que ser `Adelante`, `Adelante`, `Sin fichas`.
+
+#### Eventos
+```
+click button
+click button
+click button
+```
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Arcade = { fichas: number; usar: () => void };
+
+const useArcade = create<Arcade>()((set) => ({
+  fichas: 2,
+  usar: () => set((s) => ({ fichas: s.fichas - 1 })),
+}));
+
+function cobrar(): string {
+  // tu cobro
+  return '';
+}
+
+export default function Entrada() {
+  const [avisos, setAvisos] = useState<string[]>([]);
+  return (
+    <main>
+      <button onClick={() => setAvisos([...avisos, cobrar()])}>Entrar</button>
+      <ul>{avisos.map((a, i) => <li key={i}>{a}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Adelante
+li: Adelante
+li: Sin fichas
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Arcade = { fichas: number; usar: () => void };
+
+const useArcade = create<Arcade>()((set) => ({
+  fichas: 2,
+  usar: () => set((s) => ({ fichas: s.fichas - 1 })),
+}));
+
+function cobrar(): string {
+  if (useArcade.getState().fichas === 0) return 'Sin fichas';
+  useArcade.getState().usar();
+  return 'Adelante';
+}
+
+export default function Entrada() {
+  const [avisos, setAvisos] = useState<string[]>([]);
+  return (
+    <main>
+      <button onClick={() => setAvisos([...avisos, cobrar()])}>Entrar</button>
+      <ul>{avisos.map((a, i) => <li key={i}>{a}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El cobrador automático deja pasar a dos y frena al tercero con una lucecita roja: *sin fichas*. Ohm le da una palmadita. —Bien, máquina. Bien.
+
+#### Imagen
+- Un torniquete de latón en la entrada del Arcade con una lucecita roja encendida.
+- Ohm (robot bajito de latón, un ojo ámbar, ruedas) le da una palmadita al torniquete.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian), Zus y Gheco miran.
+
+### Micro-misión R04-N06-P5 · La libreta de Zus
+
+```meta
+lugar: La plaza del Núcleo
+personajes: Vex, Gheco, Zus
+carta: subscribe | useX.subscribe((estado, anterior) => …) · se llama en cada cambio · devuelve cómo dejar de escuchar
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Zus anota **todo** lo que cambia en el Núcleo en su libreta. Hasta ahora lo hacía a mano, volando de perilla en perilla. Vex le propone que el Núcleo le **avise** solo.
+
+#### Gheco sugiere
+`subscribe` llama a una función en **cada** cambio del almacén, con el estado nuevo y el anterior:
+
+```tsx
+useNucleo.subscribe((estado, anterior) => {
+  console.log(`Zus anota: ${anterior.energia} → ${estado.energia}`);
+});
+```
+
+Va afuera de las piezas, después del `create`.
+
+#### Desafío
+Hacé que Zus anote cada cambio de energía.
+
+#### Pasos
+1. Debajo del `create`, agregá el `subscribe` de arriba.
+2. Tocá **Ejecutar**. Carga dos veces: tienen que salir `0 → 10` y `10 → 20`.
+
+#### Eventos
+```
+click button
+click button
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Nucleo = { energia: number; cargar: () => void };
+
+const useNucleo = create<Nucleo>()((set) => ({
+  energia: 0,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+}));
+
+export default function Palanca() {
+  const cargar = useNucleo((s) => s.cargar);
+  return <button onClick={cargar}>Cargar</button>;
+}
+```
+
+#### Salida esperada
+```
+Zus anota: 0 → 10
+Zus anota: 10 → 20
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Nucleo = { energia: number; cargar: () => void };
+
+const useNucleo = create<Nucleo>()((set) => ({
+  energia: 0,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+}));
+
+useNucleo.subscribe((estado, anterior) => {
+  console.log(`Zus anota: ${anterior.energia} → ${estado.energia}`);
+});
+
+export default function Palanca() {
+  const cargar = useNucleo((s) => s.cargar);
+  return <button onClick={cargar}>Cargar</button>;
+}
+```
+
+#### Al superarla
+La libreta de Zus se escribe sola, renglón por renglón, cada vez que el Núcleo cambia. Zus la mira escribirse, emocionado, y por primera vez en años **descansa** la hélice.
+
+#### Imagen
+- Una libreta de luz flotando junto al cristal del Núcleo, escribiéndose sola con renglones de neón.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) posado en el piso, con la hélice quieta, emocionado.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) sonríe; Gheco lee la libreta.
+
+### Micro-misión R04-N06-P6 · El Núcleo en partes
+
+```meta
+lugar: La sala de planos del Núcleo
+personajes: Vex, Gheco, Zus, Jexa
+carta: Una parte lee a otra | StateCreator<Todo, [], [], Parte> = (set, get) => … · get() ve todo el almacén · el tipo Todo = A & B
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Último plano: el Núcleo de la ciudad, en dos partes. La de **carteles** necesita mirar la de **energía**: encender un cartel gasta 10, y si no alcanza, no se enciende.
+
+#### Gheco sugiere
+El `get` de cada parte ve **todo** el almacén, así que la parte de carteles puede mirar la energía:
+
+```tsx
+const crearCarteles: StateCreator<Ciudad, [], [], Carteles> = (set, get) => ({
+  encendidos: 0,
+  encender: () => {
+    if (get().energia < 10) return;
+    set((s) => ({ encendidos: s.encendidos + 1, energia: s.energia - 10 }));
+  },
+});
+```
+
+#### Desafío
+Escribí la parte de los carteles y juntala con la de energía.
+
+#### Pasos
+1. Cambiá el `___` de `crearCarteles` por la función de arriba.
+2. En el `create`, agregá `...crearCarteles(...a),`.
+3. Tocá **Ejecutar**. Con 20 de energía se intentan encender 3 carteles: se encienden `2`, y queda `0`.
+
+#### Eventos
+```
+click button
+click button
+click button
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { create, type StateCreator } from 'zustand';
+
+type Energia = { energia: number };
+type Carteles = { encendidos: number; encender: () => void };
+type Ciudad = Energia & Carteles;
+
+const crearEnergia: StateCreator<Ciudad, [], [], Energia> = () => ({
+  energia: 20,
+});
+
+const crearCarteles: StateCreator<Ciudad, [], [], Carteles> = ___;
+
+const useCiudad = create<Ciudad>()((...a) => ({
+  ...crearEnergia(...a),
+}));
+
+export default function App() {
+  const energia = useCiudad((s) => s.energia);
+  const encendidos = useCiudad((s) => s.encendidos);
+  const encender = useCiudad((s) => s.encender);
+  return (
+    <main>
+      <p>{encendidos} carteles, {energia} de energía</p>
+      <button onClick={encender}>Encender un cartel</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: 2 carteles, 0 de energía
+```
+
+#### Solución
+```tsx
+import { create, type StateCreator } from 'zustand';
+
+type Energia = { energia: number };
+type Carteles = { encendidos: number; encender: () => void };
+type Ciudad = Energia & Carteles;
+
+const crearEnergia: StateCreator<Ciudad, [], [], Energia> = () => ({
+  energia: 20,
+});
+
+const crearCarteles: StateCreator<Ciudad, [], [], Carteles> = (set, get) => ({
+  encendidos: 0,
+  encender: () => {
+    if (get().energia < 10) return;
+    set((s) => ({ encendidos: s.encendidos + 1, energia: s.energia - 10 }));
+  },
+});
+
+const useCiudad = create<Ciudad>()((...a) => ({
+  ...crearEnergia(...a),
+  ...crearCarteles(...a),
+}));
+
+export default function App() {
+  const energia = useCiudad((s) => s.energia);
+  const encendidos = useCiudad((s) => s.encendidos);
+  const encender = useCiudad((s) => s.encender);
+  return (
+    <main>
+      <p>{encendidos} carteles, {energia} de energía</p>
+      <button onClick={encender}>Encender un cartel</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Las dos partes del Núcleo hablan entre ellas: los carteles piden, la energía responde. Jexa, que miraba desde arriba, baja un tentáculo y toca el cristal con la punta. —Ordenado como lo dejó el Vidriero. Pero el Núcleo todavía tiene una grieta. ¿La ves?
+
+En el reflejo del cristal, Vex ve a **otra Vex**, idéntica, que le sonríe.
+
+#### Imagen
+- El cristal del Núcleo en primer plano, con dos partes de luz encastradas; en su reflejo, una segunda Vex idéntica que sonríe de forma inquietante.
+- Jexa (medusa gigante de luz violeta con borde cian) toca el cristal con la punta de un tentáculo.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) mira el reflejo, sorprendida; Zus se esconde detrás de ella; Gheco.

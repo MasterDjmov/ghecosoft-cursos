@@ -272,6 +272,91 @@
         uncaught(event.reason, true);
     });
 
+    // ───────────────────────────── React (D132): los componentes, sus dibujos y sus avisos ─────────────────────────────
+
+    // React en modo desarrollo avisa por console.error (una lista sin key, un campo sin onChange): esos avisos no van a la
+    // salida que se compara, van a las notas (con la criatura). Los que solo repiten un error ya mostrado se descartan.
+    const reactWarnings = [];
+    function reactWarning(text) {
+        if (/^(An error occurred in the|The above error occurred in|Consider adding an error boundary|React will try to recreate)/.test(text)) return true;
+        if (!/^(Warning: )?(Each child in a list|Encountered two children|A component is changing|You provided a `(value|checked)` prop|Cannot update a component|Functions are not valid as a React child|Invalid DOM property|React does not recognize|Received `(true|false)` for a non-boolean|Invalid prop|Failed prop type|Maximum update depth|In HTML, |validateDOMNesting|The tag <|Unknown event handler|Expected `onClick`|A props object containing a "key"|Each child|Function components cannot|useEffect must not return|%s)/.test(text)) return false;
+        const first = text.split('\n')[0].replace(/^Warning: /, '');
+        if (!reactWarnings.includes(first) && reactWarnings.length < 20) reactWarnings.push(first);
+        notice('react', first);
+        return true;
+    }
+
+    // El mismo gancho que usan las React Developer Tools: React lo llama en cada «commit» (cada vez que la pantalla cambia).
+    // Con eso se cuenta cuántas veces se dibujó cada componente (la Bestia del Parpadeo) y se arma el árbol del tablero.
+    const FUNCTION_LIKE = new Set([0, 1, 11, 14, 15]);
+    const renders = new Map();
+    const lastSeen = new WeakMap();
+    let reactRoot = null;
+    const componentName = (fiber) => {
+        const type = fiber.tag === 14 || fiber.tag === 15 ? (fiber.type?.type ?? fiber.type) : fiber.tag === 11 ? (fiber.type?.render ?? fiber.type) : fiber.type;
+        return type?.displayName || type?.name || 'Anónimo';
+    };
+    function eachFiber(fiber, visit, depth = 0) {
+        for (let node = fiber; node; node = node.sibling) {
+            const isComponent = FUNCTION_LIKE.has(node.tag);
+            visit(node, depth, isComponent);
+            eachFiber(node.child, visit, depth + (isComponent ? 1 : 0));
+        }
+    }
+    if (CONFIG.react) {
+        define(window, '__REACT_DEVTOOLS_GLOBAL_HOOK__', {
+            supportsFiber: true,
+            renderers: new Map(),
+            inject() { return 1; },
+            checkDCE() {},
+            onScheduleFiberRoot() {},
+            onPostCommitFiberRoot() {},
+            onCommitFiberUnmount() {},
+            onCommitFiberRoot(id, root) {
+                reactRoot = root;
+                eachFiber(root.current.child, (fiber, depth, isComponent) => {
+                    if (!isComponent) return;
+                    // Se dibujó si es nuevo, o si cambiaron sus props o sus hooks (React arma hooks nuevos en cada dibujo).
+                    const seen = lastSeen.get(fiber) ?? (fiber.alternate && lastSeen.get(fiber.alternate));
+                    if (seen && seen.props === fiber.memoizedProps && seen.state === fiber.memoizedState) return;
+                    const record = { props: fiber.memoizedProps, state: fiber.memoizedState };
+                    lastSeen.set(fiber, record);
+                    if (fiber.alternate) lastSeen.set(fiber.alternate, record);
+                    const name = componentName(fiber);
+                    renders.set(name, (renders.get(name) ?? 0) + 1);
+                });
+                boardChanged();
+            },
+        });
+    }
+
+    /** Lo que guarda un componente: el valor de cada useState y useReducer, en orden. */
+    function hookStates(fiber) {
+        const states = [];
+        for (let hook = fiber.memoizedState; hook && typeof hook === 'object' && 'next' in hook && states.length < 8; hook = hook.next) {
+            if (hook.queue && 'dispatch' in hook.queue) states.push(inspect(hook.memoizedState, 1, new Set(), false).slice(0, 80));
+        }
+        return states;
+    }
+    function shownProps(props) {
+        return Object.entries(props ?? {})
+            .filter(([key, value]) => key !== 'children' && typeof value !== 'function')
+            .slice(0, 6)
+            .map(([key, value]) => `${key}=${inspect(value, 1, new Set(), false).slice(0, 40)}`);
+    }
+    /** El árbol de componentes (para el tablero y para «componentes» en el Estado). */
+    function componentTree() {
+        const lines = [];
+        if (!reactRoot) return lines;
+        eachFiber(reactRoot.current.child, (fiber, depth, isComponent) => {
+            if (!isComponent || lines.length >= 60) return;
+            const props = shownProps(fiber.memoizedProps);
+            const states = fiber.tag === 1 ? [] : hookStates(fiber);
+            lines.push({ depth, name: componentName(fiber), props, states });
+        });
+        return lines;
+    }
+
     // ───────────────────────────── La consola ─────────────────────────────
 
     const IDENT = /^[A-Za-z_$][\w$]*$/;
@@ -412,7 +497,7 @@
         info: (...a) => write(format(a)),
         debug: (...a) => write(format(a)),
         warn: (...a) => write(format(a)),
-        error: (...a) => write(format(a)),
+        error: (...a) => (CONFIG.react && reactWarning(format(a)) ? undefined : write(format(a))),
         trace: (...a) => write(`Trace${a.length ? ': ' + format(a) : ''}`),
         dir: (v) => write(inspect(v, 0, new Set(), false)),
         table,
@@ -778,10 +863,21 @@
     });
     define(HTMLMediaElement.prototype, 'pause', function pause() {});
 
-    // Los enlaces no sacan de la página (la caja no navega).
+    // Los enlaces no sacan de la página (la caja no navega). Se frenan al final, en window: así el programa los atiende
+    // antes (React Router, D132, hace su propio preventDefault); si alguno corta la propagación, se frenan igual.
     document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element) || !event.target.closest('a[href]')) return;
+        for (const name of ['stopPropagation', 'stopImmediatePropagation']) {
+            const original = event[name].bind(event);
+            define(event, name, () => {
+                event.preventDefault();
+                original();
+            });
+        }
+    }, true);
+    window.addEventListener('click', (event) => {
         const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-        if (!link) return;
+        if (!link || event.defaultPrevented) return;
         event.preventDefault();
         // Un «#seccion» tampoco: la página de la caja no tiene dirección propia y el salto la recargaría.
         if (link.getAttribute('href').startsWith('#')) {
@@ -790,7 +886,7 @@
             return;
         }
         notice('enlace', `iría a ${link.getAttribute('href')} (en la caja no se sale de la página)`);
-    }, true);
+    });
     // location.href = … (no se puede impedir): se avisa, y la caja la saca.
     let left = false;
     window.addEventListener('beforeunload', () => {
@@ -921,6 +1017,15 @@
                 const match = rest.match(/^(.+?)\s*\{\s*([\w-]+)\s*\}$/);
                 const el = match && queryAll(match[1])?.[0];
                 lines.push(`${request}: ${!match ? '(pedido mal escrito)' : !el ? '(no hay)' : getComputedStyle(el).getPropertyValue(match[2]) || '(vacío)'}`);
+            } else if (request === 'ruta') {
+                lines.push(`${request}: ${route ?? '(sin rutas)'}`);
+            } else if (head === 'dibujos' && rest) {
+                // React (D132): cuántas veces se dibujó ese componente (todas sus copias juntas).
+                lines.push(`${request}: ${renders.get(rest) ?? 0}`);
+            } else if (request === 'componentes') {
+                const tree = componentTree();
+                if (!tree.length) lines.push(`${request}: (ninguno)`);
+                for (const c of tree) lines.push(`${request}: ${'  '.repeat(c.depth)}${c.name}${c.props.length ? ` (${c.props.join(', ')})` : ''}${c.states.length ? ` estado: ${c.states.join(', ')}` : ''}`);
             } else if (head === 'título') {
                 lines.push(`${request}: ${document.title || '(vacío)'}`);
             } else {
@@ -955,6 +1060,13 @@
             return { selector: words.slice(0, -2).join(' '), x: Number(words[n - 2]), y: Number(words[n - 1]) };
         }
         return { selector: words.join(' ') };
+    }
+
+    /** Con el setter del navegador y no el del elemento: React (D132) vigila el del elemento y, si no, ignora el cambio. */
+    function setValue(el, value) {
+        const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
+        if (setter) setter.call(el, value);
+        else el.value = value;
     }
 
     async function runEvent(line) {
@@ -996,7 +1108,7 @@
                 const el = target(rest[0]);
                 if (!el) break;
                 el.focus();
-                el.value = rest.slice(1).join(' ');
+                setValue(el, rest.slice(1).join(' '));
                 el.dispatchEvent(new InputEvent('input', { bubbles: true, data: el.value, inputType: 'insertText' }));
                 el.dispatchEvent(new Event('change', { bubbles: true }));
                 break;
@@ -1004,7 +1116,7 @@
             case 'elegir': {
                 const el = target(rest[0]);
                 if (!el) break;
-                el.value = rest.slice(1).join(' ');
+                setValue(el, rest.slice(1).join(' '));
                 el.dispatchEvent(new Event('input', { bubbles: true }));
                 el.dispatchEvent(new Event('change', { bubbles: true }));
                 break;
@@ -1020,6 +1132,13 @@
             case 'tecla': key('keydown', rest[0] ?? ''); key('keyup', rest[0] ?? ''); break;
             case 'apretar': key('keydown', rest[0] ?? ''); break;
             case 'soltar': key('keyup', rest[0] ?? ''); break;
+            // React Router (D132): «atrás» y «ir /tienda» son la flecha y la barra de direcciones del navegador.
+            case 'atrás':
+            case 'atras':
+            case 'ir':
+                if (!window.__cajaNavegar) eventProblems.push(`${line}: no hay ningún router en la página`);
+                else window.__cajaNavegar(action === 'ir' ? (rest[0] ?? '/') : -1);
+                break;
             case 'esperar': await advance(now + (Number(rest[0]) || 0)); return;
             case 'cuadros': await advance(now + (Number(rest[0]) || 0) * FRAME); return;
             default: eventProblems.push(`${line}: no conozco el evento «${verb}»`);
@@ -1040,6 +1159,8 @@
             session: [...storageMaps.get(sessionStorage)],
             requests: requests.slice(-50),
             notices: notices.slice(-50),
+            route,
+            components: CONFIG.react ? componentTree().map((c) => ({ ...c, renders: renders.get(c.name) ?? 0 })) : null,
         };
     }
 
@@ -1092,8 +1213,58 @@
     }
 
     /** Los otros archivos de la consigna (import … from './vec2.js'): js-instrument.js los renombró a «caja/vec2.js». */
+    // React Router en la caja (D132): BrowserRouter y createBrowserRouter pasan a ser de memoria, empiezan en la ruta de
+    // la consigna (o en /) y le cuentan al mundo adónde fueron; el mundo los puede mandar «atrás» o a otra ruta.
+    const ROUTER_SHIM = `import { createElement, useEffect } from 'react';
+const inicio = () => [window.__cajaRutaInicial ?? '/'];
+function Direccion() {
+    const lugar = M.useLocation();
+    const navegar = M.useNavigate();
+    useEffect(() => { window.__cajaNavegar = navegar; }, [navegar]);
+    useEffect(() => { window.__cajaRuta(lugar.pathname + lugar.search + lugar.hash); }, [lugar]);
+    return null;
+}
+export function BrowserRouter({ children, basename }) {
+    return createElement(M.MemoryRouter, { initialEntries: inicio(), basename }, createElement(Direccion), children);
+}
+export const HashRouter = BrowserRouter;
+export function createBrowserRouter(routes, options = {}) {
+    const router = M.createMemoryRouter(routes, { ...options, initialEntries: inicio() });
+    const avisar = (state) => window.__cajaRuta(state.location.pathname + state.location.search + state.location.hash);
+    avisar(router.state);
+    router.subscribe(avisar);
+    window.__cajaNavegar = (destino) => router.navigate(destino);
+    return router;
+}
+export const createHashRouter = createBrowserRouter;
+`;
+    let route = null;
+    if (CONFIG.react) {
+        define(window, '__cajaRutaInicial', CONFIG.route ?? '/');
+        define(window, '__cajaRuta', (path) => {
+            if (path === route) return;
+            route = path;
+            notice('ruta', `la dirección pasó a ser ${path}`);
+        });
+    }
+
     function loadFiles() {
         const imports = {};
+        // React (D132): el paquete armado (react, react-dom, Zustand, React Router) y un módulo chiquito por nombre.
+        if (CONFIG.react) {
+            const lib = real.createObjectURL(new real.Blob([CONFIG.react.bundle], { type: 'text/javascript' }));
+            imports['caja-react'] = lib;
+            Object.entries(CONFIG.react.exports).forEach(([name, keys], i) => {
+                // React Router: la caja no tiene dirección propia, así que los routers «del navegador» son de memoria y
+                // avisan la ruta al tablero (y a «ruta» en el Estado).
+                const replaced = name === 'react-router' ? ROUTER_SHIM : '';
+                const own = replaced ? ['BrowserRouter', 'HashRouter', 'createBrowserRouter', 'createHashRouter'] : [];
+                const rest = keys.filter((key) => !own.includes(key));
+                const shim = `import { m${i} as M } from 'caja-react';\n${replaced}export default (M.default ?? M);\n`
+                    + (rest.length ? `export const { ${rest.join(', ')} } = M;\n` : '');
+                imports[name] = real.createObjectURL(new real.Blob([shim], { type: 'text/javascript' }));
+            });
+        }
         for (const file of CONFIG.files ?? []) {
             const url = real.createObjectURL(new real.Blob([file.code], { type: 'text/javascript' }));
             scriptOffsets.set(url, { offset: 0, file: file.name });
@@ -1166,6 +1337,7 @@
             ms: Math.round(real.now() - started),
             clock: Math.round(now),
             left,
+            warnings: reactWarnings,
         });
         if (CONFIG.live && !dead) goLive();
     }

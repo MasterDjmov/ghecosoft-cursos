@@ -394,7 +394,7 @@ document.addEventListener('alpine:init', () => {
                 // SQL: SQLite en WebAssembly, en el navegador (las micro-misiones de SQL de Java).
                 const { runSql } = await import('./runners/sql.js');
                 result = await runSql(this.runSource ?? this.code, { timeout: config.timeout, onStatus: (status) => (this.status = status) });
-            } else if (config.language === 'javascript' || config.language === 'typescript') {
+            } else if (['javascript', 'typescript', 'react'].includes(config.language)) {
                 // TypeScript (D115, fase 5): primero el compilador revisa los tipos; después, la misma caja.
                 result = await this.jsRun();
             } else if (config.language === 'csharp') {
@@ -612,11 +612,14 @@ document.addEventListener('alpine:init', () => {
         // ---------------- JavaScript: la caja y su mundo virtual (D115)
 
         async jsRun() {
-            const run = config.language === 'typescript'
-                ? (await import('./runners/typescript.js')).runTypeScript
-                : (await import('./runners/javascript.js')).runJavaScript;
+            const run = config.language === 'react'
+                ? (await import('./runners/react.js')).runReact
+                : config.language === 'typescript'
+                    ? (await import('./runners/typescript.js')).runTypeScript
+                    : (await import('./runners/javascript.js')).runJavaScript;
             const mission = config.jsMission ?? {};
-            this.jsHasPage = Boolean(mission.page) || /^\s*</.test(this.code);
+            // React (D132): siempre dibuja en una página (la caja le pone el <div id="root">).
+            this.jsHasPage = config.language === 'react' || Boolean(mission.page) || /^\s*</.test(this.code);
             this.jsNotes = [];
             this.jsLive = false;
             this.status = 'Ejecutando…';
@@ -635,6 +638,9 @@ document.addEventListener('alpine:init', () => {
                 files: mission.files,
                 seed: mission.seed,
                 horizon: mission.horizon,
+                // React (D132): la ruta donde empieza React Router y si el alumno escribe JavaScript (.jsx) sin tipos.
+                route: mission.route,
+                jsx: mission.jsx,
                 timeout: config.timeout,
                 container: this.jsHasPage ? this.$refs.jsPage : null,
                 // Lo que el programa escribe mientras el alumno toca la página (después de comprobar).

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Banco de React (D132)</title></head>
+<body>
+<div id="vivo" style="width:390px;height:700px;border:1px solid #ccc"></div>
+<script type="module">
+// El banco de pruebas de React en la caja (D132): lo abre probar-caja.mjs en Chrome, servido por Vite.
+import { runReact } from '/resources/js/runners/react.js';
+window.correr = (code, options = {}) => {
+    window.ultimoVivo = '';
+    const container = options.live ? document.getElementById('vivo') : null;
+    return runReact(code, { ...options, container, onLive: (out) => (window.ultimoVivo += out) });
+};
+window.listo = true;
+</script>
+</body></html>

@@ -3,7 +3,7 @@
 // (js-sandbox/world.js) y el código ya preparado (js-instrument.js). Nunca se le agrega otro permiso al sandbox.
 // Lo usa javascript.js en la plataforma y scripts/js-micro/ en las pruebas con Chrome; el mundo llega como texto.
 import { instrument, splitPage } from './js-instrument.js';
-import { explainError } from './js-errors.js';
+import { explainError, explainReactWarning } from './js-errors.js';
 
 const STATE_HEADER = '── Estado ──';
 const LEFT = '✗ La página intentó irse a otra dirección (location.href = …): en la caja no se sale de la página.';
@@ -108,6 +108,9 @@ export function execute(world, code, options = {}) {
         cookies: options.cookies,
         port: options.port,
         live,
+        // React (D132): { bundle, exports } del paquete de public/toolchains/react (lo baja react.js).
+        react: options.react ?? null,
+        route: options.route ?? null,
     };
 
     const frame = document.createElement('iframe');
@@ -167,6 +170,7 @@ export function execute(world, code, options = {}) {
             if (data.stalled) notes.push('El programa quedó esperando algo que nunca llegó (un await sin respuesta).');
             // Con la página en vivo, que algo siga andando (un juego, una animación) es lo esperable.
             if (data.pending && !data.stopped && !live) notes.push(`Al terminar ${data.pending > 1 ? `quedaron ${data.pending} temporizadores` : 'quedó 1 temporizador'} andando (el reloj de la caja llegó a ${(data.clock / 1000).toLocaleString('es-AR')} s).`);
+            for (const warning of data.warnings ?? []) notes.push(explainReactWarning(warning));
             if (data.errors > 1) notes.push(`Hubo ${data.errors} errores; se muestra el primero.`);
             let output = data.output ?? '';
             if (data.state !== null && data.state !== undefined) {
@@ -184,6 +188,9 @@ export function execute(world, code, options = {}) {
                 notes,
                 line: data.error?.file ? null : data.error?.line ?? null,
                 clock: data.clock,
+                // Si el error fue en otro archivo (en React, D132, el componente del alumno): cuál y en qué línea.
+                errorFile: data.error?.file ?? null,
+                errorLine: data.error?.line ?? null,
             });
         };
         window.addEventListener('message', onMessage);

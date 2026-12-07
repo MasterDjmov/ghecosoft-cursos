@@ -73,10 +73,18 @@ export function instrument(source, index = 0, files = []) {
     }
 
     const edits = [];
-    // Los otros archivos de la consigna: './vec2.js' pasa a 'caja/vec2.js' (el mapa de importación de la caja).
+    // Los otros archivos de la consigna: './vec2.js' pasa a 'caja/vec2.js' (el mapa de importación de la caja). En React
+    // (D132) se importa como en Vite, sin extensión o con la del original ('./Pieza', './Pieza.tsx'): es Pieza.js.
+    const resolve = (spec) => {
+        const bare = spec.replace(/^\.\//, '');
+        if (files.includes(bare)) return bare;
+        const stem = bare.replace(/\.(jsx?|tsx?|mjs)$/, '');
+        return files.find((file) => file.endsWith('.js') && file.slice(0, -3) === stem) ?? null;
+    };
     const renamed = (node) => {
-        const name = typeof node?.value === 'string' ? node.value.replace(/^\.\//, '') : null;
-        if (node?.type === 'Literal' && /^\.\//.test(node.value) && files.includes(name)) edits.push([node.start, node.end, JSON.stringify(`caja/${name}`)]);
+        if (node?.type !== 'Literal' || typeof node.value !== 'string' || !/^\.\//.test(node.value)) return;
+        const name = resolve(node.value);
+        if (name) edits.push([node.start, node.end, JSON.stringify(`caja/${name}`)]);
     };
     walk(ast, (node) => {
         if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration', 'ImportExpression'].includes(node.type)) renamed(node.source);

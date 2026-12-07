@@ -5,6 +5,8 @@ import { compile } from '../runners/ts-compile.js';
 
 let ts = null;
 let libs = null;
+// D132: los tipos de React, Zustand y React Router se suman la primera vez que se compila React.
+let reactTypes = false;
 
 async function download(url) {
     const response = await fetch(url);
@@ -32,14 +34,18 @@ async function load(base, version) {
 }
 
 self.onmessage = async ({ data }) => {
-    const { id, files, tsconfig, base, version } = data;
+    const { id, files, tsconfig, base, version, react } = data;
     try {
         if (!ts) {
             await load(base, version);
             self.postMessage({ id, type: 'loaded' });
         }
+        if (react && !reactTypes) {
+            Object.assign(libs, JSON.parse(await download(`${react.base}/tipos-${react.version}.json.gz`)));
+            reactTypes = true;
+        }
         const started = performance.now();
-        const result = compile(ts, libs, files, tsconfig);
+        const result = compile(ts, libs, files, tsconfig, react ? { main: react.main, react: true } : {});
         self.postMessage({ id, type: 'done', ...result, ms: Math.round(performance.now() - started) });
     } catch (error) {
         self.postMessage({ id, type: 'failed', message: String(error?.message ?? error) });

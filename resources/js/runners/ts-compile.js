@@ -33,13 +33,19 @@ const libCache = new Map();
  * @param {Record<string, string>} libs los .d.ts (nombre → texto)
  * @param {Record<string, string>} files los archivos del alumno: main.ts y los que importa (vec2.ts…, y los .d.ts)
  * @param {object} [tsconfig] las «compilerOptions» de la consigna (`#### tsconfig`), como en un tsconfig.json
+ * @param {{main?: string, react?: boolean}} [settings] el archivo principal (main.ts, o App.tsx en React) y si es React
+ *   (D132): JSX con el runtime nuevo, .jsx sin tipos y los import con su extensión (./Pieza.tsx) pasados a .js
  * @returns {{diagnostics: Array<{code: string, line: number|null, column: number|null, file: string|null, message: string}>,
  *   js: Record<string, string>, maps: Record<string, number[]>}}
  */
-export function compile(ts, libs, files, tsconfig = null) {
+export function compile(ts, libs, files, tsconfig = null, settings = {}) {
+    const main = settings.main ?? MAIN;
     const extra = tsconfig ? ts.convertCompilerOptionsFromJson(tsconfig, '/') : { options: {}, errors: [] };
     // Lo que la consigna no puede cambiar: que sea JavaScript moderno, en módulos y con los .d.ts del navegador.
     const options = { ...compilerOptions(ts), ...extra.options, lib: [DEFAULT_LIB], module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, sourceMap: true, types: [] };
+    if (settings.react) {
+        Object.assign(options, { jsx: ts.JsxEmit.ReactJSX, allowJs: true, rewriteRelativeImportExtensions: true, noEmitOnError: false });
+    }
     const output = {};
     const bare = (name) => name.replace(/^\/+/, '');
     const host = {
@@ -77,7 +83,7 @@ export function compile(ts, libs, files, tsconfig = null) {
                 message: ts.flattenDiagnosticMessageText(d.messageText, '\n'),
             };
         })
-        .sort((a, b) => (a.file === MAIN ? 0 : 1) - (b.file === MAIN ? 0 : 1) || (a.line ?? 0) - (b.line ?? 0));
+        .sort((a, b) => (a.file === main ? 0 : 1) - (b.file === main ? 0 : 1) || (a.line ?? 0) - (b.line ?? 0));
 
     if (diagnostics.length) return { diagnostics, js: {}, maps: {} };
 

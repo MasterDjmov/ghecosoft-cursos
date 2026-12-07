@@ -12,6 +12,15 @@ const EXPLAIN = {
     TS1128: ['Slime', 'sobra algo: casi siempre una llave `}` de más.'],
     TS1136: ['Slime', 'en un objeto, cada propiedad va con `nombre: valor`.'],
     TS1160: ['Slime', 'hay un texto con `` ` `` sin cerrar.'],
+    // JSX (React, D132).
+    TS2657: ['Slime', 'lo que devuelve un componente tiene que tener una sola etiqueta de afuera: envolvelo en un `<div>` o en `<>…</>`.'],
+    TS17002: ['Slime', 'la etiqueta que cierra no coincide con la que abre.'],
+    TS17008: ['Slime', 'una etiqueta abre y nunca se cierra: cerrala (`</p>`) o escribila sola (`<img />`).'],
+    TS17014: ['Slime', 'el JSX necesita una etiqueta de cierre.'],
+    TS2786: ['Esqueleto', 'eso no se puede usar como componente: un componente es una función con mayúscula que devuelve JSX.'],
+    TS2604: ['Esqueleto', 'eso no se puede usar como etiqueta: ¿lo importaste bien?'],
+    TS2746: ['Goblin', 'ese componente recibe un solo hijo y le pasaste varios.'],
+    TS2747: ['Goblin', 'ese componente no recibe hijos (`children`) de ese tipo.'],
     // Goblin: el tipo no encaja.
     TS2322: ['Goblin', 'el valor no encaja con el tipo de la variable (o de la propiedad).'],
     TS2345: ['Goblin', 'le pasaste a la función un valor de otro tipo que el que pide.'],
@@ -84,13 +93,13 @@ export function typeCreature(code) {
  *
  * @param {Array<{code: string, line: number|null, file: string|null, message: string}>} diagnostics
  */
-export function explainTypeErrors(diagnostics) {
+export function explainTypeErrors(diagnostics, { main = 'main.ts', place = 'El Mirador no arrancó', nothing = 'el programa no se ejecutó' } = {}) {
     const shown = diagnostics.slice(0, 6);
     const header = diagnostics.length === 1
-        ? '✗ El Mirador no arrancó: una pieza no encaja (el programa no se ejecutó).'
-        : `✗ El Mirador no arrancó: ${diagnostics.length} piezas no encajan (el programa no se ejecutó).`;
+        ? `✗ ${place}: una pieza no encaja (${nothing}).`
+        : `✗ ${place}: ${diagnostics.length} piezas no encajan (${nothing}).`;
     const parts = shown.map((d) => {
-        const where = d.line ? `Línea ${d.line}${d.file && d.file !== 'main.ts' ? ` de ${d.file}` : ''}` : 'En la configuración';
+        const where = d.line ? `Línea ${d.line}${d.file && d.file !== main ? ` de ${d.file}` : ''}` : 'En la configuración';
         const [creature, text] = EXPLAIN[d.code] ?? [null, null];
         return `${where}: ${d.message}\n  ${creature ? `${creature}: ${text} ` : ''}(${d.code})`;
     });
@@ -100,8 +109,8 @@ export function explainTypeErrors(diagnostics) {
 }
 
 /** Para las micro-misiones de tipo Compilador: los errores en renglones cortos, como la «Salida esperada». */
-export function summarizeTypeErrors(diagnostics) {
+export function summarizeTypeErrors(diagnostics, main = 'main.ts') {
     if (!diagnostics.length) return 'Compila sin errores';
 
-    return diagnostics.map((d) => `${d.code} en la línea ${d.line ?? '?'}${d.file && d.file !== 'main.ts' ? ` de ${d.file}` : ''}`).join('\n');
+    return diagnostics.map((d) => `${d.code} en la línea ${d.line ?? '?'}${d.file && d.file !== main ? ` de ${d.file}` : ''}`).join('\n');
 }

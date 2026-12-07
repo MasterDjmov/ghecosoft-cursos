@@ -16,7 +16,8 @@ let worker = null;
 let loaded = false;
 let sequence = 0;
 
-function compileInWorker(files, tsconfig, onStatus) {
+/** @param {object|null} react (D132) { base, version, main }: suma los tipos de React y compila JSX */
+export function compileInWorker(files, tsconfig, onStatus, react = null) {
     worker ??= new Worker(new URL('../workers/typescript.worker.js', import.meta.url), { type: 'module' });
     const current = worker;
     const id = ++sequence;
@@ -45,17 +46,21 @@ function compileInWorker(files, tsconfig, onStatus) {
             clearTimeout(timer);
             resolve(data);
         };
-        current.postMessage({ id, files, tsconfig: tsconfig ?? null, base: TS_BASE, version: TS_VERSION });
+        current.postMessage({ id, files, tsconfig: tsconfig ?? null, base: TS_BASE, version: TS_VERSION, react });
     });
 }
 
-/** Del JavaScript al TypeScript: «línea N» (y «línea N de vec2.js») pasa a ser la línea del archivo .ts. */
-function remap(text, maps) {
+/**
+ * Del JavaScript al TypeScript: «línea N» (y «línea N de vec2.js») pasa a ser la línea del archivo .ts.
+ * `sources` dice de qué archivo salió cada .js (Pieza.js → Pieza.tsx en React, D132); `main`, el que no se nombra.
+ */
+export function remap(text, maps, sources = null, main = 'main.js') {
     if (!text) return text;
 
     return text.replace(/línea (\d+)(?: de ([\w.-]+\.js))?/g, (all, line, file) => {
-        const original = maps[file ?? 'main.js']?.[Number(line)];
-        return original ? `línea ${original}${file ? ` de ${file.replace(/\.js$/, '.ts')}` : ''}` : all;
+        const original = maps[file ?? main]?.[Number(line)];
+        const name = file ? (sources?.[file] ?? file.replace(/\.js$/, '.ts')) : null;
+        return original ? `línea ${original}${name && file !== main ? ` de ${name}` : ''}` : all;
     });
 }
 

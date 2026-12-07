@@ -109,6 +109,21 @@ const LISTS = {
         ]),
         ...words('method', 'querySelector querySelectorAll addEventListener setTimeout setInterval clearInterval requestAnimationFrame map filter reduce forEach push includes join split'),
     ],
+    // React (D132): los hooks y las piezas de un componente.
+    react: [
+        ...snippets([
+            ['comp', 'un componente', 'export default function ${App}() {\n    return (\n        <div>\n            ${}\n        </div>\n    );\n}'],
+            ['state', 'un estado (useState)', 'const [${valor}, set${Valor}] = useState(${0});'],
+            ['effect', 'un efecto (useEffect)', 'useEffect(() => {\n    ${}\n    return () => {\n        \n    };\n}, []);'],
+            ['map', 'una lista con key', '{${lista}.map((${item}) => (\n    <li key={${item}.id}>{${item}.nombre}</li>\n))}'],
+            ['click', 'un botón con onClick', '<button onClick={() => ${}}>${Tocar}</button>'],
+            ['input', 'un campo controlado', '<input value={${valor}} onChange={(e) => set${Valor}(e.target.value)} />'],
+            ['store', 'un store de Zustand', "const use${Nucleo} = create<${Estado}>()((set) => ({\n    ${energia}: 0,\n    ${cargar}: () => set((s) => ({ ${energia}: s.${energia} + 1 })),\n}));"],
+            ['fetch', 'pedirle algo al Puerto', "useEffect(() => {\n    fetch('${/puerto/puestos}').then((r) => r.json()).then(set${Datos});\n}, []);"],
+        ]),
+        ...words('function', 'useState useEffect useRef useReducer useContext useMemo useCallback createContext create persist useNavigate useParams'),
+        ...words('keyword', 'import from export default return const function className onClick onChange key props children'),
+    ],
     asm: [
         ...snippets([
             ['programa', 'el esqueleto', '.model small\n.stack 100h\n.data\n    ${}\n.code\nmain proc\n    mov ax, @data\n    mov ds, ax\n\n    \n\nfin:\n    mov ax, 4C00h\n    int 21h\nmain endp\nend main'],

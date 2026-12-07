@@ -22,6 +22,16 @@ const RUNTIME = [
     [/^Converting circular structure to JSON/, 'troll', 'El objeto se contiene a sí mismo: JSON no lo puede escribir.'],
     [/^Failed to resolve module specifier "?'?([^"']+)/, 'esqueleto', 'No hay ningún archivo «$1» en la caja: revisá el nombre (y que empiece con ./).'],
     [/does not provide an export named '?(.+?)'?$/, 'esqueleto', 'Ese archivo no exporta «$1»: revisá el nombre o agregale export.'],
+    // React (D132): los errores que corta la pantalla.
+    [/^Objects are not valid as a React child/, 'goblin', 'Quisiste mostrar un objeto entero en la pantalla: mostrá una propiedad ({heroe.nombre}) o recorrelo con map.'],
+    [/^Element type is invalid/, 'esqueleto', 'Un componente que usás no existe: ¿lo exportaste (export default o export function) y lo importaste con el mismo nombre?'],
+    [/^Too many re-renders/, 'troll', 'El componente cambia su estado mientras se dibuja y se vuelve a dibujar sin fin: el set… va adentro de un evento (onClick={() => …}) o de un useEffect.'],
+    [/^Maximum update depth exceeded/, 'troll', 'Un efecto o un evento cambia el estado en cada dibujo y nunca para: revisá las dependencias del useEffect (el arreglo del final).'],
+    [/^Rendered (more|fewer) hooks than/, 'troll', 'Un hook (useState, useEffect…) quedó adentro de un if, un for o después de un return: los hooks van siempre arriba de todo y en el mismo orden.'],
+    [/^Invalid hook call/, 'esqueleto', 'Los hooks solo se llaman adentro de un componente (una función con mayúscula que devuelve JSX), arriba de todo.'],
+    [/^Target container is not a DOM element|^createRoot\(\.\.\.\): Target container/, 'esqueleto', 'createRoot no encontró dónde dibujar: no hay ningún elemento con ese id en la página.'],
+    [/may be used only in the context of a <Router> component/, 'esqueleto', 'Ese hook de rutas (useNavigate, useParams…) solo anda adentro de un <BrowserRouter> o un <MemoryRouter>.'],
+    [/^A component suspended while responding to synchronous input/, 'troll', 'Un componente se quedó esperando datos sin un <Suspense> arriba que muestre algo mientras tanto.'],
     [/^Private field '(.+)' must be declared in an enclosing class$/, 'esqueleto', 'El campo privado «$1» se declara adentro de la clase antes de usarlo.'],
     [/^Cannot read private member/, 'esqueleto', 'Ese objeto no tiene ese campo privado (es de otra clase).'],
 ];
@@ -49,4 +59,33 @@ export function creatureFor(error) {
     if (error.name === 'SyntaxError') return 'slime';
     for (const [pattern, creature] of RUNTIME) if (pattern.test(String(error.message))) return creature;
     return error.name === 'TypeError' ? 'goblin' : null;
+}
+
+/** Los avisos de React (D132): no cortan la pantalla, pero algo está mal. Van a las notas, con su criatura. */
+const REACT_WARNINGS = [
+    [/^Each child in a list should have a unique "key" prop/, 'orco', 'Cada elemento de una lista necesita su key: <li key={item.id}>. Sin ella, React no sabe cuál es cuál cuando la lista cambia.'],
+    [/^Encountered two children with the same key, `?(.+?)`?\./, 'orco', 'Dos elementos de la lista tienen la misma key («$1»): cada key tiene que ser única.'],
+    [/^A component is changing an? (uncontrolled|controlled) input/, 'ogro', 'Un campo pasó de no tener value a tenerlo (o al revés): arrancá el estado con un texto vacío (useState(\'\')), no con undefined.'],
+    [/^You provided a `(value|checked)` prop to a form field without an `onChange` handler/, 'ogro', 'El campo tiene $1 pero no onChange: así nadie puede escribir en él. Sumale onChange, o usá defaultValue.'],
+    [/^Cannot update a component .* while rendering a different component/, 'troll', 'Un componente cambia el estado de otro mientras se dibuja: ese cambio va en un evento o en un useEffect.'],
+    [/^Functions are not valid as a React child/, 'goblin', 'Pusiste una función donde va lo que se muestra: ¿te faltaron los paréntesis para llamarla, o querías <Componente />?'],
+    [/^Invalid DOM property `(.+?)`. Did you mean `(.+?)`/, 'slime', 'En JSX no se escribe «$1»: se escribe «$2».'],
+    [/^React does not recognize the `(.+?)` prop on a DOM element/, 'esqueleto', 'La etiqueta HTML no conoce la prop «$1»: las props propias van en tus componentes, no en un <div>.'],
+    [/^Maximum update depth exceeded/, 'troll', 'Un efecto cambia el estado en cada dibujo y nunca para: revisá las dependencias del useEffect.'],
+    [/^In HTML, (.+?) cannot be a (child|descendant) of (.+?)\./, 'orco', 'En HTML, $1 no puede ir adentro de $3.'],
+];
+
+export function explainReactWarning(text) {
+    for (const [pattern, , explanation] of REACT_WARNINGS) {
+        const found = String(text).match(pattern);
+        if (found) return `Aviso de React: ${explanation.replace(/\$(\d)/g, (all, n) => found[Number(n)])}`;
+    }
+
+    return `Aviso de React: ${String(text).split('\n')[0]}`;
+}
+
+/** La criatura de un aviso de React, o null. */
+export function creatureForWarning(text) {
+    for (const [pattern, creature] of REACT_WARNINGS) if (pattern.test(String(text))) return creature;
+    return null;
 }

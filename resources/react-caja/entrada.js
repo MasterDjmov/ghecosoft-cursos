@@ -1,0 +1,11 @@
+// Lo genera scripts/build-react-toolchain.mjs: no editar.
+export * as m0 from 'react';
+export * as m1 from 'react/jsx-runtime';
+export * as m2 from 'react/jsx-dev-runtime';
+export * as m3 from 'react-dom';
+export * as m4 from 'react-dom/client';
+export * as m5 from 'zustand';
+export * as m6 from 'zustand/middleware';
+export * as m7 from 'zustand/shallow';
+export * as m8 from 'zustand/react/shallow';
+export * as m9 from 'react-router';

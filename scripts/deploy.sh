@@ -57,6 +57,7 @@ fi
 npm run build
 scripts/build-php-toolchain.sh >/dev/null
 node scripts/build-typescript-toolchain.mjs >/dev/null
+node scripts/build-react-toolchain.mjs >/dev/null
 
 # 3. public/build: se arma en una carpeta nueva con lo recién compilado MÁS los assets de la versión anterior
 #    (los de más de 3 días que ya no usa el manifest se borran), y se cambia de una vez.

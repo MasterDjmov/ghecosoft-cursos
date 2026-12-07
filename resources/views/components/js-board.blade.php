@@ -77,6 +77,23 @@
         <p class="text-ink-muted sm:col-span-2" x-show="! jsBoard">Ejecutá el programa para ver qué guarda y qué pide. Todo es de mentira: vive solo mientras corre y no toca tu compu.</p>
         <template x-if="jsBoard">
             <div class="contents">
+                {{-- React (D132): las piezas (componentes) con sus props, su estado y cuántas veces se dibujó cada una
+                     (lo que muestran las React Developer Tools), y la ruta de React Router. --}}
+                <template x-if="jsBoard.components">
+                    <section class="rounded-md border border-outline/60 p-2.5 sm:col-span-2" data-test="react-components">
+                        <h4 class="tech-label mb-1.5 flex items-center gap-1"><flux:icon name="squares-2x2" variant="micro" /> Las piezas (componentes)</h4>
+                        <p class="text-ink-muted" x-show="! jsBoard.components.length">(ninguna todavía)</p>
+                        <template x-for="(c, i) in jsBoard.components" :key="'c' + i">
+                            <p class="font-mono break-all text-ink" x-bind:style="'padding-inline-start:' + (c.depth * 1.25) + 'rem'">
+                                <span class="text-secondary-bright" x-text="'<' + c.name + '>'"></span>
+                                <span class="text-ink-muted" x-show="c.props.length" x-text="c.props.join(' ')"></span>
+                                <span class="text-primary-bright" x-show="c.states.length" x-text="'estado: ' + c.states.join(', ')"></span>
+                                <span class="text-ink-muted" x-text="'· se dibujó ' + c.renders + (c.renders === 1 ? ' vez' : ' veces')"></span>
+                            </p>
+                        </template>
+                        <p class="mt-1 font-mono text-ink" x-show="jsBoard.route"><span class="text-ink-muted">ruta:</span> <span x-text="jsBoard.route"></span></p>
+                    </section>
+                </template>
                 <section class="rounded-md border border-outline/60 p-2.5">
                     <h4 class="tech-label mb-1.5 flex items-center gap-1"><flux:icon name="clock" variant="micro" /> El reloj de la caja</h4>
                     <p class="font-mono text-ink"><span x-text="(jsBoard.clock / 1000).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 3 })"></span> s</p>

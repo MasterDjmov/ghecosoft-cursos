@@ -36,6 +36,11 @@ async function runOne(language, code, stdin, options) {
         const { runTypeScript } = await import('./typescript.js');
         return runTypeScript(code, { stdin, timeout: options.timeout });
     }
+    if (language === 'react') {
+        // D132: el compilador pasa el JSX a JavaScript y la misma caja lo dibuja.
+        const { runReact } = await import('./react.js');
+        return runReact(code, { stdin, timeout: options.timeout });
+    }
     if (language === 'csharp') {
         const { runCsharp } = await import('./csharp.js');
         return runCsharp(code, { stdin, timeout: options.timeout });

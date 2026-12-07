@@ -236,3 +236,7 @@ Ensamblador).
 2. Herramienta libre: **sí**, con abono.
 3. Moneda: **chispas**.
 4. Consultas desde micro-misiones: **para todos los cursos**, con todo lo necesario para responder sin salir del chat.
+
+## Nova después del 8086 (para Ensamblador 32/64, 2026-12-07)
+
+Pedido del docente: Nova **evoluciona sola, fuera del Gólem**, en el curso de 32 y 64 bits (FullCursos cap. 28: «La Forja», «Supernova», «El Despertar»), con un aspecto cada vez más futurista: líneas de neón y capas modernas. Las etapas propuestas y los cruces con Vex (React) y con Kira (Arcadia) están en [historias/LINEA-DE-TIEMPO.md](historias/LINEA-DE-TIEMPO.md). Cada etapa lleva su cuerpo entero, su hoja de 8 ángulos y su retrato.

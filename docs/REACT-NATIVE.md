@@ -1,6 +1,6 @@
 # D133 · El curso de React Native con Expo — propuesta 1 (2026-12-06), a revisar
 
-> **Va después del curso de React** ([REACT.md](REACT.md), D132), pedido del docente (2026-12-07). Este curso se va a achicar: R01 (el repaso de JS) y casi todo lo de componentes, estado y listas ya vienen de React y acá **se muestran**, no se repiten; Zustand también viene de React. Queda lo propio del celular. Se rehace esta propuesta cuando React esté aprobado.
+> **Va después del curso de React** ([REACT.md](REACT.md), D132), pedido del docente (2026-12-07). Este curso se va a achicar: R01 (el repaso de JS) y casi todo lo de componentes, estado y listas ya vienen de React y acá **se muestran**, no se repiten; Zustand también viene de React. Queda lo propio del celular. Se rehace esta propuesta cuando React esté aprobado. **La protagonista ya no es Mako:** sigue Vex, la androide de React, que acá completa el hueco de su pecho con el espejo de bolsillo ([historias/LINEA-DE-TIEMPO.md](historias/LINEA-DE-TIEMPO.md)).
 
 Pedido del docente (2026-12-06): el curso de **React Native con Expo**, armado desde FullCursos (cap. 24, `24-ReactNative-Expo`), con todo lo que tienen los demás: historia, personajes, escenas, moneda, logos, juego, enciclopedia, Mis Crónicas, su temporada de inglés y el editor mínimo de siempre. Tiene que ser **muy pedagógico** (pedagogía sencilla: sencillo y explicado, aunque sumen capítulos).
 

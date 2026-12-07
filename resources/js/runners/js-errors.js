@@ -71,6 +71,7 @@ const REACT_WARNINGS = [
     [/^Functions are not valid as a React child/, 'goblin', 'Pusiste una función donde va lo que se muestra: ¿te faltaron los paréntesis para llamarla, o querías <Componente />?'],
     [/^Invalid DOM property `(.+?)`. Did you mean `(.+?)`/, 'slime', 'En JSX no se escribe «$1»: se escribe «$2».'],
     [/^React does not recognize the `(.+?)` prop on a DOM element/, 'esqueleto', 'La etiqueta HTML no conoce la prop «$1»: las props propias van en tus componentes, no en un <div>.'],
+    [/^React has detected a change in the order of Hooks/, 'troll', 'Los hooks (useState, useEffect…) se llamaron en otro orden que antes: van siempre arriba de todo, nunca adentro de un if, un for o después de un return.'],
     [/^Maximum update depth exceeded/, 'troll', 'Un efecto cambia el estado en cada dibujo y nunca para: revisá las dependencias del useEffect.'],
     [/^In HTML, (.+?) cannot be a (child|descendant) of (.+?)\./, 'orco', 'En HTML, $1 no puede ir adentro de $3.'],
 ];

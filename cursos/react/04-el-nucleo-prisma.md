@@ -1639,3 +1639,1705 @@ La torre y el puente se encienden; la plaza espera, porque la energía se termin
 - El tablero de la sala de control con tres perillas: dos encendidas, una apagada, y un medidor de energía en cero.
 - Por la ventana, una torre y un puente iluminados y una plaza a oscuras.
 - Zus (dron redondo de vidrio y latón, un ojo ámbar) con la libreta cerrada; Flux anota; Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco.
+
+## R04-N03 · Selectores: tomar solo lo que se usa
+
+```meta
+tipo: tema
+padre: R04-N02
+precio: 10
+criatura: troll
+temas: react.store, react.rendimiento
+usa: react.estado
+```
+
+### Crónica
+
+Desde la cúpula de control se ve toda la ciudad. Y Vex nota algo raro: cada vez que el Núcleo cambia **cualquier** cosa, algunos carteles se encienden aunque no tengan nada que ver. Un cartel que muestra el nombre del barrio se enciende cuando cambia la energía; uno que muestra la energía, cuando cambia el color.
+
+—Son los **glotones** —gruñe Zus—. Carteles que en vez de pedir lo suyo, se llevan **todo** el Núcleo. Y después, claro, cualquier cosa los despierta.
+
+### Objetivos
+
+- Entender que una pieza se redibuja cuando cambia **lo que devuelve su selector**.
+- Evitar `useAlmacen()` sin selector cuando la pieza usa solo una parte.
+- Calcular un dato **en el selector** (cuántos hay encendidos).
+- Tomar varios datos a la vez con `useShallow`, y reconocer al **troll** del selector que devuelve un objeto nuevo.
+
+### Antes de empezar
+
+- R04-N01 y R04-N02.
+- R03-N08: los dibujos y `memo`.
+
+### Explicación
+
+#### Cuándo se redibuja una pieza con Zustand
+Cada vez que el almacén cambia, Zustand corre el **selector** de cada pieza y compara el resultado con el anterior. Si es **igual** (`===`), la pieza no se redibuja.
+
+```tsx
+const nombre = useBarrio((s) => s.nombre);   // solo si cambia el nombre
+const todo = useBarrio();                     // ante CUALQUIER cambio
+```
+
+#### Calcular en el selector
+```tsx
+const encendidos = useBarrio((s) => s.carteles.filter((c) => c.encendido).length);
+```
+El selector devuelve un **número**. Si apagás y prendés otro cartel y la cuenta da lo mismo, la pieza ni se entera.
+
+#### Varios datos: uno por selector, o `useShallow`
+```tsx
+const nombre = useBarrio((s) => s.nombre);
+const energia = useBarrio((s) => s.energia);
+```
+Con un selector por dato, está siempre bien. Si querés tomar varios juntos en un objeto:
+
+```tsx
+const { nombre, energia } = useBarrio((s) => ({ nombre: s.nombre, energia: s.energia }));   // ✗
+```
+el selector devuelve un **objeto nuevo** cada vez: para `===`, siempre distinto. La pieza se redibuja sin fin (el **troll** del selector). Con `useShallow`, Zustand compara **lo de adentro**:
+
+```tsx
+import { useShallow } from 'zustand/react/shallow';
+
+const { nombre, energia } = useBarrio(useShallow((s) => ({ nombre: s.nombre, energia: s.energia })));   // ✓
+```
+
+### Código de ejemplo
+
+```tsx
+import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
+
+type Barrio = { nombre: string; energia: number; color: string; cargar: () => void; pintar: () => void };
+
+const useBarrio = create<Barrio>()((set) => ({
+  nombre: 'Avenidas',
+  energia: 0,
+  color: 'cian',
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+  pintar: () => set((s) => ({ color: s.color === 'cian' ? 'violeta' : 'cian' })),
+}));
+
+function Nombre() {
+  const nombre = useBarrio((s) => s.nombre);
+  return <h1>{nombre}</h1>;
+}
+
+function Estado() {
+  const { energia, color } = useBarrio(useShallow((s) => ({ energia: s.energia, color: s.color })));
+  return <p>{energia} de energía, color {color}</p>;
+}
+
+function Perillas() {
+  const cargar = useBarrio((s) => s.cargar);
+  const pintar = useBarrio((s) => s.pintar);
+  return (
+    <div>
+      <button onClick={cargar}>Cargar</button>
+      <button onClick={pintar}>Pintar</button>
+    </div>
+  );
+}
+
+export default function App() {
+  return <main><Nombre /><Estado /><Perillas /></main>;
+}
+```
+
+Tocá las perillas y mirá los dibujos: `Nombre` y `Perillas` se dibujan una vez sola.
+
+### ¿Para qué sirve?
+
+En una app con un almacén grande (el carrito, el usuario, las preferencias, el juego entero), los selectores hacen que cada pieza se redibuje solo cuando cambia lo suyo. Es la ventaja principal de Zustand sobre el contexto, y no cuesta nada: es elegir bien qué se toma.
+
+### Errores habituales
+
+**Troll: un selector que devuelve un objeto o una lista nuevos.** `(s) => ({ a: s.a })` o `(s) => s.lista.filter(…)` dan algo nuevo cada vez: la pieza se redibuja sin fin. Tomá un dato por selector, usá `useShallow`, o devolvé un número o un texto.
+
+**El glotón: `useAlmacen()` sin selector.** Anda, pero la pieza se redibuja ante cualquier cambio. Está bien en piezas chicas que usan casi todo.
+
+### Referencias
+
+- [Prevenir dibujos de más con useShallow](https://zustand.docs.pmnd.rs/guides/prevent-rerenders-with-use-shallow) (en inglés).
+
+### Micro-misión R04-N03-P1 · El cartel glotón
+
+```meta
+lugar: La cúpula de control
+personajes: Vex, Gheco, Zus
+carta: El glotón | useBarrio() toma todo · se redibuja ante cualquier cambio · useBarrio((s) => s.nombre) toma solo lo suyo
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El cartel del nombre del barrio es un glotón: se lleva **todo** el Núcleo y se enciende cada vez que cambia la energía, aunque solo muestra el nombre.
+
+#### Gheco sugiere
+`useBarrio()` sin selector devuelve todo el almacén, y la pieza se redibuja ante **cualquier** cambio. Con un selector, solo si cambia lo que devuelve:
+
+```tsx
+const nombre = useBarrio((s) => s.nombre);
+```
+
+#### Desafío
+Hacé que el cartel tome solo el nombre.
+
+#### Pasos
+1. Tocá **Ejecutar**: `Nombre` se dibujó 3 veces.
+2. En `Nombre`, cambiá `const { nombre } = useBarrio();` por `const nombre = useBarrio((s) => s.nombre);`.
+3. Tocá **Ejecutar**. `Nombre` se tiene que dibujar `1` vez.
+
+#### Eventos
+```
+click button
+click button
+```
+
+#### Estado
+```
+dibujos Nombre
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Barrio = { nombre: string; energia: number; cargar: () => void };
+
+const useBarrio = create<Barrio>()((set) => ({
+  nombre: 'Avenidas',
+  energia: 0,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+}));
+
+function Nombre() {
+  const { nombre } = useBarrio();
+  return <h1>{nombre}</h1>;
+}
+
+function Palanca() {
+  const cargar = useBarrio((s) => s.cargar);
+  return <button onClick={cargar}>Cargar</button>;
+}
+
+export default function App() {
+  return <main><Nombre /><Palanca /></main>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+dibujos Nombre: 1
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Barrio = { nombre: string; energia: number; cargar: () => void };
+
+const useBarrio = create<Barrio>()((set) => ({
+  nombre: 'Avenidas',
+  energia: 0,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+}));
+
+function Nombre() {
+  const nombre = useBarrio((s) => s.nombre);
+  return <h1>{nombre}</h1>;
+}
+
+function Palanca() {
+  const cargar = useBarrio((s) => s.cargar);
+  return <button onClick={cargar}>Cargar</button>;
+}
+
+export default function App() {
+  return <main><Nombre /><Palanca /></main>;
+}
+```
+
+#### Al superarla
+El cartel del nombre se queda quieto aunque el Núcleo cargue y cargue. Zus le saca la etiqueta de *glotón* y le pone una nueva: *educado*.
+
+#### Imagen
+- Un cartel de neón con el nombre *Avenidas* quieto, con una etiqueta nueva colgando que dice *educado*.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) pegando la etiqueta con su hélice.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) en la palanca; Gheco.
+
+### Micro-misión R04-N03-P2 · Contar en el selector
+
+```meta
+lugar: La cúpula de control
+personajes: Vex, Gheco, Zus
+carta: Calcular en el selector | useBarrio((s) => s.carteles.filter((c) => c.on).length) · devuelve un número · se redibuja solo si cambia la cuenta
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Zus quiere un contador en la cúpula: **cuántos carteles hay encendidos**. No hace falta guardarlo en el Núcleo: se puede contar.
+
+#### Gheco sugiere
+El selector puede **calcular**, siempre que devuelva un valor simple (un número, un texto):
+
+```tsx
+const encendidos = useBarrio((s) => s.carteles.filter((c) => c.encendido).length);
+```
+
+#### Desafío
+Calculá la cantidad de encendidos en el selector.
+
+#### Pasos
+1. En `Contador`, cambiá el `___` por el selector de arriba.
+2. Tocá **Ejecutar**. Después de encender dos, tiene que decir `2 encendidos`.
+
+#### Eventos
+```
+click li:nth-child(1) button
+click li:nth-child(3) button
+```
+
+#### Estado
+```
+.contador
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Cartel = { id: number; texto: string; encendido: boolean };
+type Barrio = { carteles: Cartel[]; encender: (id: number) => void };
+
+const useBarrio = create<Barrio>()((set) => ({
+  carteles: [
+    { id: 1, texto: 'Torre', encendido: false },
+    { id: 2, texto: 'Puente', encendido: false },
+    { id: 3, texto: 'Plaza', encendido: false },
+  ],
+  encender: (id) =>
+    set((s) => ({ carteles: s.carteles.map((c) => (c.id === id ? { ...c, encendido: true } : c)) })),
+}));
+
+function Contador() {
+  const encendidos = ___;
+  return <p className="contador">{encendidos} encendidos</p>;
+}
+
+function Lista() {
+  const carteles = useBarrio((s) => s.carteles);
+  const encender = useBarrio((s) => s.encender);
+  return (
+    <ul>
+      {carteles.map((c) => <li key={c.id}>{c.texto} <button onClick={() => encender(c.id)}>Encender</button></li>)}
+    </ul>
+  );
+}
+
+export default function App() {
+  return <main><Contador /><Lista /></main>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.contador: 2 encendidos
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Cartel = { id: number; texto: string; encendido: boolean };
+type Barrio = { carteles: Cartel[]; encender: (id: number) => void };
+
+const useBarrio = create<Barrio>()((set) => ({
+  carteles: [
+    { id: 1, texto: 'Torre', encendido: false },
+    { id: 2, texto: 'Puente', encendido: false },
+    { id: 3, texto: 'Plaza', encendido: false },
+  ],
+  encender: (id) =>
+    set((s) => ({ carteles: s.carteles.map((c) => (c.id === id ? { ...c, encendido: true } : c)) })),
+}));
+
+function Contador() {
+  const encendidos = useBarrio((s) => s.carteles.filter((c) => c.encendido).length);
+  return <p className="contador">{encendidos} encendidos</p>;
+}
+
+function Lista() {
+  const carteles = useBarrio((s) => s.carteles);
+  const encender = useBarrio((s) => s.encender);
+  return (
+    <ul>
+      {carteles.map((c) => <li key={c.id}>{c.texto} <button onClick={() => encender(c.id)}>Encender</button></li>)}
+    </ul>
+  );
+}
+
+export default function App() {
+  return <main><Contador /><Lista /></main>;
+}
+```
+
+#### Al superarla
+El contador marca dos, justo cuando la torre y la plaza se encienden. Zus no tuvo que anotar nada en el Núcleo: el número se cuenta solo.
+
+#### Imagen
+- Un contador de neón con el número *2* en la cúpula; por la ventana, una torre y una plaza encendidas y un puente apagado.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) con la libreta cerrada, sorprendido.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) señala el contador; Gheco.
+
+### Micro-misión R04-N03-P3 · El troll del objeto nuevo
+
+```meta
+lugar: La cúpula de control
+personajes: Vex, Gheco, Zus
+criatura: troll
+carta: Un dato por selector | (s) => ({ a: s.a, b: s.b }) es un objeto nuevo cada vez · se redibuja sin fin · un selector para cada uno
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Un **troll** reescribió el cartel de estado para que tome dos datos juntos, en un objeto. Apenas se enciende, empieza a redibujarse sin parar, hasta que React lo corta.
+
+#### Gheco sugiere
+`(s) => ({ energia: s.energia, color: s.color })` crea un **objeto nuevo** en cada llamada. Zustand compara con `===`, siempre da distinto, y la pieza se redibuja sin fin.
+
+La forma más simple: **un selector para cada dato**.
+
+```tsx
+const energia = useBarrio((s) => s.energia);
+const color = useBarrio((s) => s.color);
+```
+
+#### Desafío
+Separá el selector en dos.
+
+#### Pasos
+1. Tocá **Ejecutar**: React corta, y el aviso habla del selector.
+2. Cambiá la línea del objeto por los dos selectores de arriba.
+3. Tocá **Ejecutar**. Tiene que decir `30 de energía, color cian`.
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Barrio = { energia: number; color: string };
+
+const useBarrio = create<Barrio>()(() => ({ energia: 30, color: 'cian' }));
+
+export default function Estado() {
+  const { energia, color } = useBarrio((s) => ({ energia: s.energia, color: s.color }));
+  return <p>{energia} de energía, color {color}</p>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: 30 de energía, color cian
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Barrio = { energia: number; color: string };
+
+const useBarrio = create<Barrio>()(() => ({ energia: 30, color: 'cian' }));
+
+export default function Estado() {
+  const energia = useBarrio((s) => s.energia);
+  const color = useBarrio((s) => s.color);
+  return <p>{energia} de energía, color {color}</p>;
+}
+```
+
+#### Al superarla
+El cartel de estado se enciende una vez y se queda tranquilo. El troll, que esperaba un parpadeo eterno, bosteza y se va.
+
+#### Imagen
+- Un cartel de estado que antes giraba enloquecido, ahora quieto y encendido; un troll de estática bostezando.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) aplaude con la hélice.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R04-N03-P4 · Juntos, pero con cuidado
+
+```meta
+lugar: La cúpula de control
+personajes: Vex, Gheco, Zus
+carta: useShallow | useBarrio(useShallow((s) => ({ a: s.a, b: s.b }))) · compara lo de adentro · import de 'zustand/react/shallow'
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Vex quiere tomar varios datos juntos, en una sola línea, sin despertar al troll. Zus saca de un cajón un lente especial: compara **lo de adentro** del objeto, no el objeto.
+
+#### Gheco sugiere
+`useShallow` envuelve al selector y compara cada clave del objeto (comparación **superficial**, *shallow*). Si `energia` y `color` son iguales que antes, no redibuja:
+
+```tsx
+import { useShallow } from 'zustand/react/shallow';
+
+const { energia, color } = useBarrio(useShallow((s) => ({ energia: s.energia, color: s.color })));
+```
+
+#### Desafío
+Envolvé el selector con `useShallow`.
+
+#### Pasos
+1. Agregá `import { useShallow } from 'zustand/react/shallow';`.
+2. En `Estado`, envolvé el selector: `useBarrio(useShallow((s) => ({ … })))`.
+3. Tocá **Ejecutar**. Al cambiar el nombre (que `Estado` no usa), `Estado` se tiene que dibujar `1` sola vez.
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+p
+dibujos Estado
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Barrio = { nombre: string; energia: number; color: string; renombrar: () => void };
+
+const useBarrio = create<Barrio>()((set) => ({
+  nombre: 'Avenidas',
+  energia: 30,
+  color: 'cian',
+  renombrar: () => set({ nombre: 'Grandes Avenidas' }),
+}));
+
+function Estado() {
+  const { energia, color } = useBarrio((s) => ({ energia: s.energia, color: s.color }));
+  return <p>{energia} de energía, color {color}</p>;
+}
+
+export default function App() {
+  const renombrar = useBarrio((s) => s.renombrar);
+  return <main><Estado /><button onClick={renombrar}>Renombrar</button></main>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: 30 de energía, color cian
+dibujos Estado: 1
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
+
+type Barrio = { nombre: string; energia: number; color: string; renombrar: () => void };
+
+const useBarrio = create<Barrio>()((set) => ({
+  nombre: 'Avenidas',
+  energia: 30,
+  color: 'cian',
+  renombrar: () => set({ nombre: 'Grandes Avenidas' }),
+}));
+
+function Estado() {
+  const { energia, color } = useBarrio(useShallow((s) => ({ energia: s.energia, color: s.color })));
+  return <p>{energia} de energía, color {color}</p>;
+}
+
+export default function App() {
+  const renombrar = useBarrio((s) => s.renombrar);
+  return <main><Estado /><button onClick={renombrar}>Renombrar</button></main>;
+}
+```
+
+#### Al superarla
+Con el lente de Zus, el cartel toma sus dos datos juntos y sigue tranquilo cuando cambia el nombre del barrio, que no le importa.
+
+#### Imagen
+- Un lente de latón con un cristal que muestra el interior de un objeto de luz, sobre el tablero de la cúpula.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) sostiene el lente con orgullo.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) mira por el lente; Gheco.
+
+### Micro-misión R04-N03-P5 · Las acciones no cambian nunca
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Zus, Tomi
+carta: Las acciones, quietas | las funciones del almacén son siempre las mismas · la pieza que solo toma acciones se dibuja una vez
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+En el Arcade, Tomi tiene un panel de botones (**Jugar**, **Comprar**) que se redibuja cada vez que cambian las fichas, aunque los botones nunca cambian. Toma todo el Núcleo de una vez.
+
+#### Gheco sugiere
+Las **acciones** del almacén son siempre **las mismas** funciones: se crean una vez, con `create`. Una pieza que toma solo acciones, con selectores, no se redibuja nunca por cambios del estado:
+
+```tsx
+const usar = useArcade((s) => s.usar);
+const comprar = useArcade((s) => s.comprar);
+```
+
+No hace falta `useCallback`: ya son estables.
+
+#### Desafío
+Hacé que `Botones` tome solo las dos acciones, con un selector cada una.
+
+#### Pasos
+1. Tocá **Ejecutar**: `Botones` se dibujó 4 veces.
+2. En `Botones`, cambiá `const { usar, comprar } = useArcade();` por los dos selectores de arriba.
+3. Tocá **Ejecutar**. `Botones` se tiene que dibujar `1` vez, y quedar `4` fichas.
+
+#### Eventos
+```
+click button "Jugar"
+click button "Jugar"
+click button "Comprar 3"
+```
+
+#### Estado
+```
+.fichas
+dibujos Botones
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Arcade = { fichas: number; usar: () => void; comprar: (n: number) => void };
+
+const useArcade = create<Arcade>()((set) => ({
+  fichas: 3,
+  usar: () => set((s) => ({ fichas: s.fichas - 1 })),
+  comprar: (n) => set((s) => ({ fichas: s.fichas + n })),
+}));
+
+function Fichas() {
+  const fichas = useArcade((s) => s.fichas);
+  return <p className="fichas">{fichas}</p>;
+}
+
+function Botones() {
+  const { usar, comprar } = useArcade();
+  return (
+    <div>
+      <button onClick={usar}>Jugar</button>
+      <button onClick={() => comprar(3)}>Comprar 3</button>
+    </div>
+  );
+}
+
+export default function App() {
+  return <main><Fichas /><Botones /></main>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.fichas: 4
+dibujos Botones: 1
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Arcade = { fichas: number; usar: () => void; comprar: (n: number) => void };
+
+const useArcade = create<Arcade>()((set) => ({
+  fichas: 3,
+  usar: () => set((s) => ({ fichas: s.fichas - 1 })),
+  comprar: (n) => set((s) => ({ fichas: s.fichas + n })),
+}));
+
+function Fichas() {
+  const fichas = useArcade((s) => s.fichas);
+  return <p className="fichas">{fichas}</p>;
+}
+
+function Botones() {
+  const usar = useArcade((s) => s.usar);
+  const comprar = useArcade((s) => s.comprar);
+  return (
+    <div>
+      <button onClick={usar}>Jugar</button>
+      <button onClick={() => comprar(3)}>Comprar 3</button>
+    </div>
+  );
+}
+
+export default function App() {
+  return <main><Fichas /><Botones /></main>;
+}
+```
+
+#### Al superarla
+El panel de botones de Tomi se enciende una sola vez y queda quieto, mientras el contador de fichas baja y sube. Tomi no nota la diferencia, pero el Arcade gasta menos luz.
+
+#### Imagen
+- Un panel de botones de arcade quieto y un contador de fichas que cambia, en el Arcade de Luz.
+- Tomi (11 años, buzo celeste con capucha, auriculares) aprieta *Jugar*.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) controla el consumo de luz; Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R04-N03-P6 · La cúpula sin glotones
+
+```meta
+lugar: La cúpula de control
+personajes: Vex, Gheco, Zus, Jexa
+carta: Cada pieza, su parte | un dato por selector · cálculos que devuelven números · useShallow para varios · acciones quietas
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Última ronda en la cúpula: tres carteles, los tres glotones. Zus quiere que cada uno se encienda **solo** cuando cambia lo suyo. Jexa mira desde arriba, interesada.
+
+#### Gheco sugiere
+- `Titulo` usa solo `nombre`.
+- `Energia` usa `energia` y la cantidad de carteles encendidos (un cálculo que da un número).
+- `Perillas` usa solo acciones.
+
+Elegí bien el selector de cada uno.
+
+#### Desafío
+Cambiá los tres `useCiudad()` por selectores.
+
+#### Pasos
+1. En `Titulo`: `const nombre = useCiudad((s) => s.nombre);`.
+2. En `Energia`: `const energia = useCiudad((s) => s.energia);` y `const encendidos = useCiudad((s) => s.carteles.filter((c) => c).length);`.
+3. En `Perillas`: un selector para `cargar` y otro para `encenderTodo`.
+4. Tocá **Ejecutar**. `Titulo` y `Perillas` se tienen que dibujar `1` vez; `Energia`, `3`.
+
+#### Eventos
+```
+click button "Cargar"
+click button "Encender todo"
+```
+
+#### Estado
+```
+.energia
+dibujos Titulo
+dibujos Energia
+dibujos Perillas
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Ciudad = {
+  nombre: string;
+  energia: number;
+  carteles: boolean[];
+  cargar: () => void;
+  encenderTodo: () => void;
+};
+
+const useCiudad = create<Ciudad>()((set) => ({
+  nombre: 'Prismalia',
+  energia: 0,
+  carteles: [false, false, false],
+  cargar: () => set((s) => ({ energia: s.energia + 30 })),
+  encenderTodo: () => set((s) => ({ carteles: s.carteles.map(() => true) })),
+}));
+
+function Titulo() {
+  const { nombre } = useCiudad();
+  return <h1>{nombre}</h1>;
+}
+
+function Energia() {
+  const { energia, carteles } = useCiudad();
+  const encendidos = carteles.filter((c) => c).length;
+  return <p className="energia">{energia} de energía, {encendidos} carteles</p>;
+}
+
+function Perillas() {
+  const { cargar, encenderTodo } = useCiudad();
+  return (
+    <div>
+      <button onClick={cargar}>Cargar</button>
+      <button onClick={encenderTodo}>Encender todo</button>
+    </div>
+  );
+}
+
+export default function App() {
+  return <main><Titulo /><Energia /><Perillas /></main>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.energia: 30 de energía, 3 carteles
+dibujos Titulo: 1
+dibujos Energia: 3
+dibujos Perillas: 1
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Ciudad = {
+  nombre: string;
+  energia: number;
+  carteles: boolean[];
+  cargar: () => void;
+  encenderTodo: () => void;
+};
+
+const useCiudad = create<Ciudad>()((set) => ({
+  nombre: 'Prismalia',
+  energia: 0,
+  carteles: [false, false, false],
+  cargar: () => set((s) => ({ energia: s.energia + 30 })),
+  encenderTodo: () => set((s) => ({ carteles: s.carteles.map(() => true) })),
+}));
+
+function Titulo() {
+  const nombre = useCiudad((s) => s.nombre);
+  return <h1>{nombre}</h1>;
+}
+
+function Energia() {
+  const energia = useCiudad((s) => s.energia);
+  const encendidos = useCiudad((s) => s.carteles.filter((c) => c).length);
+  return <p className="energia">{energia} de energía, {encendidos} carteles</p>;
+}
+
+function Perillas() {
+  const cargar = useCiudad((s) => s.cargar);
+  const encenderTodo = useCiudad((s) => s.encenderTodo);
+  return (
+    <div>
+      <button onClick={cargar}>Cargar</button>
+      <button onClick={encenderTodo}>Encender todo</button>
+    </div>
+  );
+}
+
+export default function App() {
+  return <main><Titulo /><Energia /><Perillas /></main>;
+}
+```
+
+#### Al superarla
+Los tres carteles de la cúpula se portan como deben: el título quieto, las perillas quietas, y solo el de la energía se enciende con cada cambio. Jexa asiente desde arriba. —Cada uno toma lo suyo. Así la luz alcanza para todos.
+
+#### Imagen
+- La cúpula de control vista desde afuera, de noche: tres carteles adentro, uno brillando más fuerte que los otros dos.
+- Jexa (medusa gigante de luz violeta con borde cian) asiente desde el cielo.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) da una vuelta de festejo; Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco en la cúpula.
+
+## R04-N04 · Acciones que esperan: el Núcleo y el Puerto
+
+```meta
+tipo: tema
+padre: R04-N03
+precio: 10
+criatura: orc
+temas: react.store, react.datos
+usa: react.efectos, js.fetch
+```
+
+### Crónica
+
+Un día, Zus recibe un mensaje por las antenas del borde de la ciudad: es **Elefa**, la mensajera del Puerto, desde muy lejos. El Puerto tiene una lista de **héroes** de todo el mundo, y Prismalia quiere mostrarla en sus carteles.
+
+—Pero el Puerto tarda —dice Zus, nervioso—. No es como el Núcleo, que contesta enseguida. Hay que **pedir**, **esperar**, y mientras tanto avisar que estamos esperando. Y si el pedido se pierde… —La hélice le zumba de miedo.
+
+### Objetivos
+
+- Escribir una acción `async` en el almacén que pide datos con `fetch`.
+- Guardar en el almacén el **estado del pedido**: `cargando` y `error`, además de los datos.
+- Llamar a la acción desde un botón o desde un efecto, al aparecer la pieza.
+- Mandar datos al Puerto (`POST`) y sumar la respuesta a la lista.
+
+### Antes de empezar
+
+- R04-N02 (set y get).
+- R03-N01 (efectos).
+- `fetch`, promesas, `async` y `await` se explican en la Feria (JavaScript), R04: cómo se pide, qué es `res.ok`, `res.json()` y `try`/`catch`. Acá solo se ve dónde va cada cosa con React y Zustand. En la caja, `fetch('/puerto/…')` le habla al **Puerto de Elefa** simulado, con sus demoras.
+
+### Explicación
+
+#### Una acción que espera
+```tsx
+type Heroes = {
+  heroes: Heroe[];
+  cargando: boolean;
+  error: string;
+  cargar: () => Promise<void>;
+};
+
+const useHeroes = create<Heroes>()((set) => ({
+  heroes: [],
+  cargando: false,
+  error: '',
+  cargar: async () => {
+    set({ cargando: true, error: '' });
+    try {
+      const res = await fetch('/puerto/heroes');
+      if (!res.ok) throw new Error('El Puerto contestó ' + res.status);
+      const datos: Heroe[] = await res.json();
+      set({ heroes: datos, cargando: false });
+    } catch (e) {
+      set({ error: (e as Error).message, cargando: false });
+    }
+  },
+}));
+```
+- La acción es `async`: puede esperar con `await`.
+- **Antes** de pedir, `cargando: true`; **después**, con los datos o con el error, `cargando: false`.
+- `res.ok` es `false` si el Puerto contesta con un error (404, 500): `fetch` no lo considera un error solo, hay que mirarlo.
+- `(e as Error).message`: en TypeScript, lo que atrapa un `catch` es de tipo desconocido; con `as Error` le decís que es un error.
+
+#### Pedir al aparecer
+```tsx
+function Lista() {
+  const cargar = useHeroes((s) => s.cargar);
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+  …
+}
+```
+`cargar` es una acción del almacén: no cambia nunca, así que el efecto corre una vez.
+
+#### Mostrar cada momento
+```tsx
+if (cargando) return <p>Cargando…</p>;
+if (error) return <p>{error}</p>;
+return <ul>{heroes.map(…)}</ul>;
+```
+
+#### Mandar datos
+```tsx
+enviar: async (texto) => {
+  const res = await fetch('/puerto/mensajes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ de: 'Vex', texto }),
+  });
+  const nuevo: Mensaje = await res.json();
+  set((s) => ({ mensajes: [...s.mensajes, nuevo] }));
+},
+```
+
+### Código de ejemplo
+
+```tsx
+import { useEffect } from 'react';
+import { create } from 'zustand';
+
+type Heroe = { nombre: string; region: string };
+type Heroes = { heroes: Heroe[]; cargando: boolean; error: string; cargar: () => Promise<void> };
+
+const useHeroes = create<Heroes>()((set) => ({
+  heroes: [],
+  cargando: false,
+  error: '',
+  cargar: async () => {
+    set({ cargando: true, error: '' });
+    try {
+      const res = await fetch('/puerto/heroes');
+      if (!res.ok) throw new Error('El Puerto contestó ' + res.status);
+      set({ heroes: await res.json(), cargando: false });
+    } catch (e) {
+      set({ error: (e as Error).message, cargando: false });
+    }
+  },
+}));
+
+export default function App() {
+  const { heroes, cargando, error, cargar } = useHeroes();
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  if (cargando) return <p>Cargando…</p>;
+  if (error) return <p>{error}</p>;
+  return <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}, de {h.region}</li>)}</ul>;
+}
+```
+
+### ¿Para qué sirve?
+
+Casi toda app real le pide datos a un servidor: productos, mensajes, usuarios, partidas. Con la acción en el almacén, el pedido, el «cargando» y el error quedan en un solo lugar, y cualquier pieza los muestra. En las Antenas (R05) vas a ver más formas de pedir datos con React.
+
+### Errores habituales
+
+**Orco: no mirar `res.ok`.** Si el Puerto contesta 500, `fetch` no lanza error: `res.json()` trae el mensaje de error como si fueran datos, y el `map` falla.
+
+**Olvidar `cargando: false` en el error.** El cartel se queda en «Cargando…» para siempre.
+
+**Pedir en el cuerpo de la pieza.** `cargar()` suelto, sin efecto, pide en cada dibujo: el troll de los pedidos sin fin.
+
+### Referencias
+
+- [Acciones asincrónicas](https://zustand.docs.pmnd.rs/guides/updating-state#async-actions) (en inglés).
+- [Pedir datos con efectos](https://es.react.dev/learn/synchronizing-with-effects#fetching-data) (en castellano).
+
+### Micro-misión R04-N04-P1 · La primera carta del Puerto
+
+```meta
+lugar: Las antenas del borde
+personajes: Vex, Gheco, Zus, Elefa
+carta: Una acción async | cargar: async () => { const res = await fetch(…); set({ datos: await res.json() }); }
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Zus apunta la antena más grande hacia el Puerto. Hay un botón de **Pedir héroes**, pero la acción está vacía: no pide nada.
+
+#### Gheco sugiere
+Una acción puede ser `async` y esperar a `fetch`:
+
+```tsx
+cargar: async () => {
+  const res = await fetch('/puerto/heroes');
+  set({ heroes: await res.json() });
+},
+```
+
+La prueba toca el botón y espera 1 segundo a que conteste el Puerto.
+
+#### Desafío
+Completá la acción `cargar`.
+
+#### Pasos
+1. Cambiá el `___` por la acción `async` de arriba.
+2. Tocá **Ejecutar**. Tienen que llegar `4` héroes.
+
+#### Eventos
+```
+click button
+esperar 1000
+```
+
+#### Estado
+```
+li #
+li:first-child
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Heroe = { nombre: string; region: string };
+type Heroes = { heroes: Heroe[]; cargar: () => Promise<void> };
+
+const useHeroes = create<Heroes>()((set) => ({
+  heroes: [],
+  cargar: ___,
+}));
+
+export default function Antena() {
+  const heroes = useHeroes((s) => s.heroes);
+  const cargar = useHeroes((s) => s.cargar);
+  return (
+    <main>
+      <button onClick={cargar}>Pedir héroes</button>
+      <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 4
+li:first-child: Mia
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Heroe = { nombre: string; region: string };
+type Heroes = { heroes: Heroe[]; cargar: () => Promise<void> };
+
+const useHeroes = create<Heroes>()((set) => ({
+  heroes: [],
+  cargar: async () => {
+    const res = await fetch('/puerto/heroes');
+    set({ heroes: await res.json() });
+  },
+}));
+
+export default function Antena() {
+  const heroes = useHeroes((s) => s.heroes);
+  const cargar = useHeroes((s) => s.cargar);
+  return (
+    <main>
+      <button onClick={cargar}>Pedir héroes</button>
+      <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La antena zumba, espera… y llegan cuatro nombres desde muy lejos: Mia, Kira, Nilo, Nima. Vex los lee en voz alta. No los conoce, pero algo en esos nombres le suena.
+
+#### Imagen
+- Una antena de vitral enorme en el borde de la ciudad flotante, apuntando hacia el horizonte; en un cartel, cuatro nombres de luz.
+- Una proyección chiquita de Elefa (mensajera del Puerto) en el cartel, saludando.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) lee los nombres; Zus (dron de vidrio y latón, un ojo ámbar) ajusta la antena; Gheco.
+
+### Micro-misión R04-N04-P2 · Mientras tanto, esperando
+
+```meta
+lugar: Las antenas del borde
+personajes: Vex, Gheco, Zus
+carta: cargando | set({ cargando: true }) antes · set({ …, cargando: false }) después · {cargando && <p>Cargando…</p>}
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Mientras el Puerto contesta, el cartel se queda vacío y la gente cree que se rompió. Zus quiere un aviso: *Cargando…*
+
+#### Gheco sugiere
+El estado del pedido también va en el almacén:
+
+```tsx
+cargar: async () => {
+  set({ cargando: true });
+  const res = await fetch('/puerto/heroes');
+  set({ heroes: await res.json(), cargando: false });
+},
+```
+
+El cartel anota en la consola lo que muestra cada vez que se dibuja: así se ve todo lo que pasó, en orden.
+
+#### Desafío
+Marcá `cargando` antes y después del pedido.
+
+#### Pasos
+1. En `cargar`, agregá primero `set({ cargando: true });`.
+2. En el último `set`, agregá `cargando: false`.
+3. Tocá **Ejecutar**. La consola tiene que mostrar los tres momentos: `0 héroes`, `Cargando…` y `4 héroes`.
+
+#### Eventos
+```
+click button
+esperar 1000
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Heroe = { nombre: string };
+type Heroes = { heroes: Heroe[]; cargando: boolean; cargar: () => Promise<void> };
+
+const useHeroes = create<Heroes>()((set) => ({
+  heroes: [],
+  cargando: false,
+  cargar: async () => {
+    const res = await fetch('/puerto/heroes');
+    set({ heroes: await res.json() });
+  },
+}));
+
+export default function Antena() {
+  const heroes = useHeroes((s) => s.heroes);
+  const cargando = useHeroes((s) => s.cargando);
+  const cargar = useHeroes((s) => s.cargar);
+  const cartel = cargando ? 'Cargando…' : `${heroes.length} héroes`;
+  console.log('Cartel:', cartel);
+  return (
+    <main>
+      <button onClick={cargar}>Pedir héroes</button>
+      <p>{cartel}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+Cartel: 0 héroes
+Cartel: Cargando…
+Cartel: 4 héroes
+── Estado ──
+p: 4 héroes
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Heroe = { nombre: string };
+type Heroes = { heroes: Heroe[]; cargando: boolean; cargar: () => Promise<void> };
+
+const useHeroes = create<Heroes>()((set) => ({
+  heroes: [],
+  cargando: false,
+  cargar: async () => {
+    set({ cargando: true });
+    const res = await fetch('/puerto/heroes');
+    set({ heroes: await res.json(), cargando: false });
+  },
+}));
+
+export default function Antena() {
+  const heroes = useHeroes((s) => s.heroes);
+  const cargando = useHeroes((s) => s.cargando);
+  const cargar = useHeroes((s) => s.cargar);
+  const cartel = cargando ? 'Cargando…' : `${heroes.length} héroes`;
+  console.log('Cartel:', cartel);
+  return (
+    <main>
+      <button onClick={cargar}>Pedir héroes</button>
+      <p>{cartel}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Ahora, mientras la antena espera, el cartel dice *Cargando…* con puntitos que titilan. La gente del borde se queda mirando, paciente.
+
+#### Imagen
+- Un cartel con la palabra *Cargando…* y tres puntitos titilando, al pie de la antena.
+- Zus (dron de vidrio y latón, un ojo ámbar) con la hélice girando despacio, esperando.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco sentados al pie de la antena.
+
+### Micro-misión R04-N04-P3 · La grúa caída
+
+```meta
+lugar: Las antenas del borde
+personajes: Vex, Gheco, Zus
+criatura: orc
+carta: res.ok | fetch no falla con un 500 · if (!res.ok) throw new Error(…) · catch → set({ error, cargando: false })
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Un día, el Puerto contesta mal: *se cayó una grúa en el muelle*. El cartel, en vez de avisar, intenta mostrar el mensaje de error como si fuera una lista de héroes, y un **orco** lo rompe todo.
+
+#### Gheco sugiere
+`fetch` **no** lanza un error si el Puerto contesta 500: hay que mirar `res.ok`. Con `try`/`catch`, el error va al almacén:
+
+```tsx
+cargar: async () => {
+  set({ cargando: true, error: '' });
+  try {
+    const res = await fetch('/puerto/error');
+    if (!res.ok) throw new Error('El Puerto contestó ' + res.status);
+    set({ heroes: await res.json(), cargando: false });
+  } catch (e) {
+    set({ error: (e as Error).message, cargando: false });
+  }
+},
+```
+
+#### Desafío
+Agregale a `cargar` el `try`/`catch` y la revisión de `res.ok`.
+
+#### Pasos
+1. Tocá **Ejecutar**: se rompe al querer recorrer el error.
+2. Envolvé el pedido en `try { … } catch (e) { … }` como arriba.
+3. Agregá `if (!res.ok) throw new Error('El Puerto contestó ' + res.status);` después del `fetch`.
+4. Tocá **Ejecutar**. Tiene que decir `El Puerto contestó 500`.
+
+#### Eventos
+```
+click button
+esperar 1000
+```
+
+#### Estado
+```
+.error
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Heroe = { nombre: string };
+type Heroes = { heroes: Heroe[]; cargando: boolean; error: string; cargar: () => Promise<void> };
+
+const useHeroes = create<Heroes>()((set) => ({
+  heroes: [],
+  cargando: false,
+  error: '',
+  cargar: async () => {
+    set({ cargando: true, error: '' });
+    const res = await fetch('/puerto/error');
+    set({ heroes: await res.json(), cargando: false });
+  },
+}));
+
+export default function Antena() {
+  const heroes = useHeroes((s) => s.heroes);
+  const error = useHeroes((s) => s.error);
+  const cargar = useHeroes((s) => s.cargar);
+  return (
+    <main>
+      <button onClick={cargar}>Pedir héroes</button>
+      {error && <p className="error">{error}</p>}
+      <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.error: El Puerto contestó 500
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Heroe = { nombre: string };
+type Heroes = { heroes: Heroe[]; cargando: boolean; error: string; cargar: () => Promise<void> };
+
+const useHeroes = create<Heroes>()((set) => ({
+  heroes: [],
+  cargando: false,
+  error: '',
+  cargar: async () => {
+    set({ cargando: true, error: '' });
+    try {
+      const res = await fetch('/puerto/error');
+      if (!res.ok) throw new Error('El Puerto contestó ' + res.status);
+      set({ heroes: await res.json(), cargando: false });
+    } catch (e) {
+      set({ error: (e as Error).message, cargando: false });
+    }
+  },
+}));
+
+export default function Antena() {
+  const heroes = useHeroes((s) => s.heroes);
+  const error = useHeroes((s) => s.error);
+  const cargar = useHeroes((s) => s.cargar);
+  return (
+    <main>
+      <button onClick={cargar}>Pedir héroes</button>
+      {error && <p className="error">{error}</p>}
+      <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El cartel muestra el aviso, claro y tranquilo: *El Puerto contestó 500*. Nadie se asusta. Zus anota: *probar más tarde*. El orco no encontró nada que romper.
+
+#### Imagen
+- Un cartel con un aviso de error amable en naranja al pie de la antena; a lo lejos, en el horizonte, una grúa caída en un muelle.
+- Un orco de vidrio rajado que se va con las manos vacías.
+- Zus (dron de vidrio y latón, un ojo ámbar) anota; Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R04-N04-P4 · Pedir al aparecer
+
+```meta
+lugar: El tablero de héroes de la plaza
+personajes: Vex, Gheco, Zus
+carta: Pedir en un efecto | useEffect(() => { cargar(); }, [cargar]) · la acción no cambia nunca: corre una vez
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+En la plaza del Núcleo, Zus pone un tablero de héroes. No quiere un botón: quiere que el tablero **pida solo** al encenderse.
+
+#### Gheco sugiere
+Pedir al aparecer es hablar con lo de afuera: un efecto. Como `cargar` es una acción del almacén (siempre la misma), con `[cargar]` corre una sola vez:
+
+```tsx
+useEffect(() => {
+  cargar();
+}, [cargar]);
+```
+
+#### Desafío
+Hacé que el tablero pida los héroes al aparecer.
+
+#### Pasos
+1. En `Tablero`, debajo de los selectores, agregá el efecto de arriba.
+2. Tocá **Ejecutar**. Sin tocar nada, después de 1 segundo tienen que estar los `4` héroes.
+
+#### Eventos
+```
+esperar 1000
+```
+
+#### Estado
+```
+li #
+```
+
+#### Código inicial
+```tsx
+import { useEffect } from 'react';
+import { create } from 'zustand';
+
+type Heroe = { nombre: string; region: string };
+type Heroes = { heroes: Heroe[]; cargar: () => Promise<void> };
+
+const useHeroes = create<Heroes>()((set) => ({
+  heroes: [],
+  cargar: async () => {
+    const res = await fetch('/puerto/heroes');
+    set({ heroes: await res.json() });
+  },
+}));
+
+export default function Tablero() {
+  const heroes = useHeroes((s) => s.heroes);
+  const cargar = useHeroes((s) => s.cargar);
+
+  return <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}, de {h.region}</li>)}</ul>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 4
+```
+
+#### Solución
+```tsx
+import { useEffect } from 'react';
+import { create } from 'zustand';
+
+type Heroe = { nombre: string; region: string };
+type Heroes = { heroes: Heroe[]; cargar: () => Promise<void> };
+
+const useHeroes = create<Heroes>()((set) => ({
+  heroes: [],
+  cargar: async () => {
+    const res = await fetch('/puerto/heroes');
+    set({ heroes: await res.json() });
+  },
+}));
+
+export default function Tablero() {
+  const heroes = useHeroes((s) => s.heroes);
+  const cargar = useHeroes((s) => s.cargar);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  return <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}, de {h.region}</li>)}</ul>;
+}
+```
+
+#### Al superarla
+El tablero de la plaza se enciende y, al segundo, se llena solo con los héroes del mundo. Los chicos del Arcade se juntan a leerlos.
+
+#### Imagen
+- Un tablero grande en la plaza del Núcleo con cuatro nombres de héroes y sus regiones, encendidos.
+- Lía, Tomi y Bru (campera violeta, buzo celeste, campera amarilla; ropa cerrada) leen el tablero.
+- Zus (dron de vidrio y latón, un ojo ámbar) orgulloso; Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R04-N04-P5 · Una carta para Elefa
+
+```meta
+lugar: Las antenas del borde
+personajes: Vex, Gheco, Zus, Elefa
+carta: Mandar al Puerto | fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) }) · sumar la respuesta
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Vex quiere **contestarle** a Elefa. El Puerto tiene un buzón de mensajes: se le manda un mensaje y devuelve el mensaje guardado, con su número.
+
+#### Gheco sugiere
+Para mandar datos, `fetch` lleva un segundo parámetro con el método, el tipo y el cuerpo (está en la Feria, R04):
+
+```tsx
+const res = await fetch('/puerto/mensajes', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ de: 'Vex', texto }),
+});
+const nuevo: Mensaje = await res.json();
+set((s) => ({ mensajes: [...s.mensajes, nuevo] }));
+```
+
+El Puerto ya tiene dos mensajes guardados; el botón **Ver el buzón** los trae.
+
+#### Desafío
+Completá la acción `enviar`.
+
+#### Pasos
+1. En `enviar`, cambiá el `// tu pedido` por el `fetch` con `POST` y el `set` que suma el mensaje nuevo.
+2. Tocá **Ejecutar**. La prueba trae el buzón, escribe *Hola desde Prismalia* y lo envía: tiene que quedar como tercer mensaje.
+
+#### Eventos
+```
+click button "Ver el buzón"
+esperar 1000
+escribir #texto Hola desde Prismalia
+click button "Enviar"
+esperar 1000
+```
+
+#### Estado
+```
+li #
+li:last-child
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Mensaje = { id: number; de: string; texto: string };
+type Buzon = {
+  mensajes: Mensaje[];
+  traer: () => Promise<void>;
+  enviar: (texto: string) => Promise<void>;
+};
+
+const useBuzon = create<Buzon>()((set) => ({
+  mensajes: [],
+  traer: async () => {
+    const res = await fetch('/puerto/mensajes');
+    set({ mensajes: await res.json() });
+  },
+  enviar: async (texto) => {
+    // tu pedido
+  },
+}));
+
+export default function Antena() {
+  const mensajes = useBuzon((s) => s.mensajes);
+  const traer = useBuzon((s) => s.traer);
+  const enviar = useBuzon((s) => s.enviar);
+  const [texto, setTexto] = useState('');
+
+  return (
+    <main>
+      <button onClick={traer}>Ver el buzón</button>
+      <ul>{mensajes.map((m) => <li key={m.id}>{m.de}: {m.texto}</li>)}</ul>
+      <input id="texto" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <button onClick={() => enviar(texto)}>Enviar</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 3
+li:last-child: Vex: Hola desde Prismalia
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Mensaje = { id: number; de: string; texto: string };
+type Buzon = {
+  mensajes: Mensaje[];
+  traer: () => Promise<void>;
+  enviar: (texto: string) => Promise<void>;
+};
+
+const useBuzon = create<Buzon>()((set) => ({
+  mensajes: [],
+  traer: async () => {
+    const res = await fetch('/puerto/mensajes');
+    set({ mensajes: await res.json() });
+  },
+  enviar: async (texto) => {
+    const res = await fetch('/puerto/mensajes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ de: 'Vex', texto }),
+    });
+    const nuevo: Mensaje = await res.json();
+    set((s) => ({ mensajes: [...s.mensajes, nuevo] }));
+  },
+}));
+
+export default function Antena() {
+  const mensajes = useBuzon((s) => s.mensajes);
+  const traer = useBuzon((s) => s.traer);
+  const enviar = useBuzon((s) => s.enviar);
+  const [texto, setTexto] = useState('');
+
+  return (
+    <main>
+      <button onClick={traer}>Ver el buzón</button>
+      <ul>{mensajes.map((m) => <li key={m.id}>{m.de}: {m.texto}</li>)}</ul>
+      <input id="texto" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <button onClick={() => enviar(texto)}>Enviar</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La antena lanza el mensaje como un rayo de luz hacia el horizonte. Al rato, el Puerto contesta: *mensaje número 3, guardado*. Vex sonríe: es la primera vez que le escribe a alguien de afuera.
+
+#### Imagen
+- Un rayo de luz saliendo de la antena hacia el horizonte; en el cartel, tres mensajes, el último de Vex.
+- Una proyección chiquita de Elefa en el cartel, leyendo el mensaje y sonriendo.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) con la mano todavía en el botón; Zus y Gheco.
+
+### Micro-misión R04-N04-P6 · El tablero del Puerto
+
+```meta
+lugar: Las antenas del borde
+personajes: Vex, Gheco, Zus, Elefa
+carta: El pedido entero | cargando antes · try/catch · res.ok · datos o error · cargando: false siempre · pedir en un efecto
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Zus quiere el tablero definitivo de los **puestos** del Puerto: que pida solo al aparecer, que diga *Cargando…* mientras espera, que muestre el error si algo falla y, si todo anda, la lista.
+
+#### Gheco sugiere
+Juntá todo lo del nodo:
+- en el almacén: `puestos`, `cargando`, `error` y la acción `cargar`, con `try`/`catch` y `res.ok`;
+- en la pieza: el efecto que pide al aparecer y los tres casos (`cargando`, `error`, la lista).
+
+La dirección es `/puerto/puestos`.
+
+#### Desafío
+Completá la acción `cargar` y los tres casos de la pieza.
+
+#### Pasos
+1. Escribí `cargar` con `cargando`, el `try`/`catch`, `res.ok` y los dos `set` finales.
+2. En `Puestos`, agregá el efecto que llama a `cargar`.
+3. Antes del `return` de la lista: `if (cargando) return <p>Cargando…</p>;` y `if (error) return <p>{error}</p>;`.
+4. Tocá **Ejecutar**. Después de 1 segundo, tienen que estar los `4` puestos.
+
+#### Eventos
+```
+esperar 1000
+```
+
+#### Estado
+```
+li
+p #
+```
+
+#### Código inicial
+```tsx
+import { useEffect } from 'react';
+import { create } from 'zustand';
+
+type Puesto = { id: number; nombre: string; precio: number };
+type Puerto = { puestos: Puesto[]; cargando: boolean; error: string; cargar: () => Promise<void> };
+
+const usePuerto = create<Puerto>()((set) => ({
+  puestos: [],
+  cargando: false,
+  error: '',
+  cargar: async () => {
+    // tu pedido
+  },
+}));
+
+export default function Puestos() {
+  const puestos = usePuerto((s) => s.puestos);
+  const cargando = usePuerto((s) => s.cargando);
+  const error = usePuerto((s) => s.error);
+  const cargar = usePuerto((s) => s.cargar);
+
+  return <ul>{puestos.map((p) => <li key={p.id}>{p.nombre}: {p.precio}</li>)}</ul>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Tiro al blanco: 2
+li: Pan con miel: 1
+li: La calesita: 3
+li: Títeres de luz: 2
+p #: 0
+```
+
+#### Solución
+```tsx
+import { useEffect } from 'react';
+import { create } from 'zustand';
+
+type Puesto = { id: number; nombre: string; precio: number };
+type Puerto = { puestos: Puesto[]; cargando: boolean; error: string; cargar: () => Promise<void> };
+
+const usePuerto = create<Puerto>()((set) => ({
+  puestos: [],
+  cargando: false,
+  error: '',
+  cargar: async () => {
+    set({ cargando: true, error: '' });
+    try {
+      const res = await fetch('/puerto/puestos');
+      if (!res.ok) throw new Error('El Puerto contestó ' + res.status);
+      set({ puestos: await res.json(), cargando: false });
+    } catch (e) {
+      set({ error: (e as Error).message, cargando: false });
+    }
+  },
+}));
+
+export default function Puestos() {
+  const puestos = usePuerto((s) => s.puestos);
+  const cargando = usePuerto((s) => s.cargando);
+  const error = usePuerto((s) => s.error);
+  const cargar = usePuerto((s) => s.cargar);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  if (cargando) return <p>Cargando…</p>;
+  if (error) return <p>{error}</p>;
+  return <ul>{puestos.map((p) => <li key={p.id}>{p.nombre}: {p.precio}</li>)}</ul>;
+}
+```
+
+#### Al superarla
+El tablero dice *Cargando…*, espera, y se llena con los puestos de una feria lejana: tiro al blanco, pan con miel, una calesita. —Una feria —dice Vex—. Algún día quiero ir. —Zus, por primera vez, no dice nada nervioso: solo mira el horizonte con ella.
+
+#### Imagen
+- Al atardecer, Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Zus (dron de vidrio y latón, un ojo ámbar) sentados al borde de la ciudad flotante, mirando el horizonte.
+- Detrás, un tablero con cuatro puestos de feria encendidos.
+- Gheco dormido en el hombro de Vex.

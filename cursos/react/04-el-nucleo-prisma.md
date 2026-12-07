@@ -3341,3 +3341,757 @@ El tablero dice *Cargando…*, espera, y se llena con los puestos de una feria l
 - Al atardecer, Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Zus (dron de vidrio y latón, un ojo ámbar) sentados al borde de la ciudad flotante, mirando el horizonte.
 - Detrás, un tablero con cuatro puestos de feria encendidos.
 - Gheco dormido en el hombro de Vex.
+
+## R04-N05 · persist: el Núcleo que recuerda
+
+```meta
+tipo: tema
+padre: R04-N04
+precio: 10
+criatura: ogre
+temas: react.store
+usa: js.almacenamiento
+```
+
+### Crónica
+
+Una noche hay una tormenta eléctrica sobre Prismalia y el Núcleo se **apaga** un instante. Cuando vuelve, todo arrancó de cero: las fichas del Arcade, los récords, las preferencias de cada barrio. Los chicos del Arcade lloran: Bru tenía el récord de la máquina grande.
+
+Zus, temblando, abre una compuerta en la base del cristal. Adentro hay una cajita de memoria, vacía. —El Vidriero la dejó para esto —dice—. Para que el Núcleo **recuerde** aunque se apague. Nunca supe cómo conectarla.
+
+### Objetivos
+
+- Guardar un almacén en `localStorage` con el agregado `persist`, y que arranque con lo guardado.
+- Elegir **qué** se guarda con `partialize`.
+- Tener varios almacenes guardados con nombres distintos.
+- Borrar lo guardado (`persist.clearStorage`) y volver al estado inicial.
+
+### Antes de empezar
+
+- R04-N02.
+- R03-N01: `localStorage` y leer al empezar. Se explica en la Feria (JavaScript), R05.
+
+### Explicación
+
+#### El agregado `persist`
+```tsx
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+const useRecord = create<Record>()(
+  persist(
+    (set) => ({
+      record: 0,
+      subir: () => set((s) => ({ record: s.record + 1 })),
+    }),
+    { name: 'record-arcade' },
+  ),
+);
+```
+- `persist(función, opciones)` envuelve la función de siempre. Es un **agregado** (*middleware*): le suma algo al almacén sin cambiar cómo se usa.
+- `name` es la **clave** de `localStorage` donde se guarda.
+- Cada vez que cambia el estado, se guarda solo. Al arrancar, lee lo guardado y lo mezcla con el estado inicial.
+
+En `localStorage` queda un texto JSON así: `{"state":{"record":3},"version":0}`. Las acciones no se guardan (son funciones); se vuelven a crear al arrancar.
+
+#### Elegir qué se guarda: `partialize`
+```tsx
+{ name: 'arcade', partialize: (s) => ({ record: s.record }) }
+```
+Devuelve solo lo que querés guardar. Lo que es de **esta** partida (los puntos actuales, si un menú está abierto) no tiene que sobrevivir a la tormenta.
+
+#### Borrar lo guardado
+```tsx
+useRecord.setState({ record: 0 });         // vuelve al estado inicial (y lo guardaría)
+useRecord.persist.clearStorage();          // después, borra la clave de localStorage
+```
+`setState` cambia el almacén desde afuera de las acciones (igual que `set`). El orden importa: cada cambio se guarda, así que primero se vuelve al inicio y **después** se borra lo guardado.
+
+### Código de ejemplo
+
+```tsx
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+type Arcade = { puntos: number; record: number; jugar: () => void; nueva: () => void };
+
+const useArcade = create<Arcade>()(
+  persist(
+    (set) => ({
+      puntos: 0,
+      record: 0,
+      jugar: () => set((s) => ({ puntos: s.puntos + 10, record: Math.max(s.record, s.puntos + 10) })),
+      nueva: () => set({ puntos: 0 }),
+    }),
+    { name: 'arcade', partialize: (s) => ({ record: s.record }) },
+  ),
+);
+
+export default function Maquina() {
+  const { puntos, record, jugar, nueva } = useArcade();
+  return (
+    <main>
+      <p>Puntos: {puntos} · Récord: {record}</p>
+      <button onClick={jugar}>Jugar</button>
+      <button onClick={nueva}>Partida nueva</button>
+    </main>
+  );
+}
+```
+
+Jugá un poco y volvé a ejecutar: los puntos arrancan de cero, pero el récord sigue ahí.
+
+### ¿Para qué sirve?
+
+Récords de juegos, el carrito que no se pierde al cerrar la pestaña, el modo oscuro elegido, el último filtro usado, un borrador a medio escribir. En React Native, el mismo `persist` guarda en el celular (con otro almacenamiento, AsyncStorage): lo vas a ver en el Archipiélago.
+
+### Errores habituales
+
+**Ogro: guardar de más.** Sin `partialize`, se guarda todo: también lo que tendría que empezar de cero.
+
+**Dos almacenes con el mismo `name`.** Se pisan uno al otro. Cada uno, su clave.
+
+**Guardar algo que no es JSON.** `localStorage` guarda texto: fechas, `Map` o `Set` no vuelven iguales. Guardá números, textos, listas y objetos simples.
+
+### Referencias
+
+- [persist](https://zustand.docs.pmnd.rs/middlewares/persist) (en inglés).
+
+### Micro-misión R04-N05-P1 · La cajita de memoria
+
+```meta
+lugar: La base del Núcleo
+personajes: Vex, Gheco, Zus
+carta: persist | create<T>()(persist((set) => ({ … }), { name: 'clave' })) · se guarda solo en cada cambio · import de 'zustand/middleware'
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Zus abre la cajita de memoria de la base del Núcleo. Vex la conecta con un cable de luz al cristal.
+
+#### Gheco sugiere
+`persist` envuelve la función de siempre y guarda el estado en `localStorage`, con la clave que dice `name`:
+
+```tsx
+const useNucleo = create<Nucleo>()(
+  persist(
+    (set) => ({ … }),
+    { name: 'nucleo' },
+  ),
+);
+```
+
+En el tablero, **Lo guardado** muestra la clave `nucleo`.
+
+#### Desafío
+Envolvé el almacén con `persist`.
+
+#### Pasos
+1. Agregá `import { persist } from 'zustand/middleware';`.
+2. Cambiá `create<Nucleo>()((set) => ({ … }))` por `create<Nucleo>()(persist((set) => ({ … }), { name: 'nucleo' }))`.
+3. Tocá **Ejecutar**. Después de cargar, lo guardado tiene que tener la energía `10`.
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+local nucleo
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Nucleo = { energia: number; cargar: () => void };
+
+const useNucleo = create<Nucleo>()((set) => ({
+  energia: 0,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+}));
+
+export default function Base() {
+  const energia = useNucleo((s) => s.energia);
+  const cargar = useNucleo((s) => s.cargar);
+  return <button onClick={cargar}>Energía: {energia}</button>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+local nucleo: {"state":{"energia":10},"version":0}
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+type Nucleo = { energia: number; cargar: () => void };
+
+const useNucleo = create<Nucleo>()(
+  persist(
+    (set) => ({
+      energia: 0,
+      cargar: () => set((s) => ({ energia: s.energia + 10 })),
+    }),
+    { name: 'nucleo' },
+  ),
+);
+
+export default function Base() {
+  const energia = useNucleo((s) => s.energia);
+  const cargar = useNucleo((s) => s.cargar);
+  return <button onClick={cargar}>Energía: {energia}</button>;
+}
+```
+
+#### Al superarla
+La cajita de memoria se enciende con un brillo suave. Adentro, en letras diminutas, se lee: *energía, 10*. Zus la acaricia con la punta de la hélice.
+
+#### Imagen
+- Una compuerta abierta en la base del cristal del Núcleo, con una cajita de memoria encendida conectada por un cable de luz.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) acaricia la cajita con la hélice.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) arrodillada con el cable en la mano; Gheco.
+
+### Micro-misión R04-N05-P2 · Después de la tormenta
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Zus, Bru
+carta: Arrancar con lo guardado | persist lee la clave al empezar · mezcla lo guardado con el estado inicial · las acciones se crean de nuevo
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Bru jura que tenía **7** de récord antes de la tormenta, y en la cajita de la máquina grande todavía dice eso. Pero la máquina no tiene `persist`, y arranca en cero.
+
+#### Gheco sugiere
+Con `persist`, al arrancar, el almacén **lee** lo guardado con su clave y lo mezcla con el estado inicial. Esta prueba arranca con `{"state":{"record":7},"version":0}` ya guardado en `maquina-grande`.
+
+#### Desafío
+Agregale `persist` con la clave `maquina-grande`.
+
+#### Pasos
+1. Importá `persist` y envolvé la función, con `{ name: 'maquina-grande' }`.
+2. Tocá **Ejecutar**. Tiene que decir `Récord: 7`.
+
+#### Almacenamiento
+```
+local maquina-grande = {"state":{"record":7},"version":0}
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Maquina = { record: number; superar: () => void };
+
+const useMaquina = create<Maquina>()((set) => ({
+  record: 0,
+  superar: () => set((s) => ({ record: s.record + 1 })),
+}));
+
+export default function Grande() {
+  const record = useMaquina((s) => s.record);
+  return <p>Récord: {record}</p>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Récord: 7
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+type Maquina = { record: number; superar: () => void };
+
+const useMaquina = create<Maquina>()(
+  persist(
+    (set) => ({
+      record: 0,
+      superar: () => set((s) => ({ record: s.record + 1 })),
+    }),
+    { name: 'maquina-grande' },
+  ),
+);
+
+export default function Grande() {
+  const record = useMaquina((s) => s.record);
+  return <p>Récord: {record}</p>;
+}
+```
+
+#### Al superarla
+La máquina grande parpadea y muestra *Récord: 7*. Bru salta de alegría, se le cae la linterna, la levanta y salta otra vez.
+
+#### Imagen
+- Una máquina de arcade grande con la pantalla que dice *Récord: 7*.
+- Bru (8 años, campera amarilla cerrada, linterna de juguete) saltando de alegría.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian), Zus (dron de vidrio y latón, un ojo ámbar) y Gheco festejan.
+
+### Micro-misión R04-N05-P3 · Lo que no tiene que sobrevivir
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Zus, Tomi
+criatura: ogre
+carta: partialize | { name, partialize: (s) => ({ record: s.record }) } · se guarda solo lo que devuelve · lo de la partida empieza de cero
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Un **ogro** hizo que la máquina guarde **todo**: también los puntos de la partida. Tomi deja una partida a medias, vuelve al otro día, y arranca con los puntos de ayer. —¡Así no vale!
+
+#### Gheco sugiere
+`partialize` elige qué se guarda. El récord, sí; los puntos de la partida, no:
+
+```tsx
+{ name: 'arcade', partialize: (s) => ({ record: s.record }) }
+```
+
+#### Desafío
+Guardá solo el récord.
+
+#### Pasos
+1. En las opciones de `persist`, agregá `partialize: (s) => ({ record: s.record })`.
+2. Tocá **Ejecutar**. Después de jugar dos veces, lo guardado tiene que tener solo el récord, `20`.
+
+#### Eventos
+```
+click button
+click button
+```
+
+#### Estado
+```
+local arcade
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+type Arcade = { puntos: number; record: number; jugar: () => void };
+
+const useArcade = create<Arcade>()(
+  persist(
+    (set) => ({
+      puntos: 0,
+      record: 0,
+      jugar: () => set((s) => ({ puntos: s.puntos + 10, record: Math.max(s.record, s.puntos + 10) })),
+    }),
+    { name: 'arcade' },
+  ),
+);
+
+export default function Maquina() {
+  const jugar = useArcade((s) => s.jugar);
+  return <button onClick={jugar}>Jugar</button>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+local arcade: {"state":{"record":20},"version":0}
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+type Arcade = { puntos: number; record: number; jugar: () => void };
+
+const useArcade = create<Arcade>()(
+  persist(
+    (set) => ({
+      puntos: 0,
+      record: 0,
+      jugar: () => set((s) => ({ puntos: s.puntos + 10, record: Math.max(s.record, s.puntos + 10) })),
+    }),
+    { name: 'arcade', partialize: (s) => ({ record: s.record }) },
+  ),
+);
+
+export default function Maquina() {
+  const jugar = useArcade((s) => s.jugar);
+  return <button onClick={jugar}>Jugar</button>;
+}
+```
+
+#### Al superarla
+La cajita de memoria de la máquina se achica: ahora guarda una sola cosa, el récord. Tomi empieza una partida nueva, desde cero, como debe ser.
+
+#### Imagen
+- Una máquina de arcade con una cajita de memoria chiquita que guarda solo un número; en la pantalla, una partida que empieza en cero.
+- Tomi (11 años, buzo celeste con capucha, auriculares) sonríe, conforme.
+- Un ogro de vidrio rajado se va con una bolsa de puntos viejos; Vex (androide de vitral con piernas) y Gheco.
+
+### Micro-misión R04-N05-P4 · Cada máquina, su cajita
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Zus, Lía
+carta: Un name por almacén | dos almacenes con el mismo name se pisan · cada uno, su clave
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Lía nota algo raro: el récord de la máquina de **carreras** aparece en la de **puzles**. Las dos máquinas guardan en la **misma** cajita.
+
+#### Gheco sugiere
+Dos almacenes con el mismo `name` escriben en la misma clave de `localStorage`: se pisan. Cada uno tiene que tener la suya:
+
+```tsx
+{ name: 'carreras' }
+{ name: 'puzles' }
+```
+
+#### Desafío
+Dale a cada máquina su propia clave.
+
+#### Pasos
+1. En `useCarreras`, cambiá `name: 'maquina'` por `name: 'carreras'`.
+2. En `usePuzles`, por `name: 'puzles'`.
+3. Tocá **Ejecutar**. Se juega una carrera y dos puzles: lo guardado tiene que ser `1` y `2`.
+
+#### Eventos
+```
+click button "Carrera"
+click button "Puzle"
+click button "Puzle"
+```
+
+#### Estado
+```
+local carreras
+local puzles
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+type Maquina = { partidas: number; jugar: () => void };
+
+const useCarreras = create<Maquina>()(
+  persist((set) => ({ partidas: 0, jugar: () => set((s) => ({ partidas: s.partidas + 1 })) }), { name: 'maquina' }),
+);
+
+const usePuzles = create<Maquina>()(
+  persist((set) => ({ partidas: 0, jugar: () => set((s) => ({ partidas: s.partidas + 1 })) }), { name: 'maquina' }),
+);
+
+export default function Arcade() {
+  const carrera = useCarreras((s) => s.jugar);
+  const puzle = usePuzles((s) => s.jugar);
+  return (
+    <main>
+      <button onClick={carrera}>Carrera</button>
+      <button onClick={puzle}>Puzle</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+local carreras: {"state":{"partidas":1},"version":0}
+local puzles: {"state":{"partidas":2},"version":0}
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+type Maquina = { partidas: number; jugar: () => void };
+
+const useCarreras = create<Maquina>()(
+  persist((set) => ({ partidas: 0, jugar: () => set((s) => ({ partidas: s.partidas + 1 })) }), { name: 'carreras' }),
+);
+
+const usePuzles = create<Maquina>()(
+  persist((set) => ({ partidas: 0, jugar: () => set((s) => ({ partidas: s.partidas + 1 })) }), { name: 'puzles' }),
+);
+
+export default function Arcade() {
+  const carrera = useCarreras((s) => s.jugar);
+  const puzle = usePuzles((s) => s.jugar);
+  return (
+    <main>
+      <button onClick={carrera}>Carrera</button>
+      <button onClick={puzle}>Puzle</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Zus pega una etiqueta en cada cajita: *carreras*, *puzles*. Desde ese día, cada máquina recuerda lo suyo. Lía le gana a Tomi en los puzles, y queda guardado para siempre.
+
+#### Imagen
+- Dos máquinas de arcade, una de carreras y una de puzles, cada una con su cajita de memoria etiquetada.
+- Lía (12 años, campera cerrada violeta, trenza) festeja frente a la de puzles.
+- Zus (dron de vidrio y latón, un ojo ámbar) pega etiquetas; Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R04-N05-P5 · Borrar la memoria
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Zus, Bru
+carta: Empezar de nuevo | useX.persist.clearStorage() borra la clave · useX.setState({ … }) vuelve al inicio
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Fin de temporada en el Arcade: los chicos quieren **borrar** los récords y empezar una competencia nueva. Bru no está muy convencido, pero acepta.
+
+#### Gheco sugiere
+`persist` le suma al almacén un objeto `persist` con herramientas. `setState` vuelve el almacén al principio, y `clearStorage()` borra la clave de `localStorage`:
+
+```tsx
+function borrar() {
+  useArcade.setState({ record: 0 });
+  useArcade.persist.clearStorage();
+}
+```
+
+`setState` cambia el almacén desde afuera de las acciones, como `set`. Va **primero**: cada cambio se guarda solo, así que si borrás antes, `setState` lo vuelve a guardar.
+
+#### Desafío
+Completá la función `borrar`.
+
+#### Pasos
+1. Cambiá el `// tu borrado` por las dos líneas de arriba.
+2. Tocá **Ejecutar**. Arranca con 9 guardado y se borra: tiene que decir `Récord: 0` y no quedar nada guardado.
+
+#### Almacenamiento
+```
+local arcade = {"state":{"record":9},"version":0}
+```
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+p
+local arcade
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+type Arcade = { record: number };
+
+const useArcade = create<Arcade>()(persist(() => ({ record: 0 }), { name: 'arcade' }));
+
+function borrar() {
+  // tu borrado
+}
+
+export default function Temporada() {
+  const record = useArcade((s) => s.record);
+  return (
+    <main>
+      <p>Récord: {record}</p>
+      <button onClick={borrar}>Temporada nueva</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Récord: 0
+local arcade: (no hay)
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+type Arcade = { record: number };
+
+const useArcade = create<Arcade>()(persist(() => ({ record: 0 }), { name: 'arcade' }));
+
+function borrar() {
+  useArcade.setState({ record: 0 });
+  useArcade.persist.clearStorage();
+}
+
+export default function Temporada() {
+  const record = useArcade((s) => s.record);
+  return (
+    <main>
+      <p>Récord: {record}</p>
+      <button onClick={borrar}>Temporada nueva</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Los récords se borran con un suspiro de luz. Bru mira el cero un rato largo y después, decidido, va a la máquina. —Este año también lo gano yo.
+
+#### Imagen
+- Una máquina de arcade con el récord en *0* y una cajita de memoria vacía, limpia.
+- Bru (8 años, campera amarilla cerrada) decidido, con la linterna de juguete en alto.
+- Zus (dron de vidrio y latón, un ojo ámbar) con un paño; Vex (androide de vitral con piernas) y Gheco.
+
+### Micro-misión R04-N05-P6 · El Arcade que no olvida
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Zus, Lía, Tomi, Bru
+carta: Todo junto | persist con su name · partialize (el récord sí, la partida no) · se arranca con lo guardado
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Para que la tormenta no vuelva a borrar nada, Zus le pide a Vex el Núcleo del Arcade definitivo: **fichas** y **récord** se guardan; los **puntos** de la partida, no.
+
+#### Gheco sugiere
+Juntá lo del nodo:
+- `persist` con `name: 'arcade'`;
+- `partialize` que devuelve `fichas` y `record`.
+
+La prueba arranca con 4 fichas y récord 30 guardados.
+
+#### Desafío
+Agregale `persist` al Núcleo del Arcade, guardando fichas y récord.
+
+#### Pasos
+1. Importá `persist` y envolvé la función.
+2. Opciones: `{ name: 'arcade', partialize: (s) => ({ fichas: s.fichas, record: s.record }) }`.
+3. Tocá **Ejecutar**. Se juega una partida de 40 puntos: tiene que quedar guardado `3` fichas y récord `40`.
+
+#### Almacenamiento
+```
+local arcade = {"state":{"fichas":4,"record":30},"version":0}
+```
+
+#### Eventos
+```
+click button "Jugar"
+click button "+10"
+click button "+10"
+click button "+10"
+click button "+10"
+```
+
+#### Estado
+```
+p
+local arcade
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Arcade = {
+  fichas: number;
+  record: number;
+  puntos: number;
+  jugar: () => void;
+  sumar: () => void;
+};
+
+const useArcade = create<Arcade>()((set) => ({
+  fichas: 5,
+  record: 0,
+  puntos: 0,
+  jugar: () => set((s) => ({ fichas: s.fichas - 1, puntos: 0 })),
+  sumar: () => set((s) => ({ puntos: s.puntos + 10, record: Math.max(s.record, s.puntos + 10) })),
+}));
+
+export default function Arcade() {
+  const { fichas, record, puntos, jugar, sumar } = useArcade();
+  return (
+    <main>
+      <p>Fichas {fichas} · Puntos {puntos} · Récord {record}</p>
+      <button onClick={jugar}>Jugar</button>
+      <button onClick={sumar}>+10</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Fichas 3 · Puntos 40 · Récord 40
+local arcade: {"state":{"fichas":3,"record":40},"version":0}
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+type Arcade = {
+  fichas: number;
+  record: number;
+  puntos: number;
+  jugar: () => void;
+  sumar: () => void;
+};
+
+const useArcade = create<Arcade>()(
+  persist(
+    (set) => ({
+      fichas: 5,
+      record: 0,
+      puntos: 0,
+      jugar: () => set((s) => ({ fichas: s.fichas - 1, puntos: 0 })),
+      sumar: () => set((s) => ({ puntos: s.puntos + 10, record: Math.max(s.record, s.puntos + 10) })),
+    }),
+    { name: 'arcade', partialize: (s) => ({ fichas: s.fichas, record: s.record }) },
+  ),
+);
+
+export default function Arcade() {
+  const { fichas, record, puntos, jugar, sumar } = useArcade();
+  return (
+    <main>
+      <p>Fichas {fichas} · Puntos {puntos} · Récord {record}</p>
+      <button onClick={jugar}>Jugar</button>
+      <button onClick={sumar}>+10</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Esa noche vuelve la tormenta. El Núcleo se apaga un instante, y cuando vuelve, las fichas y los récords del Arcade siguen ahí, intactos. Los chicos, que se habían quedado a esperar, gritan de alegría. Zus da tres vueltas en el aire, cosa que nunca hace.
+
+#### Imagen
+- El Arcade de Luz de noche, con relámpagos afuera y las pantallas encendidas mostrando récords.
+- Lía, Tomi y Bru (campera violeta, buzo celeste, campera amarilla; ropa cerrada) gritan de alegría.
+- Zus (dron de vidrio y latón, un ojo ámbar) dando vueltas en el aire; Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco.

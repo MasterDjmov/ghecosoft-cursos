@@ -4545,3 +4545,681 @@ Afuera, la nube de drones se junta en el cielo, cada vez más apretada, hasta fo
 - El tablero de la cabina con dos paneles en burbujas: uno con cuatro nombres, otro con un aviso de grúa caída.
 - Por la ventana, la nube de drones juntándose en una figura enorme y zumbante sobre las antenas.
 - Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Onda, Ohm (robot bajito de latón, un ojo ámbar) y Gheco.
+
+## R05-N06 · Una ciudad para todos: accesibilidad
+
+```meta
+tipo: tema
+padre: R05-N05
+precio: 10
+criatura: goblin
+temas: react.accesibilidad
+usa: html.semantica, react.refs, react.formularios
+```
+
+### Crónica
+
+Mientras los drones se juntan en el cielo, a la cabina del Correo llega **Lucio**, un señor mayor con bastón blanco y anteojos oscuros. Viene del Puerto, y con él, un perro guía de cristal que olfatea los carteles.
+
+—Me dijeron que Prismalia tiene los carteles más lindos del mundo —dice Lucio, sonriendo—. Yo no los veo. Los **escucho**: mi lector de pantalla me lee lo que dicen. Pero acá… —toca el teclado de la cabina— …acá hay botones que no son botones, fotos sin nombre y avisos que cambian sin decir nada. Para mí, la mitad de la ciudad está apagada.
+
+Vex lo mira en silencio. Después mira sus propias manos de vitral, que hace poco estaban apagadas. —Entonces hay que encenderla para todos —dice.
+
+### Objetivos
+
+- Entender qué es la **accesibilidad**: que la app sirva también para quien usa lector de pantalla, solo teclado, o ve poco.
+- Usar los elementos **de verdad**: `<button>` para lo que se toca, no un `<div>` con `onClick`.
+- Darle nombre a lo que no tiene texto: `alt` en las imágenes, `aria-label` en los botones con ícono.
+- Unir cada etiqueta con su campo con `htmlFor`.
+- Hacer que un aviso que cambia **se lea**: `role="status"`.
+- **Mover el foco** a donde hace falta con `useRef`.
+
+### Antes de empezar
+
+- R03-N03 (`useRef`).
+- El HTML semántico y los textos alternativos se explican en los Talleres (HTML y CSS), R01 y R05: `header`, `nav`, `main`, `alt`, las etiquetas de los formularios. Acá se ve lo que cambia con React y lo que aparece cuando la pantalla cambia sin recargar.
+
+### Explicación
+
+#### Quién usa tu app
+- Quien **no ve** usa un **lector de pantalla**: lee en voz alta cada elemento, su **rol** (botón, enlace, campo) y su **nombre**.
+- Quien no puede usar el mouse anda con el **teclado**: `Tab` para pasar de un elemento al siguiente, `Enter` o `Espacio` para tocar.
+- Quien ve poco agranda la letra y necesita buen contraste.
+
+El HTML bien usado resuelve casi todo eso **solo**. Lo que React suma es una trampa: como se puede poner `onClick` en cualquier cosa, es fácil hacer «botones» que no son botones.
+
+#### Un botón es un `<button>`
+```tsx
+<div onClick={encender}>Encender</div>      // ✗ no se llega con Tab, no anda con Enter, el lector no dice «botón»
+<button onClick={encender}>Encender</button> // ✓ todo eso, gratis
+```
+
+#### Darle nombre a lo que no tiene texto
+```tsx
+<img src="/mapa.png" alt="Mapa del Borde con las antenas" />   // una imagen que informa
+<img src="/brillo.png" alt="" />                                // una decorativa: alt vacío, el lector la saltea
+<button aria-label="Cerrar">✕</button>                          // un botón con ícono
+```
+
+#### Etiquetas: `htmlFor`
+En JSX, `for` se escribe **`htmlFor`** (`for` es una palabra de JavaScript):
+
+```tsx
+<label htmlFor="nombre">Nombre</label>
+<input id="nombre" />
+```
+Al tocar la etiqueta se enfoca el campo, y el lector dice «Nombre, campo de texto». (También se puede poner el `<input>` **adentro** del `<label>`.)
+
+#### Los avisos que cambian
+En una app de React, la pantalla cambia **sin recargar**: un «Enviado», un error. Quien ve lo nota; el lector de pantalla, no. Un aviso con `role="status"` se lee solo cuando cambia:
+
+```tsx
+<p role="status">{aviso}</p>
+```
+(Para errores urgentes, `role="alert"`.)
+
+#### Mover el foco
+Cuando se abre algo nuevo (un panel, un formulario), quien usa el teclado quedó en el botón de abrir. Llevá el foco al lugar nuevo:
+
+```tsx
+const campo = useRef<HTMLInputElement>(null);
+
+useEffect(() => {
+  if (abierto) campo.current?.focus();
+}, [abierto]);
+
+{abierto && <input ref={campo} id="mensaje" />}
+```
+
+#### En la caja
+`#### Estado` puede pedir atributos (`img @alt`, `label @for`, `button @aria-label`, `.aviso @role`) y `foco`, que dice dónde quedó el foco (`input#mensaje`). Las herramientas de verdad para revisar accesibilidad (Lighthouse, axe) están en las referencias.
+
+### Código de ejemplo
+
+```tsx
+import { useEffect, useRef, useState } from 'react';
+
+export default function Cabina() {
+  const [abierto, setAbierto] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const campo = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (abierto) campo.current?.focus();
+  }, [abierto]);
+
+  return (
+    <main>
+      <img src="/img/cabina.png" alt="La cabina del Correo al Puerto" />
+      <button onClick={() => setAbierto(true)}>Escribir al Puerto</button>
+      {abierto && (
+        <form action={() => { setAviso('Mensaje enviado'); setAbierto(false); }}>
+          <label htmlFor="mensaje">Mensaje</label>
+          <input id="mensaje" name="mensaje" ref={campo} />
+          <button>Enviar</button>
+          <button type="button" aria-label="Cerrar" onClick={() => setAbierto(false)}>✕</button>
+        </form>
+      )}
+      <p role="status">{aviso}</p>
+    </main>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+Mucha gente usa la computadora o el celular con un lector de pantalla, solo con el teclado o con la letra muy grande. Una app accesible la puede usar todo el mundo. Además, lo accesible suele ser **más fácil de probar**: las pruebas del próximo nodo buscan los elementos igual que un lector de pantalla, por su rol y su nombre.
+
+### Errores habituales
+
+**Goblin: `for` en un `<label>`.** En JSX es `htmlFor`. TypeScript te lo dice: *¿Quería decir "htmlFor"?*
+
+**El `<div>` con `onClick`.** No se llega con `Tab`, no anda con `Enter` y el lector no dice que es un botón. Usá `<button>`.
+
+**Una imagen sin `alt`.** El lector lee el nombre del archivo. Si la imagen es solo decoración, `alt=""`.
+
+**Un botón con solo un ícono.** `✕` no dice nada: `aria-label="Cerrar"`.
+
+**El aviso mudo.** Si cambia sin recargar, el lector no se entera: `role="status"`.
+
+### Referencias
+
+- [Accesibilidad en React](https://legacy.reactjs.org/docs/accessibility.html) (en inglés).
+- [Accesibilidad en MDN](https://developer.mozilla.org/es/docs/Learn_web_development/Core/Accessibility) (en castellano).
+- [axe DevTools](https://www.deque.com/axe/devtools/) y [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview?hl=es) para revisar una página (en inglés y en castellano).
+
+### Micro-misión R05-N06-P1 · El botón que no era botón
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Lucio
+criatura: goblin
+carta: Un botón es un <button> | <button onClick={…}> se alcanza con Tab, anda con Enter y el lector dice «botón» · un <div> no
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Lucio busca con el teclado el botón para encender la luz de la cabina. Aprieta `Tab`, `Tab`, `Tab`… y nunca llega: el «botón» es un `<div>` con `onClick`.
+
+#### Gheco sugiere
+Lo que se toca es un `<button>`. Con el `<div>`, el teclado no llega y el lector no sabe que se puede tocar:
+
+```tsx
+<button onClick={encender}>Encender la luz</button>
+```
+
+#### Desafío
+Cambiá el `<div>` por un `<button>`.
+
+#### Pasos
+1. Cambiá `<div className="boton" onClick={encender}>` por `<button onClick={encender}>`.
+2. Cambiá el `</div>` de cierre por `</button>`.
+3. Tocá **Ejecutar**. El botón tiene que encender la luz.
+
+#### Eventos
+```
+click button "Encender la luz"
+```
+
+#### Estado
+```
+button #
+.luz
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function Cabina() {
+  const [luz, setLuz] = useState(false);
+
+  function encender() {
+    setLuz(true);
+  }
+
+  return (
+    <main>
+      <div className="boton" onClick={encender}>Encender la luz</div>
+      <p className="luz">{luz ? 'Luz encendida' : 'Luz apagada'}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+button #: 1
+.luz: Luz encendida
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function Cabina() {
+  const [luz, setLuz] = useState(false);
+
+  function encender() {
+    setLuz(true);
+  }
+
+  return (
+    <main>
+      <button onClick={encender}>Encender la luz</button>
+      <p className="luz">{luz ? 'Luz encendida' : 'Luz apagada'}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Lucio aprieta `Tab` y su lector dice: *«Encender la luz, botón»*. Aprieta `Enter`, y la luz de la cabina se enciende. —Ahora sí —dice, y le rasca la cabeza al perro de cristal.
+
+#### Imagen
+- La cabina del Correo con la luz encendida; un botón de luz bien visible.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en el teclado; a su lado, un perro guía de cristal con arnés.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N06-P2 · Las fotos sin nombre
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Lucio
+carta: alt | alt="…" dice qué muestra una imagen que informa · alt="" para la que es solo decoración: el lector la saltea
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El lector de Lucio llega a la primera imagen de la cabina y dice: *«mapa-borde-v2-final.png»*. Después, a la segunda: *«brillo.png»*.
+
+#### Gheco sugiere
+Una imagen que **informa** dice qué muestra en su `alt`. Una que es solo **decoración** lleva `alt=""`, y el lector la saltea:
+
+```tsx
+<img src="/img/mapa-borde.png" alt="Mapa del Borde con las antenas" />
+<img src="/img/brillo.png" alt="" />
+```
+
+#### Desafío
+Dale su `alt` a cada imagen.
+
+#### Pasos
+1. Al mapa, agregale `alt="Mapa del Borde con las antenas"`.
+2. Al brillo, que es solo decoración, agregale `alt=""`.
+3. Tocá **Ejecutar**.
+
+#### Estado
+```
+img @alt
+```
+
+#### Código inicial
+```tsx
+export default function Cabina() {
+  return (
+    <main>
+      <img src="/img/mapa-borde.png" />
+      <img src="/img/brillo.png" />
+      <p>Bienvenidos al Borde de Prismalia</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+img @alt: Mapa del Borde con las antenas
+img @alt: (vacío)
+```
+
+#### Solución
+```tsx
+export default function Cabina() {
+  return (
+    <main>
+      <img src="/img/mapa-borde.png" alt="Mapa del Borde con las antenas" />
+      <img src="/img/brillo.png" alt="" />
+      <p>Bienvenidos al Borde de Prismalia</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El lector de Lucio dice: *«Imagen: mapa del Borde con las antenas»*, y saltea el brillo. Lucio sonríe: —Ahora sé dónde estoy parado.
+
+#### Imagen
+- Un mapa de luz del Borde con sus antenas, y un brillo decorativo al costado.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) escucha con atención; el perro guía de cristal mira el mapa.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N06-P3 · La etiqueta suelta
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Lucio
+criatura: goblin
+carta: htmlFor | <label htmlFor="nombre"> une la etiqueta con el campo de id="nombre" · en JSX no es for
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Onda escribió un formulario para firmar el libro de visitas de la cabina… y no enciende: un goblin se metió en la etiqueta.
+
+#### Gheco sugiere
+En JSX, el `for` de las etiquetas se escribe **`htmlFor`** (`for` es una palabra de JavaScript). TypeScript hasta te lo sugiere: *¿Quería decir "htmlFor"?*
+
+```tsx
+<label htmlFor="firma">Tu nombre</label>
+<input id="firma" />
+```
+
+#### Desafío
+Arreglá la etiqueta.
+
+#### Pasos
+1. Tocá **Ejecutar**: lee el error del goblin.
+2. Cambiá `for="firma"` por `htmlFor="firma"`.
+3. Tocá **Ejecutar**.
+
+#### Estado
+```
+label @for
+```
+
+#### Código inicial
+```tsx
+export default function Libro() {
+  return (
+    <form>
+      <label for="firma">Tu nombre</label>
+      <input id="firma" name="firma" />
+      <button>Firmar</button>
+    </form>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+label @for: firma
+```
+
+#### Solución
+```tsx
+export default function Libro() {
+  return (
+    <form>
+      <label htmlFor="firma">Tu nombre</label>
+      <input id="firma" name="firma" />
+      <button>Firmar</button>
+    </form>
+  );
+}
+```
+
+#### Al superarla
+Lucio llega al campo y su lector dice: *«Tu nombre, campo de texto»*. Firma el libro de visitas con letra grande y torcida, y se ríe: —La primera firma de un ciego en Prismalia. Que no sea la última.
+
+#### Imagen
+- Un libro de visitas de luz en la cabina, con una firma grande y torcida.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con una lapicera de luz; el perro guía de cristal sentado.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Gheco y un goblin de estática que se escapa.
+
+### Micro-misión R05-N06-P4 · El botón de la cruz
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Lucio
+carta: aria-label | <button aria-label="Cerrar">✕</button> · el nombre de un botón que solo tiene un ícono
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+El panel de avisos de la cabina tiene un botón para cerrarlo: una cruz, `✕`. El lector de Lucio dice: *«botón, multiplicación»*.
+
+#### Gheco sugiere
+Un botón con solo un ícono necesita un **nombre** para el lector: `aria-label`.
+
+```tsx
+<button aria-label="Cerrar">✕</button>
+```
+
+#### Desafío
+Dale nombre al botón de la cruz.
+
+#### Pasos
+1. Al botón `✕`, agregale `aria-label="Cerrar el aviso"`.
+2. Tocá **Ejecutar**. La prueba toca el botón **por su nombre**: si lo encuentra, cierra el aviso.
+
+#### Eventos
+```
+click button "Cerrar el aviso"
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function Avisos() {
+  const [visible, setVisible] = useState(true);
+
+  if (!visible) return <p>Sin avisos</p>;
+
+  return (
+    <section>
+      <p className="aviso">Los drones llegan al Borde</p>
+      <button onClick={() => setVisible(false)}>✕</button>
+    </section>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Sin avisos
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function Avisos() {
+  const [visible, setVisible] = useState(true);
+
+  if (!visible) return <p>Sin avisos</p>;
+
+  return (
+    <section>
+      <p className="aviso">Los drones llegan al Borde</p>
+      <button aria-label="Cerrar el aviso" onClick={() => setVisible(false)}>✕</button>
+    </section>
+  );
+}
+```
+
+#### Al superarla
+El lector de Lucio dice: *«Cerrar el aviso, botón»*. Lo aprieta, y el aviso se cierra. —Una cruz es una cruz —dice—, pero un nombre es un nombre.
+
+#### Imagen
+- Un panel de aviso con una cruz de luz que se cierra; una etiqueta flotante, *Cerrar el aviso*, junto a la cruz.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con el dedo en la tecla; el perro guía de cristal.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N06-P5 · El aviso mudo
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Lucio
+carta: role="status" | <p role="status">{aviso}</p> · el lector lo lee solo cuando cambia, sin mover el foco
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Lucio manda un mensaje al Puerto y espera. Y espera. El cartel de la cabina ya dice *Enviado*, pero su lector no dijo nada: el aviso cambió en silencio.
+
+#### Gheco sugiere
+Un aviso que cambia sin recargar no lo lee nadie, salvo que tenga `role="status"`: entonces el lector lo dice solo cuando cambia.
+
+```tsx
+<p className="aviso" role="status">{aviso}</p>
+```
+
+#### Desafío
+Hacé que el aviso se lea al cambiar.
+
+#### Pasos
+1. Al `<p className="aviso">`, agregale `role="status"`.
+2. Tocá **Ejecutar**.
+
+#### Eventos
+```
+click button "Enviar"
+```
+
+#### Estado
+```
+.aviso
+.aviso @role
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function Correo() {
+  const [aviso, setAviso] = useState('');
+
+  return (
+    <main>
+      <button onClick={() => setAviso('Mensaje enviado al Puerto')}>Enviar</button>
+      <p className="aviso">{aviso}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.aviso: Mensaje enviado al Puerto
+.aviso @role: status
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function Correo() {
+  const [aviso, setAviso] = useState('');
+
+  return (
+    <main>
+      <button onClick={() => setAviso('Mensaje enviado al Puerto')}>Enviar</button>
+      <p className="aviso" role="status">{aviso}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Esta vez, apenas cambia el cartel, el lector de Lucio dice: *«Mensaje enviado al Puerto»*. Lucio levanta el pulgar. —Ahora la ciudad me habla.
+
+#### Imagen
+- El cartel de la cabina con *Mensaje enviado al Puerto*, y ondas de sonido de luz que salen de él.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) levanta el pulgar; el perro guía de cristal mueve la cola.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N06-P6 · La cabina para todos
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Lucio, Onda
+carta: Una cabina accesible | <button> de verdad · htmlFor · aria-label en el ícono · role="status" · el foco al campo nuevo con useRef
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Onda y Vex rearman la cabina entera para Lucio: un botón para escribir, que abre el formulario y **lleva el foco** al campo; la etiqueta unida al campo; la cruz con nombre; y el aviso que se lee.
+
+#### Gheco sugiere
+Juntá todo:
+- `const campo = useRef<HTMLInputElement>(null);` y un efecto que, si `abierto`, haga `campo.current?.focus()`;
+- `ref={campo}` en el `<input>`;
+- `htmlFor` en la etiqueta, `aria-label` en la cruz y `role="status"` en el aviso.
+
+#### Desafío
+Hacé accesible la cabina.
+
+#### Pasos
+1. Importá `useEffect` y `useRef`, creá `campo` y el efecto que mueve el foco.
+2. Poné `ref={campo}` en el `<input>`.
+3. Cambiá `for` por `htmlFor`, agregale `aria-label="Cerrar"` a la cruz y `role="status"` al aviso.
+4. Tocá **Ejecutar**. Al abrir, el foco tiene que quedar en el campo.
+
+#### Eventos
+```
+click button "Escribir al Puerto"
+```
+
+#### Estado
+```
+foco
+label @for
+button[type=button] @aria-label
+.aviso @role
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function Cabina() {
+  const [abierto, setAbierto] = useState(false);
+  const [aviso, setAviso] = useState('');
+
+  function enviar(datos: FormData) {
+    setAviso(`Enviado: ${String(datos.get('mensaje'))}`);
+    setAbierto(false);
+  }
+
+  return (
+    <main>
+      <button onClick={() => setAbierto(true)}>Escribir al Puerto</button>
+      {abierto && (
+        <form action={enviar}>
+          <label for="mensaje">Mensaje</label>
+          <input id="mensaje" name="mensaje" />
+          <button>Enviar</button>
+          <button type="button" onClick={() => setAbierto(false)}>✕</button>
+        </form>
+      )}
+      <p className="aviso">{aviso}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+foco: input#mensaje
+label @for: mensaje
+button[type=button] @aria-label: Cerrar
+.aviso @role: status
+```
+
+#### Solución
+```tsx
+import { useEffect, useRef, useState } from 'react';
+
+export default function Cabina() {
+  const [abierto, setAbierto] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const campo = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (abierto) campo.current?.focus();
+  }, [abierto]);
+
+  function enviar(datos: FormData) {
+    setAviso(`Enviado: ${String(datos.get('mensaje'))}`);
+    setAbierto(false);
+  }
+
+  return (
+    <main>
+      <button onClick={() => setAbierto(true)}>Escribir al Puerto</button>
+      {abierto && (
+        <form action={enviar}>
+          <label htmlFor="mensaje">Mensaje</label>
+          <input id="mensaje" name="mensaje" ref={campo} />
+          <button>Enviar</button>
+          <button type="button" aria-label="Cerrar" onClick={() => setAbierto(false)}>✕</button>
+        </form>
+      )}
+      <p className="aviso" role="status">{aviso}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Lucio aprieta `Enter` sobre *Escribir al Puerto*, y su lector dice enseguida: *«Mensaje, campo de texto»*: el foco lo llevó solo. Escribe, envía, y el aviso se lee en voz alta. Lucio se queda un rato callado. —Hace años que no mandaba un mensaje solo —dice al fin—. Gracias, Vex.
+
+Vex siente algo raro en el pecho: el Núcleo late más fuerte. Y en sus brazos, las líneas de neón del traje se encienden una por una, hasta los hombros.
+
+#### Imagen
+- La cabina del Correo, accesible: un formulario abierto con el campo enfocado (un borde de luz), una cruz con su nombre y un aviso que suena.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) emocionado; el perro guía de cristal apoyado en su pierna.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) con las líneas de neón de los brazos encendiéndose hasta los hombros; Onda y Gheco.

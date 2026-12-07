@@ -234,7 +234,7 @@ consultas o marcas.
     - teclado: `tecla ArrowUp`, `apretar ArrowRight` y `soltar ArrowRight`;
     - reloj: `esperar 1000`, `cuadros 30`;
   - `#### Estado`: qué se revisa al final, un pedido por renglón:
-    - de la página, como el inspector: `#cartel`, `li #`, `.farol @class`, `#nombre @value` y `@checked`, `estilo #f { color }`, `título`;
+    - de la página, como el inspector: `#cartel`, `li #`, `.farol @class`, `#nombre @value` y `@checked`, `estilo #f { color }`, `título`, `foco` (dónde quedó el foco: `input#nombre`, `button "Cerrar"` o `(ninguno)`);
     - de lo guardado: `cookie nombre`, `cookies`, `local clave` y `local`, `session clave`;
     - del dibujo: `lienzo` (lo que se dibujó en el último cuadro);
     - del resto: `pedidos` (los fetch al Puerto), `temporizadores` y `reloj`;

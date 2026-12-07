@@ -1045,6 +1045,12 @@
                 const tree = componentTree();
                 if (!tree.length) lines.push(`${request}: (ninguno)`);
                 for (const c of tree) lines.push(`${request}: ${'  '.repeat(c.depth)}${c.name}${c.props.length ? ` (${c.props.join(', ')})` : ''}${c.states.length ? ` estado: ${c.states.join(', ')}` : ''}`);
+            } else if (request === 'foco') {
+                // Dónde quedó el foco (R05, accesibilidad): «input#nombre», «button "Cerrar"».
+                const el = focusedElement();
+                const tag = el?.tagName.toLowerCase();
+                const name = el && (el.id ? `#${el.id}` : ` "${squish(el.getAttribute('aria-label') || el.textContent || el.getAttribute('name') || '')}"`);
+                lines.push(`${request}: ${el ? tag + name : '(ninguno)'}`);
             } else if (head === 'título') {
                 lines.push(`${request}: ${document.title || '(vacío)'}`);
             } else {

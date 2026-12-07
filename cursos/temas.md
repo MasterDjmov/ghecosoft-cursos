@@ -232,6 +232,7 @@ alcance: compartido
 - react.datos · Pedir datos · fetch con cargando y error, cancelar
 - react.router · Rutas · React Router, parámetros, navegación
 - react.acciones · Acciones y Suspense · formularios de React 19, límites de error
+- react.accesibilidad · Accesibilidad en React · botones de verdad, alt, htmlFor, aria-label, avisos que se leen, mover el foco
 - react.pruebas · Pruebas de componentes · Testing Library, buscar por rol
 - react.native · React Native · View, Text, StyleSheet, Expo
 

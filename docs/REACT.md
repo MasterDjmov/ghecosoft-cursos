@@ -171,7 +171,7 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 
 | Fase | Qué | Para probar |
 |---|---|---|
-| 1 | **React en la caja**: el paquete (React, `react-dom`, React Router, Zustand), los `.tsx` con el TypeScript del navegador, varios archivos y CSS Modules, el árbol de componentes y los dibujos en el tablero, las micro-misiones de página y de pruebas, el Taller de Vex, y sus pruebas en Chrome | escribir una app en *Herramientas → El Taller de Vex* |
+| 1 ✓ (2026-12-07, a probar) | **React en la caja**: el paquete (React, `react-dom`, React Router, Zustand), los `.tsx` con el TypeScript del navegador, varios archivos y CSS Modules, el árbol de componentes y los dibujos en el tablero, las micro-misiones de página y de pruebas, el Taller de Vex, y sus pruebas en Chrome | escribir una app en *Herramientas → El Taller de Vex* |
 | 2 | La historia aprobada y el curso: Clase 0, R01 y R02, con `probar.mjs`; Próximamente en la portada | la Clase 0 y los Talleres de Piezas |
 | 3 | R03 a R07 (con Zustand y el puente a React Native) y las Sendas; la simulación | todo el curso |
 | 4 | «Llevalo a tu compu» (el `.zip` de Vite) | correrlo con `npm run dev` |
@@ -179,6 +179,8 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 | 6 | La temporada de inglés de Prismalia | — |
 
 Después, el curso de React Native ([REACT-NATIVE.md](REACT-NATIVE.md)), ya más corto: el celular de mentira se apoya en lo de la fase 1.
+
+**Fase 1, cómo quedó.** React 19.3.1, `react-dom`, Zustand 5.1.0 y React Router 8.5.3 van en un solo paquete (`public/toolchains/react/`, lo arma `node scripts/build-react-toolchain.mjs`, lo corre `deploy.sh`). `resources/js/runners/react.js` revisa los tipos y pasa el JSX con el compilador del Mirador y corre el resultado en la caja de la Feria, **sin sumarle ningún permiso**: el paquete se le pasa como texto y cada módulo (`react`, `zustand`, `react-router`…) se resuelve con un importmap adentro de la caja. El alumno escribe `App.tsx` con `export default` y la caja lo monta en `<div id="root">`; si escribe su propio `createRoot`, se respeta. Los `.css` se cargan como estilos y los `.module.css` dan sus clases (`boton__App`). Los enrutadores del navegador (`BrowserRouter`, `createBrowserRouter`…) pasan a ser de memoria y avisan la ruta al tablero. El tablero suma «Las piezas»: el árbol de componentes con sus props, sus estados y cuántas veces se dibujó cada uno. Los avisos de React (la `key` que falta…) van a las notas, no a la salida. Para las micro-misiones: `#### Ruta`, los eventos `atrás` e `ir /ruta` y el estado `ruta`, `componentes` y `dibujos Pieza`. Herramienta: *Herramientas → El Taller de Vex* (`ReactTool`, con el abono de un curso de React). Pruebas: `node scripts/react-micro/probar-caja.mjs` (26 casos en Chrome, con su propio Vite).
 
 ## 10. Para decidir
 

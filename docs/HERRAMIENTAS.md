@@ -10,6 +10,7 @@ Lugares para practicar lo que se quiera sin instalar nada. Es práctica personal
 | Practicar SQL | SQLite en el navegador, con la base vacía en cada ejecución | El abono vigente de un curso de PHP o de Java (los que usan SQL) |
 | Practicar Java | En la compu del alumno, con el Ejecutor de Java abierto | El abono vigente de un curso de Java |
 | La caja de la Feria (JavaScript) y Gólem 8086 | En el navegador, como antes | Sus reglas de siempre (`useJsTool`, `useAsmTool`) |
+| El Taller de Vex (React, D132) | En la caja de la Feria, con React, Zustand y React Router; 7 ejemplos | El abono vigente de un curso de React (`useReactTool`); el de JavaScript no alcanza |
 | Calculadora y Tabla ASCII | En el navegador, sin guardar nada en el servidor | Todos los que iniciaron sesión, con o sin abono |
 | Ejecutor de Java | Es la página para instalarlo | Quien cursa o pidió un curso de Java, aunque el abono no esté vigente (D85) |
 

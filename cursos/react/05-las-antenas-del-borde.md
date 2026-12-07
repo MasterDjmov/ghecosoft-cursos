@@ -5224,6 +5224,930 @@ Vex siente algo raro en el pecho: el Núcleo late más fuerte. Y en sus brazos, 
 - Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) emocionado; el perro guía de cristal apoyado en su pierna.
 - Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) con las líneas de neón de los brazos encendiéndose hasta los hombros; Onda y Gheco.
 
+## R05-N07 · Probar antes de subir: pruebas de componentes
+
+```meta
+tipo: tema
+padre: R05-N06
+precio: 10
+criatura: slime
+temas: react.pruebas
+usa: cal.pruebas, react.accesibilidad, react.eventos, react.formularios
+```
+
+### Crónica
+
+Después de la cabina, Onda los lleva al **Banco de Ensayos**: un galpón de vidrio al pie de las antenas, lleno de mesas con antenas chicas sujetas con pinzas. Sobre cada mesa hay una luz apagada.
+
+—Acá pruebo cada arreglo antes de subirlo —explica Onda, cansada—. Toco, miro, anoto. Cuarenta antenas. Y cada vez que arreglo una cosa, se me rompe otra que ya había probado… y no me entero hasta que se cae allá arriba.
+
+Vex mira las luces apagadas. —¿Y si las antenas se probaran **solas**? Cada vez que alguien toca algo, todas las pruebas de nuevo, en un segundo.
+
+Zus da una vuelta en el aire, entusiasmado. Lucio, desde la puerta, golpea el piso con el bastón: —Y que prueben como yo: por lo que cada cosa **es** y lo que **dice**.
+
+### Objetivos
+
+- Entender qué es una **prueba automática**: código que revisa otro código, y se corre cada vez que algo cambia.
+- Escribir pruebas con `describe`, `it` y `expect`, y leer lo que dicen cuando fallan.
+- Dibujar una pieza con `render` y buscar adentro con `screen`, **por rol**, por etiqueta y por texto.
+- Tocar y escribir como una persona con `userEvent`, esperando con `await`.
+- Usar **espías** (`vi.fn`) para saber si una pieza avisó, y con qué.
+
+### Antes de empezar
+
+- R05-N06 (accesibilidad: roles, `htmlFor`, `aria-label`, `role="status"`): las pruebas buscan igual que un lector de pantalla.
+- `async` y `await`, del curso de JavaScript (R04-N03).
+- Si hiciste Python, ya viste pruebas automáticas en R03-N04 (*Anotaciones de tipos y pruebas*): la idea es la misma.
+
+### Explicación
+
+#### Qué es una prueba
+Probar a mano es tocar la app y mirar si anda. Funciona… hasta que la app crece: cada arreglo puede romper algo que ya estaba bien, y nadie vuelve a probar todo cada vez.
+
+Una **prueba automática** es una función que hace eso por vos: prepara algo, lo usa y **revisa** que el resultado sea el esperado. Se escriben una vez y se corren siempre, en un segundo.
+
+#### `describe`, `it` y `expect`
+```tsx
+import { describe, it, expect } from 'vitest';
+
+describe('barras', () => {                 // un grupo de pruebas
+  it('una señal fuerte da 4 barras', () => {  // una prueba: qué tiene que pasar
+    expect(barras(-40)).toBe(4);            // lo que da, y lo que tiene que dar
+  });
+});
+```
+Al correrlas, cada una sale con **✓** (bien) o **✗** (mal). La que falla dice qué se esperaba y qué llegó:
+
+```
+✗ barras › justo en -70 da 3 barras
+    expect(…).toBe: se esperaba 3 y llegó 2
+```
+
+Las comparaciones más usadas:
+
+| | Revisa que… |
+|---|---|
+| `toBe(3)` | sea exactamente ese valor (números, textos, `true`) |
+| `toEqual({ a: 1 })` | un objeto o una lista tenga lo mismo adentro |
+| `toContain('x')` | una lista o un texto lo tenga |
+| `toBeNull()` | sea `null` |
+| `.not.toBe(…)` | lo contrario de cualquiera |
+
+#### Dibujar y buscar: Testing Library
+Para probar una **pieza**, se la dibuja en una página de prueba con `render`, y se busca adentro con `screen`, **como lo haría una persona**:
+
+```tsx
+import { render, screen } from '@testing-library/react';
+
+render(<Antena nombre="Norte" barras={3} />);
+screen.getByRole('heading', { name: 'Antena Norte' });   // por rol y nombre (lo mejor)
+screen.getByLabelText('Mensaje');                         // un campo, por su etiqueta
+screen.getByText('3 de 4 barras');                        // un texto entero
+```
+
+Buscar **por rol** es buscar como el lector de Lucio: si la prueba encuentra el botón, el lector también. Por eso es la primera opción. Los roles más comunes: `button`, `heading` (los títulos), `textbox` (un campo), `link`, `checkbox`, `status`.
+
+- `getBy…` encuentra **uno** y, si no está (o hay varios), la prueba falla.
+- `queryBy…` devuelve `null` si no está: sirve para revisar que algo **no** aparezca.
+- `getAllBy…` devuelve una lista.
+
+Y para revisar lo que se encontró:
+
+| | Revisa que… |
+|---|---|
+| `toBeInTheDocument()` | esté en la página |
+| `toHaveTextContent('…')` | tenga ese texto |
+| `toBeDisabled()` / `toBeEnabled()` | esté apagado o no |
+| `toHaveValue('…')` | un campo tenga ese valor |
+| `toHaveFocus()` | tenga el foco |
+
+#### Tocar y escribir: `userEvent`
+```tsx
+import userEvent from '@testing-library/user-event';
+
+it('al tocar, se enciende', async () => {
+  render(<Interruptor />);
+  await userEvent.click(screen.getByRole('button', { name: 'Encender antena' }));
+  await userEvent.type(screen.getByLabelText('Mensaje'), 'Hola');
+});
+```
+`userEvent` toca como una persona, y eso lleva un ratito: cada uno va con **`await`**, y la prueba es `async`.
+
+#### Espías: `vi.fn()`
+Cuando una pieza **avisa** (una prop como `onEnviar`), se le pasa una función espía que anota cada llamada:
+
+```tsx
+const onEnviar = vi.fn();
+render(<Mensaje onEnviar={onEnviar} />);
+// … escribir y enviar …
+expect(onEnviar).toHaveBeenCalledWith('Hola, Puerto');
+expect(onEnviar).toHaveBeenCalledTimes(1);
+```
+
+#### En un proyecto de verdad
+Con un proyecto de Vite (la Clase 0), en la terminal (igual en Linux y en Windows):
+
+```
+npm install -D vitest jsdom @testing-library/react @testing-library/dom @testing-library/user-event @testing-library/jest-dom
+```
+En `vite.config.ts` se agrega `test: { environment: 'jsdom' }`, las pruebas van en archivos que terminan en `.test.tsx` (por ejemplo, `Antena.test.tsx`, al lado de `Antena.tsx`), y se corren con:
+
+```
+npx vitest
+```
+Se quedan mirando: cada vez que guardás un archivo, vuelven a correr. (Los `toBeInTheDocument` y compañía vienen de `@testing-library/jest-dom`, que se activa con una línea en un archivo de preparación; está en las referencias.)
+
+#### En la caja
+Si el código importa de `'vitest'`, la caja **no dibuja** una app: corre las pruebas y escribe cada ✓ o ✗ en la salida, con el resumen al final. Las piezas que se prueban vienen en las otras solapas.
+
+### Código de ejemplo
+
+```tsx
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+// La pieza (en un proyecto, estaría en Antena.tsx)
+function Antena({ nombre, barras, onEnviar }: { nombre: string; barras: number; onEnviar: () => void }) {
+  return (
+    <article>
+      <h2>Antena {nombre}</h2>
+      <p>{barras === 0 ? 'Sin señal' : `${barras} de 4 barras`}</p>
+      <button disabled={barras === 0} onClick={onEnviar}>Enviar</button>
+    </article>
+  );
+}
+
+describe('Antena', () => {
+  it('muestra su nombre', () => {
+    render(<Antena nombre="Norte" barras={3} onEnviar={() => {}} />);
+    expect(screen.getByRole('heading', { name: 'Antena Norte' })).toBeInTheDocument();
+  });
+
+  it('avisa al enviar', async () => {
+    const onEnviar = vi.fn();
+    render(<Antena nombre="Norte" barras={3} onEnviar={onEnviar} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(onEnviar).toHaveBeenCalledTimes(1);
+  });
+
+  it('sin señal no deja enviar', () => {
+    render(<Antena nombre="Sur" barras={0} onEnviar={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    expect(screen.queryByText('3 de 4 barras')).toBeNull();
+  });
+});
+```
+
+### Salida esperada
+
+```
+✓ Antena › muestra su nombre
+✓ Antena › avisa al enviar
+✓ Antena › sin señal no deja enviar
+
+3 pruebas: 3 bien
+```
+
+### ¿Para qué sirve?
+
+Para cambiar una app **sin miedo**. Con pruebas, cada arreglo se revisa contra todo lo que ya andaba, en un segundo; sin pruebas, se entera el usuario. En los equipos de trabajo, casi nunca se sube un cambio que no pase las pruebas.
+
+### Errores habituales
+
+- **Olvidar el `await`** de `userEvent`: la prueba mira antes de que termine el clic, y falla aunque la pieza ande.
+- **`getByText` con una parte del texto**: busca el texto entero (`'Norte'` no encuentra *Antena Norte*). Mejor, buscá por rol.
+- **`getBy…` para algo que no tiene que estar**: falla antes de llegar al `expect`. Usá `queryBy…` y `toBeNull()`.
+- **Probar cómo está hecha la pieza** (sus variables, su estado) en lugar de **lo que se ve y se toca**: la prueba se rompe cada vez que la reescribís, aunque ande igual.
+- **Una prueba que nunca falla**: si la escribiste y salió ✓ a la primera, rompé la pieza a propósito y mirá que falle.
+
+### Referencias
+
+- [Testing Library: qué consulta usar](https://testing-library.com/docs/queries/about#priority) — por qué el rol va primero.
+- [Testing Library para React](https://testing-library.com/docs/react-testing-library/intro/)
+- [user-event](https://testing-library.com/docs/user-event/intro)
+- [Vitest: primeros pasos](https://vitest.dev/guide/)
+- [jest-dom: las comparaciones de la página](https://github.com/testing-library/jest-dom)
+
+### Micro-misión R05-N07-P1 · La antena que mide mal
+
+```meta
+lugar: El Banco de Ensayos del Borde
+personajes: Vex, Gheco, Onda
+criatura: slime
+carta: describe, it, expect | it('qué tiene que pasar', () => { … }) · expect(lo que da).toBe(lo que tiene que dar) · ✓ bien, ✗ mal
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+En la primera mesa del Banco hay una antena que marca **2 barras** cuando tendría que marcar **3**. Onda ya escribió tres pruebas para la función que cuenta las barras. Una sale en rojo.
+
+#### Gheco sugiere
+Una prueba es código que **revisa otro código**:
+
+```tsx
+it('justo en -70 da 3 barras', () => {
+  expect(barras(-70)).toBe(3);
+});
+```
+
+`it` le pone un nombre a lo que tiene que pasar; `expect(lo que da).toBe(lo que tiene que dar)` lo revisa. Al ejecutar, cada prueba sale con ✓ o con ✗, y la que falla dice **qué esperaba y qué llegó**. La prueba está bien: lo que está mal es la función.
+
+#### Desafío
+Leé la prueba que falla y arreglá la función `barras`.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé el mensaje de la prueba con ✗: qué se esperaba y qué llegó.
+2. Mirá la línea de `barras` que decide las 3 barras: con `-70` exacto, ¿entra?
+3. Cambiá `>` por `>=` en esa línea.
+4. Tocá **Ejecutar**: las tres pruebas tienen que salir con ✓.
+
+#### Código inicial
+```tsx
+import { describe, it, expect } from 'vitest';
+
+// Cuántas barras de señal tiene una antena, según su potencia (en dBm: cuanto más cerca de 0, más fuerte).
+function barras(potencia: number): number {
+  if (potencia >= -50) return 4;
+  if (potencia > -70) return 3;
+  if (potencia >= -85) return 2;
+  if (potencia >= -100) return 1;
+  return 0;
+}
+
+describe('barras', () => {
+  it('una señal fuerte da 4 barras', () => {
+    expect(barras(-40)).toBe(4);
+  });
+
+  it('justo en -70 da 3 barras', () => {
+    expect(barras(-70)).toBe(3);
+  });
+
+  it('sin señal da 0 barras', () => {
+    expect(barras(-120)).toBe(0);
+  });
+});
+```
+
+#### Salida esperada
+```
+✓ barras › una señal fuerte da 4 barras
+✓ barras › justo en -70 da 3 barras
+✓ barras › sin señal da 0 barras
+
+3 pruebas: 3 bien
+```
+
+#### Solución
+```tsx
+import { describe, it, expect } from 'vitest';
+
+// Cuántas barras de señal tiene una antena, según su potencia (en dBm: cuanto más cerca de 0, más fuerte).
+function barras(potencia: number): number {
+  if (potencia >= -50) return 4;
+  if (potencia >= -70) return 3;
+  if (potencia >= -85) return 2;
+  if (potencia >= -100) return 1;
+  return 0;
+}
+
+describe('barras', () => {
+  it('una señal fuerte da 4 barras', () => {
+    expect(barras(-40)).toBe(4);
+  });
+
+  it('justo en -70 da 3 barras', () => {
+    expect(barras(-70)).toBe(3);
+  });
+
+  it('sin señal da 0 barras', () => {
+    expect(barras(-120)).toBe(0);
+  });
+});
+```
+
+#### Al superarla
+Las tres luces de la mesa se ponen verdes. La antena marca 3 barras. —Un signo —dice Onda—. Un signo, y tres días buscándolo a mano.
+
+#### Imagen
+- el Banco de Ensayos del Borde (un galpón de vidrio al pie de las antenas, con mesas de prueba, luces verdes y rojas sobre cada mesa y antenas chicas sujetas con pinzas); una mesa con una antena chica y tres luces: dos verdes y una que pasa de roja a verde.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) con una tablilla de luz.
+- Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco; un slime de estática se derrite debajo de la mesa.
+
+### Micro-misión R05-N07-P2 · La prueba que faltaba
+
+```meta
+lugar: El Banco de Ensayos del Borde
+personajes: Vex, Gheco, Onda
+carta: Probar los bordes | una prueba por caso · sobre todo los del medio y los de los costados: 0, 1, el último
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+La función `aviso` decide qué cartel muestra cada antena. Tiene tres casos, pero Onda solo escribió dos pruebas. —El caso que nadie prueba —dice— es el que se rompe.
+
+#### Gheco sugiere
+Una prueba por **caso**. `aviso` tiene tres caminos (0 barras, 1 barra, más), y el de 1 barra no tiene prueba. Se escribe igual que las otras, adentro del `describe`:
+
+```tsx
+it('con 1 barra avisa que es débil', () => {
+  expect(aviso(1)).toBe('Señal débil');
+});
+```
+
+El nombre del `it` dice **qué tiene que pasar**, en palabras: cuando una prueba falle, el nombre es lo primero que vas a leer.
+
+#### Desafío
+Escribí la prueba del caso de 1 barra.
+
+#### Pasos
+1. Debajo de las dos pruebas, en lugar del comentario, escribí un `it` con el nombre `'con 1 barra avisa que es débil'`.
+2. Adentro, `expect(aviso(1)).toBe('Señal débil');`.
+3. Tocá **Ejecutar**: tienen que salir tres pruebas con ✓.
+
+#### Código inicial
+```tsx
+import { describe, it, expect } from 'vitest';
+
+function aviso(barras: number): string {
+  if (barras === 0) return 'Sin señal';
+  if (barras === 1) return 'Señal débil';
+  return 'Señal buena';
+}
+
+describe('aviso', () => {
+  it('sin barras avisa que no hay señal', () => {
+    expect(aviso(0)).toBe('Sin señal');
+  });
+
+  it('con 3 barras avisa que es buena', () => {
+    expect(aviso(3)).toBe('Señal buena');
+  });
+
+  // acá: la prueba de 1 barra
+});
+```
+
+#### Salida esperada
+```
+✓ aviso › sin barras avisa que no hay señal
+✓ aviso › con 3 barras avisa que es buena
+✓ aviso › con 1 barra avisa que es débil
+
+3 pruebas: 3 bien
+```
+
+#### Solución
+```tsx
+import { describe, it, expect } from 'vitest';
+
+function aviso(barras: number): string {
+  if (barras === 0) return 'Sin señal';
+  if (barras === 1) return 'Señal débil';
+  return 'Señal buena';
+}
+
+describe('aviso', () => {
+  it('sin barras avisa que no hay señal', () => {
+    expect(aviso(0)).toBe('Sin señal');
+  });
+
+  it('con 3 barras avisa que es buena', () => {
+    expect(aviso(3)).toBe('Señal buena');
+  });
+
+  it('con 1 barra avisa que es débil', () => {
+    expect(aviso(1)).toBe('Señal débil');
+  });
+});
+```
+
+#### Al superarla
+Tres luces verdes. —Ahora, si alguien toca `aviso` y rompe el caso débil, el Banco lo grita antes de que suba a la antena —dice Onda.
+
+#### Imagen
+- el Banco de Ensayos del Borde (un galpón de vidrio al pie de las antenas, con mesas de prueba, luces verdes y rojas sobre cada mesa y antenas chicas sujetas con pinzas); un cartel de antena con tres estados (*Sin señal*, *Señal débil*, *Señal buena*) y una luz nueva que se prende.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) anota en la tablilla.
+- Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) escribe en un espejo de prueba; Gheco señala el caso del medio.
+
+### Micro-misión R05-N07-P3 · Buscar como Lucio
+
+```meta
+lugar: El Banco de Ensayos del Borde
+personajes: Vex, Gheco, Onda, Lucio
+criatura: goblin
+carta: render y screen | render(<Antena …/>) la dibuja · screen.getByRole('button', { name: 'Enviar' }) la busca como un lector de pantalla
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Ahora hay que probar una **pieza** entera: la tarjeta de cada antena. Onda escribió dos pruebas, y las dos fallan… aunque la tarjeta anda bien. Lucio se acerca a escuchar: —¿Qué buscan?
+
+#### Gheco sugiere
+`render(<Antena … />)` dibuja la pieza en una página de prueba, y `screen` la recorre para **buscar** cosas, como lo haría una persona:
+
+```tsx
+screen.getByRole('heading', { name: 'Antena Norte' })   // el título, por su rol y su nombre
+screen.getByRole('button', { name: 'Enviar' })          // el botón
+screen.getByText('Sin señal')                           // un texto entero
+```
+
+Buscar por **rol** es buscar como el lector de Lucio (R05-N06): un `<h2>` es un `heading`, un `<button>` es un `button`. `getByText` necesita el texto **entero**: `'Norte'` no encuentra *Antena Norte*.
+
+Y una prueba también puede estar **mal escrita**: si dice lo contrario de lo que tiene que pasar, falla aunque la pieza ande.
+
+#### Desafío
+Arreglá las dos pruebas (la pieza está bien: no la toques).
+
+#### Pasos
+1. Tocá **Ejecutar** y leé los dos ✗.
+2. En la primera, buscá el título por su rol: `screen.getByRole('heading', { name: 'Antena Norte' })`.
+3. En la segunda, sin señal el botón tiene que estar **apagado**: cambiá `toBeEnabled` por `toBeDisabled`.
+4. Tocá **Ejecutar**: las dos con ✓.
+
+#### Archivos
+Antena.tsx
+```tsx
+export default function Antena({ nombre, barras }: { nombre: string; barras: number }) {
+  return (
+    <article>
+      <h2>Antena {nombre}</h2>
+      <p>{barras === 0 ? 'Sin señal' : `${barras} de 4 barras`}</p>
+      <button disabled={barras === 0}>Enviar</button>
+    </article>
+  );
+}
+```
+
+#### Código inicial
+```tsx
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import Antena from './Antena';
+
+describe('Antena', () => {
+  it('muestra su nombre como título', () => {
+    render(<Antena nombre="Norte" barras={3} />);
+    expect(screen.getByText('Norte')).toBeInTheDocument();
+  });
+
+  it('sin señal no deja enviar', () => {
+    render(<Antena nombre="Sur" barras={0} />);
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled();
+  });
+});
+```
+
+#### Salida esperada
+```
+✓ Antena › muestra su nombre como título
+✓ Antena › sin señal no deja enviar
+
+2 pruebas: 2 bien
+```
+
+#### Solución
+```tsx
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import Antena from './Antena';
+
+describe('Antena', () => {
+  it('muestra su nombre como título', () => {
+    render(<Antena nombre="Norte" barras={3} />);
+    expect(screen.getByRole('heading', { name: 'Antena Norte' })).toBeInTheDocument();
+  });
+
+  it('sin señal no deja enviar', () => {
+    render(<Antena nombre="Sur" barras={0} />);
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+  });
+});
+```
+
+#### Al superarla
+Dos luces verdes. Lucio sonríe: —Buscan como yo: por lo que **es** y por lo que **dice**. Si mi lector la encuentra, la prueba también.
+
+#### Imagen
+- el Banco de Ensayos del Borde (un galpón de vidrio al pie de las antenas, con mesas de prueba, luces verdes y rojas sobre cada mesa y antenas chicas sujetas con pinzas); una tarjeta de antena (*Antena Norte*, 3 barras) bajo una lupa de luz que la recorre.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal escucha con la cabeza inclinada.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes), Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco; un goblin de estática esconde un cartel que dice *Norte* a secas.
+
+### Micro-misión R05-N07-P4 · El clic que no esperó
+
+```meta
+lugar: El Banco de Ensayos del Borde
+personajes: Vex, Gheco, Onda, Zus
+carta: userEvent | await userEvent.click(botón) · toca como una persona · sin await, la prueba mira antes de que termine
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Zus prueba el interruptor de una antena: toca **Encender antena**… y la prueba dice que sigue apagada. Pero cuando Vex la toca con la mano, se enciende.
+
+#### Gheco sugiere
+`userEvent` toca y escribe **como una persona**: mueve el puntero, aprieta, suelta. Eso lleva un ratito, así que `userEvent.click` devuelve una **promesa** (`async` y `await`, R04-N03 de JavaScript). Si no se la espera, el `expect` mira la página **antes** de que el clic termine:
+
+```tsx
+it('al tocar, se enciende', async () => {
+  render(<Interruptor />);
+  await userEvent.click(screen.getByRole('button', { name: 'Encender antena' }));
+  expect(screen.getByRole('status')).toHaveTextContent('Antena encendida');
+});
+```
+
+Por eso la prueba es `async`, y cada `userEvent` va con `await`.
+
+#### Desafío
+Hacé que la prueba espere el clic.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé el ✗: la antena sigue apagada.
+2. Poné `await` antes de `userEvent.click(…)`.
+3. Tocá **Ejecutar**: las dos con ✓.
+
+#### Archivos
+Interruptor.tsx
+```tsx
+import { useState } from 'react';
+
+export default function Interruptor() {
+  const [encendida, setEncendida] = useState(false);
+
+  return (
+    <div>
+      <button onClick={() => setEncendida(!encendida)}>
+        {encendida ? 'Apagar antena' : 'Encender antena'}
+      </button>
+      <p role="status">{encendida ? 'Antena encendida' : 'Antena apagada'}</p>
+    </div>
+  );
+}
+```
+
+#### Código inicial
+```tsx
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import Interruptor from './Interruptor';
+
+describe('Interruptor', () => {
+  it('arranca apagada', () => {
+    render(<Interruptor />);
+    expect(screen.getByRole('status')).toHaveTextContent('Antena apagada');
+  });
+
+  it('al tocar, se enciende', async () => {
+    render(<Interruptor />);
+    userEvent.click(screen.getByRole('button', { name: 'Encender antena' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Antena encendida');
+  });
+});
+```
+
+#### Salida esperada
+```
+✓ Interruptor › arranca apagada
+✓ Interruptor › al tocar, se enciende
+
+2 pruebas: 2 bien
+```
+
+#### Solución
+```tsx
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import Interruptor from './Interruptor';
+
+describe('Interruptor', () => {
+  it('arranca apagada', () => {
+    render(<Interruptor />);
+    expect(screen.getByRole('status')).toHaveTextContent('Antena apagada');
+  });
+
+  it('al tocar, se enciende', async () => {
+    render(<Interruptor />);
+    await userEvent.click(screen.getByRole('button', { name: 'Encender antena' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Antena encendida');
+  });
+});
+```
+
+#### Al superarla
+Zus toca el botón, **espera**, y recién después mira: *Antena encendida*. Hace un giro de alegría y casi tira la mesa.
+
+#### Imagen
+- el Banco de Ensayos del Borde (un galpón de vidrio al pie de las antenas, con mesas de prueba, luces verdes y rojas sobre cada mesa y antenas chicas sujetas con pinzas); Zus (dron redondo de vidrio y latón, un ojo ámbar) con un brazo de latón apretando un botón de luz, y un reloj de arena chiquito al lado.
+- Una antena chica que se enciende.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes), Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N07-P5 · El mensaje que no viajó
+
+```meta
+lugar: El Banco de Ensayos del Borde
+personajes: Vex, Gheco, Onda
+criatura: orc
+carta: vi.fn | una función espía · anota con qué la llamaron · expect(espía).toHaveBeenCalledWith('Hola, Puerto')
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+La pieza `Mensaje` manda lo que se escribe al Puerto, por medio de `onEnviar`. Para probarla sin mandar nada de verdad, Onda le pasa una **espía**. Pero la prueba no escribió nada antes de enviar.
+
+#### Gheco sugiere
+Una **espía** (`vi.fn()`) es una función de mentira que **anota** cada vez que la llaman, y con qué. Se le pasa a la pieza en lugar del `onEnviar` de verdad:
+
+```tsx
+const onEnviar = vi.fn();
+render(<Mensaje onEnviar={onEnviar} />);
+…
+expect(onEnviar).toHaveBeenCalledWith('Hola, Puerto');
+```
+
+Para escribir en un campo, `await userEvent.type(campo, 'texto')`, y el campo se busca por su **etiqueta** con `screen.getByLabelText('Mensaje')` (gracias al `htmlFor`, R05-N06).
+
+#### Desafío
+Escribí *Hola, Puerto* en el campo antes de enviar.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé el ✗: nadie llamó a la espía.
+2. En lugar del comentario, escribí `await userEvent.type(screen.getByLabelText('Mensaje'), 'Hola, Puerto');`.
+3. Tocá **Ejecutar**: las dos con ✓.
+
+#### Archivos
+Mensaje.tsx
+```tsx
+import { useState } from 'react';
+
+export default function Mensaje({ onEnviar }: { onEnviar: (texto: string) => void }) {
+  const [texto, setTexto] = useState('');
+
+  function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!texto.trim()) return;
+    onEnviar(texto);
+    setTexto('');
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <label htmlFor="mensaje">Mensaje</label>
+      <input id="mensaje" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <button>Enviar</button>
+    </form>
+  );
+}
+```
+
+#### Código inicial
+```tsx
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import Mensaje from './Mensaje';
+
+describe('Mensaje', () => {
+  it('envía lo que se escribió', async () => {
+    const onEnviar = vi.fn();
+    render(<Mensaje onEnviar={onEnviar} />);
+    // acá: escribí «Hola, Puerto» en el campo
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(onEnviar).toHaveBeenCalledWith('Hola, Puerto');
+  });
+
+  it('vacío no envía nada', async () => {
+    const onEnviar = vi.fn();
+    render(<Mensaje onEnviar={onEnviar} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(onEnviar).not.toHaveBeenCalled();
+  });
+});
+```
+
+#### Salida esperada
+```
+✓ Mensaje › envía lo que se escribió
+✓ Mensaje › vacío no envía nada
+
+2 pruebas: 2 bien
+```
+
+#### Solución
+```tsx
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import Mensaje from './Mensaje';
+
+describe('Mensaje', () => {
+  it('envía lo que se escribió', async () => {
+    const onEnviar = vi.fn();
+    render(<Mensaje onEnviar={onEnviar} />);
+    await userEvent.type(screen.getByLabelText('Mensaje'), 'Hola, Puerto');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(onEnviar).toHaveBeenCalledWith('Hola, Puerto');
+  });
+
+  it('vacío no envía nada', async () => {
+    const onEnviar = vi.fn();
+    render(<Mensaje onEnviar={onEnviar} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(onEnviar).not.toHaveBeenCalled();
+  });
+});
+```
+
+#### Al superarla
+La espía anota: *llamada con «Hola, Puerto»*. Y no salió nada de verdad hacia el Puerto: el mensaje se quedó en el Banco. —Probar sin molestar a nadie —dice Onda—. Me encanta.
+
+#### Imagen
+- el Banco de Ensayos del Borde (un galpón de vidrio al pie de las antenas, con mesas de prueba, luces verdes y rojas sobre cada mesa y antenas chicas sujetas con pinzas); un formulario de luz con *Hola, Puerto* escrito, y un dron espía chiquito con una libreta que anota.
+- Un orco de estática que intenta mandar mensajes vacíos y rebota.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes), Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N07-P6 · El banco entero
+
+```meta
+lugar: El Banco de Ensayos del Borde
+personajes: Vex, Gheco, Onda, Lucio
+carta: Las pruebas cuidan a todos | probar por rol y por etiqueta · si la prueba no encuentra algo, el lector de pantalla tampoco · queryBy… para lo que no tiene que estar
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Alguien tocó la cabina del Correo y se perdieron dos arreglos de Lucio. Nadie lo notó… salvo las pruebas, que Onda escribió para que no vuelva a pasar. Dos salen en rojo.
+
+#### Gheco sugiere
+Las pruebas buscan **por rol y por etiqueta**, igual que el lector de Lucio. Por eso, cuando un arreglo de accesibilidad se pierde, una prueba falla: si la prueba no encuentra el `status` o el botón *Cerrar*, el lector tampoco.
+
+Y para revisar que algo **no** esté, se usa `queryBy…`: devuelve `null` en lugar de fallar.
+
+```tsx
+expect(screen.queryByLabelText('Mensaje')).toBeNull();
+```
+
+Esta vez las pruebas están bien: lo que hay que arreglar es la **cabina**.
+
+#### Desafío
+Arreglá la cabina hasta que las tres pruebas salgan con ✓.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé los dos ✗: qué rol o qué nombre no encuentran.
+2. En la cabina, poné `role="status"` en el `<p>` del aviso.
+3. Poné `aria-label="Cerrar"` en el botón de la cruz.
+4. Tocá **Ejecutar**: las tres con ✓.
+
+#### Código inicial
+```tsx
+import { useEffect, useRef, useState } from 'react';
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+// La cabina del Correo (R05-N06), con dos descuidos
+function Cabina() {
+  const [abierto, setAbierto] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const campo = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (abierto) campo.current?.focus();
+  }, [abierto]);
+
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    setAviso(`Enviado: ${String(datos.get('mensaje'))}`);
+    setAbierto(false);
+  }
+
+  return (
+    <main>
+      <button onClick={() => setAbierto(true)}>Escribir al Puerto</button>
+      {abierto && (
+        <form onSubmit={enviar}>
+          <label htmlFor="mensaje">Mensaje</label>
+          <input id="mensaje" name="mensaje" ref={campo} />
+          <button>Enviar</button>
+          <button type="button" onClick={() => setAbierto(false)}>✕</button>
+        </form>
+      )}
+      <p>{aviso}</p>
+    </main>
+  );
+}
+
+describe('Cabina', () => {
+  it('al abrir, el foco va al campo', async () => {
+    render(<Cabina />);
+    await userEvent.click(screen.getByRole('button', { name: 'Escribir al Puerto' }));
+    expect(screen.getByLabelText('Mensaje')).toHaveFocus();
+  });
+
+  it('el aviso de enviado se lee', async () => {
+    render(<Cabina />);
+    await userEvent.click(screen.getByRole('button', { name: 'Escribir al Puerto' }));
+    await userEvent.type(screen.getByLabelText('Mensaje'), 'Hola');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Enviado: Hola');
+  });
+
+  it('la cruz cierra el formulario', async () => {
+    render(<Cabina />);
+    await userEvent.click(screen.getByRole('button', { name: 'Escribir al Puerto' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByLabelText('Mensaje')).toBeNull();
+  });
+});
+```
+
+#### Salida esperada
+```
+✓ Cabina › al abrir, el foco va al campo
+✓ Cabina › el aviso de enviado se lee
+✓ Cabina › la cruz cierra el formulario
+
+3 pruebas: 3 bien
+```
+
+#### Solución
+```tsx
+import { useEffect, useRef, useState } from 'react';
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+// La cabina del Correo (R05-N06), con dos descuidos
+function Cabina() {
+  const [abierto, setAbierto] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const campo = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (abierto) campo.current?.focus();
+  }, [abierto]);
+
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    setAviso(`Enviado: ${String(datos.get('mensaje'))}`);
+    setAbierto(false);
+  }
+
+  return (
+    <main>
+      <button onClick={() => setAbierto(true)}>Escribir al Puerto</button>
+      {abierto && (
+        <form onSubmit={enviar}>
+          <label htmlFor="mensaje">Mensaje</label>
+          <input id="mensaje" name="mensaje" ref={campo} />
+          <button>Enviar</button>
+          <button type="button" aria-label="Cerrar" onClick={() => setAbierto(false)}>✕</button>
+        </form>
+      )}
+      <p role="status">{aviso}</p>
+    </main>
+  );
+}
+
+describe('Cabina', () => {
+  it('al abrir, el foco va al campo', async () => {
+    render(<Cabina />);
+    await userEvent.click(screen.getByRole('button', { name: 'Escribir al Puerto' }));
+    expect(screen.getByLabelText('Mensaje')).toHaveFocus();
+  });
+
+  it('el aviso de enviado se lee', async () => {
+    render(<Cabina />);
+    await userEvent.click(screen.getByRole('button', { name: 'Escribir al Puerto' }));
+    await userEvent.type(screen.getByLabelText('Mensaje'), 'Hola');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Enviado: Hola');
+  });
+
+  it('la cruz cierra el formulario', async () => {
+    render(<Cabina />);
+    await userEvent.click(screen.getByRole('button', { name: 'Escribir al Puerto' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByLabelText('Mensaje')).toBeNull();
+  });
+});
+```
+
+#### Al superarla
+Todo el Banco se pone verde. Lucio pasa la mano por la mesa, como si pudiera sentir las luces. —Ahora, si alguien vuelve a apagar mi cabina —dice—, el Banco se va a quejar antes que yo.
+
+Onda se pone los auriculares: arriba, el enjambre de drones zumba más fuerte. —Probamos todo acá abajo —dice—. Ahora hay que **subirlo**.
+
+#### Imagen
+- el Banco de Ensayos del Borde (un galpón de vidrio al pie de las antenas, con mesas de prueba, luces verdes y rojas sobre cada mesa y antenas chicas sujetas con pinzas) entero con todas las luces verdes; la cabina del Correo sobre la mesa principal.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal con la mano sobre la mesa.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) mira hacia arriba; en el cielo, el enjambre de drones de vidrio.
+- Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco.
+
 ## R05-N09 · Jefe: los Drones Sin Señal
 
 ```meta

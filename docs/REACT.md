@@ -211,6 +211,19 @@ Lo que se sumó a la caja para R05:
 
 Faltan además R06 (la Torre del Vidriero), R07 (el Muelle de los Espejos), las cuatro Sendas y la simulación.
 
+**Propuesta para R06, la Torre del Vidriero (a revisar).** Los dos proyectos de FullCursos (25 y 26) son grandes: cada uno se parte en nodos que **arman el proyecto por capas**, y cada nodo deja algo andando.
+- *Las Runas Gemelas* (el juego de memoria que cierra la puerta de la torre):
+  - N01, el motor sin pantalla: las cartas, mezclar con el azar como parámetro, sin tocar la original, voltear y comprobar.
+  - N02, el reducer con todas las reglas (uniones discriminadas, el fallo a la vista).
+  - N03, `useJuego`: el reducer y los dos relojes con su limpieza.
+  - N04, la pantalla: cartas accesibles, el aviso derivado, el récord con `persist` de Zustand, `key` para cambiar de nivel y las animaciones con CSS.
+- *La Biblioteca del Gremio* (la biblioteca del Vidriero, arriba de todo):
+  - N05, el modelo y la API como contrato (en memoria y contra el Puerto: habría que sumarle `/puerto/libros` y `/puerto/prestamos` al Puerto simulado);
+  - N06, las rutas y el contexto con `useConsulta`;
+  - N07, los formularios de préstamo con acciones.
+- **N08, jefe: el Dragón de Neón.**
+- Las **pruebas** de cada capa (que FullCursos tiene en los dos proyectos) se suman según lo que se decida para R05-N07.
+
 La gente nueva de la historia (Ohm, Flux, Lía, Tomi y Bru, la señora Lumen, Tesela, Chispa, el Espectro del `any` y el Ladrón de Vidrios) está descrita en [historias/react.md](historias/react.md), para las escenas.
 
 ## 10. Decisiones (2026-12-07)

@@ -1072,8 +1072,12 @@
     async function runEvent(line) {
         const [verb, ...rest] = squish(line).split(' ');
         const action = verb.toLowerCase();
+        // «click button "Curar"»: el primero de ese selector cuyo texto (o valor, o etiqueta) es ese (React, D132).
         const target = (selector) => {
-            const el = queryAll(selector)?.[0];
+            const named = String(selector).match(/^(.*?)\s*"([^"]+)"$/);
+            const el = named
+                ? (() => { try { return [...document.querySelectorAll(named[1] || 'button, a, label, input')]; } catch { return []; } })().find((e) => [e.textContent, e.value, e.getAttribute?.('aria-label')].some((t) => squish(t) === named[2]))
+                : queryAll(selector)?.[0];
             if (!el) eventProblems.push(`${line}: no hay ningún elemento «${selector}»`);
             return el;
         };

@@ -12,6 +12,8 @@ const CASES = [
     ['el componente se monta solo', `export default function App() {\n  return <h1>Hola, Vex</h1>;\n}`, { checks: 'h1' }, { output: '── Estado ──\nh1: Hola, Vex' }],
     ['estado y click: el contador y cuántas veces se dibujó', `import { useState } from 'react';\nexport default function Contador() {\n  const [n, setN] = useState(0);\n  return <div><p id="n">{n}</p><button onClick={() => setN(n + 1)}>Sumar</button></div>;\n}`,
         { events: 'click button\nclick button\nclick button', checks: '#n\ndibujos Contador' }, { output: '── Estado ──\n#n: 3\ndibujos Contador: 4' }],
+    ['click por el texto del botón', `import { useState } from 'react';\nexport default function App() {\n  const [vida, setVida] = useState(50);\n  return <div><p>{vida}</p><button onClick={() => setVida(vida - 30)}>Golpe</button><button onClick={() => setVida(vida + 20)}>Curar</button></div>;\n}`,
+        { events: 'click button "Curar"\nclick button "Curar"\nclick "Golpe"', checks: 'p' }, { output: '── Estado ──\np: 60' }],
     ['un campo controlado recibe lo que se escribe', `import { useState } from 'react';\nexport default function App() {\n  const [nombre, setNombre] = useState('');\n  return <>\n    <input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />\n    <p id="saludo">Hola, {nombre || 'nadie'}</p>\n  </>;\n}`,
         { events: 'escribir #nombre Vex', checks: '#saludo\n#nombre @value' }, { output: '── Estado ──\n#saludo: Hola, Vex\n#nombre @value: Vex' }],
     ['console.log de un componente va a la salida', `export default function App() {\n  console.log('dibujando');\n  return <p>listo</p>;\n}`, {}, { output: 'dibujando' }],

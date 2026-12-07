@@ -2332,3 +2332,1757 @@ Zus, que lleva un rato apretando *Tic* cada segundo, suspira de alivio.
 - Un reloj de luz arriba de la puerta de piedra, marcando *1*; un botón de *Reiniciar*.
 - Zus (dron redondo de vidrio y latón, un ojo ámbar), cansado de apretar *Tic*, suspira.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian), Jexa (medusa gigante de luz violeta con borde cian) y Gheco.
+
+## R06-N03 · Las Runas Gemelas (3): los dos relojes de `useJuego`
+
+```meta
+tipo: tema
+padre: R06-N02
+precio: 10
+criatura: troll
+temas: react.hooks-propios
+usa: react.efectos, react.reducer
+```
+
+### Crónica
+
+Zus no da más: lleva un buen rato apretando *Tic* cada segundo y *Ocultar* después de cada fallo. —¡Yo cuido el Núcleo, no soy un reloj! —protesta, con la hélice temblando.
+
+Ohm sube rodando la escalera de caracol, con su escoba de luz, y se para frente a la puerta. —Los carteles de las Avenidas tenían relojes que se prendían y se apagaban solos —le recuerda a Vex—. Esta puerta necesita **dos**: uno que cuente el tiempo mientras se juega, y otro que esconda las runas de un fallo, un ratito después. Y los dos se tienen que **apagar** cuando no hacen falta.
+
+### Objetivos
+
+- Prender un **cronómetro** (`setInterval`) solo mientras se juega, y apagarlo en la limpieza.
+- Esconder un fallo con un **temporizador** (`setTimeout`), y limpiarlo.
+- Que los efectos dependan de un **booleano** (`corriendo`, `fallo`), no del juego entero.
+- Juntar el reducer y los dos relojes en un **gancho propio**, `useJuego`.
+- Reconocer al **troll** del estado inicial que se arma en cada dibujo.
+
+### Antes de empezar
+
+- R03-N02 (temporizadores y limpieza), R03-N04 (ganchos propios) y R06-N02 (el reducer de la puerta).
+- En la caja, el tiempo es de mentira: `esperar 1000` hace pasar un segundo al instante, y «Temporizadores» dice cuántos quedaron andando.
+
+### Explicación
+
+#### El cronómetro: solo mientras se juega
+```tsx
+const corriendo = juego.fase === 'jugando';
+
+useEffect(() => {
+  if (!corriendo) return;
+  const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+  return () => clearInterval(id);
+}, [corriendo]);
+```
+- Arranca con la primera carta (la fase pasa a `jugando`) y se apaga al ganar: la limpieza corre cuando `corriendo` cambia.
+- La dependencia es el **booleano** `corriendo`, no `juego`. Si dependiera de `juego`, el intervalo se apagaría y se volvería a crear **en cada tic**.
+- `despachar` es siempre la misma función: no hace falta ponerla en la lista.
+
+#### El fallo se esconde solo
+```tsx
+const fallo = juego.elegidas.length === 2;
+
+useEffect(() => {
+  if (!fallo) return;
+  const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+  return () => clearTimeout(id);
+}, [fallo]);
+```
+
+#### Todo junto en `useJuego`
+```tsx
+function useJuego(azar: Azar) {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+  // … los dos relojes
+  return [juego, despachar] as const;
+}
+```
+La pantalla queda en una línea: `const [juego, despachar] = useJuego(azar);`. Y otra pieza (una puerta de práctica, un tablero de otro tamaño) puede usar el mismo gancho con su propio juego. `as const` hace que TypeScript sepa que es un par fijo (`[Juego, despachar]`) y no una lista de cualquier cosa.
+
+### Código de ejemplo
+
+```tsx
+import { useEffect, useReducer } from 'react';
+
+type Runa = { clave: string; cara: string; nombre: string };
+type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+type Carta = Runa & { id: number; estado: EstadoCarta };
+type Azar = () => number;
+
+const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+];
+
+function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+const azar: Azar = () => 0.999;
+
+function useJuego(azar: Azar) {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  const fallo = juego.elegidas.length === 2;
+  useEffect(() => {
+    if (!fallo) return;
+    const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+    return () => clearTimeout(id);
+  }, [fallo]);
+
+  return [juego, despachar] as const;
+}
+
+export default function Puerta() {
+  const [juego, despachar] = useJuego(azar);
+  const pares = juego.cartas.filter((c) => c.estado === 'encontrada').length / 2;
+  const aviso = juego.fase === 'ganado'
+    ? `¡La puerta se abre! ${juego.movimientos} movimientos en ${juego.segundos} segundos`
+    : `${pares} de 2 pares`;
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+      <p className="aviso" role="status">{aviso}</p>
+    </main>
+  );
+}
+```
+
+Tocá **Ejecutar** y jugá: el tiempo corre solo, los fallos se esconden solos y, al ganar, el cronómetro se apaga.
+
+### ¿Para qué sirve?
+
+Casi todo juego (y muchas apps: una cuenta regresiva, un carrusel de fotos, un aviso que se cierra solo) tiene relojes. Prenderlos solo cuando hacen falta y apagarlos siempre evita las pantallas que se aceleran, las cuentas que siguen después de terminar y los temporizadores que quedan andando para siempre.
+
+### Errores habituales
+
+**Troll: un reloj sin limpieza.** Sigue andando después de ganar (o de cerrar la pantalla). Siempre `return () => clearInterval(id)`.
+
+**Depender del juego entero.** `[juego]` apaga y vuelve a prender el intervalo en cada tic. Dependé de un booleano.
+
+**Troll: el mazo que se arma en cada dibujo.** `useReducer(reducer, nuevoJuego(mazoNuevo()))` llama a `mazoNuevo()` en **cada** dibujo, y lo tira. Con la función del tercer argumento, una vez.
+
+**El gancho que devuelve un arreglo sin `as const`.** TypeScript cree que cada lugar puede ser el juego **o** `despachar`.
+
+### Referencias
+
+- [Sincronizar con efectos: temporizadores](https://es.react.dev/learn/synchronizing-with-effects#subscribing-to-events) (en castellano).
+- [Reusar lógica con ganchos propios](https://es.react.dev/learn/reusing-logic-with-custom-hooks) (en castellano).
+
+### Micro-misión R06-N03-P1 · El reloj de la puerta
+
+```meta
+lugar: La puerta de piedra de la Torre
+personajes: Vex, Gheco, Ohm, Zus
+carta: El cronómetro | const corriendo = juego.fase === 'jugando' · useEffect con setInterval y clearInterval · [corriendo]
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Ohm le pide a Zus que suelte el botón *Tic*. Ahora el tiempo lo tiene que contar la puerta sola, pero solo mientras alguien juega.
+
+#### Gheco sugiere
+Un efecto que, si se está jugando, prende un intervalo que despacha `tic` cada segundo, y lo apaga en la limpieza:
+
+```tsx
+const corriendo = juego.fase === 'jugando';
+useEffect(() => {
+  if (!corriendo) return;
+  const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+  return () => clearInterval(id);
+}, [corriendo]);
+```
+
+#### Desafío
+Prendé el cronómetro.
+
+#### Pasos
+1. Donde dice `// El cronómetro`, escribí el efecto de arriba.
+2. Tocá **Ejecutar**. Se toca una carta y pasan 3 segundos: tiene que marcar `3`.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+
+#### Eventos
+```
+click button "Carta 1"
+esperar 3000
+```
+
+#### Estado
+```
+.segundos
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+
+  // El cronómetro
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.segundos: Segundos: 3
+```
+
+#### Solución
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Arriba de la puerta, un reloj de luz empieza a contar solo apenas Vex toca la primera runa. Zus suelta el botón y se deja caer, feliz, sobre la cabeza de Vatio.
+
+#### Imagen
+- Un reloj de luz sobre la puerta de piedra marcando *3*.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) descansando sobre la cabeza de Vatio (lince de cristal con vetas celestes).
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian), Ohm (robot bajito de latón, un ojo ámbar, escoba de luz) y Gheco.
+
+### Micro-misión R06-N03-P2 · El reloj que no se apaga
+
+```meta
+lugar: La puerta de piedra de la Torre
+personajes: Vex, Gheco, Ohm
+criatura: troll
+carta: Siempre la limpieza | sin return () => clearInterval(id), el reloj queda andando después de ganar · Temporizadores: 0
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Vex gana la partida… y el reloj de la puerta sigue zumbando. No cuenta (la fase ya es `ganado`), pero sigue prendido, gastando luz. En el tablero, *Temporizadores* dice que quedó uno andando.
+
+#### Gheco sugiere
+Al ganar, `corriendo` pasa a `false` y el efecto se vuelve a correr… pero el intervalo viejo nadie lo apaga. La limpieza:
+
+```tsx
+return () => clearInterval(id);
+```
+
+#### Desafío
+Apagá el reloj al ganar.
+
+#### Pasos
+1. Tocá **Ejecutar**: queda `1` temporizador andando.
+2. En el efecto del cronómetro, después del `setInterval`, agregá `return () => clearInterval(id);`.
+3. Tocá **Ejecutar**. Tienen que quedar `0`.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+
+#### Eventos
+```
+click button "Carta 1"
+click button "Carta 2"
+esperar 2000
+click button "Carta 3"
+click button "Carta 4"
+esperar 2000
+```
+
+#### Estado
+```
+.fase
+.segundos
+temporizadores
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+  }, [corriendo]);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+      <p className="fase">Fase: {juego.fase}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.fase: Fase: ganado
+.segundos: Segundos: 2
+temporizadores: 0
+```
+
+#### Solución
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+      <p className="fase">Fase: {juego.fase}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Esta vez, apenas la puerta se abre, el reloj se calla. Ohm barre una chispa del piso. —Lo que se prende, se apaga. Siempre.
+
+#### Imagen
+- La puerta de piedra con las runas doradas y el reloj de luz apagándose.
+- Ohm (robot bajito de latón, un ojo ámbar, escoba de luz) barre; un troll de estática se queda sin pila.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N03-P3 · El fallo se esconde solo
+
+```meta
+lugar: La puerta de piedra de la Torre
+personajes: Vex, Gheco, Zus
+carta: El segundo reloj | const fallo = juego.elegidas.length === 2 · setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO) · clearTimeout
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Falta el segundo reloj: el que esconde las runas de un fallo, un ratito después, para que se alcancen a ver. Zus ya no quiere apretar *Ocultar* nunca más.
+
+#### Gheco sugiere
+Otro efecto, con `setTimeout`, que depende de si hay un fallo a la vista:
+
+```tsx
+const fallo = juego.elegidas.length === 2;
+useEffect(() => {
+  if (!fallo) return;
+  const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+  return () => clearTimeout(id);
+}, [fallo]);
+```
+
+#### Desafío
+Escondé los fallos solos.
+
+#### Pasos
+1. Donde dice `// El fallo se esconde solo`, escribí el efecto de arriba.
+2. Tocá **Ejecutar**. Después de un fallo y de un segundo, las cuatro tienen que estar ocultas.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+
+#### Eventos
+```
+click button "Carta 1"
+click button "Carta 3"
+esperar 1000
+```
+
+#### Estado
+```
+.oculta #
+.segundos
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  // El fallo se esconde solo
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.oculta #: 4
+.segundos: Segundos: 1
+```
+
+#### Solución
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  const fallo = juego.elegidas.length === 2;
+  useEffect(() => {
+    if (!fallo) return;
+    const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+    return () => clearTimeout(id);
+  }, [fallo]);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La ᚠ y la ᚢ se quedan a la vista un instante, y se dan vuelta solas. Zus se pone a hacer piruetas en el aire. —¡Libre! ¡Libre!
+
+#### Imagen
+- Dos runas dándose vuelta solas en la puerta de piedra, con un relojito de arena de luz al lado.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) haciendo piruetas.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N03-P4 · La puerta de práctica
+
+```meta
+lugar: La puerta de piedra de la Torre
+personajes: Vex, Gheco, Ohm
+carta: useJuego | function useJuego(azar) { useReducer(…) + los dos relojes; return [juego, despachar] as const; } · cada pieza que lo usa, su propio juego
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Ohm quiere una **puerta de práctica** al lado de la de verdad, para que los visitantes aprendan. Ya la escribió (`Practica`), usando un gancho `useJuego`… que no existe: todo el juego está metido adentro de `Puerta`.
+
+#### Gheco sugiere
+Sacá el reducer y los dos relojes de `Puerta` a un gancho propio, que devuelva el par:
+
+```tsx
+function useJuego(azar: Azar) {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+  // … los dos efectos
+  return [juego, despachar] as const;
+}
+```
+
+Y en `Puerta`: `const [juego, despachar] = useJuego(azar);`.
+
+#### Desafío
+Escribí `useJuego` y usalo en `Puerta`.
+
+#### Pasos
+1. Tocá **Ejecutar**: `useJuego` no existe.
+2. Antes de `Puerta`, escribí `function useJuego(azar: Azar) { … }` y mové adentro el `useReducer` y los dos relojes de `Puerta`.
+3. Al final del gancho, `return [juego, despachar] as const;`.
+4. En `Puerta`, dejá solo `const [juego, despachar] = useJuego(azar);` antes del `return`.
+5. Tocá **Ejecutar**. Las dos puertas tienen que andar, cada una con su juego.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+
+#### Eventos
+```
+click button "Carta 1"
+click button "Carta 3"
+esperar 1000
+```
+
+#### Estado
+```
+.oculta #
+.practica
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+const azar: Azar = () => 0.999;
+
+function Puerta() {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  const fallo = juego.elegidas.length === 2;
+  useEffect(() => {
+    if (!fallo) return;
+    const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+    return () => clearTimeout(id);
+  }, [fallo]);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+    </main>
+  );
+}
+
+function Practica() {
+  const [juego] = useJuego(() => 0);
+  return <p className="practica">Práctica: {juego.cartas.length} cartas, {juego.fase}</p>;
+}
+
+export default function Torre() {
+  return (
+    <>
+      <Puerta />
+      <Practica />
+    </>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.oculta #: 4
+.practica: Práctica: 4 cartas, esperando
+```
+
+#### Solución
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+const azar: Azar = () => 0.999;
+
+function useJuego(azar: Azar) {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  const fallo = juego.elegidas.length === 2;
+  useEffect(() => {
+    if (!fallo) return;
+    const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+    return () => clearTimeout(id);
+  }, [fallo]);
+
+  return [juego, despachar] as const;
+}
+
+function Puerta() {
+  const [juego, despachar] = useJuego(azar);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+    </main>
+  );
+}
+
+function Practica() {
+  const [juego] = useJuego(() => 0);
+  return <p className="practica">Práctica: {juego.cartas.length} cartas, {juego.fase}</p>;
+}
+
+export default function Torre() {
+  return (
+    <>
+      <Puerta />
+      <Practica />
+    </>
+  );
+}
+```
+
+#### Al superarla
+Al lado de la puerta de piedra aparece una puerta chiquita, de práctica. Cuando Vex juega en la grande, la chiquita ni se entera: cada una tiene su propio juego. —Un gancho, dos puertas —dice Ohm.
+
+#### Imagen
+- La puerta de piedra grande y, al lado, una puerta chiquita de práctica con sus runas boca abajo.
+- Ohm (robot bajito de latón, un ojo ámbar, escoba de luz) señala la chiquita.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N03-P5 · El mazo que se mezcla sin parar
+
+```meta
+lugar: La puerta de piedra de la Torre
+personajes: Vex, Gheco, Zus
+criatura: troll
+carta: El estado inicial, una vez | useReducer(reducer, nuevoJuego(mazoNuevo())) arma el mazo en cada dibujo · useReducer(reducer, undefined, () => nuevoJuego(mazoNuevo()))
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Zus anota cada vez que alguien mezcla las runas. Y anota, y anota: cada segundo, una mezcla nueva que nadie usa. —¿Quién está mezclando? —pregunta.
+
+#### Gheco sugiere
+`useReducer(reducer, nuevoJuego(mazoNuevo()))` llama a `mazoNuevo()` en **cada** dibujo (React usa el valor solo la primera vez y tira los demás). Con la **función** del tercer argumento, React la llama **una** vez:
+
+```tsx
+useReducer(reducer, undefined, () => nuevoJuego(mazoNuevo()));
+```
+
+#### Desafío
+Hacé que el mazo se mezcle una sola vez.
+
+#### Pasos
+1. Tocá **Ejecutar**: en la salida hay una mezcla por cada dibujo.
+2. Cambiá el `useReducer` por el de arriba.
+3. Tocá **Ejecutar**. Tiene que haber **una** sola mezcla.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+
+#### Eventos
+```
+click button "Carta 1"
+esperar 2000
+```
+
+#### Estado
+```
+.segundos
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+let mezclas = 0;
+const azar: Azar = () => 0.999;
+function mazoNuevo() {
+  mezclas++;
+  console.log('Mezcla número', mezclas);
+  return mezclar(crearCartas(RUNAS), azar);
+}
+
+export default function Puerta() {
+  const [juego, despachar] = useReducer(reducer, nuevoJuego(mazoNuevo()));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+Mezcla número 1
+── Estado ──
+.segundos: Segundos: 2
+```
+
+#### Solución
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+let mezclas = 0;
+const azar: Azar = () => 0.999;
+function mazoNuevo() {
+  mezclas++;
+  console.log('Mezcla número', mezclas);
+  return mezclar(crearCartas(RUNAS), azar);
+}
+
+export default function Puerta() {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mazoNuevo()));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Zus anota una sola mezcla, y la libreta deja de echar humo. Un troll de estática que se divertía revolviendo runas se aburre y se va.
+
+#### Imagen
+- Una libreta de luz con una sola línea anotada; un troll de estática yéndose con las manos en los bolsillos.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) aliviado.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N03-P6 · La puerta que juega sola
+
+```meta
+lugar: La puerta de piedra de la Torre
+personajes: Vex, Gheco, Ohm, Zus, Jexa
+carta: useJuego entero | el reducer con el estado inicial una vez · el cronómetro con [corriendo] · el fallo con [fallo] · las dos limpiezas · as const
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+La puerta está lista para el gancho completo. La pantalla ya lo usa y ya muestra el aviso; falta escribir `useJuego` entero.
+
+#### Gheco sugiere
+Juntá todo lo del nodo adentro de `useJuego`:
+- el `useReducer` con el estado inicial en una función;
+- el cronómetro, con `[corriendo]` y su limpieza;
+- el fallo, con `[fallo]` y su limpieza;
+- `return [juego, despachar] as const;`.
+
+#### Desafío
+Escribí `useJuego` entero.
+
+#### Pasos
+1. Escribí el cuerpo de `useJuego` con las cuatro partes.
+2. Tocá **Ejecutar**. Se juega una partida con un fallo: la puerta se tiene que abrir en `3` movimientos y `2` segundos, sin relojes andando.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+
+#### Eventos
+```
+click button "Carta 1"
+click button "Carta 3"
+esperar 2000
+click button "Carta 1"
+click button "Carta 2"
+click button "Carta 3"
+click button "Carta 4"
+esperar 2000
+```
+
+#### Estado
+```
+.aviso
+temporizadores
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+const azar: Azar = () => 0.999;
+
+function useJuego(azar: Azar) {
+  // El reducer, el cronómetro y el fallo que se esconde
+}
+
+export default function Puerta() {
+  const [juego, despachar] = useJuego(azar);
+  const pares = juego.cartas.filter((c) => c.estado === 'encontrada').length / 2;
+  const aviso = juego.fase === 'ganado'
+    ? `¡La puerta se abre! ${juego.movimientos} movimientos en ${juego.segundos} segundos`
+    : `${pares} de 2 pares`;
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+      <p className="aviso" role="status">{aviso}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.aviso: ¡La puerta se abre! 3 movimientos en 2 segundos
+temporizadores: 0
+```
+
+#### Solución
+```tsx
+import { useEffect, useReducer } from 'react';
+import { RUNAS, crearCartas, mezclar, marcar, type Carta, type Azar } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+const azar: Azar = () => 0.999;
+
+function useJuego(azar: Azar) {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(RUNAS), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  const fallo = juego.elegidas.length === 2;
+  useEffect(() => {
+    if (!fallo) return;
+    const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+    return () => clearTimeout(id);
+  }, [fallo]);
+
+  return [juego, despachar] as const;
+}
+
+export default function Puerta() {
+  const [juego, despachar] = useJuego(azar);
+  const pares = juego.cartas.filter((c) => c.estado === 'encontrada').length / 2;
+  const aviso = juego.fase === 'ganado'
+    ? `¡La puerta se abre! ${juego.movimientos} movimientos en ${juego.segundos} segundos`
+    : `${pares} de 2 pares`;
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} aria-label={`Carta ${c.id}`}
+            onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+      <p className="segundos">Segundos: {juego.segundos}</p>
+      <p className="aviso" role="status">{aviso}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El fallo se esconde solo, el reloj cuenta solo y, cuando la última runa se pone dorada, el reloj se apaga solo. La puerta de piedra **se abre** de par en par, con un ruido de siglos.
+
+Adentro, en penumbra, hay un taller enorme: mesas llenas de vidrios, herramientas colgadas y, al fondo, una **biblioteca** que sube hasta el techo. —El taller del Vidriero —susurra Jexa—. Nadie entró desde que se fue.
+
+#### Imagen
+- La puerta de piedra abierta de par en par; adentro, en penumbra, un taller enorme con mesas de vidrios, herramientas y una biblioteca hasta el techo.
+- Jexa (medusa gigante de luz violeta con borde cian) asomando un tentáculo; Ohm, Zus y Vatio miran desde la puerta.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) da el primer paso adentro; Gheco en su hombro.

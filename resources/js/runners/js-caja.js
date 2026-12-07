@@ -71,7 +71,7 @@ export function execute(world, code, options = {}) {
     const files = [];
     const sources = [...names.map((name) => ({ code: options.files[name], offset: 0, file: name })), ...split.scripts];
     for (const [index, script] of sources.entries()) {
-        const prepared = instrument(script.code, script.file ? -1 : index - names.length, names);
+        const prepared = instrument(script.code, script.file ? -1 : index - names.length, names, Boolean(options.react));
         if (prepared.error) {
             const line = prepared.error.line + script.offset;
             return Promise.resolve({

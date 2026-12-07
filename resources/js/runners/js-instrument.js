@@ -60,7 +60,8 @@ function walk(node, visit) {
 /**
  * @returns {{code: string, error: null} | {code: null, error: {name: string, message: string, original: string, line: number, column: number}}}
  */
-export function instrument(source, index = 0, files = []) {
+/** @param {boolean} [looseImports] React (D132): los import sin extensión o con la del original ('./Pieza', './Pieza.tsx'). */
+export function instrument(source, index = 0, files = [], looseImports = false) {
     const code = String(source ?? '');
     let ast;
     try {
@@ -75,9 +76,11 @@ export function instrument(source, index = 0, files = []) {
     const edits = [];
     // Los otros archivos de la consigna: './vec2.js' pasa a 'caja/vec2.js' (el mapa de importación de la caja). En React
     // (D132) se importa como en Vite, sin extensión o con la del original ('./Pieza', './Pieza.tsx'): es Pieza.js.
+    // En JavaScript y TypeScript no: ahí la ruta tiene que ser la exacta, como en el navegador (hay micro-misiones de eso).
     const resolve = (spec) => {
         const bare = spec.replace(/^\.\//, '');
         if (files.includes(bare)) return bare;
+        if (!looseImports) return null;
         const stem = bare.replace(/\.(jsx?|tsx?|mjs)$/, '');
         return files.find((file) => file.endsWith('.js') && file.slice(0, -3) === stem) ?? null;
     };

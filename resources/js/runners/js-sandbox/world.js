@@ -908,6 +908,17 @@
     define(HTMLFormElement.prototype, 'submit', function submit() {
         notice('formulario', 'form.submit(): la página se habría recargado (sin pasar por el evento submit)');
     });
+    // La caja corre sin el foco del navegador: ahí focus() no mueve document.activeElement.
+    // Se recuerda la última pieza enfocada, para que las teclas de la consigna le lleguen a ella.
+    let lastFocused = null;
+    const nativeFocus = HTMLElement.prototype.focus;
+    const nativeBlur = HTMLElement.prototype.blur;
+    define(HTMLElement.prototype, 'focus', function focus(options) { lastFocused = this; return nativeFocus.call(this, options); });
+    define(HTMLElement.prototype, 'blur', function blur() { if (lastFocused === this) lastFocused = null; return nativeBlur.call(this); });
+    const focusedElement = () => {
+        if (document.activeElement && document.activeElement !== document.body) return document.activeElement;
+        return lastFocused?.isConnected ? lastFocused : null;
+    };
     const isSubmitter = (el) => el instanceof HTMLButtonElement ? el.type === 'submit' : el instanceof HTMLInputElement && ['submit', 'image'].includes(el.type);
     document.addEventListener('click', (event) => {
         const button = event.target instanceof Element ? event.target.closest('button, input') : null;
@@ -1091,7 +1102,7 @@
             const clientY = box.top + (y === undefined ? box.height / 2 : Number(y));
             el.dispatchEvent(new MouseEvent(type, { bubbles: !['mouseenter', 'mouseleave'].includes(type), cancelable: true, clientX, clientY, view: window }));
         };
-        const keyboardTarget = () => document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body;
+        const keyboardTarget = () => focusedElement() ?? document.body;
         const key = (type, name) => keyboardTarget().dispatchEvent(new KeyboardEvent(type, { ...keyInfo(name), bubbles: true, cancelable: true }));
 
         switch (action) {

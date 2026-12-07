@@ -4862,3 +4862,863 @@ En el reflejo del cristal, Vex ve a **otra Vex**, idéntica, que le sonríe.
 - El cristal del Núcleo en primer plano, con dos partes de luz encastradas; en su reflejo, una segunda Vex idéntica que sonríe de forma inquietante.
 - Jexa (medusa gigante de luz violeta con borde cian) toca el cristal con la punta de un tentáculo.
 - Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) mira el reflejo, sorprendida; Zus se esconde detrás de ella; Gheco.
+
+## R04-N07 · Cuándo sí y cuándo no
+
+```meta
+tipo: tema
+padre: R04-N06
+precio: 10
+criatura: ogre
+temas: react.store, react.arquitectura
+usa: react.estado, react.context, react.hooks-propios
+```
+
+### Crónica
+
+Entusiasmada, Vex quiere meter **todo** en el Núcleo: si un menú está abierto, lo que alguien escribe en un campo, el color de cada botón. Zus la frena en seco, con la hélice cruzada.
+
+—¡No, no, no! El Núcleo es para lo que es **de toda la ciudad**. Lo que es de un cartel solo, se queda en el cartel. Si guardás todo acá, el Núcleo se llena de cosas que no le importan a nadie, y yo tengo que anotarlas **todas**.
+
+### Objetivos
+
+- Decidir dónde vive cada dato: en la pieza (`useState`), en la pieza con reglas (`useReducer`), en un contexto o en el almacén.
+- Dejar en la pieza lo que es solo de ella (un menú abierto, lo que se escribe en un campo antes de enviarlo).
+- No guardar en el almacén lo que se calcula: calcularlo en el selector.
+- Volver el almacén al principio con un estado inicial.
+- Escribir ganchos propios sobre el almacén (`usePrecio(id)`).
+
+### Antes de empezar
+
+- R03-N05 (pensar en React) y todo el Núcleo hasta acá.
+
+### Explicación
+
+#### ¿Dónde vive cada dato?
+| El dato… | Va en… |
+|---|---|
+| lo usa **una** pieza (un menú abierto, un campo antes de enviar) | `useState` en esa pieza |
+| lo usa una pieza, con muchas reglas | `useReducer` en esa pieza |
+| lo usan **varias piezas cercanas** | `useState` en la madre común, y props |
+| lo leen **muchas piezas** y cambia **poco** (el tema, el idioma) | un contexto |
+| lo usan **muchas piezas lejanas** y cambia seguido (el carrito, la partida, la sesión) | el almacén |
+| se **calcula** con otros datos | en ningún lado: se calcula (en la pieza o en un selector) |
+
+Empezá siempre por lo más simple (`useState`) y subí solo cuando hace falta.
+
+#### Volver al principio
+```tsx
+const inicial = { fichas: 5, puntos: 0 };
+
+const useArcade = create<Arcade>()((set) => ({
+  ...inicial,
+  reiniciar: () => set(inicial),
+}));
+```
+Con el estado inicial en una constante, `reiniciar` lo vuelve a poner. (Las acciones no se tocan: `set` mezcla.)
+
+#### Ganchos propios sobre el almacén
+```tsx
+function usePrecio(id: number) {
+  return useTienda((s) => s.prismas.find((p) => p.id === id)?.precio ?? 0);
+}
+```
+Si varias piezas eligen lo mismo con el mismo selector, un gancho propio lo escribe una vez.
+
+#### ¿Y Redux?
+**Redux** es la biblioteca de estado más vieja y conocida de React. La idea es la misma que la de `useReducer` (acciones y un reductor) en un almacén global, como Zustand. Vas a encontrarla en muchos proyectos; si sabés `useReducer` y Zustand, la vas a entender enseguida.
+
+### Código de ejemplo
+
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Carrito = { items: string[]; agregar: (p: string) => void; vaciar: () => void };
+
+const useCarrito = create<Carrito>()((set) => ({
+  items: [],
+  agregar: (p) => set((s) => ({ items: [...s.items, p] })),
+  vaciar: () => set({ items: [] }),
+}));
+
+function Encabezado() {
+  const cuantos = useCarrito((s) => s.items.length);   // se calcula
+  return <header>Carrito: {cuantos}</header>;
+}
+
+function Formulario() {
+  const [texto, setTexto] = useState('');                // solo de esta pieza
+  const agregar = useCarrito((s) => s.agregar);
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); agregar(texto); setTexto(''); }}>
+      <input value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <button>Agregar</button>
+    </form>
+  );
+}
+
+export default function App() {
+  return <main><Encabezado /><Formulario /></main>;
+}
+```
+
+### ¿Para qué sirve?
+
+Saber dónde va cada dato es lo que separa una app fácil de cambiar de una que nadie quiere tocar. Un almacén lleno de cosas que no son de todos se vuelve tan desordenado como las props de mano en mano.
+
+### Errores habituales
+
+**Ogro: guardar en el almacén lo que se calcula.** Dos verdades que se separan. Calculalo.
+
+**Todo al almacén.** Un menú abierto o un campo a medio escribir en el almacén redibujan y ensucian el Núcleo. Dejalos en la pieza.
+
+**Copiar el almacén en un `useState`.** Te quedás con una foto vieja (el truco del Gemelo de Espejo, que viene ahora).
+
+### Referencias
+
+- [Elegir la estructura del estado](https://es.react.dev/learn/choosing-the-state-structure) (en castellano).
+- [Reiniciar el estado](https://zustand.docs.pmnd.rs/guides/how-to-reset-state) (en inglés).
+
+### Micro-misión R04-N07-P1 · El menú que no es de nadie más
+
+```meta
+lugar: La sala de control del Núcleo
+personajes: Vex, Gheco, Zus
+carta: Lo de una pieza, en la pieza | un menú abierto lo usa solo el menú · useState en esa pieza · el almacén, para lo de todos
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Vex había guardado en el Núcleo si el **menú** de la sala está abierto o cerrado. Zus protesta: eso no le importa a nadie más que al menú.
+
+#### Gheco sugiere
+`abierto` lo usa **solo** `Menu`: tiene que vivir ahí, con `useState`.
+
+```tsx
+function Menu() {
+  const [abierto, setAbierto] = useState(false);
+  …
+}
+```
+
+En el tablero de piezas se va a ver el estado de `Menu`.
+
+#### Desafío
+Sacá `abierto` del almacén y ponelo en `Menu`.
+
+#### Pasos
+1. En el almacén y en su tipo, borrá `abierto` y `alternar`.
+2. En `Menu`, cambiá las dos líneas de `useSala` por `const [abierto, setAbierto] = useState(false);`.
+3. En el botón: `onClick={() => setAbierto(!abierto)}`.
+4. Tocá **Ejecutar**. En las piezas, `Menu` tiene que mostrar su estado: `true`.
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+li #
+componentes
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Sala = { energia: number; abierto: boolean; alternar: () => void };
+
+const useSala = create<Sala>()((set) => ({
+  energia: 40,
+  abierto: false,
+  alternar: () => set((s) => ({ abierto: !s.abierto })),
+}));
+
+function Menu() {
+  const abierto = useSala((s) => s.abierto);
+  const alternar = useSala((s) => s.alternar);
+  return (
+    <nav>
+      <button onClick={alternar}>Menú</button>
+      {abierto && <ul><li>Energía</li><li>Carteles</li></ul>}
+    </nav>
+  );
+}
+
+export default function App() {
+  return <Menu />;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 2
+componentes: App
+componentes:   Menu estado: true
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Sala = { energia: number };
+
+const useSala = create<Sala>()(() => ({
+  energia: 40,
+}));
+
+function Menu() {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <nav>
+      <button onClick={() => setAbierto(!abierto)}>Menú</button>
+      {abierto && <ul><li>Energía</li><li>Carteles</li></ul>}
+    </nav>
+  );
+}
+
+export default function App() {
+  return <Menu />;
+}
+```
+
+#### Al superarla
+El menú se abre y se cierra por su cuenta, sin molestar al Núcleo. Zus borra un renglón de su libreta con alivio: una cosa menos que anotar.
+
+#### Imagen
+- Un menú de luz desplegado en la sala de control, con dos opciones.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) borra un renglón de su libreta con alivio.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) toca el menú; Gheco.
+
+### Micro-misión R04-N07-P2 · El ogro del total guardado
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, Zus, la señora Lumen
+criatura: ogre
+carta: Se calcula en el selector | useCarrito((s) => s.items.length) · no guardar el total · nunca se separa
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Lumen conectó su carrito al Núcleo, pero un **ogro** le guardó la **cantidad** aparte. Al sacar un prisma, la lista se achica y la cantidad no.
+
+#### Gheco sugiere
+La cantidad **se calcula**: es `items.length`. En el selector:
+
+```tsx
+const cuantos = useCarrito((s) => s.items.length);
+```
+
+#### Desafío
+Sacá `cuantos` del almacén y calculalo en el selector.
+
+#### Pasos
+1. Tocá **Ejecutar**: después de agregar dos y sacar uno, dice `2`.
+2. En el tipo y en el almacén, borrá `cuantos`, y en `agregar` borrá `cuantos: s.cuantos + 1`.
+3. En `Encabezado`, cambiá el selector por `(s) => s.items.length`.
+4. Tocá **Ejecutar**. Tiene que decir `Carrito: 1`.
+
+#### Eventos
+```
+click button "Agregar"
+click button "Agregar"
+click button "Sacar"
+```
+
+#### Estado
+```
+header
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Carrito = { items: string[]; cuantos: number; agregar: (p: string) => void; sacar: () => void };
+
+const useCarrito = create<Carrito>()((set) => ({
+  items: [],
+  cuantos: 0,
+  agregar: (p) => set((s) => ({ items: [...s.items, p], cuantos: s.cuantos + 1 })),
+  sacar: () => set((s) => ({ items: s.items.slice(0, -1) })),
+}));
+
+function Encabezado() {
+  const cuantos = useCarrito((s) => s.cuantos);
+  return <header>Carrito: {cuantos}</header>;
+}
+
+function Botones() {
+  const agregar = useCarrito((s) => s.agregar);
+  const sacar = useCarrito((s) => s.sacar);
+  return (
+    <div>
+      <button onClick={() => agregar('cian')}>Agregar</button>
+      <button onClick={sacar}>Sacar</button>
+    </div>
+  );
+}
+
+export default function App() {
+  return <main><Encabezado /><Botones /></main>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+header: Carrito: 1
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Carrito = { items: string[]; agregar: (p: string) => void; sacar: () => void };
+
+const useCarrito = create<Carrito>()((set) => ({
+  items: [],
+  agregar: (p) => set((s) => ({ items: [...s.items, p] })),
+  sacar: () => set((s) => ({ items: s.items.slice(0, -1) })),
+}));
+
+function Encabezado() {
+  const cuantos = useCarrito((s) => s.items.length);
+  return <header>Carrito: {cuantos}</header>;
+}
+
+function Botones() {
+  const agregar = useCarrito((s) => s.agregar);
+  const sacar = useCarrito((s) => s.sacar);
+  return (
+    <div>
+      <button onClick={() => agregar('cian')}>Agregar</button>
+      <button onClick={sacar}>Sacar</button>
+    </div>
+  );
+}
+
+export default function App() {
+  return <main><Encabezado /><Botones /></main>;
+}
+```
+
+#### Al superarla
+El encabezado del puesto dice *Carrito: 1*, justo lo que hay. Lumen se acomoda los anteojos de prisma. —Esto ya lo habíamos arreglado en mi cartel viejo, ¿no? —Sí —dice Vex—. El ogro es el mismo; el Núcleo, no.
+
+#### Imagen
+- El puesto de Lumen con un encabezado de neón que dice *Carrito: 1* y un carrito de vidrio con un solo prisma.
+- La señora Lumen (anteojos de prisma, chal violeta, delantal con prismas) se acomoda los anteojos.
+- Un ogro de vidrio rajado se va; Vex (androide de vitral con piernas) y Gheco.
+
+### Micro-misión R04-N07-P3 · Temporada nueva
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Zus, Lía
+carta: Reiniciar | const inicial = { … } · create(() => ({ ...inicial, reiniciar: () => set(inicial) })) · las acciones no se tocan
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Lía quiere un botón para **reiniciar** la máquina: fichas y puntos al principio. Vex escribe los valores de nuevo a mano en la acción… y Zus le marca que si algún día cambian los iniciales, va a tener que cambiarlos en dos lugares.
+
+#### Gheco sugiere
+Guardá el estado inicial en una constante y usala dos veces: al crear y al reiniciar.
+
+```tsx
+const inicial = { fichas: 5, puntos: 0 };
+
+const useArcade = create<Arcade>()((set) => ({
+  ...inicial,
+  reiniciar: () => set(inicial),
+}));
+```
+
+`set(inicial)` mezcla: las acciones quedan como estaban.
+
+#### Desafío
+Usá la constante `inicial` en el almacén y en `reiniciar`.
+
+#### Pasos
+1. En el almacén, cambiá `fichas: 5, puntos: 0,` por `...inicial,`.
+2. Cambiá el `___` de `reiniciar` por `() => set(inicial)`.
+3. Tocá **Ejecutar**. Juega dos veces y reinicia: `Fichas 5, puntos 0`.
+
+#### Eventos
+```
+click button "Jugar"
+click button "Jugar"
+click button "Reiniciar"
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Arcade = { fichas: number; puntos: number; jugar: () => void; reiniciar: () => void };
+
+const inicial = { fichas: 5, puntos: 0 };
+
+const useArcade = create<Arcade>()((set) => ({
+  fichas: 5,
+  puntos: 0,
+  jugar: () => set((s) => ({ fichas: s.fichas - 1, puntos: s.puntos + 10 })),
+  reiniciar: ___,
+}));
+
+export default function Maquina() {
+  const { fichas, puntos, jugar, reiniciar } = useArcade();
+  return (
+    <main>
+      <p>Fichas {fichas}, puntos {puntos}</p>
+      <button onClick={jugar}>Jugar</button>
+      <button onClick={reiniciar}>Reiniciar</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Fichas 5, puntos 0
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Arcade = { fichas: number; puntos: number; jugar: () => void; reiniciar: () => void };
+
+const inicial = { fichas: 5, puntos: 0 };
+
+const useArcade = create<Arcade>()((set) => ({
+  ...inicial,
+  jugar: () => set((s) => ({ fichas: s.fichas - 1, puntos: s.puntos + 10 })),
+  reiniciar: () => set(inicial),
+}));
+
+export default function Maquina() {
+  const { fichas, puntos, jugar, reiniciar } = useArcade();
+  return (
+    <main>
+      <p>Fichas {fichas}, puntos {puntos}</p>
+      <button onClick={jugar}>Jugar</button>
+      <button onClick={reiniciar}>Reiniciar</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La máquina vuelve a *Fichas 5, puntos 0* con un sonido de campanita. Lía ya está lista para la próxima. Zus anota los valores iniciales una sola vez, en un solo lugar.
+
+#### Imagen
+- Una máquina de arcade con la pantalla en *Fichas 5, puntos 0* y una campanita de luz sonando.
+- Lía (12 años, campera cerrada violeta, trenza) con las manos en los controles, lista.
+- Zus (dron de vidrio y latón, un ojo ámbar) anota; Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R04-N07-P4 · Escribir antes de enviar
+
+```meta
+lugar: El buzón de la plaza
+personajes: Vex, Gheco, Zus
+carta: El campo, en la pieza | lo que se escribe es de la pieza (useState) · al enviar, recién la acción del almacén · y se vacía el campo
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+En el buzón de la plaza, la gente deja pedidos para el Núcleo. Vex había guardado en el Núcleo **cada letra** que se escribía en el campo. Zus casi se desmaya: la libreta se llenó de letras sueltas.
+
+#### Gheco sugiere
+Lo que se escribe en el campo es de la pieza, hasta que se **envía**. Recién ahí va al almacén:
+
+```tsx
+const [texto, setTexto] = useState('');
+const agregar = usePedidos((s) => s.agregar);
+
+<form onSubmit={(e) => { e.preventDefault(); agregar(texto); setTexto(''); }}>
+```
+
+#### Desafío
+Sacá el texto del almacén y ponelo en `Buzon`.
+
+#### Pasos
+1. En el tipo y el almacén, borrá `texto` y `escribir`, y en `agregar`, dejá solo la lista (que reciba `texto` como parámetro).
+2. En `Buzon`: `const [texto, setTexto] = useState('');`, el `onChange` con `setTexto`, y al enviar, `agregar(texto)` y `setTexto('')`.
+3. Tocá **Ejecutar**. Se envía *Más luz en la plaza*: tiene que quedar en la lista, el campo vacío, y en las piezas, el estado de `Buzon`.
+
+#### Eventos
+```
+escribir #pedido Más luz en la plaza
+enviar form
+```
+
+#### Estado
+```
+li
+#pedido @value
+componentes
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Pedidos = { lista: string[]; texto: string; escribir: (t: string) => void; agregar: () => void };
+
+const usePedidos = create<Pedidos>()((set) => ({
+  lista: [],
+  texto: '',
+  escribir: (t) => set({ texto: t }),
+  agregar: () => set((s) => ({ lista: [...s.lista, s.texto], texto: '' })),
+}));
+
+function Buzon() {
+  const texto = usePedidos((s) => s.texto);
+  const escribir = usePedidos((s) => s.escribir);
+  const agregar = usePedidos((s) => s.agregar);
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); agregar(); }}>
+      <input id="pedido" value={texto} onChange={(e) => escribir(e.target.value)} />
+      <button>Enviar</button>
+    </form>
+  );
+}
+
+function Lista() {
+  const lista = usePedidos((s) => s.lista);
+  return <ul>{lista.map((p) => <li key={p}>{p}</li>)}</ul>;
+}
+
+export default function App() {
+  return <main><Buzon /><Lista /></main>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Más luz en la plaza
+#pedido @value: (vacío)
+componentes: App
+componentes:   Buzon estado: ''
+componentes:   Lista
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Pedidos = { lista: string[]; agregar: (texto: string) => void };
+
+const usePedidos = create<Pedidos>()((set) => ({
+  lista: [],
+  agregar: (texto) => set((s) => ({ lista: [...s.lista, texto] })),
+}));
+
+function Buzon() {
+  const [texto, setTexto] = useState('');
+  const agregar = usePedidos((s) => s.agregar);
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); agregar(texto); setTexto(''); }}>
+      <input id="pedido" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <button>Enviar</button>
+    </form>
+  );
+}
+
+function Lista() {
+  const lista = usePedidos((s) => s.lista);
+  return <ul>{lista.map((p) => <li key={p}>{p}</li>)}</ul>;
+}
+
+export default function App() {
+  return <main><Buzon /><Lista /></main>;
+}
+```
+
+#### Al superarla
+El pedido entra al Núcleo de una sola vez, entero: *Más luz en la plaza*. La libreta de Zus, por fin, deja de llenarse de letras sueltas.
+
+#### Imagen
+- Un buzón de vidrio en la plaza con un pedido de luz entrando como una carta brillante.
+- Zus (dron de vidrio y latón, un ojo ámbar) tira a la basura un montón de letras sueltas.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) escribe en el buzón; Gheco.
+
+### Micro-misión R04-N07-P5 · La receta del precio
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, la señora Lumen
+carta: Ganchos sobre el almacén | function usePrecio(id) { return useTienda((s) => …) } · el selector, escrito una vez · cada pieza lo usa con su dato
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+En el puesto de Lumen, muchas piezas buscan el **precio** de un prisma por su número: la fila, el carrito, la vidriera. Cada una escribe el mismo selector largo.
+
+#### Gheco sugiere
+Un gancho propio (R03-N04) puede usar el almacén por dentro:
+
+```tsx
+function usePrecio(id: number) {
+  return useTienda((s) => s.prismas.find((p) => p.id === id)?.precio ?? 0);
+}
+```
+
+`?.precio ?? 0`: si no encuentra el prisma, `0`.
+
+#### Desafío
+Escribí `usePrecio` y usalo en `Etiqueta`.
+
+#### Pasos
+1. Completá `usePrecio` con el `return` de arriba.
+2. En `Etiqueta`, cambiá el `___` por `usePrecio(id)`.
+3. Tocá **Ejecutar**. Las etiquetas tienen que decir `3`, `9` y `0`.
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+import { create } from 'zustand';
+
+type Prisma = { id: number; nombre: string; precio: number };
+type Tienda = { prismas: Prisma[] };
+
+const useTienda = create<Tienda>()(() => ({
+  prismas: [
+    { id: 1, nombre: 'Cian', precio: 3 },
+    { id: 2, nombre: 'Dorado', precio: 9 },
+  ],
+}));
+
+function usePrecio(id: number) {
+  // tu receta
+}
+
+function Etiqueta({ id }: { id: number }) {
+  const precio = ___;
+  return <li>Prisma {id}: {precio}</li>;
+}
+
+export default function Vidriera() {
+  return (
+    <ul>
+      <Etiqueta id={1} />
+      <Etiqueta id={2} />
+      <Etiqueta id={7} />
+    </ul>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Prisma 1: 3
+li: Prisma 2: 9
+li: Prisma 7: 0
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Prisma = { id: number; nombre: string; precio: number };
+type Tienda = { prismas: Prisma[] };
+
+const useTienda = create<Tienda>()(() => ({
+  prismas: [
+    { id: 1, nombre: 'Cian', precio: 3 },
+    { id: 2, nombre: 'Dorado', precio: 9 },
+  ],
+}));
+
+function usePrecio(id: number) {
+  return useTienda((s) => s.prismas.find((p) => p.id === id)?.precio ?? 0);
+}
+
+function Etiqueta({ id }: { id: number }) {
+  const precio = usePrecio(id);
+  return <li>Prisma {id}: {precio}</li>;
+}
+
+export default function Vidriera() {
+  return (
+    <ul>
+      <Etiqueta id={1} />
+      <Etiqueta id={2} />
+      <Etiqueta id={7} />
+    </ul>
+  );
+}
+```
+
+#### Al superarla
+Las etiquetas de la vidriera se encienden con sus precios; la del prisma 7, que no existe, dice *0* tranquila. Lumen pega la receta en la pared de su puesto, al lado de la del té.
+
+#### Imagen
+- Una vidriera de prismas con etiquetas de luz: *3*, *9* y *0*.
+- La señora Lumen (anteojos de prisma, chal violeta, delantal con prismas) pega una tarjeta de receta en la pared.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R04-N07-P6 · La tienda de Lumen con Núcleo
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, Zus, la señora Lumen
+carta: Cada dato en su lugar | el carrito, en el almacén (lo usan piezas lejanas) · el buscador, en la pieza · el total, calculado
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Lumen quiere el cartel definitivo: un **encabezado** con cuántos prismas llevás y el total, una **lista** con buscador, y un botón **Llevar** en cada fila. Las piezas están lejos unas de otras. Vex decide dónde va cada dato antes de escribir.
+
+#### Gheco sugiere
+- **El carrito**: lo usan el encabezado y las filas, lejos: en el **almacén**.
+- **El texto del buscador**: solo lo usa la lista: `useState` en la lista.
+- **Cuántos y el total**: se **calculan** en el selector del encabezado.
+
+Para el total con un selector que devuelve un número:
+```tsx
+const total = useCarrito((s) => s.items.reduce((suma, p) => suma + p.precio, 0));
+```
+
+#### Desafío
+Completá el almacén del carrito y las dos piezas.
+
+#### Pasos
+1. En el almacén, escribí `agregar: (p) => set((s) => ({ items: [...s.items, p] })),`.
+2. En `Encabezado`, calculá `cuantos` (con `items.length`) y `total` (con el `reduce` de arriba), cada uno con su selector.
+3. En `Lista`, creá el estado `texto` y filtrá `prismas` con `includes(texto)`. Tomá `agregar` del almacén para el botón **Llevar**.
+4. Tocá **Ejecutar**. Llevando el cian y el dorado: `2 prismas, 12 de total`.
+
+#### Eventos
+```
+click li:nth-child(1) button
+escribir #buscar Dor
+click li:nth-child(1) button
+```
+
+#### Estado
+```
+header
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Prisma = { id: number; nombre: string; precio: number };
+type Carrito = { items: Prisma[]; agregar: (p: Prisma) => void };
+
+const prismas: Prisma[] = [
+  { id: 1, nombre: 'Cian', precio: 3 },
+  { id: 2, nombre: 'Violeta', precio: 4 },
+  { id: 3, nombre: 'Dorado', precio: 9 },
+];
+
+const useCarrito = create<Carrito>()((set) => ({
+  items: [],
+  agregar: ___,
+}));
+
+function Encabezado() {
+  // cuantos y total
+  return <header>{cuantos} prismas, {total} de total</header>;
+}
+
+function Lista() {
+  // texto, visibles y agregar
+  return (
+    <section>
+      <input id="buscar" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <ul>
+        {visibles.map((p) => <li key={p.id}>{p.nombre} <button onClick={() => agregar(p)}>Llevar</button></li>)}
+      </ul>
+    </section>
+  );
+}
+
+export default function Tienda() {
+  return <main><Encabezado /><Lista /></main>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+header: 2 prismas, 12 de total
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Prisma = { id: number; nombre: string; precio: number };
+type Carrito = { items: Prisma[]; agregar: (p: Prisma) => void };
+
+const prismas: Prisma[] = [
+  { id: 1, nombre: 'Cian', precio: 3 },
+  { id: 2, nombre: 'Violeta', precio: 4 },
+  { id: 3, nombre: 'Dorado', precio: 9 },
+];
+
+const useCarrito = create<Carrito>()((set) => ({
+  items: [],
+  agregar: (p) => set((s) => ({ items: [...s.items, p] })),
+}));
+
+function Encabezado() {
+  const cuantos = useCarrito((s) => s.items.length);
+  const total = useCarrito((s) => s.items.reduce((suma, p) => suma + p.precio, 0));
+  return <header>{cuantos} prismas, {total} de total</header>;
+}
+
+function Lista() {
+  const [texto, setTexto] = useState('');
+  const visibles = prismas.filter((p) => p.nombre.includes(texto));
+  const agregar = useCarrito((s) => s.agregar);
+  return (
+    <section>
+      <input id="buscar" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <ul>
+        {visibles.map((p) => <li key={p.id}>{p.nombre} <button onClick={() => agregar(p)}>Llevar</button></li>)}
+      </ul>
+    </section>
+  );
+}
+
+export default function Tienda() {
+  return <main><Encabezado /><Lista /></main>;
+}
+```
+
+#### Al superarla
+El cartel nuevo de Lumen funciona como un reloj: el encabezado cuenta y suma, la lista busca, y cada cosa vive donde tiene que vivir. Lumen le regala a Vex un prisma cian chiquito. —Para que te acuerdes de mí allá donde vayas.
+
+Esa noche, cuando Vex vuelve a la plaza del Núcleo, la **otra Vex** la está esperando.
+
+#### Imagen
+- El puesto de Lumen con el cartel nuevo funcionando: encabezado con *2 prismas, 12 de total*, buscador y lista.
+- La señora Lumen (anteojos de prisma, chal violeta, delantal con prismas) le da a Vex un prisma cian chiquito.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) lo recibe; al fondo, en la plaza, una silueta idéntica a Vex la espera; Gheco.

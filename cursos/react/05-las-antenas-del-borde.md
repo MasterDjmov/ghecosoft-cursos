@@ -5223,3 +5223,682 @@ Vex siente algo raro en el pecho: el Núcleo late más fuerte. Y en sus brazos, 
 - La cabina del Correo, accesible: un formulario abierto con el campo enfocado (un borde de luz), una cruz con su nombre y un aviso que suena.
 - Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) emocionado; el perro guía de cristal apoyado en su pierna.
 - Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) con las líneas de neón de los brazos encendiéndose hasta los hombros; Onda y Gheco.
+
+## R05-N09 · Jefe: los Drones Sin Señal
+
+```meta
+tipo: jefe
+padre: R05-N06
+precio: 10
+criatura: dragon
+insignia: Antena del Enjambre
+insignia_descripcion: Venciste a los Drones Sin Señal: tus pantallas esperan, avisan, se cuidan de lo que falla y no dejan que lo viejo pise a lo nuevo.
+usa: react.datos, react.router, react.acciones, react.accesibilidad
+```
+
+### Crónica
+
+La nube de drones termina de juntarse sobre el Borde y forma una figura enorme: un **enjambre** con forma de pájaro, hecho de cientos de drones de vidrio que zumban y titilan. Cada vez que bate las alas, una antena se cae, una pantalla se cuelga o un mensaje llega tarde y pisa a otro.
+
+—Son los **Drones Sin Señal** —dice Onda, con los auriculares en el cuello—. Se alimentan de las pantallas que no saben esperar. Las que se cuelgan en *Cargando…*, las que se caen enteras por un error, las que muestran lo viejo encima de lo nuevo.
+
+Lucio, desde la cabina, levanta el bastón hacia el ruido. —Y las que no avisan —agrega—. Esas les encantan.
+
+### Objetivos
+
+- Integrar todo lo de las Antenas: pedidos con cargando, error y cancelación; rutas con parámetros; límites de error; avisos que se leen.
+- Encontrar y arreglar cada **truco** de los drones.
+
+### Antes de empezar
+
+- Los nodos de las Antenas del Borde (R05-N01 a R05-N06).
+
+### Explicación
+
+#### Cómo encarar un jefe
+1. **Leé la consigna entera** y mirá qué tiene que mostrar la pantalla al final.
+2. **Ejecutá el código como está**, y mirá los pedidos del tablero: cuáles salen, cuáles vuelven y cómo.
+3. **Buscá los trucos de los drones** (la tabla de abajo).
+4. **Arreglalos de a uno**, y ejecutá después de cada cambio.
+
+#### Los trucos de los drones
+| Los drones… | La defensa |
+|---|---|
+| contestan con un error (404, 500) y la pantalla lo toma como datos | `if (!res.ok) throw new Error(datos.error)` |
+| dejan la pantalla colgada en *Cargando…* cuando algo falla | `setCargando(false)` en el `finally` |
+| contestan tarde y lo viejo pisa a lo nuevo | `AbortController` en la limpieza, y `[id]` en la lista |
+| rompen una pieza y se llevan toda la app | un **límite de error** alrededor de lo que puede fallar |
+| cambian el aviso en silencio | `role="status"` |
+
+### Micro-misión R05-N09-P1 · El dron fantasma
+
+```meta
+lugar: El Borde, bajo el enjambre
+personajes: Vex, Gheco, Onda, los Drones Sin Señal
+criatura: orc
+carta: Truco 1 | el dron 9 no existe: el Puerto contesta 404 · sin res.ok, el error se toma como datos y la pieza revienta
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+El primer truco: un dron del enjambre se hace pasar por el **dron 9** de la red. La pantalla le pide sus datos al Puerto, que contesta que no existe… y la pantalla, que no lo revisa, intenta leer el nombre de un dron que no hay. Revienta.
+
+#### Gheco sugiere
+El Puerto contesta con un 404 y `{ error: '…' }`. Sin mirar `res.ok`, ese objeto termina en `setPuesto`, y `puesto.nombre.toUpperCase()` revienta. Lanzá el error y mostralo:
+
+```tsx
+if (!res.ok) throw new Error(datos.error);
+```
+
+#### Desafío
+Hacé que la pantalla muestre el error del dron 9 en vez de reventar.
+
+#### Pasos
+1. Tocá **Ejecutar**: aparece el orco (`Cannot read properties of undefined`).
+2. En `pedir`, después de `const datos = await res.json();`, agregá `if (!res.ok) throw new Error(datos.error);`.
+3. Tocá **Ejecutar**. Tiene que verse el aviso del Puerto.
+
+#### Ruta
+```
+/dron/9
+```
+
+#### Estado
+```
+.estado
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+
+type Puesto = { id: number; nombre: string; precio: number };
+
+function Dron() {
+  const { id } = useParams();
+  const [puesto, setPuesto] = useState<Puesto | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const control = new AbortController();
+    async function pedir() {
+      try {
+        const res = await fetch(`/puerto/puestos/${id}`, { signal: control.signal });
+        const datos = await res.json();
+        setPuesto(datos);
+      } catch (e) {
+        if (control.signal.aborted) return;
+        setError(e instanceof Error ? e.message : 'Algo falló.');
+      }
+    }
+    pedir();
+    return () => control.abort();
+  }, [id]);
+
+  if (error) return <p className="estado">{error}</p>;
+  if (!puesto) return <p className="estado">Cargando…</p>;
+  return <p className="estado">Dron {id}: {puesto.nombre.toUpperCase()}</p>;
+}
+
+export default function Red() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/dron/:id" element={<Dron />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.estado: No hay ningún puesto con el número 9.
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+
+type Puesto = { id: number; nombre: string; precio: number };
+
+function Dron() {
+  const { id } = useParams();
+  const [puesto, setPuesto] = useState<Puesto | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const control = new AbortController();
+    async function pedir() {
+      try {
+        const res = await fetch(`/puerto/puestos/${id}`, { signal: control.signal });
+        const datos = await res.json();
+        if (!res.ok) throw new Error(datos.error);
+        setPuesto(datos);
+      } catch (e) {
+        if (control.signal.aborted) return;
+        setError(e instanceof Error ? e.message : 'Algo falló.');
+      }
+    }
+    pedir();
+    return () => control.abort();
+  }, [id]);
+
+  if (error) return <p className="estado">{error}</p>;
+  if (!puesto) return <p className="estado">Cargando…</p>;
+  return <p className="estado">Dron {id}: {puesto.nombre.toUpperCase()}</p>;
+}
+
+export default function Red() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/dron/:id" element={<Dron />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+La pantalla no revienta: dice, tranquila, que no hay ningún dron con ese número. El dron fantasma, descubierto, se apaga y cae del enjambre como una piedrita de vidrio. El pájaro de drones pierde una pluma.
+
+#### Imagen
+- Un enjambre enorme de drones de vidrio con forma de pájaro sobre el Borde; un dron se apaga y cae como una piedrita.
+- Una pantalla de la red con un aviso tranquilo: *No hay ningún dron con ese número*.
+- Vex (androide de vitral con una luz en el centro del cuerpo y líneas de neón en los brazos, chaqueta obsidiana con ribetes cian), Onda (auriculares, campera técnica cerrada gris con ribetes verdes) y Gheco.
+
+### Micro-misión R05-N09-P2 · La pantalla colgada
+
+```meta
+lugar: El Borde, bajo el enjambre
+personajes: Vex, Gheco, Onda, los Drones Sin Señal
+criatura: ogre
+carta: Truco 2 | si el pedido falla, el «cargando» se queda prendido · setCargando(false) en el finally
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Segundo truco: los drones tiran la torre de la grúa. La pantalla del estado del muelle muestra el error… **y** sigue diciendo *Cargando…* al lado, como si todavía esperara.
+
+#### Gheco sugiere
+`setCargando(false)` está solo en el camino bueno. Si algo falla, nadie lo apaga. Va en el `finally`, que corre siempre:
+
+```tsx
+} finally {
+  if (!control.signal.aborted) setCargando(false);
+}
+```
+
+#### Desafío
+Apagá el «cargando» también cuando el pedido falla.
+
+#### Pasos
+1. Tocá **Ejecutar**: se ven el error y el *Cargando…*.
+2. Sacá `setCargando(false);` de adentro del `try`.
+3. Después del `catch`, agregá el `finally` de arriba.
+4. Tocá **Ejecutar**. Tiene que quedar solo el error.
+
+#### Estado
+```
+.cargando #
+.error
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+
+export default function Muelle() {
+  const [mensaje, setMensaje] = useState('');
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const control = new AbortController();
+    async function pedir() {
+      try {
+        const res = await fetch('/puerto/error', { signal: control.signal });
+        const datos = await res.json();
+        if (!res.ok) throw new Error(datos.error);
+        setMensaje(datos.mensaje);
+        setCargando(false);
+      } catch (e) {
+        if (control.signal.aborted) return;
+        setError(e instanceof Error ? e.message : 'Algo falló.');
+      }
+    }
+    pedir();
+    return () => control.abort();
+  }, []);
+
+  return (
+    <main>
+      {cargando && <p className="cargando">Cargando…</p>}
+      {error && <p className="error">{error}</p>}
+      {mensaje && <p>{mensaje}</p>}
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.cargando #: 0
+.error: Se cayó una grúa en el muelle. Probá más tarde.
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+
+export default function Muelle() {
+  const [mensaje, setMensaje] = useState('');
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const control = new AbortController();
+    async function pedir() {
+      try {
+        const res = await fetch('/puerto/error', { signal: control.signal });
+        const datos = await res.json();
+        if (!res.ok) throw new Error(datos.error);
+        setMensaje(datos.mensaje);
+      } catch (e) {
+        if (control.signal.aborted) return;
+        setError(e instanceof Error ? e.message : 'Algo falló.');
+      } finally {
+        if (!control.signal.aborted) setCargando(false);
+      }
+    }
+    pedir();
+    return () => control.abort();
+  }, []);
+
+  return (
+    <main>
+      {cargando && <p className="cargando">Cargando…</p>}
+      {error && <p className="error">{error}</p>}
+      {mensaje && <p>{mensaje}</p>}
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El *Cargando…* se apaga, y queda solo el aviso de la grúa: claro, quieto, honesto. Los drones que zumbaban alrededor de la pantalla colgada se quedan sin nada que comer y se desprenden del enjambre. El pájaro pierde un ala de luz.
+
+#### Imagen
+- El enjambre-pájaro de drones perdiendo un ala, que se deshace en drones sueltos y apagados.
+- Una pantalla con un solo aviso, sin el *Cargando…*.
+- Vex (androide de vitral con una luz en el centro del cuerpo y líneas de neón en los brazos, chaqueta obsidiana con ribetes cian), Onda y Gheco.
+
+### Micro-misión R05-N09-P3 · El eco del dron lento
+
+```meta
+lugar: El Borde, bajo el enjambre
+personajes: Vex, Gheco, Onda, los Drones Sin Señal
+criatura: troll
+carta: Truco 3 | se cambia de camino y la respuesta vieja llega tarde y pisa · AbortController en la limpieza y [id] en la lista
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Tercer truco: Vex abre el canal del **dron lento** y enseguida cambia al del **dron cercano**. Pero el lento contesta tarde, y su mensaje aparece en la pantalla del cercano. El enjambre se ríe con un zumbido.
+
+#### Gheco sugiere
+Hay **dos** trucos juntos:
+- el efecto tiene `[]`: al cambiar de camino, no vuelve a pedir;
+- no hay limpieza: la respuesta vieja pisa a la nueva.
+
+```tsx
+useEffect(() => {
+  const control = new AbortController();
+  … fetch(…, { signal: control.signal }) …
+  return () => control.abort();
+}, [canal]);
+```
+
+#### Desafío
+Hacé que la pantalla muestre siempre el canal del camino.
+
+#### Pasos
+1. Tocá **Ejecutar**: en `/canal/hola` se ve el mensaje del lento.
+2. Creá el `control` al principio del efecto y pasale `{ signal: control.signal }` al `fetch`.
+3. En el `catch`, agregá `if (control.signal.aborted) return;` al principio.
+4. Devolvé `() => control.abort()` y cambiá `[]` por `[canal]`.
+5. Tocá **Ejecutar**. Tiene que verse el saludo de Elefa, y el pedido lento, cortado.
+
+#### Ruta
+```
+/canal/lento
+```
+
+#### Eventos
+```
+ir /canal/hola
+```
+
+#### Estado
+```
+.mensaje
+pedidos
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+
+function Canal() {
+  const { canal } = useParams();
+  const [mensaje, setMensaje] = useState('');
+
+  useEffect(() => {
+    async function pedir() {
+      try {
+        const res = await fetch(`/puerto/${canal}`);
+        const datos = await res.json();
+        setMensaje(datos.mensaje);
+      } catch (e) {
+        setMensaje(e instanceof Error ? e.message : 'Algo falló.');
+      }
+    }
+    pedir();
+  }, []);
+
+  return <p className="mensaje">{mensaje}</p>;
+}
+
+export default function Red() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/canal/:canal" element={<Canal />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.mensaje: ¡Hola, Nima! Te escribe Elefa desde el Puerto.
+pedidos: GET /puerto/lento → cancelado
+pedidos: GET /puerto/hola → 200
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+
+function Canal() {
+  const { canal } = useParams();
+  const [mensaje, setMensaje] = useState('');
+
+  useEffect(() => {
+    const control = new AbortController();
+    async function pedir() {
+      try {
+        const res = await fetch(`/puerto/${canal}`, { signal: control.signal });
+        const datos = await res.json();
+        setMensaje(datos.mensaje);
+      } catch (e) {
+        if (control.signal.aborted) return;
+        setMensaje(e instanceof Error ? e.message : 'Algo falló.');
+      }
+    }
+    pedir();
+    return () => control.abort();
+  }, [canal]);
+
+  return <p className="mensaje">{mensaje}</p>;
+}
+
+export default function Red() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/canal/:canal" element={<Canal />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Vex cambia de canal y la señal del dron lento se **corta** en el aire. La pantalla muestra el saludo de Elefa, limpio. El enjambre deja de reírse: sin ecos que confundan, pierde su otra ala, y lo que queda es un cuerpo de drones que zumba bajito, desesperado.
+
+#### Imagen
+- El enjambre de drones sin alas, un cuerpo apretado que zumba bajito; una señal cortada en el aire con chispas.
+- Una pantalla con el saludo de Elefa, desde el Puerto.
+- Vex (androide de vitral con una luz en el centro del cuerpo y líneas de neón en los brazos, chaqueta obsidiana con ribetes cian), Onda y Gheco.
+
+### Micro-misión R05-N09-P4 · La red que aguanta
+
+```meta
+lugar: El Borde, bajo el enjambre
+personajes: Vex, Gheco, Onda, Lucio, Ohm, los Drones Sin Señal
+carta: Los Drones, vencidos | marco con NavLink y Outlet · el pedido por parámetro con res.ok, AbortController y finally · un límite de error · role="status"
+recompensa: xp 30, oro 20
+```
+
+#### Escena
+Lo que queda del enjambre se tira entero contra la **red de drones** del Borde: la pantalla donde la gente elige un dron y ve su puesto. Tiene que aguantar todo junto: drones que no existen, gente que toca rápido, piezas que se rompen y avisos que nadie escucha.
+
+#### Gheco sugiere
+La red ya tiene el marco, las rutas y el escudo. Buscá lo que falta:
+1. En `Detalle`: `res.ok`, el `AbortController` (con la `signal`, el `if` en el `catch` y la limpieza), el `finally` con `setCargando(false)` y `[id]`.
+2. En `Marco`: el `<Outlet />` adentro del `<Escudo>`.
+3. En `Detalle`: `role="status"` en el estado.
+
+#### Desafío
+Desarmá el último ataque del enjambre.
+
+#### Pasos
+1. Completá el efecto de `Detalle` con todo lo del punto 1.
+2. En `Marco`, poné `<Outlet />` adentro del `<Escudo>`.
+3. Agregale `role="status"` al `<p className="estado">`.
+4. Tocá **Ejecutar**. Se toca el dron 2 y enseguida el 9: tiene que quedar el aviso del 9, el dron 9 iluminado en el menú y el pedido del 2, cortado.
+
+#### Eventos
+```
+click a "Dron 2"
+click a "Dron 9"
+```
+
+#### Estado
+```
+.estado
+.estado @role
+.active
+pedidos
+```
+
+#### Código inicial
+```tsx
+import { Component, useEffect, useState, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, NavLink, Outlet, useParams } from 'react-router';
+
+class Escudo extends Component<{ children: ReactNode }, { error: Error | null }> {
+  override state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  override render() {
+    if (this.state.error) return <p className="caido">Dron caído: {this.state.error.message}</p>;
+    return this.props.children;
+  }
+}
+
+type Puesto = { id: number; nombre: string; precio: number };
+
+function Marco() {
+  return (
+    <main>
+      <h1>La red de drones</h1>
+      <nav>
+        {[1, 2, 9].map((n) => <NavLink key={n} to={`/dron/${n}`}>Dron {n}</NavLink>)}
+      </nav>
+      <Escudo>
+        <p>Elegí un dron</p>
+      </Escudo>
+    </main>
+  );
+}
+
+function Detalle() {
+  const { id } = useParams();
+  const [puesto, setPuesto] = useState<Puesto | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    async function pedir() {
+      setCargando(true);
+      setError('');
+      try {
+        const res = await fetch(`/puerto/puestos/${id}`);
+        const datos = await res.json();
+        setPuesto(datos);
+        setCargando(false);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Algo falló.');
+      }
+    }
+    pedir();
+  }, []);
+
+  let estado = '';
+  if (cargando) estado = 'Cargando…';
+  else if (error) estado = error;
+  else if (puesto) estado = `Dron ${id}: ${puesto.nombre.toUpperCase()}`;
+
+  return <p className="estado">{estado}</p>;
+}
+
+export default function Red() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Marco />}>
+          <Route path="dron/:id" element={<Detalle />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.estado: No hay ningún puesto con el número 9.
+.estado @role: status
+.active: Dron 9
+pedidos: GET /puerto/puestos/2 → cancelado
+pedidos: GET /puerto/puestos/9 → 404
+```
+
+#### Solución
+```tsx
+import { Component, useEffect, useState, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, NavLink, Outlet, useParams } from 'react-router';
+
+class Escudo extends Component<{ children: ReactNode }, { error: Error | null }> {
+  override state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  override render() {
+    if (this.state.error) return <p className="caido">Dron caído: {this.state.error.message}</p>;
+    return this.props.children;
+  }
+}
+
+type Puesto = { id: number; nombre: string; precio: number };
+
+function Marco() {
+  return (
+    <main>
+      <h1>La red de drones</h1>
+      <nav>
+        {[1, 2, 9].map((n) => <NavLink key={n} to={`/dron/${n}`}>Dron {n}</NavLink>)}
+      </nav>
+      <Escudo>
+        <Outlet />
+      </Escudo>
+    </main>
+  );
+}
+
+function Detalle() {
+  const { id } = useParams();
+  const [puesto, setPuesto] = useState<Puesto | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const control = new AbortController();
+    async function pedir() {
+      setCargando(true);
+      setError('');
+      try {
+        const res = await fetch(`/puerto/puestos/${id}`, { signal: control.signal });
+        const datos = await res.json();
+        if (!res.ok) throw new Error(datos.error);
+        setPuesto(datos);
+      } catch (e) {
+        if (control.signal.aborted) return;
+        setError(e instanceof Error ? e.message : 'Algo falló.');
+      } finally {
+        if (!control.signal.aborted) setCargando(false);
+      }
+    }
+    pedir();
+    return () => control.abort();
+  }, [id]);
+
+  let estado = '';
+  if (cargando) estado = 'Cargando…';
+  else if (error) estado = error;
+  else if (puesto) estado = `Dron ${id}: ${puesto.nombre.toUpperCase()}`;
+
+  return <p className="estado" role="status">{estado}</p>;
+}
+
+export default function Red() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Marco />}>
+          <Route path="dron/:id" element={<Detalle />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+El enjambre se tira contra la red con todo lo que le queda… y la red aguanta. El dron que no existe muestra su aviso; el pedido viejo se corta en el aire; el lector de Lucio dice el estado en voz alta. Sin nada de qué alimentarse, los Drones Sin Señal se **desarman**: cientos de drones de vidrio se apagan y caen sobre el Borde como una lluvia mansa de cristales.
+
+Onda junta uno del suelo, lo limpia con la manga y le gira la antenita. El dron se enciende, con una luz tímida y verde. —No eran malos —dice—. Solo estaban perdidos, sin nadie que los esperara bien.
+
+Entonces Jexa baja desde el cielo. Sus tentáculos recorren el cuerpo de Vex, uno por uno, y van encendiendo **todas** las líneas de neón del traje: las de las piernas, las de la espalda, las del cuello. Vex brilla entera, de pies a cabeza. Solo queda un lugar oscuro: el **hueco del pecho**, justo abajo del Núcleo.
+
+—El traje está completo —dice Jexa, con su voz de eco—. Lo que falta no se enciende con luz de Prismalia. Para eso tendrás que subir a la torre del que te hizo.
+
+Todos miran hacia arriba. En lo más alto de la ciudad, entre nubes de neón, la **Torre del Vidriero** tiene una ventana encendida.
+
+#### Imagen
+- El Borde de Prismalia bajo una lluvia mansa de drones de vidrio apagados que caen como cristales; uno, en la mano de Onda, se enciende verde.
+- Vex (androide de vitral celeste y violeta, con **todas** las líneas de neón del traje encendidas de pies a cabeza, chaqueta obsidiana con ribetes cian; un hueco oscuro en el pecho, abajo de la luz del Núcleo) mira hacia arriba; Jexa (medusa gigante de luz violeta con borde cian) con los tentáculos alrededor de ella.
+- Onda (auriculares, campera técnica cerrada gris con ribetes verdes), Lucio (anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal, Ohm (robot bajito de latón, un ojo ámbar) y Gheco; al fondo, en lo más alto, la Torre del Vidriero con una ventana encendida.

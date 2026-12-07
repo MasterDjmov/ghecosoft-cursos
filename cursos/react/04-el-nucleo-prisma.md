@@ -5722,3 +5722,562 @@ Esa noche, cuando Vex vuelve a la plaza del Núcleo, la **otra Vex** la está es
 - El puesto de Lumen con el cartel nuevo funcionando: encabezado con *2 prismas, 12 de total*, buscador y lista.
 - La señora Lumen (anteojos de prisma, chal violeta, delantal con prismas) le da a Vex un prisma cian chiquito.
 - Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) lo recibe; al fondo, en la plaza, una silueta idéntica a Vex la espera; Gheco.
+
+## R04-N08 · Jefe: el Gemelo de Espejo
+
+```meta
+tipo: jefe
+padre: R04-N07
+precio: 10
+criatura: dragon
+insignia: Espejo Partido
+insignia_descripcion: Venciste al Gemelo de Espejo: cada dato tiene una sola verdad, y vive donde tiene que vivir.
+usa: react.store, react.estado, react.efectos, react.arquitectura
+```
+
+### Crónica
+
+En la plaza del Núcleo, frente al cristal, está **la otra Vex**. Igual en todo: el vitral, la chaqueta, los ojos cian. Pero cuando sonríe, la sonrisa le llega un instante tarde, como un reflejo que se atrasa.
+
+—Soy tu **Gemelo de Espejo** —dice—. Yo también guardo la energía de la ciudad. Una **copia**, para estar segura. —Y en los carteles de la plaza empiezan a aparecer números distintos: el Núcleo dice cuarenta; el cartel del Gemelo, veinte. ¿Cuál es el verdadero?
+
+Zus da vueltas, desesperado. —¡Dos verdades! ¡Dos verdades! ¡No puedo anotar dos verdades!
+
+—Una sola verdad —dice Vex—. Y el resto, se lee de ahí.
+
+### Objetivos
+
+- Integrar todo lo del Núcleo: almacén, selectores, acciones, `persist` y dónde vive cada dato.
+- Encontrar y arreglar cada **copia** del Gemelo: datos duplicados que se separan.
+
+### Antes de empezar
+
+- Todos los nodos del Núcleo Prisma (R04-N01 a R04-N07).
+
+### Explicación
+
+#### Cómo encarar un jefe
+1. **Leé la consigna entera** y mirá qué tiene que mostrar la pantalla al final.
+2. **Ejecutá el código como está**, y compará lo que dice cada cartel con lo que tiene el almacén.
+3. **Buscá las copias del Gemelo** (la tabla de abajo).
+4. **Arreglalas de a una**, y ejecutá después de cada cambio.
+
+#### Las copias del Gemelo (y la verdad)
+| El Gemelo hace… | La verdad |
+|---|---|
+| `const [e, setE] = useState(useNucleo((s) => s.energia))` | leer del almacén: `const e = useNucleo((s) => s.energia)` |
+| una lista copiada en un `useState` y cambiada ahí | llamar a la **acción** del almacén |
+| un efecto que copia el almacén en un estado | leer directo; el efecto sobra |
+| guardar en el almacén algo que se calcula | calcularlo en el selector |
+
+### Micro-misión R04-N08-P1 · La foto vieja
+
+```meta
+lugar: La plaza del Núcleo
+personajes: Vex, Gheco, Zus, el Gemelo de Espejo
+criatura: ogre
+carta: Copia 1 | useState(useNucleo(...)) se queda con el primer valor · una foto vieja · leé del almacén directo
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+El primer cartel del Gemelo muestra la energía… de **cuando se encendió**. El Núcleo carga y carga, y el cartel sigue diciendo lo mismo: es una **foto vieja**.
+
+#### Gheco sugiere
+`useState(valorInicial)` usa el valor inicial **solo la primera vez**. Después, aunque el almacén cambie, el estado de la pieza se queda con la foto:
+
+```tsx
+const [energia] = useState(useNucleo((s) => s.energia));   // ✗ una foto
+const energia = useNucleo((s) => s.energia);                 // ✓ siempre la verdad
+```
+
+#### Desafío
+Hacé que el cartel lea la energía del almacén.
+
+#### Pasos
+1. Tocá **Ejecutar**: después de cargar dos veces, el cartel del Gemelo sigue en `20`.
+2. En `CartelGemelo`, cambiá la línea del `useState` por `const energia = useNucleo((s) => s.energia);`.
+3. Sacá `useState` del `import`.
+4. Tocá **Ejecutar**. Los dos carteles tienen que decir `40`.
+
+#### Eventos
+```
+click button
+click button
+```
+
+#### Estado
+```
+.nucleo
+.gemelo
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Nucleo = { energia: number; cargar: () => void };
+
+const useNucleo = create<Nucleo>()((set) => ({
+  energia: 20,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+}));
+
+function CartelNucleo() {
+  const energia = useNucleo((s) => s.energia);
+  return <p className="nucleo">Núcleo: {energia}</p>;
+}
+
+function CartelGemelo() {
+  const [energia] = useState(useNucleo((s) => s.energia));
+  return <p className="gemelo">Gemelo: {energia}</p>;
+}
+
+export default function Plaza() {
+  const cargar = useNucleo((s) => s.cargar);
+  return (
+    <main>
+      <CartelNucleo />
+      <CartelGemelo />
+      <button onClick={cargar}>Cargar</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.nucleo: Núcleo: 40
+.gemelo: Gemelo: 40
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Nucleo = { energia: number; cargar: () => void };
+
+const useNucleo = create<Nucleo>()((set) => ({
+  energia: 20,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+}));
+
+function CartelNucleo() {
+  const energia = useNucleo((s) => s.energia);
+  return <p className="nucleo">Núcleo: {energia}</p>;
+}
+
+function CartelGemelo() {
+  const energia = useNucleo((s) => s.energia);
+  return <p className="gemelo">Gemelo: {energia}</p>;
+}
+
+export default function Plaza() {
+  const cargar = useNucleo((s) => s.cargar);
+  return (
+    <main>
+      <CartelNucleo />
+      <CartelGemelo />
+      <button onClick={cargar}>Cargar</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Los dos carteles dicen lo mismo: *40*. El Gemelo parpadea, molesto. En su chaqueta aparece una **rajadura** fina, como la de un espejo.
+
+#### Imagen
+- Dos carteles en la plaza del Núcleo que dicen *40*, iguales.
+- El Gemelo de Espejo (idéntico a Vex, pero con un brillo plateado de espejo y una rajadura fina en la chaqueta) frunce el ceño.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) firme frente a él; Zus y Gheco detrás.
+
+### Micro-misión R04-N08-P2 · La lista de mentira
+
+```meta
+lugar: La plaza del Núcleo
+personajes: Vex, Gheco, Zus, el Gemelo de Espejo
+criatura: ogre
+carta: Copia 2 | una lista copiada en useState y cambiada ahí · el resto de la ciudad no se entera · la acción del almacén
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Segunda copia: el Gemelo tiene su **propia lista** de carteles encendidos, copiada del Núcleo. Cuando alguien enciende uno desde su panel, se agrega a **su** lista, no a la del Núcleo. El contador de la plaza no se entera.
+
+#### Gheco sugiere
+El panel del Gemelo copia la lista en un `useState` y la cambia ahí. La verdadera lista es la del almacén: el panel tiene que **leerla** de ahí y llamar a la **acción** para agregar.
+
+```tsx
+const encendidos = useCiudad((s) => s.encendidos);
+const encender = useCiudad((s) => s.encender);
+```
+
+#### Desafío
+Hacé que el panel use la lista y la acción del almacén.
+
+#### Pasos
+1. Tocá **Ejecutar**: el panel dice 2, el contador dice 1.
+2. En `Panel`, cambiá la línea del `useState` por los dos selectores de arriba.
+3. En el botón, cambiá `setEncendidos([...encendidos, 'Plaza'])` por `encender('Plaza')`.
+4. Sacá `useState` del `import`.
+5. Tocá **Ejecutar**. El panel y el contador tienen que decir `2`.
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+li #
+.contador
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Ciudad = { encendidos: string[]; encender: (c: string) => void };
+
+const useCiudad = create<Ciudad>()((set) => ({
+  encendidos: ['Torre'],
+  encender: (c) => set((s) => ({ encendidos: [...s.encendidos, c] })),
+}));
+
+function Contador() {
+  const cuantos = useCiudad((s) => s.encendidos.length);
+  return <p className="contador">Encendidos: {cuantos}</p>;
+}
+
+function Panel() {
+  const [encendidos, setEncendidos] = useState(useCiudad((s) => s.encendidos));
+  return (
+    <section>
+      <ul>{encendidos.map((c) => <li key={c}>{c}</li>)}</ul>
+      <button onClick={() => setEncendidos([...encendidos, 'Plaza'])}>Encender la Plaza</button>
+    </section>
+  );
+}
+
+export default function App() {
+  return <main><Contador /><Panel /></main>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 2
+.contador: Encendidos: 2
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Ciudad = { encendidos: string[]; encender: (c: string) => void };
+
+const useCiudad = create<Ciudad>()((set) => ({
+  encendidos: ['Torre'],
+  encender: (c) => set((s) => ({ encendidos: [...s.encendidos, c] })),
+}));
+
+function Contador() {
+  const cuantos = useCiudad((s) => s.encendidos.length);
+  return <p className="contador">Encendidos: {cuantos}</p>;
+}
+
+function Panel() {
+  const encendidos = useCiudad((s) => s.encendidos);
+  const encender = useCiudad((s) => s.encender);
+  return (
+    <section>
+      <ul>{encendidos.map((c) => <li key={c}>{c}</li>)}</ul>
+      <button onClick={() => encender('Plaza')}>Encender la Plaza</button>
+    </section>
+  );
+}
+
+export default function App() {
+  return <main><Contador /><Panel /></main>;
+}
+```
+
+#### Al superarla
+El panel y el contador coinciden: dos carteles encendidos. La lista de mentira del Gemelo se deshace como vaho en un vidrio. La rajadura de su chaqueta crece.
+
+#### Imagen
+- Un panel y un contador en la plaza, los dos con el número *2*; una lista de luz deshaciéndose como vaho en un vidrio.
+- El Gemelo de Espejo (idéntico a Vex, brillo plateado, rajaduras en la chaqueta) retrocede un paso.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) con la mano en el panel; Zus y Gheco.
+
+### Micro-misión R04-N08-P3 · El eco que llega tarde
+
+```meta
+lugar: La plaza del Núcleo
+personajes: Vex, Gheco, Zus, el Gemelo de Espejo
+criatura: troll
+carta: Copia 3 | un efecto que copia el almacén en un estado · llega tarde y dibuja dos veces · leé directo y borrá el efecto
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Tercera copia, la más astuta: el cartel del Gemelo **sí** se actualiza… pero un instante tarde, como su sonrisa. Un efecto copia la energía del Núcleo en su propio estado, después de cada cambio. Cada carga lo enciende **dos veces**: primero con el número viejo, después con el nuevo.
+
+#### Gheco sugiere
+Copiar el almacén en un estado con un efecto es un **eco**: llega tarde y dibuja de más (como el cartel que se dibujaba dos veces en las Avenidas). Lo que está en el almacén se lee directo:
+
+```tsx
+const energia = useNucleo((s) => s.energia);
+```
+
+Sin estado propio y sin efecto.
+
+#### Desafío
+Borrá el eco del cartel.
+
+#### Pasos
+1. Tocá **Ejecutar**: `CartelGemelo` se dibujó 5 veces en dos cargas.
+2. Borrá el `useState` y el `useEffect` de `CartelGemelo`, y la línea `const verdad = …`.
+3. Escribí `const energia = useNucleo((s) => s.energia);`.
+4. Sacá lo que ya no se usa del `import`.
+5. Tocá **Ejecutar**. `CartelGemelo` se tiene que dibujar `3` veces, y decir `40`.
+
+#### Eventos
+```
+click button
+click button
+```
+
+#### Estado
+```
+.gemelo
+dibujos CartelGemelo
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { create } from 'zustand';
+
+type Nucleo = { energia: number; cargar: () => void };
+
+const useNucleo = create<Nucleo>()((set) => ({
+  energia: 20,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+}));
+
+function CartelGemelo() {
+  const verdad = useNucleo((s) => s.energia);
+  const [energia, setEnergia] = useState(verdad);
+
+  useEffect(() => {
+    setEnergia(verdad);
+  }, [verdad]);
+
+  return <p className="gemelo">Gemelo: {energia}</p>;
+}
+
+export default function Plaza() {
+  const cargar = useNucleo((s) => s.cargar);
+  return (
+    <main>
+      <CartelGemelo />
+      <button onClick={cargar}>Cargar</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.gemelo: Gemelo: 40
+dibujos CartelGemelo: 3
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Nucleo = { energia: number; cargar: () => void };
+
+const useNucleo = create<Nucleo>()((set) => ({
+  energia: 20,
+  cargar: () => set((s) => ({ energia: s.energia + 10 })),
+}));
+
+function CartelGemelo() {
+  const energia = useNucleo((s) => s.energia);
+  return <p className="gemelo">Gemelo: {energia}</p>;
+}
+
+export default function Plaza() {
+  const cargar = useNucleo((s) => s.cargar);
+  return (
+    <main>
+      <CartelGemelo />
+      <button onClick={cargar}>Cargar</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El cartel deja de llegar tarde: cada carga, un solo encendido, con el número justo. La sonrisa del Gemelo, por primera vez, llega a tiempo… y se le quiebra.
+
+#### Imagen
+- Un cartel que se enciende una sola vez con el número *40*; un eco de luz más débil detrás que se apaga.
+- El Gemelo de Espejo (idéntico a Vex, brillo plateado, muchas rajaduras) con la sonrisa quebrándose.
+- Vex (androide de vitral con piernas, chaqueta obsidiana con ribetes cian) firme; Zus y Gheco.
+
+### Micro-misión R04-N08-P4 · Una sola verdad
+
+```meta
+lugar: La plaza del Núcleo
+personajes: Vex, Gheco, Zus, Jexa, Vatio, el Gemelo de Espejo
+carta: El Gemelo, vencido | un dato, un lugar · se lee del almacén · se cambia con sus acciones · lo que se calcula no se guarda
+recompensa: xp 30, oro 20
+```
+
+#### Escena
+El Gemelo junta todo lo que le queda en un último cartel: el **tablero de la plaza**, con la energía, los carteles encendidos y cuánto se gastó. Y en él escondió **tres** copias a la vez.
+
+#### Gheco sugiere
+Buscá las tres copias:
+1. **`gastado`** está guardado en el almacén y se actualiza a mano: se **calcula** (`encendidos.length * 10`) en un selector.
+2. **`Medidor`** copia la energía en un `useState`: que la lea del almacén.
+3. **`Lista`** tiene su propia copia de los encendidos y agrega ahí: que lea del almacén y llame a `encender`.
+
+Arreglalas de a una y ejecutá después de cada cambio.
+
+#### Desafío
+Desarmá las tres copias del tablero.
+
+#### Pasos
+1. En el tipo y el almacén, borrá `gastado` (también en `encender`). En `Gastado`, calculalo: `useCiudad((s) => s.encendidos.length * 10)`.
+2. En `Medidor`, leé la energía del almacén, sin `useState`.
+3. En `Lista`, leé `encendidos` y `encender` del almacén, y en el botón llamá a `encender(c)`.
+4. Tocá **Ejecutar**. Se encienden la Torre y el Puente: `20` de energía, `2` encendidos y `20` gastados, en todos los carteles.
+
+#### Eventos
+```
+click button "Torre"
+click button "Puente"
+```
+
+#### Estado
+```
+.energia
+li #
+.gastado
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+
+type Ciudad = { energia: number; encendidos: string[]; gastado: number; encender: (c: string) => void };
+
+const useCiudad = create<Ciudad>()((set) => ({
+  energia: 40,
+  encendidos: [],
+  gastado: 0,
+  encender: (c) => set((s) => ({ energia: s.energia - 10, encendidos: [...s.encendidos, c] })),
+}));
+
+function Medidor() {
+  const [energia] = useState(useCiudad((s) => s.energia));
+  return <p className="energia">Energía: {energia}</p>;
+}
+
+function Gastado() {
+  const gastado = useCiudad((s) => s.gastado);
+  return <p className="gastado">Gastado: {gastado}</p>;
+}
+
+function Lista() {
+  const [encendidos, setEncendidos] = useState(useCiudad((s) => s.encendidos));
+  return (
+    <section>
+      {['Torre', 'Puente', 'Plaza'].map((c) => (
+        <button key={c} onClick={() => setEncendidos([...encendidos, c])}>{c}</button>
+      ))}
+      <ul>{encendidos.map((c) => <li key={c}>{c}</li>)}</ul>
+    </section>
+  );
+}
+
+export default function Tablero() {
+  return <main><Medidor /><Gastado /><Lista /></main>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.energia: Energía: 20
+li #: 2
+.gastado: Gastado: 20
+```
+
+#### Solución
+```tsx
+import { create } from 'zustand';
+
+type Ciudad = { energia: number; encendidos: string[]; encender: (c: string) => void };
+
+const useCiudad = create<Ciudad>()((set) => ({
+  energia: 40,
+  encendidos: [],
+  encender: (c) => set((s) => ({ energia: s.energia - 10, encendidos: [...s.encendidos, c] })),
+}));
+
+function Medidor() {
+  const energia = useCiudad((s) => s.energia);
+  return <p className="energia">Energía: {energia}</p>;
+}
+
+function Gastado() {
+  const gastado = useCiudad((s) => s.encendidos.length * 10);
+  return <p className="gastado">Gastado: {gastado}</p>;
+}
+
+function Lista() {
+  const encendidos = useCiudad((s) => s.encendidos);
+  const encender = useCiudad((s) => s.encender);
+  return (
+    <section>
+      {['Torre', 'Puente', 'Plaza'].map((c) => (
+        <button key={c} onClick={() => encender(c)}>{c}</button>
+      ))}
+      <ul>{encendidos.map((c) => <li key={c}>{c}</li>)}</ul>
+    </section>
+  );
+}
+
+export default function Tablero() {
+  return <main><Medidor /><Gastado /><Lista /></main>;
+}
+```
+
+#### Al superarla
+Los tres carteles del tablero dicen lo mismo, la misma verdad: veinte de energía, dos encendidos, veinte gastados. El Gemelo de Espejo se mira las manos, que ya no tienen nada que copiar. Se le corre una rajadura por la cara, otra, otra… y se **parte** en mil pedacitos de espejo, que caen sobre la plaza como una lluvia de brillo.
+
+Zus se queda quieto en el aire. Después, despacio, abre la libreta y escribe, con letra prolija: *una sola verdad*.
+
+Jexa baja sobre la plaza. Con la punta de un tentáculo toma un hilo de luz del Núcleo, lo enrolla como un ovillo y se lo apoya a Vex en el centro del pecho, justo arriba del hueco vacío. El ovillo se hunde en el vitral y se enciende: **una luz propia**, que late al ritmo del Núcleo.
+
+—Ahora llevás un poco del Núcleo adentro —dice Jexa—. Una sola verdad, que no se copia. No la pierdas.
+
+Vatio se acerca y apoya la cabeza contra la luz nueva. Está tibia.
+
+#### Imagen
+- La plaza del Núcleo con una lluvia de pedacitos de espejo cayendo; en el centro, Vex (androide de vitral celeste y violeta con piernas, chaqueta técnica corta obsidiana con ribetes cian) con **una luz nueva en el centro del cuerpo** que late, arriba del hueco rectangular del pecho.
+- Jexa (medusa gigante de luz violeta con borde cian) con un tentáculo apoyado en el pecho de Vex.
+- Vatio (lince de cristal con vetas celestes) apoya la cabeza contra la luz; Zus (dron de vidrio y latón, un ojo ámbar) escribe *una sola verdad*; Gheco mira los pedacitos de espejo.

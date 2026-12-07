@@ -83,6 +83,18 @@ const EXPLAIN = {
     TS2801: ['Troll', 'eso es una promesa: le falta el `await` para tener el valor.'],
 };
 
+/** Los errores que dicen otra cosa según el mensaje (React: una etiqueta que no existe es, casi siempre, un componente con minúscula). */
+function special(d) {
+    if (d.code === 'TS2339' && d.message.includes('JSX.IntrinsicElements')) {
+        return ['Esqueleto', 'esa etiqueta no existe en HTML. Si es un componente tuyo, su nombre va con mayúscula (`Ojo`, no `ojo`).'];
+    }
+    if (d.code === 'TS2322' && /'ReactNode'/.test(d.message) && /^El tipo '\{/.test(d.message)) {
+        return ['Goblin', 'la pantalla no sabe mostrar un objeto entero: mostrá una de sus partes (`{ficha.nombre}`).'];
+    }
+
+    return null;
+}
+
 /** La criatura de un error de tipos (para la tarjeta del error), o null. */
 export function typeCreature(code) {
     return EXPLAIN[code]?.[0]?.toLowerCase() ?? null;
@@ -100,7 +112,7 @@ export function explainTypeErrors(diagnostics, { main = 'main.ts', place = 'El M
         : `✗ ${place}: ${diagnostics.length} piezas no encajan (${nothing}).`;
     const parts = shown.map((d) => {
         const where = d.line ? `Línea ${d.line}${d.file && d.file !== main ? ` de ${d.file}` : ''}` : 'En la configuración';
-        const [creature, text] = EXPLAIN[d.code] ?? [null, null];
+        const [creature, text] = special(d) ?? EXPLAIN[d.code] ?? [null, null];
         return `${where}: ${d.message}\n  ${creature ? `${creature}: ${text} ` : ''}(${d.code})`;
     });
     if (diagnostics.length > shown.length) parts.push(`… y ${diagnostics.length - shown.length} más. Arreglá los de arriba primero: muchas veces los otros desaparecen solos.`);

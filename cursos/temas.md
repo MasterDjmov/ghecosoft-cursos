@@ -211,6 +211,30 @@ alcance: compartido
 - js.typescript · TypeScript · tipos sobre JavaScript
 - js.frameworks · Frameworks de interfaz · React, Vue, Alpine
 
+## react · React
+alcance: compartido
+
+- react.componentes · Componentes y JSX · funciones que devuelven lo que se ve, llaves, fragmentos, varios archivos
+- react.props · Props · datos que bajan, tipar las props, children
+- react.estado · Estado · useState, copiar en vez de modificar, actualizar con función
+- react.eventos · Eventos · onClick, onChange, el tipo de cada evento
+- react.listas · Condiciones y listas · ternario, &&, map con key
+- react.formularios · Formularios · campos controlados, validar, enviar
+- react.estilos · Estilos · className, CSS Modules, estilos en línea, Tailwind
+- react.efectos · Efectos · useEffect, dependencias, limpieza
+- react.refs · Referencias · useRef, foco, valores que no redibujan
+- react.hooks-propios · Hooks propios · sacar lógica repetida a una función use…
+- react.arquitectura · Pensar en React · dividir en piezas, levantar el estado, una sola fuente de verdad
+- react.reducer · useReducer · acciones y un reducer puro
+- react.context · Context · compartir sin pasar props por todas las capas
+- react.rendimiento · Rendimiento · memo, useMemo, useCallback, dibujos de más
+- react.store · Estado global con Zustand · store, selectores, acciones, persist
+- react.datos · Pedir datos · fetch con cargando y error, cancelar
+- react.router · Rutas · React Router, parámetros, navegación
+- react.acciones · Acciones y Suspense · formularios de React 19, límites de error
+- react.pruebas · Pruebas de componentes · Testing Library, buscar por rol
+- react.native · React Native · View, Text, StyleSheet, Expo
+
 ## web · Desarrollo web del lado del servidor
 alcance: compartido
 

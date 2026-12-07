@@ -6773,3 +6773,1623 @@ Ohm se queda quieto. —Ese libro lo prestó el Vidriero en persona —dice desp
 - El mostrador nuevo de la Biblioteca: arriba un vencido en rojo, abajo dos selectores y un aviso verde.
 - Lía (12, campera cerrada violeta y trenza) señalando el hueco del estante de *Planos de piezas*; Ohm quieto.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+## R06-N06 · La Biblioteca del Gremio (2): la API como contrato
+
+```meta
+tipo: tema
+padre: R06-N05
+precio: 10
+criatura: goblin
+temas: react.datos, react.context, react.hooks-propios
+usa: react.arquitectura, poo.interfaces, poo.herencia
+```
+
+### Crónica
+
+—El Vidriero anotaba todo en la **red** del Gremio —repite Ohm—. Un servidor, allá abajo, en el Puerto. Pero la red está caída desde que él se fue.
+
+Jexa baja un tentáculo hasta el mostrador. —Entonces armen la biblioteca **como si la red ya estuviera**. Que la pantalla le pida los libros a alguien que cumple un **contrato**: hoy, una biblioteca de mentira, en la memoria del mostrador; el día que vuelva la red, la de verdad. Y que la pantalla **no se entere** del cambio.
+
+### Objetivos
+
+- Escribir la API como un **contrato** (`interface Api`): qué se le puede pedir y qué devuelve.
+- Cumplirlo con una **API simulada** en memoria: que tarde, que devuelva **copias** y que falle con un **código HTTP**.
+- Repartir la API con **contexto** (`ContextoApi` y `useApi`).
+- Escribir un gancho `useConsulta` con los tres estados (cargando, error, listo) y una **clave** que decide cuándo volver a pedir.
+- Mostrar cualquier consulta con una pieza `Mostrar`.
+
+### Antes de empezar
+
+- R05-N01 (pedir datos), R03-N07 (contexto) y R06-N05 (el modelo, que ahora está en `modelo.ts`).
+- Las interfaces y las clases que heredan se explican en el Mirador (TypeScript), R02.
+
+### Explicación
+
+#### Tres capas
+```
+la pantalla (las piezas)   ← solo conoce el contrato: useApi()
+api.ts                     ← el contrato (interface Api) y una versión simulada
+modelo.ts                  ← tipos y reglas: sin React y sin red
+```
+Cada capa conoce **solo la de abajo**.
+
+#### El contrato
+```ts
+interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+}
+```
+Todo devuelve **promesas**: así, la versión de mentira y la de verdad (con `fetch`) se usan igual.
+
+#### La API simulada
+```ts
+function crearApiSimulada(datos: Datos, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => { … },
+  };
+}
+```
+- **Tarda** (`demora`), como la red: así la pantalla aprende a esperar.
+- Devuelve una **copia** (`structuredClone`): lo que llega por la red nunca es «la base». Si una pieza cambia lo que recibió, la base no se entera.
+- **Falla** con un `ErrorApi` que lleva el **código HTTP**: 404 (no existe), 409 (choca con una regla), 400 (datos malos).
+- En un `.tsx`, una flecha genérica se escribe `<T,>` (con la coma), para que no se confunda con una etiqueta.
+
+```ts
+class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+```
+
+#### La API, por contexto
+```tsx
+const ContextoApi = createContext<Api | null>(null);
+
+function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+<ContextoApi value={api}>…la app…</ContextoApi>
+```
+Cambiar de API (de mentira a de verdad) es cambiar **una línea**: la de `value`.
+
+#### `useConsulta`: cargando, error y listo
+```tsx
+type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+const consulta = useConsulta(`libro:${id}`, (api) => api.obtenerLibro(id));
+```
+- La **clave** decide cuándo volver a pedir: cambia el `id`, cambia la clave, nuevo pedido.
+- Adentro, la bandera `vigente` (R05-N01) descarta las respuestas viejas.
+- La unión de tres estados hace imposible mostrar los datos mientras se carga: en `estado: 'listo'`, TypeScript sabe que hay `datos`.
+
+#### `Mostrar`: lo de siempre, una vez
+```tsx
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+<Mostrar consulta={consulta}>{(libro) => <h2>{libro.titulo}</h2>}</Mostrar>
+```
+`children` acá es una **función**: `Mostrar` la llama con los datos cuando están listos.
+
+### Código de ejemplo
+
+```tsx
+import { useEffect, useState } from 'react';
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+}
+
+class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+function crearApiSimulada(datos: Datos, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+  };
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  const [titulo, setTitulo] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api.obtenerLibro('l1').then((libro) => setTitulo(libro.titulo));
+    api.obtenerLibro('l9').then(
+      (libro) => setTitulo(libro.titulo),
+      (e: unknown) => setError(e instanceof ErrorApi ? `${e.message} (${e.estado})` : 'Algo falló'),
+    );
+  }, []);
+  return (
+    <main>
+      <p className="titulo">{titulo}</p>
+      <p className="error">{error}</p>
+    </main>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+Así se arman las apps que hablan con un servidor: la pantalla depende de un contrato, no de cómo se cumple. Mientras el servidor no existe (o en las pruebas), se usa una versión simulada; el día que está, se cambia una línea. Y `useConsulta` y `Mostrar` hacen que cada pantalla nueva no repita el «cargando» y el error.
+
+### Errores habituales
+
+**Goblin: la API que no cumple el contrato.** Si falta un método de `Api`, TypeScript lo dice: *falta la propiedad `listarLibros`*.
+
+**Devolver la base misma.** Sin `structuredClone`, una pieza que cambia lo que recibió cambia la base.
+
+**El «no existe» que no falla.** `find` devuelve `undefined`, y con un `!` se lo esconde: devolvé un 404.
+
+**`useApi` afuera del proveedor.** Tira el error a propósito: así no pasa desapercibido.
+
+**`<T>(valor: T) => …` en un `.tsx`.** Escribí `<T,>`.
+
+### Referencias
+
+- [Pasar datos en profundidad con contexto](https://es.react.dev/learn/passing-data-deeply-with-context) (en castellano).
+- [structuredClone](https://developer.mozilla.org/es/docs/Web/API/Window/structuredClone) (MDN, en castellano).
+- [Códigos de estado HTTP](https://developer.mozilla.org/es/docs/Web/HTTP/Status) (MDN, en castellano).
+
+### Micro-misión R06-N06-P1 · El contrato
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Jexa
+criatura: goblin
+carta: interface Api | el contrato: qué se le puede pedir · la API simulada lo cumple · si le falta un método, no compila
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Jexa escribió el contrato de la biblioteca en la pared de vidrio: `listarLibros` y `obtenerLibro`. La biblioteca de mentira de Vex no compila: un goblin dice que no cumple el contrato.
+
+#### Gheco sugiere
+A la API simulada le falta `listarLibros`. Responde con los libros de la base, con la demora y la copia de `responder`:
+
+```ts
+listarLibros: () => responder(db.libros),
+```
+
+#### Desafío
+Cumplí el contrato.
+
+#### Pasos
+1. Tocá **Ejecutar**: lee el error del goblin.
+2. En el objeto que devuelve `crearApiSimulada`, agregá `listarLibros: () => responder(db.libros),`.
+3. Tocá **Ejecutar**.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import type { Libro, Socio, Prestamo } from './modelo';
+
+interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+}
+
+class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+function crearApiSimulada(datos: Datos, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+  };
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  const [libros, setLibros] = useState<Libro[]>([]);
+  useEffect(() => {
+    api.listarLibros().then(setLibros);
+  }, []);
+  return <ul>{libros.map((l) => <li key={l.id}>{l.titulo}</li>)}</ul>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Manual del Vidriero
+li: Cartas de neón
+li: Los hilos de Jexa
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import type { Libro, Socio, Prestamo } from './modelo';
+
+interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+}
+
+class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+function crearApiSimulada(datos: Datos, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+  };
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  const [libros, setLibros] = useState<Libro[]>([]);
+  useEffect(() => {
+    api.listarLibros().then(setLibros);
+  }, []);
+  return <ul>{libros.map((l) => <li key={l.id}>{l.titulo}</li>)}</ul>;
+}
+```
+
+#### Al superarla
+La lista de libros aparece en el mostrador, después de una pequeña espera, como si viniera de lejos. —Como si la red estuviera —dice Jexa.
+
+#### Imagen
+- Un contrato de luz escrito en una pared de vidrio (*listarLibros, obtenerLibro*); abajo, una lista de tres libros.
+- Jexa (medusa gigante de luz violeta con borde cian) con un tentáculo en la pared; un goblin de estática que se va.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N06-P2 · El libro que no existe
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Ohm
+carta: ErrorApi | fallar(mensaje, 404) · el error lleva su código HTTP · 404 no existe, 409 choca con una regla, 400 datos malos
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Ohm pide el libro `l9`, que no existe. La biblioteca de mentira le contesta… nada: un libro vacío, sin error, y el mostrador se queda mudo.
+
+#### Gheco sugiere
+Si no está, **fallá** con un 404, como haría un servidor de verdad:
+
+```ts
+obtenerLibro: (id) => {
+  const libro = db.libros.find((l) => l.id === id);
+  return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+},
+```
+
+#### Desafío
+Hacé que `obtenerLibro` falle con un 404.
+
+#### Pasos
+1. Cambiá `obtenerLibro` por el de arriba.
+2. Tocá **Ejecutar**. El `l1` tiene que llegar y el `l9`, fallar con su código.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+
+#### Estado
+```
+.titulo
+.error
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import type { Libro, Socio, Prestamo } from './modelo';
+
+interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+}
+
+class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+function crearApiSimulada(datos: Datos, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => responder(db.libros.find((l) => l.id === id)!),
+  };
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  const [titulo, setTitulo] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api.obtenerLibro('l1').then((libro) => setTitulo(libro.titulo));
+    api.obtenerLibro('l9').then(
+      (libro) => setTitulo(libro.titulo),
+      (e: unknown) => setError(e instanceof ErrorApi ? `${e.message} (${e.estado})` : 'Algo falló'),
+    );
+  }, []);
+  return (
+    <main>
+      <p className="titulo">{titulo}</p>
+      <p className="error">{error}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.titulo: Manual del Vidriero
+.error: No existe el libro «l9» (404)
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import type { Libro, Socio, Prestamo } from './modelo';
+
+interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+}
+
+class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+function crearApiSimulada(datos: Datos, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+  };
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  const [titulo, setTitulo] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api.obtenerLibro('l1').then((libro) => setTitulo(libro.titulo));
+    api.obtenerLibro('l9').then(
+      (libro) => setTitulo(libro.titulo),
+      (e: unknown) => setError(e instanceof ErrorApi ? `${e.message} (${e.estado})` : 'Algo falló'),
+    );
+  }, []);
+  return (
+    <main>
+      <p className="titulo">{titulo}</p>
+      <p className="error">{error}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El mostrador contesta claro: *No existe el libro «l9» (404)*. Ohm asiente: —Mejor un «no existe» que un silencio.
+
+#### Imagen
+- El mostrador de la Biblioteca con un aviso: *404, no existe*; un estante vacío detrás.
+- Ohm (robot bajito de latón, un ojo ámbar) asiente.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N06-P3 · La base que se cambió sola
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Zus
+criatura: ogre
+carta: Responder una copia | structuredClone(valor) · lo que llega por la red nunca es la base · una pieza descuidada no la puede romper
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Una pieza descuidada del mostrador recibe la lista y le pasa el primer título a mayúsculas. La segunda vez que alguien pide la lista… el título sigue en mayúsculas: la pieza cambió **la base**.
+
+#### Gheco sugiere
+`responder` devuelve el objeto de la base **mismo**. Que devuelva una **copia**, como la red:
+
+```ts
+const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+```
+
+#### Desafío
+Hacé que la API devuelva copias.
+
+#### Pasos
+1. Tocá **Ejecutar**: la segunda lista llega en mayúsculas.
+2. En `responder`, cambiá `r(valor)` por `r(structuredClone(valor))`.
+3. Tocá **Ejecutar**.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+
+#### Estado
+```
+.titulo
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import type { Libro, Socio, Prestamo } from './modelo';
+
+interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+}
+
+class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+function crearApiSimulada(datos: Datos, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(valor), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+  };
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  const [titulo, setTitulo] = useState('');
+  useEffect(() => {
+    async function pedir() {
+      const primera = await api.listarLibros();
+      primera[0].titulo = primera[0].titulo.toUpperCase();   // una pieza descuidada
+      const segunda = await api.listarLibros();
+      setTitulo(segunda[0].titulo);
+    }
+    pedir();
+  }, []);
+  return <p className="titulo">{titulo}</p>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.titulo: Manual del Vidriero
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import type { Libro, Socio, Prestamo } from './modelo';
+
+interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+}
+
+class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+function crearApiSimulada(datos: Datos, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+  };
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  const [titulo, setTitulo] = useState('');
+  useEffect(() => {
+    async function pedir() {
+      const primera = await api.listarLibros();
+      primera[0].titulo = primera[0].titulo.toUpperCase();   // una pieza descuidada
+      const segunda = await api.listarLibros();
+      setTitulo(segunda[0].titulo);
+    }
+    pedir();
+  }, []);
+  return <p className="titulo">{titulo}</p>;
+}
+```
+
+#### Al superarla
+La pieza descuidada puede gritar todo lo que quiera en su copia: la base queda tranquila. Zus anota: *la base no se presta, se copia*.
+
+#### Imagen
+- Dos copias de un libro de luz: una con el título en mayúsculas, garabateada, y la original intacta en el estante.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) anota; un ogro de estática con un marcador en la mano.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N06-P4 · El hilo de la biblioteca
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Jexa
+carta: La API por contexto | <ContextoApi value={api}> arriba de todo · useApi() en cualquier pieza · cambiar de API es cambiar una línea
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+La lista ya pide los libros con `useApi()`, pero la biblioteca no le pasa ninguna API: el mostrador tira un error que dice que falta el proveedor.
+
+#### Gheco sugiere
+Envolvé la app con el proveedor, y la API en `value`:
+
+```tsx
+<ContextoApi value={api}>
+  <Lista />
+</ContextoApi>
+```
+
+#### Desafío
+Repartí la API con el contexto.
+
+#### Pasos
+1. Tocá **Ejecutar**: lee el error de `useApi`.
+2. En `Biblioteca`, envolvé `<Lista />` con `<ContextoApi value={api}>`.
+3. Tocá **Ejecutar**.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import type { Libro, Socio, Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+  };
+}
+```
+
+#### Estado
+```
+li #
+```
+
+#### Código inicial
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Libro } from './modelo';
+import { crearApiSimulada, DATOS, type Api } from './api';
+
+const ContextoApi = createContext<Api | null>(null);
+
+function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+function Lista() {
+  const api = useApi();
+  const [libros, setLibros] = useState<Libro[]>([]);
+  useEffect(() => {
+    api.listarLibros().then(setLibros);
+  }, [api]);
+  return <ul>{libros.map((l) => <li key={l.id}>{l.titulo}</li>)}</ul>;
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <Lista />
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 3
+```
+
+#### Solución
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Libro } from './modelo';
+import { crearApiSimulada, DATOS, type Api } from './api';
+
+const ContextoApi = createContext<Api | null>(null);
+
+function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+function Lista() {
+  const api = useApi();
+  const [libros, setLibros] = useState<Libro[]>([]);
+  useEffect(() => {
+    api.listarLibros().then(setLibros);
+  }, [api]);
+  return <ul>{libros.map((l) => <li key={l.id}>{l.titulo}</li>)}</ul>;
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <Lista />
+    </ContextoApi>
+  );
+}
+```
+
+#### Al superarla
+Jexa tiende un hilo de luz desde el techo hasta el mostrador: por ahí baja la API, y cualquier pieza de la biblioteca la puede tomar. —La luz baja —dice—, y los pedidos suben.
+
+#### Imagen
+- Un hilo de luz violeta bajando desde el techo de la biblioteca hasta el mostrador, donde se ramifica hacia varios carteles.
+- Jexa (medusa gigante de luz violeta con borde cian) sosteniendo el hilo.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N06-P5 · Una consulta para todo
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Ohm
+carta: useConsulta | cargando, error o listo · la clave decide cuándo volver a pedir · vigente descarta lo viejo
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Cada pieza del mostrador repite lo mismo: pedir, cargando, error, listo. Ohm ya escribió dos piezas que usan `useConsulta`… pero `useConsulta` todavía dice siempre *cargando*.
+
+#### Gheco sugiere
+El gancho guarda la consulta en un estado y pide en un efecto que depende de la **clave**:
+
+```tsx
+const api = useApi();
+const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+useEffect(() => {
+  let vigente = true;
+  setConsulta({ estado: 'cargando' });
+  pedir(api).then(
+    (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+    (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+  );
+  return () => { vigente = false; };
+}, [clave, api]);
+
+return consulta;
+```
+
+`pedir` no va en la lista: se crea en cada dibujo, y la que decide es la **clave**.
+
+#### Desafío
+Escribí `useConsulta`.
+
+#### Pasos
+1. Cambiá el cuerpo de `useConsulta` por el de arriba.
+2. Tocá **Ejecutar**. La lista tiene que mostrar los `3` libros y la ficha del `l9`, su error.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import type { Libro, Socio, Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+  };
+}
+```
+
+#### Estado
+```
+li #
+.error
+```
+
+#### Código inicial
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import { crearApiSimulada, DATOS, type Api } from './api';
+
+const ContextoApi = createContext<Api | null>(null);
+
+function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  return { estado: 'cargando' };
+}
+
+function Lista() {
+  const consulta = useConsulta('libros', (api) => api.listarLibros());
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error">{consulta.mensaje}</p>;
+  return <ul>{consulta.datos.map((l) => <li key={l.id}>{l.titulo}</li>)}</ul>;
+}
+
+function Ficha({ id }: { id: string }) {
+  const consulta = useConsulta(`libro:${id}`, (api) => api.obtenerLibro(id));
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error">{consulta.mensaje}</p>;
+  return <h2>{consulta.datos.titulo}</h2>;
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <Lista />
+      <Ficha id="l9" />
+    </ContextoApi>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 3
+.error: No existe el libro «l9»
+```
+
+#### Solución
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import { crearApiSimulada, DATOS, type Api } from './api';
+
+const ContextoApi = createContext<Api | null>(null);
+
+function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  const api = useApi();
+  const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+    setConsulta({ estado: 'cargando' });
+    pedir(api).then(
+      (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+      (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+    );
+    return () => { vigente = false; };
+  }, [clave, api]);   // la clave decide cuándo volver a pedir
+
+  return consulta;
+}
+
+function Lista() {
+  const consulta = useConsulta('libros', (api) => api.listarLibros());
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error">{consulta.mensaje}</p>;
+  return <ul>{consulta.datos.map((l) => <li key={l.id}>{l.titulo}</li>)}</ul>;
+}
+
+function Ficha({ id }: { id: string }) {
+  const consulta = useConsulta(`libro:${id}`, (api) => api.obtenerLibro(id));
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error">{consulta.mensaje}</p>;
+  return <h2>{consulta.datos.titulo}</h2>;
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <Lista />
+      <Ficha id="l9" />
+    </ContextoApi>
+  );
+}
+```
+
+#### Al superarla
+Las dos piezas del mostrador se encienden con una sola forma de pedir: la lista muestra los libros y la ficha, su error. Ohm se frota las manos de latón: —Ahora, cada pantalla nueva me va a llevar la mitad.
+
+#### Imagen
+- Dos carteles del mostrador alimentados por el mismo hilo de luz: uno con una lista, otro con un aviso de error.
+- Ohm (robot bajito de latón, un ojo ámbar) frotándose las manos.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N06-P6 · La ficha de cada libro
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Ohm, Jexa
+carta: Mostrar | cargando, el error con role="alert" o children(datos) · children puede ser una función · una ficha por ruta
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Ohm quiere una ficha por libro, en su dirección (`/libros/l2`). La ficha ya usa `useConsulta` y una pieza `Mostrar`… que todavía no muestra nada.
+
+#### Gheco sugiere
+`Mostrar` resuelve los tres estados, y en el listo llama a `children` (que es una función) con los datos:
+
+```tsx
+if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+return children(consulta.datos);
+```
+
+#### Desafío
+Escribí `Mostrar`.
+
+#### Pasos
+1. Cambiá el cuerpo de `Mostrar` por las tres líneas de arriba.
+2. Tocá **Ejecutar**. Arranca en `/libros/l2` y después se va a `/libros/l9`.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import type { Libro, Socio, Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+  };
+}
+```
+datos.tsx
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Api } from './api';
+
+export const ContextoApi = createContext<Api | null>(null);
+
+export function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+export type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+export function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  const api = useApi();
+  const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+    setConsulta({ estado: 'cargando' });
+    pedir(api).then(
+      (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+      (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+    );
+    return () => { vigente = false; };
+  }, [clave, api]);   // la clave decide cuándo volver a pedir
+
+  return consulta;
+}
+```
+
+#### Ruta
+```
+/libros/l2
+```
+
+#### Eventos
+```
+esperar 500
+ir /libros/l9
+esperar 500
+```
+
+#### Estado
+```
+.error
+.error @role
+ruta
+```
+
+#### Código inicial
+```tsx
+import type { ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useConsulta, type Consulta } from './datos';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  // «Cargando…», el error (con role="alert") o children(datos)
+  return null;
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (api) => api.obtenerLibro(id));
+  return <Mostrar consulta={consulta}>{(libro) => <h2>{libro.titulo}</h2>}</Mostrar>;
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.error: No existe el libro «l9»
+.error @role: alert
+ruta: /libros/l9
+```
+
+#### Solución
+```tsx
+import type { ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { ContextoApi, useConsulta, type Consulta } from './datos';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (api) => api.obtenerLibro(id));
+  return <Mostrar consulta={consulta}>{(libro) => <h2>{libro.titulo}</h2>}</Mostrar>;
+}
+
+const api = crearApiSimulada(DATOS);
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Al superarla
+Cada libro tiene su ficha, en su dirección: *Cartas de neón* en `/libros/l2`, y en `/libros/l9`, un aviso claro. Jexa mira el mostrador terminado: la pantalla no sabe si la biblioteca es de mentira o de verdad. —Así tiene que ser —dice—. Ahora, terminemos el mostrador: buscar, prestar y devolver.
+
+#### Imagen
+- Una ficha de libro de luz flotando sobre el mostrador, con la dirección `/libros/l2` arriba; al lado, otra con un aviso de error.
+- Ohm (robot bajito de latón, un ojo ámbar) y Jexa (medusa gigante de luz violeta) miran.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.

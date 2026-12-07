@@ -63,3 +63,37 @@ FullCursos (cap. 28) ya cuenta el camino: «La Forja» (32 bits), «Supernova» 
   - Más adelante, las dos juntas frente al portal. Queda abierto.
 - **Nova y Kira:** en Ensamblador 32/64, Nova pasa por Ciudad Arcadia y hace «Junta las gemas» con SDL desde ensamblador ([VIDEOJUEGOS.md](../VIDEOJUEGOS.md)).
 - **Vex y Reacta:** en el Muelle de los Espejos, al final de React, y en todo React Native.
+
+## Los lugares de encuentro: de ahí salen los héroes que vienen
+
+Idea del docente (2026-12-07), para tener en cuenta en cada historia. Es fantasía: en todo mundo hay una **taberna**, una **posada** o un **puerto** (también puertos estelares) adonde llegan **desconocidos**. Desde ahí se pueden ir dejando caer **los héroes de los cursos que vienen** antes de que tengan su curso.
+
+**Cómo se usa.** En una escena de un curso que ya existe, la misión manda al héroe a esos lugares. Por ejemplo, en C, nodo 12: «buscá la pieza que trae el barco al puerto» o «hablá con la viajera que dejó un encargo en la taberna». Esa viajera es un héroe futuro: se la ve de lejos, deja un objeto o una pista, y en su curso se cuenta quién era.
+
+**Los que ya existen** (encontrados en las historias y los cursos):
+
+| Lugar | Curso |
+|---|---|
+| la Posada de la Serpiente | Python (el Valle) |
+| la Taberna de la Forja | C (las Forjas) |
+| la Posada La Taza | Java (el Imperio) |
+| la Fonda del Puerto y la Fonda La Trompa | PHP (el Puerto) |
+
+Los que faltan se suman en cada región nueva. Por ejemplo, en React, un bar de neón en las pasarelas de Prismalia; en React Native, el puerto del Archipiélago.
+
+**Cada aparición se anota acá** (curso, nodo, quién aparece y qué deja), para que su curso la retome.
+
+| Curso y nodo | Quién aparece | Qué deja o qué pasa | Su curso |
+|---|---|---|---|
+| (vacío por ahora) | | | |
+
+**Se pueden cambiar escenas que ya existen para meter estos cruces.** Casi ningún alumno pasó del nodo 10 (2026-12-07), así que lo que viene después se puede tocar sin que nadie pierda nada. Al cambiar una escena, se rehace su imagen con la hoja de cada personaje.
+
+## Los rivales: nuestra propia facción enemiga
+
+Idea del docente (2026-12-07): no todos son buenos. Así como en los juegos de fantasía hay dos bandos, el universo puede tener **una facción rival**, con nombre y estética propios (nada copiado de otro juego). Ideas para pensar:
+- un personaje que **nace de la contradicción de un lenguaje**, de lo peor de una lengua: el que abusa de los atajos, el que nunca libera memoria, el que todo lo convierte sin avisar;
+- **el archienemigo de un lenguaje**, alguien de otra región que lo desprecia: el Imperio, que todo lo declara, contra la Feria, que todo lo improvisa;
+- los rivales también pueden llegar por la taberna o el puerto, y aparecer de a poco en varios cursos antes de mostrarse.
+
+Está sin decidir. Se propone cuando el docente quiera retomarlo.

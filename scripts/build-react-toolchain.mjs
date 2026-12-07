@@ -17,7 +17,7 @@ import { build } from 'vite';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'public/toolchains/react');
 const require = createRequire(path.join(ROOT, 'package.json'));
-const { REACT_VERSION: version, REACT_MODULES: modules, REACT_NATIVE_WEB_VERSION: nativeVersion } = await import(pathToFileURL(path.join(ROOT, 'resources/js/runners/react-config.js')));
+const { REACT_VERSION: version, REACT_MODULES: modules, REACT_NATIVE_WEB_VERSION: nativeVersion, REACT_TESTS_VERSION: testsVersion, REACT_TEST_MODULES: testModules } = await import(pathToFileURL(path.join(ROOT, 'resources/js/runners/react-config.js')));
 const installed = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/react/package.json'), 'utf8')).version;
 if (version !== installed) {
     console.error(`react-config.js pide la ${version} y node_modules tiene la ${installed}: que coincidan (npm install).`);
@@ -83,6 +83,39 @@ const nativeResult = await build({
 });
 const nativeBundle = (Array.isArray(nativeResult) ? nativeResult[0] : nativeResult).output.find((o) => o.type === 'chunk').code;
 
+// 2 ter. Las pruebas (R05-N07): Testing Library (la versión «pure», que no limpia sola: limpia el vitest de la caja
+// después de cada prueba) y el vitest propio, en otro paquete aparte. También usan el React del paquete principal.
+const testsEntry = path.join(ROOT, 'resources/react-caja/pruebas.js');
+// La versión ESM (la CommonJS pide require('react'), que en la caja no existe).
+const testSources = { '@testing-library/react': '@testing-library/react/dist/@testing-library/react.pure.esm.js', '@testing-library/user-event': '@testing-library/user-event', vitest: './vitest.js', '@testing-library/dom': '@testing-library/dom' };
+fs.writeFileSync(testsEntry, '// Lo genera scripts/build-react-toolchain.mjs: no editar.\n' + testModules.map((name, i) => `export * as m${i} from '${testSources[name]}';`).join('\n') + '\n');
+const testExports = {};
+for (const name of testModules) {
+    const module = name === 'vitest' ? await import(pathToFileURL(path.join(ROOT, 'resources/react-caja/vitest.js')).href).catch(() => null) : require(name === '@testing-library/react' ? '@testing-library/react/pure' : testSources[name]);
+    const keys = module ? Object.keys(module) : ['describe', 'it', 'test', 'beforeEach', 'afterEach', 'expect', 'vi'];
+    testExports[name] = keys.filter((key) => key !== 'default' && key !== '__esModule' && /^[A-Za-z_$][\w$]*$/.test(key)).sort();
+}
+const testsResult = await build({
+    configFile: false,
+    logLevel: 'warn',
+    root: ROOT,
+    define: { 'process.env.NODE_ENV': '"development"' },
+    // react-dom/test-utils no está en el paquete principal y es CommonJS: Testing Library solo usa su act, que en
+    // React 19 ya viene en React (y lo toma de ahí).
+    resolve: { alias: { 'react-dom/test-utils': path.join(ROOT, 'resources/react-caja/test-utils.js') } },
+    build: {
+        write: false,
+        minify: true,
+        lib: { entry: testsEntry, formats: ['es'], fileName: 'pruebas' },
+        rollupOptions: {
+            external: (id) => ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client'].includes(id),
+            output: { codeSplitting: false },
+            onwarn: (w, warn) => (w.code === 'MODULE_LEVEL_DIRECTIVE' ? null : warn(w)),
+        },
+    },
+});
+const testsBundle = (Array.isArray(testsResult) ? testsResult[0] : testsResult).output.find((o) => o.type === 'chunk').code;
+
 // 3. Los tipos: los .d.ts de @types/react, @types/react-dom, zustand y react-router (y lo que importan, como csstype).
 const types = {};
 const addDir = (dir, prefix) => {
@@ -94,11 +127,13 @@ const addDir = (dir, prefix) => {
         else if (/\.d\.(m|c)?ts$/.test(entryName.name) || entryName.name === 'package.json') types[key] = fs.readFileSync(full, 'utf8');
     }
 };
-for (const pkg of ['@types/react', '@types/react-dom', 'csstype', 'zustand', 'react-router']) {
+for (const pkg of ['@types/react', '@types/react-dom', 'csstype', 'zustand', 'react-router', '@testing-library/react', '@testing-library/dom', '@testing-library/user-event', 'pretty-format', '@types/aria-query']) {
     addDir(path.join(ROOT, 'node_modules', pkg), `node_modules/${pkg}`);
 }
 // react-native-web no trae tipos: van los de la plataforma, con lo que se usa en los cursos (resources/react-caja).
 types['node_modules/@types/react-native/index.d.ts'] = fs.readFileSync(path.join(ROOT, 'resources/react-caja/react-native.d.ts'), 'utf8');
+types['node_modules/@types/vitest/index.d.ts'] = fs.readFileSync(path.join(ROOT, 'resources/react-caja/vitest.d.ts'), 'utf8');
+types['node_modules/@types/vitest/package.json'] = JSON.stringify({ name: '@types/vitest', version: testsVersion, types: 'index.d.ts' });
 types['node_modules/@types/react-native/package.json'] = JSON.stringify({ name: '@types/react-native', version: nativeVersion, types: 'index.d.ts' });
 
 const gzip = (text) => zlib.gzipSync(Buffer.from(text), { level: 9 });
@@ -109,6 +144,8 @@ fs.writeFileSync(path.join(OUT, `modulos-${version}.json.gz`), gzip(JSON.stringi
 fs.writeFileSync(path.join(OUT, `tipos-${version}.json.gz`), gzip(JSON.stringify(types)));
 fs.writeFileSync(path.join(OUT, `react-native-${nativeVersion}.js.gz`), gzip(nativeBundle));
 fs.writeFileSync(path.join(OUT, `react-native-${nativeVersion}.json.gz`), gzip(JSON.stringify(nativeExports)));
+fs.writeFileSync(path.join(OUT, `pruebas-${testsVersion}.js.gz`), gzip(testsBundle));
+fs.writeFileSync(path.join(OUT, `pruebas-${testsVersion}.json.gz`), gzip(JSON.stringify(testExports)));
 for (const file of fs.readdirSync(OUT)) {
     console.log(`${file}  ${(fs.statSync(path.join(OUT, file)).size / 1024).toFixed(0)} KB`);
 }

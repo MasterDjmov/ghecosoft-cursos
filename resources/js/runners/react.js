@@ -8,7 +8,7 @@
 // propio createRoot, se respeta. Los .css se cargan como estilos y los .module.css dan sus clases, como en Vite.
 import { runJavaScript } from './javascript.js';
 import { compileInWorker, remap } from './typescript.js';
-import { REACT_BASE, REACT_NATIVE_WEB_VERSION, REACT_VERSION } from './react-config.js';
+import { REACT_BASE, REACT_NATIVE_WEB_VERSION, REACT_TESTS_VERSION, REACT_VERSION } from './react-config.js';
 import { explainTypeErrors, summarizeTypeErrors } from './ts-errors.js';
 
 const ROOT_PAGE = '<div id="root"></div>';
@@ -18,6 +18,11 @@ declare module '*.css';
 
 let library = null;
 let nativeLibrary = null;
+let testsLibrary = null;
+
+// Las pruebas (R05-N07): si el código importa vitest o Testing Library, la caja recibe además ese paquete. Un archivo
+// de pruebas (App.test.tsx) no se monta: se ejecuta, y las pruebas escriben ✓ o ✗ en la salida.
+const USES_TESTS = /\bfrom\s+['"](vitest|@testing-library\/[a-z-]+)['"]/;
 
 // React Native (R07 y el curso de React Native, D133): si el código importa 'react-native', la caja recibe además
 // react-native-web y dibuja la app adentro de un celular de mentira.
@@ -72,6 +77,19 @@ function loadNative() {
     return nativeLibrary;
 }
 
+/** Testing Library y el vitest de la caja (unos 60 KB comprimido), una sola vez por página y solo si se usan. */
+function loadTests() {
+    testsLibrary ??= Promise.all([
+        download(`${REACT_BASE}/pruebas-${REACT_TESTS_VERSION}.js.gz`),
+        download(`${REACT_BASE}/pruebas-${REACT_TESTS_VERSION}.json.gz`),
+    ]).then(([bundle, exports]) => ({ bundle, exports: JSON.parse(exports) }), (error) => {
+        testsLibrary = null;
+        throw error;
+    });
+
+    return testsLibrary;
+}
+
 /** El paquete de React (unos 215 KB comprimido), una sola vez por página. */
 function loadLibrary() {
     library ??= Promise.all([
@@ -115,9 +133,10 @@ export function cssModule(name, css) {
  */
 export async function runReact(code, options = {}) {
     const started = performance.now();
-    const own = /\bcreateRoot\s*\(/.test(code);
+    const testing = /\bfrom\s+['"]vitest['"]/.test(code);
+    const own = testing || /\bcreateRoot\s*\(/.test(code);
     const ext = options.jsx ? 'jsx' : 'tsx';
-    const main = own ? `main.${ext}` : `App.${ext}`;
+    const main = testing ? `App.test.${ext}` : own ? `main.${ext}` : `App.${ext}`;
     const mainJs = toJs(main);
     const sources = { [main]: code, 'caja-css.d.ts': CSS_TYPES };
     const raw = {};
@@ -136,6 +155,7 @@ export async function runReact(code, options = {}) {
     try {
         lib = await loadLibrary();
         if (native) lib = { ...lib, native: await loadNative() };
+        if (Object.entries(sources).some(([name, text]) => isCode(name) && USES_TESTS.test(String(text)))) lib = { ...lib, tests: await loadTests() };
     } catch (error) {
         return { output: '', error: `✗ No se pudo cargar React: ${error.message}\n  Revisá la conexión y probá de nuevo.`, stderr: '', ms: 0, state: null, board: null, notes: [], line: null };
     }
@@ -172,9 +192,9 @@ export async function runReact(code, options = {}) {
 
     options.onStatus?.('Ejecutando…');
     const result = await runJavaScript(entry, { ...options, files, page: options.page ?? (native ? PHONE_PAGE : ROOT_PAGE), react: lib });
-    const mapped = (text) => remap(text, compiled.maps, origin, own ? 'main.js' : mainJs);
+    const mapped = (text) => remap(text, compiled.maps, origin, mainJs);
     let line = null;
-    if (own && result.line) line = compiled.maps['main.js']?.[result.line] ?? result.line;
+    if (own && result.line) line = compiled.maps[mainJs]?.[result.line] ?? result.line;
     if (!own && result.errorFile === mainJs && result.errorLine) line = compiled.maps[mainJs]?.[result.errorLine] ?? null;
 
     return { ...result, error: mapped(result.error), line, ms: result.ms + ms };

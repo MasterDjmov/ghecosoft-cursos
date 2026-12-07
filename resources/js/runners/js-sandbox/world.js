@@ -1358,6 +1358,15 @@ export const createHashRouter = createBrowserRouter;
             if (CONFIG.react.native) {
                 imports['react-native'] = real.createObjectURL(new real.Blob([CONFIG.react.native], { type: 'text/javascript' }));
             }
+            // Las pruebas (R05-N07): Testing Library y el vitest de la caja, en otro paquete, con un módulo por nombre.
+            if (CONFIG.react.tests) {
+                imports['caja-pruebas'] = real.createObjectURL(new real.Blob([CONFIG.react.tests.bundle], { type: 'text/javascript' }));
+                Object.entries(CONFIG.react.tests.exports).forEach(([name, keys], i) => {
+                    const shim = `import { m${i} as M } from 'caja-pruebas';\nexport default (M.default ?? M);\n`
+                        + (keys.length ? `export const { ${keys.join(', ')} } = M;\n` : '');
+                    imports[name] = real.createObjectURL(new real.Blob([shim], { type: 'text/javascript' }));
+                });
+            }
         }
         for (const file of CONFIG.files ?? []) {
             const url = real.createObjectURL(new real.Blob([file.code], { type: 'text/javascript' }));

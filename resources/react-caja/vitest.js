@@ -52,7 +52,7 @@ async function correr() {
             bien++;
         } catch (error) {
             console.log(`✗ ${prueba.nombre}`);
-            console.log(`    ${String(error?.message ?? error).split('\n').join('\n    ')}`);
+            console.log(`    ${traducir(error).split('\n').join('\n    ')}`);
             mal.push(prueba.nombre);
         } finally {
             cleanup();
@@ -60,6 +60,30 @@ async function correr() {
     }
     const total = pruebas.length;
     console.log(`\n${total} ${total === 1 ? 'prueba' : 'pruebas'}: ${bien} bien${mal.length ? `, ${mal.length} mal` : ''}`);
+}
+
+// Los errores de Testing Library vienen en inglés y con el HTML entero de la página: se dicen en español, cortos,
+// con el texto que sí hay en la página.
+function traducir(error) {
+    const message = String(error?.message ?? error);
+    const first = message.split('\n')[0];
+    const enPagina = () => {
+        const visible = (document.body.innerText ?? document.body.textContent ?? '').split(/\n+/).map((t) => t.trim()).filter(Boolean).join(' · ');
+        return visible ? `\nEn la página está: «${visible.length > 120 ? `${visible.slice(0, 120)}…` : visible}»` : '\nLa página está vacía (¿faltó el render?).';
+    };
+    let m;
+    if ((m = first.match(/^Unable to find an accessible element with the role "([^"]+)"(?: and name `?"?([^"`]*)"?`?)?/))) {
+        return `No hay ningún elemento con el rol "${m[1]}"${m[2] !== undefined ? ` y el nombre "${m[2]}"` : ''}.${enPagina()}`;
+    }
+    if ((m = first.match(/^Unable to find an element with the text: (.*?)\. This could be/)) || (m = first.match(/^Unable to find an element with the text: (.*)$/))) {
+        return `No hay ningún elemento con el texto "${m[1]}" (tiene que ser el texto entero, con mayúsculas y todo).${enPagina()}`;
+    }
+    if ((m = first.match(/^Unable to find a label with the text of: (.*)$/))) return `No hay ninguna etiqueta con el texto "${m[1]}".${enPagina()}`;
+    if ((m = first.match(/^Unable to find an element by: \[data-testid="([^"]+)"\]/))) return `No hay ningún elemento con data-testid "${m[1]}".${enPagina()}`;
+    if ((m = first.match(/^Found multiple elements with the (role|text)[: ]+"?([^"]*)"?/))) {
+        return `Hay más de un elemento con ${m[1] === 'role' ? 'el rol' : 'el texto'} "${m[2]}": getBy… busca uno solo (usá getAllBy…, o buscalo por su nombre).`;
+    }
+    return error?.name === 'TestingLibraryElementError' ? first : message;
 }
 
 // ── vi.fn: una función espía, que anota con qué la llamaron ──

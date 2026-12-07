@@ -978,8 +978,52 @@
     let lastFocused = null;
     const nativeFocus = HTMLElement.prototype.focus;
     const nativeBlur = HTMLElement.prototype.blur;
-    define(HTMLElement.prototype, 'focus', function focus(options) { lastFocused = this; return nativeFocus.call(this, options); });
-    define(HTMLElement.prototype, 'blur', function blur() { if (lastFocused === this) lastFocused = null; return nativeBlur.call(this); });
+    // Con las pruebas de React (R05-N07), el foco se simula entero: userEvent escribe en document.activeElement y
+    // espera los eventos de foco (focus, focusin, blur, focusout), que el navegador no da sin foco.
+    const simulateFocus = Boolean(CONFIG.react?.tests);
+    const activeGetter = (Object.getOwnPropertyDescriptor(Document.prototype, 'activeElement') ?? Object.getOwnPropertyDescriptor(HTMLDocument.prototype, 'activeElement'))?.get
+        ?? function active() { return this.body; };
+    const focusable = (el) => el.isConnected && !el.disabled
+        && (el.matches('input:not([type=hidden]), select, textarea, button, a[href], [contenteditable=""], [contenteditable=true]') || el.hasAttribute('tabindex'));
+    const fireFocus = (el, type, related) => {
+        const bubbles = type === 'focusin' || type === 'focusout';
+        el.dispatchEvent(new FocusEvent(type, { bubbles, relatedTarget: related ?? null }));
+    };
+    if (simulateFocus) {
+        Object.defineProperty(Document.prototype, 'activeElement', {
+            configurable: true,
+            get() {
+                const real = activeGetter.call(this);
+                if (real && real !== this.body) return real;
+                return lastFocused?.isConnected ? lastFocused : this.body;
+            },
+        });
+    }
+    define(HTMLElement.prototype, 'focus', function focus(options) {
+        const before = lastFocused?.isConnected ? lastFocused : null;
+        if (simulateFocus && (before === this || !focusable(this))) return undefined;
+        lastFocused = this;
+        const result = nativeFocus.call(this, options);
+        if (simulateFocus && activeGetter.call(document) !== this) {
+            if (before) {
+                fireFocus(before, 'blur', this);
+                fireFocus(before, 'focusout', this);
+            }
+            fireFocus(this, 'focus', before);
+            fireFocus(this, 'focusin', before);
+        }
+        return result;
+    });
+    define(HTMLElement.prototype, 'blur', function blur() {
+        const was = lastFocused === this && this.isConnected;
+        if (lastFocused === this) lastFocused = null;
+        const result = nativeBlur.call(this);
+        if (simulateFocus && was && activeGetter.call(document) !== this) {
+            fireFocus(this, 'blur', null);
+            fireFocus(this, 'focusout', null);
+        }
+        return result;
+    });
     const focusedElement = () => {
         if (document.activeElement && document.activeElement !== document.body) return document.activeElement;
         return lastFocused?.isConnected ? lastFocused : null;

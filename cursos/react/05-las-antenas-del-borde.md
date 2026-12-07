@@ -2692,3 +2692,899 @@ Onda mira el cielo, preocupada. Por el horizonte, como una nube de mosquitos de 
 - La Pasarela de los Puestos con su marco de luz, la lista de faroles y el cartel de *La calesita* (cerrada) encendido.
 - La señora Lumen (mayor, anteojos de prisma, chal violeta, delantal lleno de prismas) aplaude; Onda mira el horizonte.
 - A lo lejos, una nube de drones chiquitos de luz que titilan. Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+## R05-N04 · Formularios que viajan: las acciones de React 19
+
+```meta
+tipo: tema
+padre: R05-N03
+precio: 10
+criatura: goblin
+temas: react.acciones
+usa: react.formularios, react.datos
+```
+
+### Crónica
+
+En el medio del Borde hay una cabina de vidrio con un cartel: **Correo al Puerto**. Adentro, una pila de formularios a medio llenar y una antena chiquita que apunta al mar. Onda se sienta en la cabina como quien vuelve a su casa.
+
+—Cuando la gente de Prismalia quiere mandarle algo al Puerto, llena un formulario —dice—. Antes, cada formulario era un lío: un estado por campo, frenar el envío, avisar que se está mandando, mostrar el error… React 19 trajo **acciones**: el formulario sabe solo que está viajando, y vos solo decís **qué hacer con lo que viaja**.
+
+### Objetivos
+
+- Usar `<form action={funcion}>`: la función recibe los datos del formulario (`FormData`), sin `preventDefault` y sin un estado por campo.
+- Guardar lo que devuelve la acción (un aviso, un error) con `useActionState`.
+- Validar **antes** de pedir, y devolver el error.
+- Mostrar que el formulario está **viajando**: `pendiente`, y `useFormStatus` en un botón aparte.
+
+### Antes de empezar
+
+- R02-N10 (formularios controlados) y R05-N01 (pedir datos).
+- Enviar con `POST` y `JSON.stringify` se ve en la Feria (JavaScript), R04-N05. `FormData` (los datos de un formulario, por el `name` de cada campo) se explica acá.
+
+### Explicación
+
+#### Del `onSubmit` a la `action`
+En R02 hiciste formularios **controlados**: un estado por campo y `onSubmit` con `preventDefault`. Sigue sirviendo cuando hay que reaccionar a cada tecla. Pero si solo te importa lo que se manda **al final**, React 19 lo simplifica:
+
+```tsx
+function guardar(datos: FormData) {
+  const nombre = String(datos.get('nombre'));   // el campo con name="nombre"
+  setSaludo(`Hola, ${nombre}`);
+}
+
+<form action={guardar}>
+  <input name="nombre" />
+  <button>Guardar</button>
+</form>
+```
+
+- La función de `action` recibe un **`FormData`**: los valores de los campos, por su `name`.
+- No hace falta `preventDefault`: React no deja que la página se recargue.
+- Cuando termina, React **vacía el formulario** solo.
+- `datos.get('nombre')` puede ser `null` si el campo no existe: por eso `String(…)`.
+
+#### `useActionState`: lo que devuelve la acción
+Una acción suele terminar en un aviso: *enviado*, *falta el texto*, *se cayó el Puerto*. `useActionState` lo guarda:
+
+```tsx
+type Estado = { aviso: string; error: string };
+
+async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+  const texto = String(datos.get('texto') ?? '');
+  if (!texto) return { aviso: '', error: 'Escribí algo antes de enviar.' };
+  const res = await fetch('/puerto/mensajes', { method: 'POST', … });
+  const mensaje = await res.json();
+  return { aviso: `Enviado: mensaje ${mensaje.id}`, error: '' };
+}
+
+const [estado, accion, pendiente] = useActionState(enviar, { aviso: '', error: '' });
+
+<form action={accion}>…</form>
+```
+
+- La función recibe **dos** cosas: el estado anterior y los datos del formulario.
+- Lo que **devuelve** pasa a ser el nuevo `estado`.
+- `pendiente` es `true` mientras la acción está viajando.
+- En el `form` va `accion` (la que devuelve `useActionState`), no `enviar`.
+
+#### Validar antes de pedir
+Si falta algo, se devuelve el error **sin** pedirle nada al Puerto: más rápido y sin gastar la antena.
+
+#### `useFormStatus`: el botón que sabe
+Si el botón es una pieza aparte, no tiene `pendiente`. Pero puede preguntarle al formulario que lo contiene:
+
+```tsx
+import { useFormStatus } from 'react-dom';
+
+function Boton() {
+  const { pending } = useFormStatus();
+  return <button disabled={pending}>{pending ? 'Enviando…' : 'Enviar'}</button>;
+}
+```
+
+`useFormStatus` se importa de `'react-dom'` y funciona en una pieza **adentro** de un `<form>`.
+
+#### Para saber más: `useOptimistic`
+Mostrar el resultado **antes** de que conteste el servidor (el mensaje aparece al instante, con un «enviando…» al lado) se hace con `useOptimistic`. Está en las referencias.
+
+### Código de ejemplo
+
+```tsx
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
+
+type Estado = { aviso: string; error: string };
+
+async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+  const texto = String(datos.get('texto') ?? '').trim();
+  if (!texto) return { aviso: '', error: 'Escribí algo antes de enviar.' };
+  const res = await fetch('/puerto/mensajes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ de: 'Vex', texto }),
+  });
+  const respuesta = await res.json();
+  if (!res.ok) return { aviso: '', error: respuesta.error };
+  return { aviso: `Enviado: mensaje ${respuesta.id}`, error: '' };
+}
+
+function Boton() {
+  const { pending } = useFormStatus();
+  return <button disabled={pending}>{pending ? 'Enviando…' : 'Enviar al Puerto'}</button>;
+}
+
+export default function Correo() {
+  const [estado, accion] = useActionState(enviar, { aviso: '', error: '' });
+  return (
+    <form action={accion}>
+      <label>Mensaje <input name="texto" /></label>
+      <Boton />
+      {estado.error && <p className="error">{estado.error}</p>}
+      {estado.aviso && <p className="aviso">{estado.aviso}</p>}
+    </form>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+Casi todo lo que la gente hace en una app termina en un formulario que viaja: comentar, comprar, iniciar sesión, mandar un mensaje. Con las acciones, el «enviando…», el error y el aviso final quedan escritos en pocas líneas y siempre de la misma forma.
+
+### Errores habituales
+
+**Goblin: la acción con un solo dato.** Con `useActionState`, la función recibe **dos**: `(previo, datos)`. Si escribís `(datos)`, `datos` es el estado anterior y `datos.get` no existe.
+
+**Un campo sin `name`.** `FormData` junta los campos **por su `name`**; sin él, `datos.get('texto')` da `null`.
+
+**`action={enviar}` en vez de `action={accion}`.** Al formulario va lo que devuelve `useActionState`.
+
+**`useFormStatus` en la misma pieza que el `<form>`.** Solo sabe del formulario que la **contiene**: va en una pieza de adentro (el botón).
+
+### Referencias
+
+- [`<form>` y sus acciones](https://es.react.dev/reference/react-dom/components/form) (en castellano).
+- [useActionState](https://es.react.dev/reference/react/useActionState), [useFormStatus](https://es.react.dev/reference/react-dom/hooks/useFormStatus) y [useOptimistic](https://es.react.dev/reference/react/useOptimistic) (en castellano).
+
+### Micro-misión R05-N04-P1 · El formulario que sabe viajar
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Onda
+carta: form action | <form action={guardar}> · guardar(datos: FormData) · datos.get('nombre') por el name del campo
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Onda le muestra a Vex el formulario más simple de la cabina: anotar quién pasa por el Correo. Pero el formulario no hace nada al tocar *Anotar*.
+
+#### Gheco sugiere
+Con `action`, la función recibe los datos del formulario, por el `name` de cada campo:
+
+```tsx
+function anotar(datos: FormData) {
+  setVisita(`Pasó ${String(datos.get('nombre'))}`);
+}
+
+<form action={anotar}>
+```
+
+#### Desafío
+Hacé que el formulario anote quién pasó.
+
+#### Pasos
+1. En `anotar`, escribí ``setVisita(`Pasó ${String(datos.get('nombre'))}`);``.
+2. En el `<form>`, agregá `action={anotar}`.
+3. Tocá **Ejecutar**. Tiene que anotar a `Onda`, y el campo quedar vacío.
+
+#### Eventos
+```
+escribir #nombre Onda
+click button "Anotar"
+```
+
+#### Estado
+```
+.visita
+#nombre
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function Registro() {
+  const [visita, setVisita] = useState('Nadie todavía');
+
+  function anotar(datos: FormData) {
+    // Anotá el nombre
+  }
+
+  return (
+    <form>
+      <input id="nombre" name="nombre" />
+      <button>Anotar</button>
+      <p className="visita">{visita}</p>
+    </form>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.visita: Pasó Onda
+#nombre: (vacío)
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function Registro() {
+  const [visita, setVisita] = useState('Nadie todavía');
+
+  function anotar(datos: FormData) {
+    setVisita(`Pasó ${String(datos.get('nombre'))}`);
+  }
+
+  return (
+    <form action={anotar}>
+      <input id="nombre" name="nombre" />
+      <button>Anotar</button>
+      <p className="visita">{visita}</p>
+    </form>
+  );
+}
+```
+
+#### Al superarla
+El formulario anota *Pasó Onda*, y el campo queda limpio solo, listo para el siguiente. —Ni un estado por campo —dice Onda, impresionada—. El formulario se acuerda solo.
+
+#### Imagen
+- La cabina de vidrio del Correo al Puerto, con una antena chiquita y un cartel *Pasó Onda*.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) sentada en la cabina.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N04-P2 · La respuesta del Puerto
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Onda
+carta: useActionState | const [estado, accion] = useActionState(enviar, inicial) · enviar(previo, datos) devuelve el nuevo estado · <form action={accion}>
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+La acción `enviar` ya le manda el mensaje al Puerto y **devuelve** un aviso. Pero el aviso no aparece en ningún lado: nadie lo guarda.
+
+#### Gheco sugiere
+`useActionState` guarda lo que devuelve la acción:
+
+```tsx
+const [estado, accion] = useActionState(enviar, { aviso: '' });
+
+<form action={accion}>
+```
+
+La acción recibe **dos** cosas: el estado anterior y los datos.
+
+#### Desafío
+Conectá la acción con `useActionState`.
+
+#### Pasos
+1. Importá `useActionState` de `'react'`.
+2. En `Correo`, escribí `const [estado, accion] = useActionState(enviar, { aviso: '' });`.
+3. En el `<form>`, agregá `action={accion}`.
+4. Cambiá el texto del `<p>` por `{estado.aviso}`.
+5. Tocá **Ejecutar**. Tiene que decir `Enviado: mensaje 3`.
+
+#### Eventos
+```
+escribir #texto Hola, Elefa
+click button "Enviar"
+```
+
+#### Estado
+```
+.aviso
+pedidos
+```
+
+#### Código inicial
+```tsx
+type Estado = { aviso: string };
+
+async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+  const texto = String(datos.get('texto') ?? '');
+  const res = await fetch('/puerto/mensajes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ de: 'Vex', texto }),
+  });
+  const mensaje = await res.json();
+  return { aviso: `Enviado: mensaje ${mensaje.id}` };
+}
+
+export default function Correo() {
+  return (
+    <form>
+      <input id="texto" name="texto" />
+      <button>Enviar</button>
+      <p className="aviso">Sin enviar</p>
+    </form>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.aviso: Enviado: mensaje 3
+pedidos: POST /puerto/mensajes → 201
+```
+
+#### Solución
+```tsx
+import { useActionState } from 'react';
+
+type Estado = { aviso: string };
+
+async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+  const texto = String(datos.get('texto') ?? '');
+  const res = await fetch('/puerto/mensajes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ de: 'Vex', texto }),
+  });
+  const mensaje = await res.json();
+  return { aviso: `Enviado: mensaje ${mensaje.id}` };
+}
+
+export default function Correo() {
+  const [estado, accion] = useActionState(enviar, { aviso: '' });
+  return (
+    <form action={accion}>
+      <input id="texto" name="texto" />
+      <button>Enviar</button>
+      <p className="aviso">{estado.aviso}</p>
+    </form>
+  );
+}
+```
+
+#### Al superarla
+La antena chiquita de la cabina zumba, y el cartel dice *Enviado: mensaje 3*. Del otro lado del mar, en el Puerto, Elefa recibe su primer mensaje de Prismalia.
+
+#### Imagen
+- La antena de la cabina lanzando un mensaje de luz hacia el mar; a lo lejos, el Puerto de Elefa con sus grúas.
+- Un cartel en la cabina: *Enviado: mensaje 3*.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Onda (auriculares, campera técnica cerrada gris con ribetes verdes) y Gheco.
+
+### Micro-misión R05-N04-P3 · El mensaje vacío
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Onda
+criatura: goblin
+carta: Validar antes de pedir | if (!texto) return { aviso: '', error: '…' } · sin pedirle nada al Puerto
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Alguien tocó *Enviar* sin escribir nada. La antena gastó un viaje entero hasta el Puerto… para que el Puerto contestara que falta el texto.
+
+#### Gheco sugiere
+Revisá **antes** de pedir. Si falta el texto, devolvé el error sin tocar la antena:
+
+```tsx
+if (!texto) return { aviso: '', error: 'Escribí algo antes de enviar.' };
+```
+
+#### Desafío
+Validá el texto antes de mandarlo.
+
+#### Pasos
+1. Tocá **Ejecutar**: hay un pedido al Puerto que vuelve con `422`.
+2. En `enviar`, después de leer `texto`, escribí la línea de arriba.
+3. Tocá **Ejecutar**. Tiene que aparecer el error y **ningún** pedido al Puerto.
+
+#### Eventos
+```
+click button "Enviar"
+```
+
+#### Estado
+```
+.error
+pedidos
+```
+
+#### Código inicial
+```tsx
+import { useActionState } from 'react';
+
+type Estado = { aviso: string; error: string };
+
+async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+  const texto = String(datos.get('texto') ?? '').trim();
+  const res = await fetch('/puerto/mensajes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ de: 'Vex', texto }),
+  });
+  const respuesta = await res.json();
+  if (!res.ok) return { aviso: '', error: 'El Puerto rechazó el mensaje.' };
+  return { aviso: `Enviado: mensaje ${respuesta.id}`, error: '' };
+}
+
+export default function Correo() {
+  const [estado, accion] = useActionState(enviar, { aviso: '', error: '' });
+  return (
+    <form action={accion}>
+      <input id="texto" name="texto" />
+      <button>Enviar</button>
+      <p className="error">{estado.error}</p>
+      <p className="aviso">{estado.aviso}</p>
+    </form>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.error: Escribí algo antes de enviar.
+pedidos: (ninguno)
+```
+
+#### Solución
+```tsx
+import { useActionState } from 'react';
+
+type Estado = { aviso: string; error: string };
+
+async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+  const texto = String(datos.get('texto') ?? '').trim();
+  if (!texto) return { aviso: '', error: 'Escribí algo antes de enviar.' };
+  const res = await fetch('/puerto/mensajes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ de: 'Vex', texto }),
+  });
+  const respuesta = await res.json();
+  if (!res.ok) return { aviso: '', error: 'El Puerto rechazó el mensaje.' };
+  return { aviso: `Enviado: mensaje ${respuesta.id}`, error: '' };
+}
+
+export default function Correo() {
+  const [estado, accion] = useActionState(enviar, { aviso: '', error: '' });
+  return (
+    <form action={accion}>
+      <input id="texto" name="texto" />
+      <button>Enviar</button>
+      <p className="error">{estado.error}</p>
+      <p className="aviso">{estado.aviso}</p>
+    </form>
+  );
+}
+```
+
+#### Al superarla
+Esta vez, el mensaje vacío ni sale de la cabina: el cartel avisa al instante que falta escribir algo. La antena se queda quieta, ahorrando energía. Un goblin de estática que esperaba el viaje se va, aburrido.
+
+#### Imagen
+- La cabina del Correo con un aviso amable: *Escribí algo antes de enviar*; la antena quieta.
+- Un goblin de estática bostezando, yéndose.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Onda y Gheco.
+
+### Micro-misión R05-N04-P4 · El botón que avisa
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Onda
+carta: pendiente | const [estado, accion, pendiente] = useActionState(…) · true mientras la acción viaja · disabled={pendiente}
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+El Puerto tarda en contestar, y la gente, impaciente, toca *Enviar* tres veces: llegan tres mensajes iguales. El botón tiene que avisar que está **enviando**, y no dejar tocarlo mientras tanto.
+
+#### Gheco sugiere
+`useActionState` da un tercer valor: `pendiente`, que es `true` mientras la acción viaja.
+
+```tsx
+const [estado, accion, pendiente] = useActionState(enviar, …);
+const etiqueta = pendiente ? 'Enviando…' : 'Enviar';
+
+<button disabled={pendiente}>{etiqueta}</button>
+```
+
+El `console.log` de la pieza muestra la etiqueta en cada dibujo.
+
+#### Desafío
+Hacé que el botón diga `Enviando…` y se apague mientras viaja el mensaje.
+
+#### Pasos
+1. Agregá `pendiente` como tercer valor del `useActionState`.
+2. Cambiá `const etiqueta = 'Enviar';` por `const etiqueta = pendiente ? 'Enviando…' : 'Enviar';`.
+3. En el botón, agregá `disabled={pendiente}`.
+4. Tocá **Ejecutar**. En la salida, el botón tiene que pasar por `Enviando…` y volver a `Enviar`.
+
+#### Eventos
+```
+escribir #texto Llego tarde
+click button
+```
+
+#### Estado
+```
+.aviso
+```
+
+#### Código inicial
+```tsx
+import { useActionState } from 'react';
+
+type Estado = { aviso: string };
+
+async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+  const texto = String(datos.get('texto') ?? '');
+  const res = await fetch('/puerto/mensajes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ de: 'Vex', texto }),
+  });
+  const mensaje = await res.json();
+  return { aviso: `Enviado: mensaje ${mensaje.id}` };
+}
+
+export default function Correo() {
+  const [estado, accion] = useActionState(enviar, { aviso: '' });
+  const etiqueta = 'Enviar';
+  console.log('Botón:', etiqueta);
+  return (
+    <form action={accion}>
+      <input id="texto" name="texto" />
+      <button>{etiqueta}</button>
+      <p className="aviso">{estado.aviso}</p>
+    </form>
+  );
+}
+```
+
+#### Salida esperada
+```
+Botón: Enviar
+Botón: Enviando…
+Botón: Enviar
+── Estado ──
+.aviso: Enviado: mensaje 3
+```
+
+#### Solución
+```tsx
+import { useActionState } from 'react';
+
+type Estado = { aviso: string };
+
+async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+  const texto = String(datos.get('texto') ?? '');
+  const res = await fetch('/puerto/mensajes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ de: 'Vex', texto }),
+  });
+  const mensaje = await res.json();
+  return { aviso: `Enviado: mensaje ${mensaje.id}` };
+}
+
+export default function Correo() {
+  const [estado, accion, pendiente] = useActionState(enviar, { aviso: '' });
+  const etiqueta = pendiente ? 'Enviando…' : 'Enviar';
+  console.log('Botón:', etiqueta);
+  return (
+    <form action={accion}>
+      <input id="texto" name="texto" />
+      <button disabled={pendiente}>{etiqueta}</button>
+      <p className="aviso">{estado.aviso}</p>
+    </form>
+  );
+}
+```
+
+#### Al superarla
+Ahora, apenas se toca, el botón se apaga y dice *Enviando…*; cuando el Puerto contesta, vuelve a encenderse. Nadie manda tres veces lo mismo. —La paciencia también se diseña —dice Onda.
+
+#### Imagen
+- Un botón de luz apagado con la palabra *Enviando…*, y un mensaje viajando por la antena.
+- Un visitante de Prismalia (ropa cerrada) espera con la mano quieta.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Onda y Gheco.
+
+### Micro-misión R05-N04-P5 · El botón de repuesto
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Onda
+carta: useFormStatus | import { useFormStatus } from 'react-dom' · const { pending } = useFormStatus() · en una pieza adentro del <form>
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Onda quiere usar el mismo botón en todos los formularios de la cabina. Lo sacó a una pieza aparte, `Boton`… pero ahí no hay ningún `pendiente`.
+
+#### Gheco sugiere
+Una pieza **adentro** de un `<form>` le puede preguntar al formulario si está viajando:
+
+```tsx
+import { useFormStatus } from 'react-dom';
+
+function Boton() {
+  const { pending } = useFormStatus();
+  …
+}
+```
+
+#### Desafío
+Hacé que `Boton` sepa cuándo el formulario está viajando.
+
+#### Pasos
+1. Importá `useFormStatus` de `'react-dom'`.
+2. En `Boton`, escribí `const { pending } = useFormStatus();`.
+3. Cambiá `const etiqueta = 'Enviar';` por `const etiqueta = pending ? 'Enviando…' : 'Enviar';`, y agregá `disabled={pending}` al botón.
+4. Tocá **Ejecutar**. En la salida, el botón tiene que pasar por `Enviando…`.
+
+#### Eventos
+```
+escribir #texto Botón nuevo
+click button
+```
+
+#### Estado
+```
+.aviso
+```
+
+#### Código inicial
+```tsx
+import { useActionState } from 'react';
+
+type Estado = { aviso: string };
+
+async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+  const texto = String(datos.get('texto') ?? '');
+  const res = await fetch('/puerto/mensajes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ de: 'Vex', texto }),
+  });
+  const mensaje = await res.json();
+  return { aviso: `Enviado: mensaje ${mensaje.id}` };
+}
+
+function Boton() {
+  const etiqueta = 'Enviar';
+  console.log('Botón:', etiqueta);
+  return <button>{etiqueta}</button>;
+}
+
+export default function Correo() {
+  const [estado, accion] = useActionState(enviar, { aviso: '' });
+  return (
+    <form action={accion}>
+      <input id="texto" name="texto" />
+      <Boton />
+      <p className="aviso">{estado.aviso}</p>
+    </form>
+  );
+}
+```
+
+#### Salida esperada
+```
+Botón: Enviar
+Botón: Enviando…
+Botón: Enviar
+── Estado ──
+.aviso: Enviado: mensaje 3
+```
+
+#### Solución
+```tsx
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
+
+type Estado = { aviso: string };
+
+async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+  const texto = String(datos.get('texto') ?? '');
+  const res = await fetch('/puerto/mensajes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ de: 'Vex', texto }),
+  });
+  const mensaje = await res.json();
+  return { aviso: `Enviado: mensaje ${mensaje.id}` };
+}
+
+function Boton() {
+  const { pending } = useFormStatus();
+  const etiqueta = pending ? 'Enviando…' : 'Enviar';
+  console.log('Botón:', etiqueta);
+  return <button disabled={pending}>{etiqueta}</button>;
+}
+
+export default function Correo() {
+  const [estado, accion] = useActionState(enviar, { aviso: '' });
+  return (
+    <form action={accion}>
+      <input id="texto" name="texto" />
+      <Boton />
+      <p className="aviso">{estado.aviso}</p>
+    </form>
+  );
+}
+```
+
+#### Al superarla
+El botón de repuesto sabe solo cuándo su formulario viaja, sin que nadie le pase nada. Onda lo copia en todos los formularios de la cabina. —Una pieza, todos los correos.
+
+#### Imagen
+- Varios formularios de luz en la cabina, cada uno con el mismo botón; uno dice *Enviando…*.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) pega botones en los formularios.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N04-P6 · El tablón del Correo
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Onda
+carta: El Correo entero | la lista se pide al Puerto · la acción valida, envía y devuelve el aviso · el botón con useFormStatus
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Onda quiere un **tablón** en la cabina: los mensajes del Puerto arriba, y abajo el formulario para contestar. Cuando sale un mensaje, tiene que sumarse al tablón.
+
+#### Gheco sugiere
+Juntá todo:
+- la lista se pide al Puerto al aparecer (`/puerto/mensajes`), como en R05-N01;
+- la acción (adentro de la pieza, para poder usar `setMensajes`) valida, envía, suma el mensaje a la lista y devuelve el aviso;
+- `useActionState` con la acción, y `Boton` con `useFormStatus`.
+
+#### Desafío
+Completá la acción `enviar` y conectala al formulario.
+
+#### Pasos
+1. En `enviar`: leé `texto`, y si está vacío devolvé `{ aviso: '', error: 'Escribí algo antes de enviar.' }`.
+2. Mandalo con `POST` a `/puerto/mensajes` (`de: 'Vex'`), leé la respuesta y, si no es `ok`, devolvé su `error`.
+3. Si salió bien, sumalo con `setMensajes((lista) => [...lista, respuesta])` y devolvé `` { aviso: `Enviado: mensaje ${respuesta.id}`, error: '' } ``.
+4. Conectá `useActionState(enviar, { aviso: '', error: '' })` al `<form>`.
+5. Tocá **Ejecutar**. Primero se envía vacío (error) y después un mensaje (que se suma al tablón).
+
+#### Eventos
+```
+esperar 500
+click button
+escribir #texto ¡Hola, Puerto!
+click button
+```
+
+#### Estado
+```
+li
+.aviso
+pedidos
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { useFormStatus } from 'react-dom';
+
+type Mensaje = { id: number; de: string; texto: string };
+type Estado = { aviso: string; error: string };
+
+function Boton() {
+  const { pending } = useFormStatus();
+  return <button disabled={pending}>{pending ? 'Enviando…' : 'Enviar'}</button>;
+}
+
+export default function Tablon() {
+  const [mensajes, setMensajes] = useState<Mensaje[]>([]);
+
+  useEffect(() => {
+    fetch('/puerto/mensajes').then((res) => res.json()).then(setMensajes);
+  }, []);
+
+  async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+    // Validá, enviá y sumá el mensaje
+    return previo;
+  }
+
+  const estado = { aviso: '', error: '' };
+
+  return (
+    <main>
+      <ul>{mensajes.map((m) => <li key={m.id}>{m.de}: {m.texto}</li>)}</ul>
+      <form>
+        <input id="texto" name="texto" />
+        <Boton />
+      </form>
+      {estado.error && <p className="error">{estado.error}</p>}
+      {estado.aviso && <p className="aviso">{estado.aviso}</p>}
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Sila: ¿Dónde estás, Nima? Tu ficha sigue en el Archivo.
+li: Tizón: Vi pasar las luces por las Forjas. Iban al norte.
+li: Vex: ¡Hola, Puerto!
+.aviso: Enviado: mensaje 3
+pedidos: GET /puerto/mensajes → 200
+pedidos: POST /puerto/mensajes → 201
+```
+
+#### Solución
+```tsx
+import { useActionState, useEffect, useState } from 'react';
+import { useFormStatus } from 'react-dom';
+
+type Mensaje = { id: number; de: string; texto: string };
+type Estado = { aviso: string; error: string };
+
+function Boton() {
+  const { pending } = useFormStatus();
+  return <button disabled={pending}>{pending ? 'Enviando…' : 'Enviar'}</button>;
+}
+
+export default function Tablon() {
+  const [mensajes, setMensajes] = useState<Mensaje[]>([]);
+
+  useEffect(() => {
+    fetch('/puerto/mensajes').then((res) => res.json()).then(setMensajes);
+  }, []);
+
+  async function enviar(previo: Estado, datos: FormData): Promise<Estado> {
+    const texto = String(datos.get('texto') ?? '').trim();
+    if (!texto) return { aviso: '', error: 'Escribí algo antes de enviar.' };
+    const res = await fetch('/puerto/mensajes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ de: 'Vex', texto }),
+    });
+    const respuesta = await res.json();
+    if (!res.ok) return { aviso: '', error: respuesta.error };
+    setMensajes((lista) => [...lista, respuesta]);
+    return { aviso: `Enviado: mensaje ${respuesta.id}`, error: '' };
+  }
+
+  const [estado, accion] = useActionState(enviar, { aviso: '', error: '' });
+
+  return (
+    <main>
+      <ul>{mensajes.map((m) => <li key={m.id}>{m.de}: {m.texto}</li>)}</ul>
+      <form action={accion}>
+        <input id="texto" name="texto" />
+        <Boton />
+      </form>
+      {estado.error && <p className="error">{estado.error}</p>}
+      {estado.aviso && <p className="aviso">{estado.aviso}</p>}
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El tablón de la cabina se llena: los mensajes de Sila y de Tizón, que llegaron del Puerto, y abajo, el de Vex. Onda lo lee en voz alta, con una sonrisa: —*¡Hola, Puerto!* Es la primera vez que Prismalia le habla al mundo.
+
+Pero en el horizonte, la nube de drones ya está encima del Borde. Las antenas empiezan a chisporrotear.
+
+#### Imagen
+- El tablón de la cabina con tres mensajes de luz (Sila, Tizón, Vex) y un aviso *Enviado: mensaje 3*.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) lee en voz alta; Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) sonríe.
+- Por la ventana, una nube de drones chiquitos de luz que chisporrotean sobre las antenas. Gheco mira hacia arriba.

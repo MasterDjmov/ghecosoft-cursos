@@ -1723,3 +1723,972 @@ Vex recorre el Borde entero sin perderse: el menú se ilumina en cada lugar, y d
 - Vista desde la Torre de los Caminos: el Borde con tres calles iluminadas (inicio, antenas, mirador) y un menú de luz flotando.
 - Vatio (lince de cristal con vetas celestes) corre por una cornisa; Onda (chica de unos 16 años, auriculares, campera técnica cerrada gris con ribetes verdes) señala.
 - Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+## R05-N03 · Caminos que cambian: parámetros y rutas anidadas
+
+```meta
+tipo: tema
+padre: R05-N02
+precio: 10
+criatura: ogre
+temas: react.router
+usa: react.datos, react.listas, react.efectos
+```
+
+### Crónica
+
+Desde la Torre de los Caminos, Onda le muestra a Vex la **Pasarela de los Puestos**: una calle larga, colgada entre dos torres, con un puesto del Puerto en cada farol. —No puedo hacer un camino a mano para cada puesto —dice—. Hoy son cuatro; mañana, cuarenta. Necesito **un solo camino que cambie**: `/puesto/1`, `/puesto/2`… y que el cartel sepa cuál le pidieron.
+
+Y señala el marco de luz que rodea toda la pasarela: —Además, el marco con el menú tiene que quedarse **siempre**. Lo que cambia es lo de adentro.
+
+### Objetivos
+
+- Escribir rutas con **parámetros** (`/puesto/:id`) y leerlos con `useParams`.
+- Armar los enlaces desde una lista (`` to={`/puesto/${p.id}`} ``).
+- Pedir el detalle al Puerto según el parámetro, sin que quede **viejo** al cambiar de camino.
+- **Anidar** rutas: un marco que se queda y un `Outlet` donde va lo que cambia.
+- Leer y cambiar la parte de **búsqueda** (`?region=Valle`) con `useSearchParams`.
+
+### Antes de empezar
+
+- R05-N01 (pedir datos desde una pieza) y R05-N02 (rutas).
+- R02-N09 (listas con `map` y `key`).
+
+### Explicación
+
+#### Un camino con parámetro
+```tsx
+<Route path="/puesto/:id" element={<Puesto />} />
+```
+Los dos puntos (`:id`) dicen: acá va **cualquier cosa**, y se llama `id`. La pieza lo lee con `useParams`:
+
+```tsx
+import { useParams } from 'react-router';
+
+function Puesto() {
+  const { id } = useParams();     // en /puesto/3, id es '3' (siempre un texto)
+  return <h2>Puesto {id}</h2>;
+}
+```
+
+#### Los enlaces, desde una lista
+```tsx
+{puestos.map((p) => (
+  <Link key={p.id} to={`/puesto/${p.id}`}>{p.nombre}</Link>
+))}
+```
+
+#### El detalle que queda viejo
+Si el detalle se pide al Puerto, el efecto tiene que **depender del parámetro**:
+
+```tsx
+const { id } = useParams();
+useEffect(() => {
+  // … pedir `/puerto/puestos/${id}`
+}, [id]);                          // ✓ al cambiar de puesto, se vuelve a pedir
+```
+
+Al ir de `/puesto/1` a `/puesto/4`, React **no** crea otra pieza: usa la misma y le cambia el `id`. Con `[]`, el efecto no se entera y el cartel sigue mostrando el puesto 1.
+
+#### Rutas anidadas y `Outlet`
+Un **marco** (el menú, el título) que se queda en todas las pantallas, y adentro lo que cambia:
+
+```tsx
+<Route path="/" element={<Marco />}>
+  <Route index element={<Inicio />} />           {/* en "/" */}
+  <Route path="tienda" element={<Tienda />} />   {/* en "/tienda" */}
+</Route>
+```
+
+```tsx
+import { Outlet } from 'react-router';
+
+function Marco() {
+  return (
+    <div>
+      <h1>Prismalia</h1>
+      <nav>…</nav>
+      <Outlet />          {/* acá va la ruta hija */}
+    </div>
+  );
+}
+```
+
+- Las rutas hijas van **adentro** de la del marco, sin la `/` del principio.
+- `index` es la hija que se muestra en el camino del marco, sin nada más.
+- Sin `<Outlet />`, las hijas no tienen dónde dibujarse.
+
+#### La búsqueda: `?region=Valle`
+Lo que va después del `?` sirve para filtros y páginas: se puede guardar y compartir.
+
+```tsx
+const [busqueda, setBusqueda] = useSearchParams();
+const region = busqueda.get('region') ?? 'todas';   // null si no está
+
+setBusqueda({ region: 'Forjas' });                   // la ruta pasa a ?region=Forjas
+```
+
+#### Mandar a otro lado: `Navigate`
+```tsx
+if (!sesion) return <Navigate to="/entrar" replace />;
+```
+Dibujar `<Navigate>` lleva a otra ruta. Con `replace`, no queda en el historial (el *atrás* no vuelve acá). Lo vas a usar en las Sendas, para las pantallas que piden iniciar sesión.
+
+### Código de ejemplo
+
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Link, Outlet, useParams } from 'react-router';
+
+type Puesto = { id: number; nombre: string; precio: number; abierto: boolean };
+
+function Marco() {
+  return (
+    <div>
+      <h1>La Pasarela de los Puestos</h1>
+      <Outlet />
+    </div>
+  );
+}
+
+function Lista() {
+  const [puestos, setPuestos] = useState<Puesto[]>([]);
+  useEffect(() => {
+    fetch('/puerto/puestos').then((res) => res.json()).then(setPuestos);
+  }, []);
+  return (
+    <ul>
+      {puestos.map((p) => (
+        <li key={p.id}><Link to={`/puesto/${p.id}`}>{p.nombre}</Link></li>
+      ))}
+    </ul>
+  );
+}
+
+function Detalle() {
+  const { id } = useParams();
+  const [puesto, setPuesto] = useState<Puesto | null>(null);
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/puestos/${id}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setPuesto)
+      .catch(() => {});
+    return () => control.abort();
+  }, [id]);
+  if (!puesto) return <p>Cargando…</p>;
+  return (
+    <section>
+      <h2>{puesto.nombre}</h2>
+      <p>{puesto.precio} fichas · {puesto.abierto ? 'abierto' : 'cerrado'}</p>
+      <Link to="/">Volver</Link>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Marco />}>
+          <Route index element={<Lista />} />
+          <Route path="puesto/:id" element={<Detalle />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+Así son las direcciones de casi todas las apps: `/productos/12`, `/usuarios/ana/fotos`, `/buscar?q=lince`. Con parámetros, un solo camino sirve para miles de cosas; con rutas anidadas, el menú y el marco se escriben una vez; con la búsqueda, un filtro se puede compartir con un enlace.
+
+### Errores habituales
+
+**Ogro: el detalle que queda viejo.** El efecto que pide según el parámetro tiene `[]`: al cambiar de camino, sigue mostrando lo anterior. Va `[id]`.
+
+**El parámetro es un texto.** En `/puesto/3`, `id` es `'3'`, no `3`. Para compararlo con un número: `Number(id)`.
+
+**Las hijas no aparecen.** Falta el `<Outlet />` en el marco.
+
+**`path="/tienda"` adentro del marco.** Las rutas hijas van sin la `/` del principio: `path="tienda"`.
+
+### Referencias
+
+- [Rutas anidadas, índices y parámetros](https://reactrouter.com/start/declarative/routing) (en inglés).
+- [useSearchParams](https://reactrouter.com/api/hooks/useSearchParams) (en inglés).
+
+### Micro-misión R05-N03-P1 · El camino del puesto
+
+```meta
+lugar: La Pasarela de los Puestos
+personajes: Vex, Gheco, Onda
+carta: useParams | <Route path="/puesto/:id" …> · const { id } = useParams() · id es un texto
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El camino `/puesto/:id` ya existe, pero el cartel dice siempre lo mismo: *Un puesto*. No sabe **cuál** le pidieron.
+
+#### Gheco sugiere
+`useParams` devuelve los parámetros del camino:
+
+```tsx
+const { id } = useParams();
+return <h2>Puesto {id}</h2>;
+```
+
+#### Desafío
+Hacé que el cartel diga el número del puesto.
+
+#### Pasos
+1. Agregá `useParams` al `import` de `'react-router'`.
+2. En `Puesto`, escribí `const { id } = useParams();`.
+3. Cambiá `Un puesto` por `Puesto {id}`.
+4. Tocá **Ejecutar**. En `/puesto/3`, tiene que decir `Puesto 3`.
+
+#### Ruta
+```
+/puesto/3
+```
+
+#### Estado
+```
+h2
+```
+
+#### Código inicial
+```tsx
+import { BrowserRouter, Routes, Route } from 'react-router';
+
+function Puesto() {
+  return <h2>Un puesto</h2>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/puesto/:id" element={<Puesto />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+h2: Puesto 3
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+
+function Puesto() {
+  const { id } = useParams();
+  return <h2>Puesto {id}</h2>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/puesto/:id" element={<Puesto />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+El cartel del farol tres se enciende: *Puesto 3*. Onda cambia el número en la dirección, y el cartel cambia con ella. —Un camino, todos los puestos.
+
+#### Imagen
+- La Pasarela de los Puestos, colgada entre dos torres, con faroles numerados; el farol 3 encendido.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) apoyada en la baranda.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N03-P2 · Un enlace por farol
+
+```meta
+lugar: La Pasarela de los Puestos
+personajes: Vex, Gheco, Onda
+carta: Enlaces desde una lista | puestos.map((p) => <Link key={p.id} to={`/puesto/${p.id}`}>…</Link>)
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+La lista de puestos muestra los nombres, pero no se puede tocar ninguno: son solo letras.
+
+#### Gheco sugiere
+El enlace de cada puesto se arma con su `id`, con comillas invertidas:
+
+```tsx
+<Link to={`/puesto/${p.id}`}>{p.nombre}</Link>
+```
+
+#### Desafío
+Convertí cada nombre en un enlace a su puesto.
+
+#### Pasos
+1. Agregá `Link` al `import` de `'react-router'`.
+2. Adentro del `<li>`, cambiá `{p.nombre}` por `` <Link to={`/puesto/${p.id}`}>{p.nombre}</Link> ``.
+3. Tocá **Ejecutar**. Al tocar *Pan con miel*, tiene que ir a `/puesto/2`.
+
+#### Eventos
+```
+click a "Pan con miel"
+```
+
+#### Estado
+```
+h2
+ruta
+```
+
+#### Código inicial
+```tsx
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+
+const PUESTOS = [
+  { id: 1, nombre: 'Tiro al blanco' },
+  { id: 2, nombre: 'Pan con miel' },
+  { id: 3, nombre: 'La calesita' },
+];
+
+function Lista() {
+  return (
+    <ul>
+      {PUESTOS.map((p) => (
+        <li key={p.id}>{p.nombre}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Puesto() {
+  const { id } = useParams();
+  return <h2>Puesto {id}</h2>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Lista />} />
+        <Route path="/puesto/:id" element={<Puesto />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+h2: Puesto 2
+ruta: /puesto/2
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route, Link, useParams } from 'react-router';
+
+const PUESTOS = [
+  { id: 1, nombre: 'Tiro al blanco' },
+  { id: 2, nombre: 'Pan con miel' },
+  { id: 3, nombre: 'La calesita' },
+];
+
+function Lista() {
+  return (
+    <ul>
+      {PUESTOS.map((p) => (
+        <li key={p.id}><Link to={`/puesto/${p.id}`}>{p.nombre}</Link></li>
+      ))}
+    </ul>
+  );
+}
+
+function Puesto() {
+  const { id } = useParams();
+  return <h2>Puesto {id}</h2>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Lista />} />
+        <Route path="/puesto/:id" element={<Puesto />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Cada nombre de la lista se vuelve un camino de luz hacia su farol. Vex toca *Pan con miel* y llega al farol dos. Huele a miel de verdad, aunque sea un cartel.
+
+#### Imagen
+- Una lista de luz con tres nombres subrayados; de cada uno sale un hilo hacia un farol de la pasarela.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) sigue el hilo de *Pan con miel*.
+- Onda (chica de unos 16 años, auriculares, campera técnica cerrada gris con ribetes verdes) y Gheco.
+
+### Micro-misión R05-N03-P3 · El farol que no cambia
+
+```meta
+lugar: La Pasarela de los Puestos
+personajes: Vex, Gheco, Onda
+criatura: ogre
+carta: Pedir según el parámetro | useEffect(…, [id]) · al cambiar de camino, React usa la misma pieza con otro id
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+El cartel del detalle le pide al Puerto el puesto del camino. Anda… la primera vez. Vex va del puesto 1 al 4, y el cartel **sigue diciendo** *Tiro al blanco*.
+
+#### Gheco sugiere
+Al cambiar de `/puesto/1` a `/puesto/4`, React usa **la misma pieza** con otro `id`. Si el efecto tiene `[]`, no se entera. Tiene que depender del parámetro:
+
+```tsx
+useEffect(() => { … }, [id]);
+```
+
+#### Desafío
+Hacé que el detalle se vuelva a pedir al cambiar de puesto.
+
+#### Pasos
+1. Tocá **Ejecutar**: en `/puesto/4` sigue diciendo *Tiro al blanco*.
+2. Cambiá la lista del efecto, `[]`, por `[id]`.
+3. Tocá **Ejecutar**. Tiene que decir `Títeres de luz`.
+
+#### Ruta
+```
+/puesto/1
+```
+
+#### Eventos
+```
+esperar 500
+ir /puesto/4
+```
+
+#### Estado
+```
+h2
+ruta
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+
+type Puesto = { id: number; nombre: string; precio: number };
+
+function Detalle() {
+  const { id } = useParams();
+  const [puesto, setPuesto] = useState<Puesto | null>(null);
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/puestos/${id}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setPuesto)
+      .catch(() => {});
+    return () => control.abort();
+  }, []);
+
+  return <h2>{puesto ? puesto.nombre : 'Cargando…'}</h2>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/puesto/:id" element={<Detalle />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+h2: Títeres de luz
+ruta: /puesto/4
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+
+type Puesto = { id: number; nombre: string; precio: number };
+
+function Detalle() {
+  const { id } = useParams();
+  const [puesto, setPuesto] = useState<Puesto | null>(null);
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/puestos/${id}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setPuesto)
+      .catch(() => {});
+    return () => control.abort();
+  }, [id]);
+
+  return <h2>{puesto ? puesto.nombre : 'Cargando…'}</h2>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/puesto/:id" element={<Detalle />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Vex camina por la pasarela y el cartel la acompaña: farol uno, *Tiro al blanco*; farol cuatro, *Títeres de luz*. Un ogro de estática, que se había sentado arriba del cartel para que no cambiara, se cae por la baranda.
+
+#### Imagen
+- Un cartel de la pasarela que cambia de *Tiro al blanco* a *Títeres de luz*; un ogro de estática cayendo por la baranda.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) camina hacia el farol 4; Gheco en su hombro.
+- Onda (chica de unos 16 años, auriculares, campera técnica cerrada gris con ribetes verdes) se ríe.
+
+### Micro-misión R05-N03-P4 · El marco que se queda
+
+```meta
+lugar: La Pasarela de los Puestos
+personajes: Vex, Gheco, Onda
+carta: Rutas anidadas | <Route path="/" element={<Marco />}><Route index … /><Route path="tienda" … /></Route> · <Outlet /> en el marco
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Onda armó el marco de la pasarela, con el título y el menú, y metió adentro las rutas de cada lugar. Pero en la tienda solo se ve el marco: lo de adentro no aparece.
+
+#### Gheco sugiere
+Las rutas hijas se dibujan donde el marco pone `<Outlet />`. Si no está, no tienen dónde ir:
+
+```tsx
+import { Outlet } from 'react-router';
+
+function Marco() {
+  return (
+    <div>
+      <h1>…</h1>
+      <Outlet />
+    </div>
+  );
+}
+```
+
+#### Desafío
+Hacé lugar en el marco para las rutas hijas.
+
+#### Pasos
+1. Tocá **Ejecutar**: en `/tienda` está el título, pero no la tienda.
+2. Agregá `Outlet` al `import` de `'react-router'`.
+3. En `Marco`, después del `<nav>`, escribí `<Outlet />`.
+4. Tocá **Ejecutar**. Tienen que verse el título del marco y la tienda.
+
+#### Ruta
+```
+/tienda
+```
+
+#### Estado
+```
+h1
+h2
+```
+
+#### Código inicial
+```tsx
+import { BrowserRouter, Routes, Route, NavLink } from 'react-router';
+
+function Marco() {
+  return (
+    <div>
+      <h1>La Pasarela de los Puestos</h1>
+      <nav>
+        <NavLink to="/">Inicio</NavLink> <NavLink to="/tienda">Tienda</NavLink>
+      </nav>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Marco />}>
+          <Route index element={<h2>Bienvenida a la pasarela</h2>} />
+          <Route path="tienda" element={<h2>La tienda de Lumen</h2>} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+h1: La Pasarela de los Puestos
+h2: La tienda de Lumen
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route, NavLink, Outlet } from 'react-router';
+
+function Marco() {
+  return (
+    <div>
+      <h1>La Pasarela de los Puestos</h1>
+      <nav>
+        <NavLink to="/">Inicio</NavLink> <NavLink to="/tienda">Tienda</NavLink>
+      </nav>
+      <Outlet />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Marco />}>
+          <Route index element={<h2>Bienvenida a la pasarela</h2>} />
+          <Route path="tienda" element={<h2>La tienda de Lumen</h2>} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+El marco de luz de la pasarela se queda quieto, y adentro aparece la tienda de Lumen. Cuando Vex vuelve al inicio, el marco ni se mueve: solo cambia lo de adentro. —Como una ventana —dice Onda—. El marco es siempre el mismo; el paisaje cambia.
+
+#### Imagen
+- Un marco de luz con el título *La Pasarela de los Puestos* y un menú; adentro, como en una ventana, la tienda de Lumen.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) mira por la ventana del marco.
+- Onda (chica de unos 16 años, auriculares, campera técnica cerrada gris con ribetes verdes) y Gheco.
+
+### Micro-misión R05-N03-P5 · El filtro que se comparte
+
+```meta
+lugar: La Torre de los Caminos
+personajes: Vex, Gheco, Onda
+carta: useSearchParams | const [busqueda, setBusqueda] = useSearchParams() · busqueda.get('region') · setBusqueda({ region: 'Forjas' })
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Onda quiere mandarle a un amigo del Puerto un enlace a la lista de héroes, pero **ya filtrada** por región. El filtro vive en un estado: cuando abre el enlace, ve todos.
+
+#### Gheco sugiere
+Lo que va después del `?` en la dirección se lee y se cambia con `useSearchParams`. Así el filtro queda **en el enlace**:
+
+```tsx
+const [busqueda, setBusqueda] = useSearchParams();
+const region = busqueda.get('region') ?? 'todas';
+
+<button onClick={() => setBusqueda({ region: 'Forjas' })}>Forjas</button>
+```
+
+#### Desafío
+Guardá el filtro de región en la dirección en vez de en un estado.
+
+#### Pasos
+1. Cambiá `useState` por `useSearchParams` (en el `import`, de `'react-router'`).
+2. Cambiá la línea del `useState` por las dos de arriba (`busqueda` y `region`).
+3. En los botones, cambiá `setRegion('Valle')` por `setBusqueda({ region: 'Valle' })`, y lo mismo con `Forjas`.
+4. Tocá **Ejecutar**. Arranca en `?region=Valle` y después se toca *Forjas*.
+
+#### Ruta
+```
+/heroes?region=Valle
+```
+
+#### Eventos
+```
+click button "Forjas"
+```
+
+#### Estado
+```
+li
+ruta
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router';
+
+const HEROES = [
+  { nombre: 'Mia', region: 'Valle' },
+  { nombre: 'Kira', region: 'Forjas' },
+  { nombre: 'Nova', region: 'Forjas' },
+  { nombre: 'Nima', region: 'Feria' },
+];
+
+function Heroes() {
+  const [region, setRegion] = useState('todas');
+  const lista = region === 'todas' ? HEROES : HEROES.filter((h) => h.region === region);
+  return (
+    <section>
+      <button onClick={() => setRegion('Valle')}>Valle</button>
+      <button onClick={() => setRegion('Forjas')}>Forjas</button>
+      <ul>{lista.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/heroes" element={<Heroes />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Kira
+li: Nova
+ruta: /heroes?region=Forjas
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+const HEROES = [
+  { nombre: 'Mia', region: 'Valle' },
+  { nombre: 'Kira', region: 'Forjas' },
+  { nombre: 'Nova', region: 'Forjas' },
+  { nombre: 'Nima', region: 'Feria' },
+];
+
+function Heroes() {
+  const [busqueda, setBusqueda] = useSearchParams();
+  const region = busqueda.get('region') ?? 'todas';
+  const lista = region === 'todas' ? HEROES : HEROES.filter((h) => h.region === region);
+  return (
+    <section>
+      <button onClick={() => setBusqueda({ region: 'Valle' })}>Valle</button>
+      <button onClick={() => setBusqueda({ region: 'Forjas' })}>Forjas</button>
+      <ul>{lista.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/heroes" element={<Heroes />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+La dirección cambia sola a `?region=Forjas`, y la lista muestra a Kira y a Nova. Onda copia el enlace y se lo manda al Puerto por la antena. Del otro lado, alguien lo abre y ve **exactamente** lo mismo.
+
+#### Imagen
+- Una dirección de luz flotando, `/heroes?region=Forjas`, viajando por una antena hacia el mar.
+- Abajo, un cartel con dos nombres: *Kira* y *Nova*, con un brillo de forja.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Onda (auriculares, campera técnica cerrada gris con ribetes verdes) y Gheco.
+
+### Micro-misión R05-N03-P6 · La pasarela entera
+
+```meta
+lugar: La Pasarela de los Puestos
+personajes: Vex, Gheco, Onda, la señora Lumen
+carta: Caminos que cambian | marco con <Outlet /> · index · puesto/:id con useParams · el pedido con [id]
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+La señora Lumen quiere la pasarela completa para los visitantes: el marco con el título, la lista de puestos (con enlaces) en el inicio, y el detalle de cada puesto, pedido al Puerto, en su camino.
+
+#### Gheco sugiere
+Juntá todo lo del nodo:
+- en `App`, la ruta del marco con dos hijas: `index` (la `Lista`) y `puesto/:id` (el `Detalle`);
+- en `Marco`, el `<Outlet />`;
+- en `Lista`, un `Link` por puesto;
+- en `Detalle`, el `id` con `useParams` y el pedido con `[id]`.
+
+#### Desafío
+Armá la pasarela entera.
+
+#### Pasos
+1. Completá el `import` de `'react-router'`.
+2. En `App`, armá el `BrowserRouter` con la ruta del marco y sus dos hijas.
+3. En `Marco`, poné el `<Outlet />` después del título.
+4. En `Lista`, cambiá `{p.nombre}` por el `Link` a su puesto.
+5. En `Detalle`, leé el `id` y poné `[id]` en el efecto.
+6. Tocá **Ejecutar**. Al tocar *La calesita*, tiene que mostrar su detalle.
+
+#### Eventos
+```
+esperar 500
+click a "La calesita"
+```
+
+#### Estado
+```
+h1
+h2
+.detalle
+ruta
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+
+type Puesto = { id: number; nombre: string; precio: number; abierto: boolean };
+
+function Marco() {
+  return (
+    <div>
+      <h1>La Pasarela de los Puestos</h1>
+    </div>
+  );
+}
+
+function Lista() {
+  const [puestos, setPuestos] = useState<Puesto[]>([]);
+  useEffect(() => {
+    fetch('/puerto/puestos').then((res) => res.json()).then(setPuestos);
+  }, []);
+  return <ul>{puestos.map((p) => <li key={p.id}>{p.nombre}</li>)}</ul>;
+}
+
+function Detalle() {
+  const id = '1';
+  const [puesto, setPuesto] = useState<Puesto | null>(null);
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/puestos/${id}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setPuesto)
+      .catch(() => {});
+    return () => control.abort();
+  }, []);
+  if (!puesto) return <p>Cargando…</p>;
+  return (
+    <section>
+      <h2>{puesto.nombre}</h2>
+      <p className="detalle">{puesto.precio} fichas · {puesto.abierto ? 'abierto' : 'cerrado'}</p>
+    </section>
+  );
+}
+
+export default function App() {
+  return <Marco />;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+h1: La Pasarela de los Puestos
+h2: La calesita
+.detalle: 3 fichas · cerrado
+ruta: /puesto/3
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Link, Outlet, useParams } from 'react-router';
+
+type Puesto = { id: number; nombre: string; precio: number; abierto: boolean };
+
+function Marco() {
+  return (
+    <div>
+      <h1>La Pasarela de los Puestos</h1>
+      <Outlet />
+    </div>
+  );
+}
+
+function Lista() {
+  const [puestos, setPuestos] = useState<Puesto[]>([]);
+  useEffect(() => {
+    fetch('/puerto/puestos').then((res) => res.json()).then(setPuestos);
+  }, []);
+  return (
+    <ul>
+      {puestos.map((p) => <li key={p.id}><Link to={`/puesto/${p.id}`}>{p.nombre}</Link></li>)}
+    </ul>
+  );
+}
+
+function Detalle() {
+  const { id } = useParams();
+  const [puesto, setPuesto] = useState<Puesto | null>(null);
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/puestos/${id}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setPuesto)
+      .catch(() => {});
+    return () => control.abort();
+  }, [id]);
+  if (!puesto) return <p>Cargando…</p>;
+  return (
+    <section>
+      <h2>{puesto.nombre}</h2>
+      <p className="detalle">{puesto.precio} fichas · {puesto.abierto ? 'abierto' : 'cerrado'}</p>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Marco />}>
+          <Route index element={<Lista />} />
+          <Route path="puesto/:id" element={<Detalle />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Los visitantes entran a la pasarela, eligen un farol y el cartel les cuenta todo: *La calesita, 3 fichas, cerrado*. La señora Lumen aplaude con las dos manos llenas de prismas. —¡Ahora sí que vienen a comprar!
+
+Onda mira el cielo, preocupada. Por el horizonte, como una nube de mosquitos de luz, se acerca algo que zumba. —Drones —dice—. Y no traen buenas noticias.
+
+#### Imagen
+- La Pasarela de los Puestos con su marco de luz, la lista de faroles y el cartel de *La calesita* (cerrada) encendido.
+- La señora Lumen (mayor, anteojos de prisma, chal violeta, delantal lleno de prismas) aplaude; Onda mira el horizonte.
+- A lo lejos, una nube de drones chiquitos de luz que titilan. Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.

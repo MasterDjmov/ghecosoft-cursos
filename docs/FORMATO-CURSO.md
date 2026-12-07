@@ -229,7 +229,7 @@ consultas o marcas.
 - **JavaScript (D115):** corre en la caja del navegador (sin red, con el mundo virtual: reloj, temporizadores, cookies, almacenamiento y el Puerto simulado; ver [JAVASCRIPT-TYPESCRIPT.md](JAVASCRIPT-TYPESCRIPT.md) § 1 bis). Una micro-misión de consola es como en Python: la salida de `console.log`. Una **de página** suma, en bloques ``` ```:
   - `#### Página`: el HTML donde corre el código;
   - `#### Eventos`: uno por renglón, en orden:
-    - mouse: `click #boton` (o `click canvas 120 80`), `doble`, `pasar`, `salir`, `mover`;
+    - mouse: `click #boton` (o `click canvas 120 80`, o por el texto: `click button "Encender"`, que busca entre botones, enlaces, etiquetas y campos el que dice eso, por su texto, su valor o su `aria-label`; sirve cuando la pieza no tiene `id`), `doble`, `pasar`, `salir`, `mover`;
     - formularios: `escribir #nombre Ana`, `elegir #talle M`, `marcar #acepto`, `foco #x`, `enviar form`;
     - teclado: `tecla ArrowUp`, `apretar ArrowRight` y `soltar ArrowRight`;
     - reloj: `esperar 1000`, `cuadros 30`;
@@ -246,11 +246,12 @@ consultas o marcas.
   - **React** (D132, `lenguaje: react`): lo mismo que TypeScript, con el código en bloques ```` ```tsx ```` (o ```` ```jsx ````, sin tipos). El código es el componente (`App.tsx`, con `export default`) y la caja lo monta en `<div id="root">`; sin `#### Página` alcanza. En `#### Archivos` van otras piezas (`Pieza.tsx`, `datos.ts`) y estilos (`estilos.css`, `App.module.css`; las clases de un `.module.css` quedan como `boton__App`). Suma:
     - `#### Ruta`: la dirección con la que arranca el enrutador (`/tienda/3`); los enrutadores del navegador pasan a ser de memoria;
     - eventos: `atrás` (o `atras`) e `ir /ruta`;
-    - estado: `ruta` (dónde quedó), `componentes` (el árbol de piezas con sus props y estados) y `dibujos Pieza` (cuántas veces se dibujó esa pieza).
+    - estado: `ruta` (dónde quedó), `componentes` (el árbol de piezas con sus props y estados) y `dibujos Pieza` (cuántas veces se dibujó esa pieza), y `avisos` (los avisos de React, como la `key` que falta en una lista, o `(ninguno)`);
+    - estilos con Tailwind: un `.css` de `#### Archivos` que tiene `@import "tailwindcss"` se compila afuera de la caja con las clases que aparecen en los textos del código (como en HTML, D76).
   - En TypeScript, `#### Archivos` también acepta una biblioteca de JavaScript sin tipos (`brujula.js`, en un bloque ```` ```javascript ````) junto a su declaración (`brujula.d.ts`): el compilador lee el `.d.ts` y la caja ejecuta el `.js`.
   - El importador lo junta en un JSON (`App\Support\JsMission`). La salida esperada es la consola y, debajo, `── Estado ──` con el informe.
   - `#### Entrada` da las respuestas de `prompt` y `confirm`.
-  - Las salidas esperadas se escriben con `node scripts/js-micro/probar.mjs cursos/javascript --fill`, que corre cada solución en la misma caja (en Chrome) y avisa si el código inicial ya la resuelve. Nunca se escriben a mano.
+  - Las salidas esperadas se escriben con `node scripts/js-micro/probar.mjs cursos/javascript --fill` (también `cursos/typescript` y `cursos/react`), que corre cada solución en la misma caja (en Chrome) y avisa si el código inicial ya la resuelve. Nunca se escriben a mano.
 - **Juegos con SDL3 (D126, curso `lenguaje: c` cuyo código inicial incluye `<SDL3/`):** el juego no imprime: lo comprueba el **robot de Arcadia**, que lo juega solo con un reloj de mentira (cada cuadro con VSync son 16,7 ms; `SDL_Delay` suma lo que pide sin esperar) y el azar fijo, así que da siempre lo mismo. El alumno ve **Jugar** (juega él) y **Comprobar** (juega el robot). Suma, en bloques ``` ```:
   - `#### Eventos`: uno por renglón, en orden (sin eventos, el juego corre 30 cuadros): `cuadros 30` (dejar pasar cuadros), `tecla W` (apretar y soltar), `apretar Arriba` / `soltar Arriba` (mantener), `mouse 100 200`, `clic 100 200`, `boton A` / `apretar boton A` / `soltar boton A` y `palanca izquierda|derecha|arriba|abajo|centro` (un joystick de prueba), `cerrar` (la cruz de la ventana). Las teclas: una letra o un número, `Arriba`, `Abajo`, `Izquierda`, `Derecha`, `Espacio`, `Enter`, `Escape`, o el nombre del navegador (`KeyW`, `ArrowUp`).
   - `#### Estado`: qué mira al final, un pedido por renglón: `ventana` (título y tamaño), `pixel 320 240` (su color, `#rrggbb`), `buscar #ffdc00` (el rectángulo donde está ese color: x, y, ancho y alto), `textos` (lo escrito con `SDL_RenderDebugText` en el último cuadro), `sonido` (si sonó algo) y `terminó` (si el juego terminó y qué devolvió).

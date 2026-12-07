@@ -22,7 +22,18 @@ La ciudad la levantó **el Vidriero**, el maestro de Tesela, antes de desaparece
 | **Nova** (visita, por mensajes) | La IA del Gólem (Ensamblador). Desde abajo de las Forjas, entiende la máquina por dentro: cuando a Vex se le apaga una pieza, Nova le manda un mensaje por los cables de la ciudad diciéndole qué se rompió. | Aparece como una proyección chiquita en un cartel, con su capa de circuitos. |
 | **Tesela** (visita) | La Vitralista de los Talleres. Reconoce sus vidrios en Prismalia: el Vidriero se llevó su técnica allá arriba. | Como en el curso de HTML y CSS. |
 
-**La gente de Prismalia** (propuesta, para el Gremio y las micro-misiones): **Flux**, el cartelero que arregla carteles con prisa y los rompe; **la señora Lumen**, que vende prismas en un puesto de la pasarela; los **chicos del Arcade de Luz**, que juegan en las pantallas de la plaza; **Ohm**, un robot viejo de mantenimiento que barre las chispas.
+**La gente de Prismalia** (aprobada; así aparecen en R01 y R02, para las escenas). Ropa opaca y cerrada en todos:
+
+| Personaje | Quién es | Aspecto |
+|---|---|---|
+| **Ohm** | Robot viejo de mantenimiento: barre las chispas de la Aduana y conoce cada contrato de memoria. Lento y amable | Bajito, de latón gastado, con un solo ojo ámbar, ruedas en vez de pies y una escoba de luz |
+| **Flux** | El cartelero: arregla carteles con prisa y los rompe; es el que más necesita las piezas bien hechas | Un muchacho flaco de unos 20 años, mono de trabajo oscuro y cerrado con ribetes de neón naranja, guantes y un visor levantado en la frente |
+| **Lía, Tomi y Bru** | Los chicos del Arcade de Luz (12, 11 y 8 años): piden contadores, puntajes y listas para sus juegos | Lía, campera cerrada violeta y trenza; Tomi, buzo celeste con capucha y auriculares; Bru, el más chico, campera amarilla y una linterna de juguete |
+| **La señora Lumen** | Vende prismas en un puesto de la pasarela y atiende la tienda del juego | Una señora mayor con anteojos de prisma, chal violeta y un delantal lleno de prismas de colores |
+| **Tesela** (visita, R02 «Estilos») | La Vitralista; le enseña a Vex a dar color (CSS, CSS Modules y Tailwind) | Como en HTML y CSS: unos 40 años, pelo recogido en un pañuelo, delantal cerrado manchado de pintura y anillos de colores |
+| **Chispa** | Un segundo lince, más chico, que aparece en R02 con `useState` para mostrar que cada pieza tiene su propia memoria | Como Vatio cachorro, más chiquito y con vetas naranjas |
+
+**Los jefes de la fase 2:** el **Espectro del `any`** (R01) es un fantasma de vidrio sin forma fija, que toma la forma de lo que tiene adelante y deja ver a través los errores escondidos; el **Ladrón de Vidrios** (R02) es una sombra flaca sin cara, con capucha de humo y guantes de neón violeta, que cambia los vidrios de los carteles a escondidas. Al vencerlo, a Vex se le encienden el torso y los brazos (aspecto 2).
 
 ## Cómo crece Vex (una parte del cuerpo por rama)
 

@@ -172,7 +172,7 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 | Fase | Qué | Para probar |
 |---|---|---|
 | 1 ✓ (2026-12-07, a probar) | **React en la caja**: el paquete (React, `react-dom`, React Router, Zustand), los `.tsx` con el TypeScript del navegador, varios archivos y CSS Modules, el árbol de componentes y los dibujos en el tablero, las micro-misiones de página y de pruebas, el Taller de Vex, y sus pruebas en Chrome | escribir una app en *Herramientas → El Taller de Vex* |
-| 2 | La historia aprobada y el curso: Clase 0, R01 y R02, con `probar.mjs`; Próximamente en la portada | la Clase 0 y los Talleres de Piezas |
+| 2 ✓ (2026-12-07, a probar) | La historia aprobada y el curso: Clase 0, R01 y R02, con `probar.mjs`; Próximamente en la portada | la Clase 0 y los Talleres de Piezas |
 | 3 | R03 a R07 (con Zustand y el puente a React Native) y las Sendas; la simulación | todo el curso |
 | 4 | «Llevalo a tu compu» (el `.zip` de Vite) | correrlo con `npm run dev` |
 | 5 | Imágenes: proyecto de Stitch, logo, prisma, Vex y sus aspectos, Vatio, Jexa, Zus, la gente, los jefes, los ítems, el mapa y las escenas; juego, enciclopedia, landing y propaganda | publicarlo |
@@ -181,6 +181,14 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 Después, el curso de React Native ([REACT-NATIVE.md](REACT-NATIVE.md)), ya más corto: el celular de mentira se apoya en lo de la fase 1.
 
 **Fase 1, cómo quedó.** React 19.3.1, `react-dom`, Zustand 5.1.0 y React Router 8.5.3 van en un solo paquete (`public/toolchains/react/`, lo arma `node scripts/build-react-toolchain.mjs`, lo corre `deploy.sh`). `resources/js/runners/react.js` revisa los tipos y pasa el JSX con el compilador del Mirador y corre el resultado en la caja de la Feria, **sin sumarle ningún permiso**: el paquete se le pasa como texto y cada módulo (`react`, `zustand`, `react-router`…) se resuelve con un importmap adentro de la caja. El alumno escribe `App.tsx` con `export default` y la caja lo monta en `<div id="root">`; si escribe su propio `createRoot`, se respeta. Los `.css` se cargan como estilos y los `.module.css` dan sus clases (`boton__App`). Los enrutadores del navegador (`BrowserRouter`, `createBrowserRouter`…) pasan a ser de memoria y avisan la ruta al tablero. El tablero suma «Las piezas»: el árbol de componentes con sus props, sus estados y cuántas veces se dibujó cada uno. Los avisos de React (la `key` que falta…) van a las notas, no a la salida. Para las micro-misiones: `#### Ruta`, los eventos `atrás` e `ir /ruta` y el estado `ruta`, `componentes` y `dibujos Pieza`. Herramienta: *Herramientas → El Taller de Vex* (`ReactTool`, con el abono de un curso de React). Pruebas: `node scripts/react-micro/probar-caja.mjs` (26 casos en Chrome, con su propio Vite).
+
+**Fase 2, cómo quedó.** En [cursos/react/](../cursos/react/): `00-curso.md` (el curso, el diccionario con los prismas, Jexa y las bestias, y la Clase 0 con 7 micro-misiones), `01-la-aduana-de-los-contratos.md` (R01: 3 nodos y el jefe, el Espectro del `any`) y `02-los-talleres-de-piezas.md` (R02: 10 nodos y el jefe, el Ladrón de Vidrios). En total 16 nodos y 93 micro-misiones; cada nodo paga sus 10 prismas con tres micro-misiones (3, 3 y 4) y cuesta 10. Todas las soluciones corren con `node scripts/js-micro/probar.mjs cursos/react` (que ahora sabe de React: `.tsx`, `#### Archivos` con `.tsx`/`.css` y el estado `ruta`), y ningún código inicial ya da la salida. El curso queda `proximamente: si` y `publicado: no` (sale en la portada como Próximamente); en local lo carga `ReactCourseSeeder`. Lo que se sumó a la caja para escribirlo:
+- el evento `click button "Encender"` (por el texto, para piezas sin `id`);
+- el pedido de estado `avisos` (la `key` que falta se ve en la salida);
+- Tailwind en React: un `.css` con `@import "tailwindcss"` se compila afuera de la caja;
+- explicaciones de errores de TypeScript para React: la pieza en minúscula (TS2339 con `JSX.IntrinsicElements`), `onClick={f()}` (pasaste lo que la función devuelve), un objeto entero dentro de `{}`, el comentario de HTML en JSX (TS1382) y las props sin tipo (TS7031).
+
+La gente nueva de la historia (Ohm, Flux, Lía, Tomi y Bru, la señora Lumen, Tesela, Chispa, el Espectro del `any` y el Ladrón de Vidrios) está descrita en [historias/react.md](historias/react.md), para las escenas.
 
 ## 10. Decisiones (2026-12-07)
 
@@ -203,6 +211,6 @@ La trama de § 7 se decidió en la charla (Prismalia, Vex robot, Jexa, Zus y el 
 | Rama | Nodos | Qué se suma en cada paso |
 |---|---|---|
 | R00 Clase 0 | 1 | una pieza (una función que devuelve JSX), mostrar una variable con `{}`, el `export default` |
-| R01 La Aduana | 3 | tipos básicos e inferencia; `type` para la forma de un objeto, opcionales y uniones de textos; funciones tipadas, `map`/`filter`, desestructurar y `...` (se muestran y se enlazan al Mirador y a la Feria) |
-| R02 Los Talleres de Piezas | 9 | JSX (las reglas); varias piezas y archivos; props con `type Props`; `children`; estado con `useState`; eventos; condiciones; listas con `key`; formularios controlados; estilos (CSS, CSS Modules y Tailwind) |
+| R01 La Aduana | 3 + jefe | tipos básicos e inferencia; `type` para la forma de un objeto, opcionales y uniones de textos; funciones tipadas, `map`/`filter`, desestructurar y `...` (se muestran y se enlazan al Mirador y a la Feria) |
+| R02 Los Talleres de Piezas | 10 + jefe | JSX (las reglas); varias piezas y archivos; props con `type Props`; `children`; estado con `useState`; eventos; condiciones; listas con `key`; formularios controlados; estilos (CSS, CSS Modules y Tailwind) |
 | R03 a R07 | fase 3 | como en § 5 |

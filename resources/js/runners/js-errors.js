@@ -72,6 +72,7 @@ const REACT_WARNINGS = [
     [/^Invalid DOM property `(.+?)`. Did you mean `(.+?)`/, 'slime', 'En JSX no se escribe «$1»: se escribe «$2».'],
     [/^React does not recognize the `(.+?)` prop on a DOM element/, 'esqueleto', 'La etiqueta HTML no conoce la prop «$1»: las props propias van en tus componentes, no en un <div>.'],
     [/^React has detected a change in the order of Hooks/, 'troll', 'Los hooks (useState, useEffect…) se llamaron en otro orden que antes: van siempre arriba de todo, nunca adentro de un if, un for o después de un return.'],
+    [/^The result of getSnapshot should be cached/, 'troll', 'Un selector devuelve un objeto o una lista nuevos cada vez (useStore((s) => ({ a: s.a, b: s.b }))): React cree que cambió y redibuja sin fin. Elegí un valor por selector, o envolvelo con useShallow.'],
     [/^Maximum update depth exceeded/, 'troll', 'Un efecto cambia el estado en cada dibujo y nunca para: revisá las dependencias del useEffect.'],
     [/^In HTML, (.+?) cannot be a (child|descendant) of (.+?)\./, 'orco', 'En HTML, $1 no puede ir adentro de $3.'],
 ];

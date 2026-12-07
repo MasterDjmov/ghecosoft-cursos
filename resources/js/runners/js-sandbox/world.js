@@ -279,7 +279,7 @@
     const reactWarnings = [];
     function reactWarning(text) {
         if (/^(An error occurred in the|The above error occurred in|Consider adding an error boundary|React will try to recreate)/.test(text)) return true;
-        if (!/^(Warning: )?(Each child in a list|Encountered two children|A component is changing|You provided a `(value|checked)` prop|Cannot update a component|Functions are not valid as a React child|Invalid DOM property|React does not recognize|Received `(true|false)` for a non-boolean|Invalid prop|Failed prop type|Maximum update depth|In HTML, |validateDOMNesting|The tag <|Unknown event handler|Expected `onClick`|A props object containing a "key"|Each child|Function components cannot|useEffect must not return|React has detected a change in the order of Hooks|%s)/.test(text)) return false;
+        if (!/^(Warning: )?(Each child in a list|Encountered two children|A component is changing|You provided a `(value|checked)` prop|Cannot update a component|Functions are not valid as a React child|Invalid DOM property|React does not recognize|Received `(true|false)` for a non-boolean|Invalid prop|Failed prop type|Maximum update depth|In HTML, |validateDOMNesting|The tag <|Unknown event handler|Expected `onClick`|A props object containing a "key"|Each child|Function components cannot|useEffect must not return|React has detected a change in the order of Hooks|The result of getSnapshot should be cached|%s)/.test(text)) return false;
         const first = text.split('\n')[0].replace(/^Warning: /, '');
         if (!reactWarnings.includes(first) && reactWarnings.length < 20) reactWarnings.push(first);
         notice('react', first);

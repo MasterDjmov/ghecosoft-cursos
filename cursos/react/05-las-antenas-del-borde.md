@@ -3588,3 +3588,960 @@ Pero en el horizonte, la nube de drones ya está encima del Borde. Las antenas e
 - El tablón de la cabina con tres mensajes de luz (Sila, Tizón, Vex) y un aviso *Enviado: mensaje 3*.
 - Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) lee en voz alta; Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) sonríe.
 - Por la ventana, una nube de drones chiquitos de luz que chisporrotean sobre las antenas. Gheco mira hacia arriba.
+
+## R05-N05 · Cuando algo se cae: límites de error y Suspense
+
+```meta
+tipo: tema
+padre: R05-N04
+precio: 10
+criatura: troll
+temas: react.acciones
+usa: react.datos, react.componentes, poo.herencia
+```
+
+### Crónica
+
+Los drones llegan al Borde como una lluvia de luciérnagas rotas. Son chiquitos, de vidrio, con una antenita cada uno, y cada uno trae un cartel colgado. Algunos funcionan. Otros se apagan en el aire… y cuando uno se apaga, **todos los carteles del Borde** se apagan con él.
+
+—¡Así no! —grita Onda, mientras las pantallas de la cabina se ponen negras—. Si se cae un dron, se cae todo Prismalia. Necesitamos **escudos**: que lo que se rompe se rompa solo, y el resto siga andando.
+
+Ohm, el viejo robot de mantenimiento, sube rodando hasta el Borde con su escoba de luz. —Y paciencia —agrega—. Hay drones que no están rotos: solo **tardan**. A esos hay que esperarlos sin que la ciudad se congele.
+
+### Objetivos
+
+- Entender qué pasa cuando una pieza **falla al dibujarse**: sin protección, se cae **toda** la app.
+- Usar un **límite de error** (*error boundary*) para que lo roto se rompa solo y el resto siga.
+- Elegir **dónde** poner cada límite.
+- Esperar datos con `use(promesa)` y `<Suspense fallback>`.
+- Reconocer al **troll** de la promesa creada al dibujar, que pide sin fin.
+- Juntar los dos: Suspense para lo que tarda, el límite para lo que falla.
+
+### Antes de empezar
+
+- R05-N01 (pedir datos desde una pieza).
+- Las **clases** de TypeScript se explican en el Mirador (TypeScript), R02-N01 y R02-N03: `class`, `extends` y `override`. Acá se usa una sola, ya escrita: el límite de error. Es lo único de React que todavía se escribe con una clase.
+
+### Explicación
+
+#### Una pieza que falla se lleva todo
+Si una pieza lanza un error mientras se dibuja, React **desmonta toda la app**: la pantalla queda en blanco. Es a propósito: es mejor no mostrar nada que mostrar datos equivocados. Pero casi siempre preferís que se caiga **solo** lo roto.
+
+#### El límite de error
+Un **límite de error** es una pieza que envuelve a otras y, si alguna de adentro falla, muestra otra cosa en su lugar:
+
+```tsx
+import { Component, type ReactNode } from 'react';
+
+type Props = { children: ReactNode };
+type Estado = { error: Error | null };
+
+class Escudo extends Component<Props, Estado> {
+  override state: Estado = { error: null };
+
+  static getDerivedStateFromError(error: Error): Estado {
+    return { error };                       // falló algo de adentro: guardalo
+  }
+
+  override render() {
+    if (this.state.error) return <p className="caido">Se cayó: {this.state.error.message}</p>;
+    return this.props.children;             // todo bien: mostrá lo de adentro
+  }
+}
+```
+
+```tsx
+<Escudo>
+  <Dron />            {/* si falla, se ve el aviso del escudo; lo de afuera sigue */}
+</Escudo>
+<Mapa />
+```
+
+- Es la única pieza que se sigue escribiendo como **clase**: React no tiene un gancho para esto. Se escribe **una** vez y se reusa (o se usa la biblioteca `react-error-boundary`).
+- `override` dice que ese método reemplaza al de `Component` (lo pide el TypeScript de la caja).
+- Atrapa errores **al dibujar**. Los de un `onClick` o de un `fetch` en un efecto, no: esos se atrapan con `try`/`catch`, como en R05-N01.
+
+#### ¿Dónde va cada escudo?
+Un escudo alrededor de **todo** salva a la app de la pantalla en blanco, pero si falla una cosa, desaparece todo lo de adentro. Un escudo por **sección** (un panel, un dron) deja que el resto siga. Lo normal: uno grande afuera de todo y uno por cada parte que puede fallar sola.
+
+#### `use` y `Suspense`: esperar sin congelar
+React 19 trae `use`: le das una **promesa** y la pieza **espera** hasta que se cumpla. Mientras tanto, el `Suspense` más cercano muestra su `fallback`:
+
+```tsx
+import { Suspense, use } from 'react';
+
+const promesaHeroes = fetch('/puerto/heroes').then((res) => res.json());   // afuera de la pieza
+
+function Lista() {
+  const heroes: Heroe[] = use(promesaHeroes);
+  return <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>;
+}
+
+<Suspense fallback={<p>Esperando la señal…</p>}>
+  <Lista />
+</Suspense>
+```
+
+- Sin estado, sin efecto y sin «cargando» a mano: el `Suspense` se encarga.
+- Si la promesa **falla**, el error sube hasta el **límite de error** más cercano.
+
+#### El troll de la promesa nueva
+```tsx
+function Lista() {
+  const heroes = use(fetch('/puerto/heroes').then((r) => r.json()));   // ✗
+```
+Cada vez que React dibuja `Lista`, se crea **otra** promesa: React espera, vuelve a dibujar, crea otra, espera… y la antena pide **sin fin**. La promesa tiene que crearse **una vez**, afuera de la pieza (o venir de una biblioteca que la guarde, como las que usan React Router o TanStack Query).
+
+#### Para saber más: `lazy`
+`Suspense` también espera **código**: con `lazy(() => import('./Mapa.tsx'))`, una pieza grande se baja recién cuando se usa, y mientras tanto se ve el `fallback`. Sirve para que la app arranque más rápido.
+
+### Código de ejemplo
+
+```tsx
+import { Component, Suspense, use, type ReactNode } from 'react';
+
+type Heroe = { nombre: string };
+
+class Escudo extends Component<{ children: ReactNode }, { error: Error | null }> {
+  override state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  override render() {
+    if (this.state.error) return <p className="caido">Dron caído: {this.state.error.message}</p>;
+    return this.props.children;
+  }
+}
+
+async function pedir(ruta: string) {
+  const res = await fetch(ruta);
+  const datos = await res.json();
+  if (!res.ok) throw new Error(datos.error);
+  return datos;
+}
+
+const heroes = pedir('/puerto/heroes');
+const roto = pedir('/puerto/error');
+
+function Heroes() {
+  const lista: Heroe[] = use(heroes);
+  return <ul>{lista.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>;
+}
+
+function Grua() {
+  const datos: { mensaje: string } = use(roto);
+  return <p>{datos.mensaje}</p>;
+}
+
+export default function Borde() {
+  return (
+    <main>
+      <Escudo>
+        <Suspense fallback={<p>Esperando a los héroes…</p>}>
+          <Heroes />
+        </Suspense>
+      </Escudo>
+      <Escudo>
+        <Suspense fallback={<p>Esperando a la grúa…</p>}>
+          <Grua />
+        </Suspense>
+      </Escudo>
+    </main>
+  );
+}
+```
+
+Tocá **Ejecutar**: el panel de los héroes anda, y el de la grúa muestra su aviso sin llevarse nada.
+
+### ¿Para qué sirve?
+
+En una app grande siempre hay algo que falla: un servicio caído, un dato raro que nadie esperaba. Con límites de error, la falla queda encerrada en su panel y el resto sigue andando. Con `Suspense`, cada parte espera lo suyo y la pantalla nunca se congela entera.
+
+### Errores habituales
+
+**Toda la pantalla en blanco.** Una pieza falló al dibujarse y no había ningún límite de error arriba.
+
+**Troll: la promesa creada al dibujar.** `use(fetch(…))` adentro de la pieza pide sin fin. La promesa se crea una vez, afuera.
+
+**El escudo que no atrapa.** Un error en un `onClick` o en un efecto no lo atrapa el límite: va con `try`/`catch`.
+
+**Ogro: falta `override`.** En la clase del escudo, `state` y `render` reemplazan a los de `Component`: el TypeScript de la caja pide `override` adelante.
+
+**Un `Suspense` sin `fallback`.** Mientras espera, no se ve nada.
+
+### Referencias
+
+- [Capturar errores con un límite de error](https://es.react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary) (en castellano).
+- [`<Suspense>`](https://es.react.dev/reference/react/Suspense), [`use`](https://es.react.dev/reference/react/use) y [`lazy`](https://es.react.dev/reference/react/lazy) (en castellano).
+
+### Micro-misión R05-N05-P1 · El primer escudo
+
+```meta
+lugar: El Borde, bajo la lluvia de drones
+personajes: Vex, Gheco, Onda
+criatura: troll
+carta: Límite de error | <Escudo><Dron /></Escudo> · si lo de adentro falla al dibujarse, se ve el aviso · lo de afuera sigue
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Un dron sin señal se apaga en el aire, y con él se apaga **todo** el Borde: el mapa, los carteles, todo. Onda ya armó un escudo (la clase `Escudo`), pero nadie lo puso alrededor del dron.
+
+#### Gheco sugiere
+Un límite de error envuelve a lo que puede fallar:
+
+```tsx
+<Escudo>
+  <Dron />
+</Escudo>
+```
+
+Si `Dron` falla, se ve el aviso del escudo, y `Mapa`, que está afuera, sigue.
+
+#### Desafío
+Poné el escudo alrededor del dron.
+
+#### Pasos
+1. Tocá **Ejecutar**: no se ve nada, ni siquiera el mapa.
+2. En `Borde`, envolvé `<Dron />` con `<Escudo>` y `</Escudo>`.
+3. Tocá **Ejecutar**. Tienen que verse el aviso del escudo y el mapa.
+
+#### Estado
+```
+.caido
+.mapa
+```
+
+#### Código inicial
+```tsx
+import { Component, type ReactNode } from 'react';
+
+type Props = { children: ReactNode };
+type Estado = { error: Error | null };
+
+class Escudo extends Component<Props, Estado> {
+  override state: Estado = { error: null };
+
+  static getDerivedStateFromError(error: Error): Estado {
+    return { error };
+  }
+
+  override render() {
+    if (this.state.error) return <p className="caido">Dron caído: {this.state.error.message}</p>;
+    return this.props.children;
+  }
+}
+
+function Dron(): ReactNode {
+  throw new Error('sin señal');
+}
+
+function Mapa() {
+  return <p className="mapa">El mapa del Borde</p>;
+}
+
+export default function Borde() {
+  return (
+    <main>
+      <Dron />
+      <Mapa />
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.caido: Dron caído: sin señal
+.mapa: El mapa del Borde
+```
+
+#### Solución
+```tsx
+import { Component, type ReactNode } from 'react';
+
+type Props = { children: ReactNode };
+type Estado = { error: Error | null };
+
+class Escudo extends Component<Props, Estado> {
+  override state: Estado = { error: null };
+
+  static getDerivedStateFromError(error: Error): Estado {
+    return { error };
+  }
+
+  override render() {
+    if (this.state.error) return <p className="caido">Dron caído: {this.state.error.message}</p>;
+    return this.props.children;
+  }
+}
+
+function Dron(): ReactNode {
+  throw new Error('sin señal');
+}
+
+function Mapa() {
+  return <p className="mapa">El mapa del Borde</p>;
+}
+
+export default function Borde() {
+  return (
+    <main>
+      <Escudo>
+        <Dron />
+      </Escudo>
+      <Mapa />
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Un escudo de vidrio se cierra alrededor del dron caído: adentro, un cartelito dice *Dron caído: sin señal*. Afuera, el mapa del Borde se vuelve a encender. —Eso —dice Onda, con un suspiro—. Que se caiga solo.
+
+#### Imagen
+- Un dron chiquito de vidrio apagado, encerrado en una burbuja-escudo de luz con un cartelito *Dron caído*; alrededor, los carteles del Borde encendidos.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) suspira aliviada.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) con la mano extendida hacia la burbuja; Gheco.
+
+### Micro-misión R05-N05-P2 · Un escudo por dron
+
+```meta
+lugar: El Borde, bajo la lluvia de drones
+personajes: Vex, Gheco, Onda
+carta: Dónde va cada escudo | un escudo para todo: si falla uno, desaparecen todos · un escudo por parte: los demás siguen
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Llegan tres drones con carteles. Onda puso **un** escudo alrededor de los tres. Cuando uno se apaga, el escudo tapa a los tres, aunque dos andaban bien.
+
+#### Gheco sugiere
+Un escudo tapa **todo** lo que tiene adentro. Para que cada dron se caiga solo, cada uno necesita **su** escudo:
+
+```tsx
+<Escudo><Dron nombre="Norte" /></Escudo>
+<Escudo><Dron nombre="Sur" /></Escudo>
+```
+
+#### Desafío
+Dale un escudo a cada dron.
+
+#### Pasos
+1. Tocá **Ejecutar**: se ve un solo aviso y ningún dron.
+2. Sacá el `<Escudo>` que envuelve a los tres.
+3. Envolvé **cada** `<Dron … />` con su propio `<Escudo>`.
+4. Tocá **Ejecutar**. Tienen que verse dos drones y un aviso.
+
+#### Estado
+```
+.dron
+.caido
+```
+
+#### Código inicial
+```tsx
+import { Component, type ReactNode } from 'react';
+
+type Props = { children: ReactNode };
+type Estado = { error: Error | null };
+
+class Escudo extends Component<Props, Estado> {
+  override state: Estado = { error: null };
+
+  static getDerivedStateFromError(error: Error): Estado {
+    return { error };
+  }
+
+  override render() {
+    if (this.state.error) return <p className="caido">Dron caído: {this.state.error.message}</p>;
+    return this.props.children;
+  }
+}
+
+function Dron({ nombre }: { nombre: string }) {
+  if (nombre === 'Este') throw new Error(`el dron ${nombre} perdió la señal`);
+  return <p className="dron">Dron {nombre}: transmitiendo</p>;
+}
+
+export default function Borde() {
+  return (
+    <main>
+      <Escudo>
+        <Dron nombre="Norte" />
+        <Dron nombre="Este" />
+        <Dron nombre="Sur" />
+      </Escudo>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.dron: Dron Norte: transmitiendo
+.dron: Dron Sur: transmitiendo
+.caido: Dron caído: el dron Este perdió la señal
+```
+
+#### Solución
+```tsx
+import { Component, type ReactNode } from 'react';
+
+type Props = { children: ReactNode };
+type Estado = { error: Error | null };
+
+class Escudo extends Component<Props, Estado> {
+  override state: Estado = { error: null };
+
+  static getDerivedStateFromError(error: Error): Estado {
+    return { error };
+  }
+
+  override render() {
+    if (this.state.error) return <p className="caido">Dron caído: {this.state.error.message}</p>;
+    return this.props.children;
+  }
+}
+
+function Dron({ nombre }: { nombre: string }) {
+  if (nombre === 'Este') throw new Error(`el dron ${nombre} perdió la señal`);
+  return <p className="dron">Dron {nombre}: transmitiendo</p>;
+}
+
+export default function Borde() {
+  return (
+    <main>
+      <Escudo><Dron nombre="Norte" /></Escudo>
+      <Escudo><Dron nombre="Este" /></Escudo>
+      <Escudo><Dron nombre="Sur" /></Escudo>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Tres burbujas, tres drones. El del Este se apaga dentro de la suya; el del Norte y el del Sur siguen transmitiendo como si nada. Onda cuenta con los dedos: —Dos de tres. Mucho mejor que cero de tres.
+
+#### Imagen
+- Tres drones de vidrio, cada uno en su burbuja-escudo: dos brillan transmitiendo, uno está apagado con un cartelito.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) cuenta con los dedos.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N05-P3 · Esperar la señal
+
+```meta
+lugar: El Borde, bajo la lluvia de drones
+personajes: Vex, Gheco, Ohm
+carta: use y Suspense | const heroes = use(promesa) · espera a que se cumpla · <Suspense fallback={…}> muestra algo mientras tanto
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Ohm trae un dron que **no** está roto: solo tarda. Trae la lista de héroes del Puerto. La promesa ya está pedida y el `Suspense` ya está puesto, pero la pieza no la usa.
+
+#### Gheco sugiere
+`use` espera a que la promesa se cumpla y devuelve lo que trae. Mientras tanto, el `Suspense` muestra su `fallback`:
+
+```tsx
+const heroes: Heroe[] = use(promesaHeroes);
+```
+
+#### Desafío
+Usá la promesa en la lista.
+
+#### Pasos
+1. Agregá `use` al `import` de `'react'`.
+2. En `Lista`, cambiá `const heroes: Heroe[] = [];` por `const heroes: Heroe[] = use(promesaHeroes);`.
+3. Tocá **Ejecutar**. Primero tiene que esperar (sale en la salida) y después mostrar los `4` héroes.
+
+#### Estado
+```
+li #
+```
+
+#### Código inicial
+```tsx
+import { Suspense } from 'react';
+
+type Heroe = { nombre: string; region: string; nivel: number };
+
+const promesaHeroes: Promise<Heroe[]> = fetch('/puerto/heroes').then((res) => res.json());
+
+function Espera() {
+  console.log('Esperando la señal…');
+  return <p>Esperando la señal…</p>;
+}
+
+function Lista() {
+  const heroes: Heroe[] = [];
+  return <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>;
+}
+
+export default function Antena() {
+  return (
+    <Suspense fallback={<Espera />}>
+      <Lista />
+    </Suspense>
+  );
+}
+```
+
+#### Salida esperada
+```
+Esperando la señal…
+── Estado ──
+li #: 4
+```
+
+#### Solución
+```tsx
+import { Suspense, use } from 'react';
+
+type Heroe = { nombre: string; region: string; nivel: number };
+
+const promesaHeroes: Promise<Heroe[]> = fetch('/puerto/heroes').then((res) => res.json());
+
+function Espera() {
+  console.log('Esperando la señal…');
+  return <p>Esperando la señal…</p>;
+}
+
+function Lista() {
+  const heroes: Heroe[] = use(promesaHeroes);
+  return <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>;
+}
+
+export default function Antena() {
+  return (
+    <Suspense fallback={<Espera />}>
+      <Lista />
+    </Suspense>
+  );
+}
+```
+
+#### Al superarla
+El dron de Ohm zumba un rato con un cartelito de *Esperando la señal…*, y cuando la señal llega, se despliega la lista de héroes. Ni un estado, ni un efecto. —A los que tardan, se los espera —dice Ohm, y barre una chispa del suelo.
+
+#### Imagen
+- Un dron de vidrio con un cartelito *Esperando la señal…* que se transforma en una lista de cuatro nombres.
+- Ohm (robot bajito de latón gastado, un ojo ámbar, ruedas, escoba de luz) mira con paciencia.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N05-P4 · El dron que pregunta sin parar
+
+```meta
+lugar: El Borde, bajo la lluvia de drones
+personajes: Vex, Gheco, Ohm
+criatura: troll
+carta: La promesa, una vez | use(fetch(…)) adentro de la pieza crea otra promesa en cada dibujo · pide sin fin · la promesa va afuera
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Un dron le pregunta al Puerto por los héroes. Y otra vez. Y otra. Y otra. La antena se recalienta: el dron pregunta **sin parar**.
+
+#### Gheco sugiere
+Cada vez que React dibuja `Lista`, `pedir()` crea **otra** promesa; React espera, vuelve a dibujar, crea otra… La promesa se crea **una vez**, afuera de la pieza:
+
+```tsx
+const promesaHeroes = pedir();          // afuera: una sola vez
+
+function Lista() {
+  const heroes = use(promesaHeroes);
+```
+
+#### Desafío
+Hacé que el dron pregunte una sola vez.
+
+#### Pasos
+1. Tocá **Ejecutar**: en los pedidos, `/puerto/heroes` se repite una y otra vez.
+2. Antes de `function Lista`, escribí `const promesaHeroes = pedir();`.
+3. En `Lista`, cambiá `use(pedir())` por `use(promesaHeroes)`.
+4. Tocá **Ejecutar**. Tiene que haber **un** pedido y `4` héroes.
+
+#### Estado
+```
+li #
+pedidos
+```
+
+#### Código inicial
+```tsx
+import { Suspense, use } from 'react';
+
+type Heroe = { nombre: string; region: string; nivel: number };
+
+function pedir(): Promise<Heroe[]> {
+  return fetch('/puerto/heroes').then((res) => res.json());
+}
+
+function Lista() {
+  const heroes = use(pedir());
+  return <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>;
+}
+
+export default function Antena() {
+  return (
+    <Suspense fallback={<p>Esperando la señal…</p>}>
+      <Lista />
+    </Suspense>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 4
+pedidos: GET /puerto/heroes → 200
+```
+
+#### Solución
+```tsx
+import { Suspense, use } from 'react';
+
+type Heroe = { nombre: string; region: string; nivel: number };
+
+function pedir(): Promise<Heroe[]> {
+  return fetch('/puerto/heroes').then((res) => res.json());
+}
+
+const promesaHeroes = pedir();
+
+function Lista() {
+  const heroes = use(promesaHeroes);
+  return <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>;
+}
+
+export default function Antena() {
+  return (
+    <Suspense fallback={<p>Esperando la señal…</p>}>
+      <Lista />
+    </Suspense>
+  );
+}
+```
+
+#### Al superarla
+El dron pregunta una vez, recibe la respuesta y se calla. La antena deja de echar humo. Un troll de estática, que se alimentaba de las preguntas repetidas, se queda sin comida y se desinfla.
+
+#### Imagen
+- Una antena humeante que se enfría; un dron tranquilo con una lista de cuatro nombres.
+- Un troll de estática desinflándose como un globo.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Ohm (robot bajito de latón, un ojo ámbar, escoba de luz) y Gheco.
+
+### Micro-misión R05-N05-P5 · La promesa rota
+
+```meta
+lugar: El Borde, bajo la lluvia de drones
+personajes: Vex, Gheco, Onda
+carta: Suspense y escudo juntos | si la promesa falla, el error sube al límite de error más cercano · <Escudo><Suspense>…</Suspense></Escudo>
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Un dron trae una promesa de la torre de la grúa… y la promesa **falla**. Como no hay escudo, el error se lleva todo el Borde.
+
+#### Gheco sugiere
+Si la promesa de `use` falla, el error sube como cualquier error al dibujar: hasta el **límite de error** más cercano. Envolvé el `Suspense` con el escudo:
+
+```tsx
+<Escudo>
+  <Suspense fallback={…}>
+    <Grua />
+  </Suspense>
+</Escudo>
+```
+
+#### Desafío
+Protegé el panel de la grúa con un escudo.
+
+#### Pasos
+1. Tocá **Ejecutar**: se cae todo, también el mapa.
+2. En `Borde`, envolvé el `<Suspense>…</Suspense>` con `<Escudo>` y `</Escudo>`.
+3. Tocá **Ejecutar**. Tienen que verse el aviso de la grúa y el mapa.
+
+#### Estado
+```
+.caido
+.mapa
+```
+
+#### Código inicial
+```tsx
+import { Component, Suspense, use, type ReactNode } from 'react';
+
+type Props = { children: ReactNode };
+type Estado = { error: Error | null };
+
+class Escudo extends Component<Props, Estado> {
+  override state: Estado = { error: null };
+
+  static getDerivedStateFromError(error: Error): Estado {
+    return { error };
+  }
+
+  override render() {
+    if (this.state.error) return <p className="caido">Dron caído: {this.state.error.message}</p>;
+    return this.props.children;
+  }
+}
+
+async function pedir(ruta: string) {
+  const res = await fetch(ruta);
+  const datos = await res.json();
+  if (!res.ok) throw new Error(datos.error);
+  return datos;
+}
+
+const promesaGrua: Promise<{ mensaje: string }> = pedir('/puerto/error');
+
+function Grua() {
+  const datos = use(promesaGrua);
+  return <p>{datos.mensaje}</p>;
+}
+
+export default function Borde() {
+  return (
+    <main>
+      <Suspense fallback={<p>Esperando a la grúa…</p>}>
+        <Grua />
+      </Suspense>
+      <p className="mapa">El mapa del Borde</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.caido: Dron caído: Se cayó una grúa en el muelle. Probá más tarde.
+.mapa: El mapa del Borde
+```
+
+#### Solución
+```tsx
+import { Component, Suspense, use, type ReactNode } from 'react';
+
+type Props = { children: ReactNode };
+type Estado = { error: Error | null };
+
+class Escudo extends Component<Props, Estado> {
+  override state: Estado = { error: null };
+
+  static getDerivedStateFromError(error: Error): Estado {
+    return { error };
+  }
+
+  override render() {
+    if (this.state.error) return <p className="caido">Dron caído: {this.state.error.message}</p>;
+    return this.props.children;
+  }
+}
+
+async function pedir(ruta: string) {
+  const res = await fetch(ruta);
+  const datos = await res.json();
+  if (!res.ok) throw new Error(datos.error);
+  return datos;
+}
+
+const promesaGrua: Promise<{ mensaje: string }> = pedir('/puerto/error');
+
+function Grua() {
+  const datos = use(promesaGrua);
+  return <p>{datos.mensaje}</p>;
+}
+
+export default function Borde() {
+  return (
+    <main>
+      <Escudo>
+        <Suspense fallback={<p>Esperando a la grúa…</p>}>
+          <Grua />
+        </Suspense>
+      </Escudo>
+      <p className="mapa">El mapa del Borde</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La promesa de la grúa se rompe, pero esta vez se rompe adentro de su burbuja: el cartelito dice que se cayó una grúa en el muelle, y el mapa del Borde sigue encendido. —Suspense para lo que tarda, escudo para lo que falla —repite Onda, como quien aprende una canción.
+
+#### Imagen
+- Una burbuja-escudo con un dron apagado y un cartelito sobre la grúa caída; al lado, el mapa del Borde encendido.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) tararea.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N05-P6 · El tablero de los drones
+
+```meta
+lugar: La cabina del Correo al Puerto
+personajes: Vex, Gheco, Onda, Ohm
+carta: Lo que tarda y lo que falla | un Escudo y un Suspense por panel · use con la promesa afuera · lo que anda, anda
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Onda arma un tablero en la cabina con **dos paneles**: los héroes del Puerto y el estado de la grúa. Uno anda y el otro no, pero hoy no se sabe cuál. El tablero tiene que aguantar cualquiera de los dos.
+
+#### Gheco sugiere
+Cada panel con **su** escudo y **su** Suspense:
+
+```tsx
+<Escudo>
+  <Suspense fallback={<p>Esperando a los héroes…</p>}>
+    <Heroes />
+  </Suspense>
+</Escudo>
+```
+
+Las promesas, afuera de las piezas. Y en cada panel, `use`.
+
+#### Desafío
+Armá los dos paneles del tablero.
+
+#### Pasos
+1. Afuera de las piezas, creá `promesaHeroes` con `pedir('/puerto/heroes')` y `promesaGrua` con `pedir('/puerto/error')`.
+2. En `Heroes` y en `Grua`, usá `use` con su promesa.
+3. En `Tablero`, poné cada panel en su `Escudo` y su `Suspense`.
+4. Tocá **Ejecutar**. Tienen que verse los `4` héroes y el aviso de la grúa.
+
+#### Estado
+```
+li #
+.caido
+```
+
+#### Código inicial
+```tsx
+import { Component, Suspense, use, type ReactNode } from 'react';
+
+type Props = { children: ReactNode };
+type Estado = { error: Error | null };
+
+class Escudo extends Component<Props, Estado> {
+  override state: Estado = { error: null };
+
+  static getDerivedStateFromError(error: Error): Estado {
+    return { error };
+  }
+
+  override render() {
+    if (this.state.error) return <p className="caido">Panel caído: {this.state.error.message}</p>;
+    return this.props.children;
+  }
+}
+
+type Heroe = { nombre: string; region: string; nivel: number };
+
+async function pedir(ruta: string) {
+  const res = await fetch(ruta);
+  const datos = await res.json();
+  if (!res.ok) throw new Error(datos.error);
+  return datos;
+}
+
+function Heroes() {
+  const heroes: Heroe[] = [];
+  return <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>;
+}
+
+function Grua() {
+  const datos = { mensaje: '' };
+  return <p>{datos.mensaje}</p>;
+}
+
+export default function Tablero() {
+  return (
+    <main>
+      <Heroes />
+      <Grua />
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 4
+.caido: Panel caído: Se cayó una grúa en el muelle. Probá más tarde.
+```
+
+#### Solución
+```tsx
+import { Component, Suspense, use, type ReactNode } from 'react';
+
+type Props = { children: ReactNode };
+type Estado = { error: Error | null };
+
+class Escudo extends Component<Props, Estado> {
+  override state: Estado = { error: null };
+
+  static getDerivedStateFromError(error: Error): Estado {
+    return { error };
+  }
+
+  override render() {
+    if (this.state.error) return <p className="caido">Panel caído: {this.state.error.message}</p>;
+    return this.props.children;
+  }
+}
+
+type Heroe = { nombre: string; region: string; nivel: number };
+
+async function pedir(ruta: string) {
+  const res = await fetch(ruta);
+  const datos = await res.json();
+  if (!res.ok) throw new Error(datos.error);
+  return datos;
+}
+
+const promesaHeroes: Promise<Heroe[]> = pedir('/puerto/heroes');
+const promesaGrua: Promise<{ mensaje: string }> = pedir('/puerto/error');
+
+function Heroes() {
+  const heroes = use(promesaHeroes);
+  return <ul>{heroes.map((h) => <li key={h.nombre}>{h.nombre}</li>)}</ul>;
+}
+
+function Grua() {
+  const datos = use(promesaGrua);
+  return <p>{datos.mensaje}</p>;
+}
+
+export default function Tablero() {
+  return (
+    <main>
+      <Escudo>
+        <Suspense fallback={<p>Esperando a los héroes…</p>}>
+          <Heroes />
+        </Suspense>
+      </Escudo>
+      <Escudo>
+        <Suspense fallback={<p>Esperando a la grúa…</p>}>
+          <Grua />
+        </Suspense>
+      </Escudo>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El tablero de la cabina aguanta: el panel de los héroes muestra a los cuatro, y el de la grúa muestra su aviso, cada uno en su burbuja. Ohm asiente, despacio. —Así se construye para el mundo de afuera: esperando que algo falle.
+
+Afuera, la nube de drones se junta en el cielo, cada vez más apretada, hasta formar una sola figura enorme que zumba sobre el Borde.
+
+#### Imagen
+- El tablero de la cabina con dos paneles en burbujas: uno con cuatro nombres, otro con un aviso de grúa caída.
+- Por la ventana, la nube de drones juntándose en una figura enorme y zumbante sobre las antenas.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Onda, Ohm (robot bajito de latón, un ojo ámbar) y Gheco.

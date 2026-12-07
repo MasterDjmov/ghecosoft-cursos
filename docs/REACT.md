@@ -130,14 +130,14 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 
 **Requisitos:** se **recomienda** JavaScript (y TypeScript); no se pide, porque R01 enseña lo necesario. El curso de React Native, en cambio, **pediría** React hasta R03 o R04 (§ 10).
 
-## 6. Las Sendas (propuesta, gamificadas y cruzadas)
+## 6. Las Sendas (juegos y apps de gestión, § 10)
 
-| Senda | Se cruza con | Qué se hace |
-|---|---|---|
-| **El Correo de Prismalia** | PHP (el Puerto de Elefa) | la Biblioteca contra el Puerto: iniciar sesión, listar, crear y borrar, los errores |
-| **Los Carteles de Tesela** | HTML y CSS (los Talleres) | las piezas con Tailwind: Tesela sube a Prismalia a ver qué hicieron con sus vidrios |
-| **El Tablero de Arcadia** | Videojuegos | un juego por turnos en React (el tres en línea de los carteles, con historial y «volver atrás») |
-| **Las Fichas de Sila** | Python (el Valle) | tabla con filtros, orden y paginación sobre el Archivo de Sila |
+| Senda | Tipo | Se cruza con | Qué se hace |
+|---|---|---|---|
+| **El Tablero de Arcadia** | juego | Videojuegos | un juego por turnos en React (el tres en línea de los carteles, con historial y «volver atrás») |
+| **El Arcade de Luz** | juego | — (los chicos del Arcade) | un juego de reflejos: los carteles se prenden con el reloj y hay que apagarlos a tiempo (`useEffect`, temporizadores, récord con `persist`) |
+| **El Correo de Prismalia** | gestión | PHP (el Puerto de Elefa) | la Biblioteca contra el Puerto: iniciar sesión, listar, crear y borrar, los errores |
+| **Las Fichas de Sila** | gestión | Python (el Valle) | tabla con filtros, orden y paginación sobre el Archivo de Sila |
 
 ## 7. La historia (aprobada en la charla, 2026-12-07; el detalle en [historias/react.md](historias/react.md))
 
@@ -182,12 +182,27 @@ Después, el curso de React Native ([REACT-NATIVE.md](REACT-NATIVE.md)), ya más
 
 **Fase 1, cómo quedó.** React 19.3.1, `react-dom`, Zustand 5.1.0 y React Router 8.5.3 van en un solo paquete (`public/toolchains/react/`, lo arma `node scripts/build-react-toolchain.mjs`, lo corre `deploy.sh`). `resources/js/runners/react.js` revisa los tipos y pasa el JSX con el compilador del Mirador y corre el resultado en la caja de la Feria, **sin sumarle ningún permiso**: el paquete se le pasa como texto y cada módulo (`react`, `zustand`, `react-router`…) se resuelve con un importmap adentro de la caja. El alumno escribe `App.tsx` con `export default` y la caja lo monta en `<div id="root">`; si escribe su propio `createRoot`, se respeta. Los `.css` se cargan como estilos y los `.module.css` dan sus clases (`boton__App`). Los enrutadores del navegador (`BrowserRouter`, `createBrowserRouter`…) pasan a ser de memoria y avisan la ruta al tablero. El tablero suma «Las piezas»: el árbol de componentes con sus props, sus estados y cuántas veces se dibujó cada uno. Los avisos de React (la `key` que falta…) van a las notas, no a la salida. Para las micro-misiones: `#### Ruta`, los eventos `atrás` e `ir /ruta` y el estado `ruta`, `componentes` y `dibujos Pieza`. Herramienta: *Herramientas → El Taller de Vex* (`ReactTool`, con el abono de un curso de React). Pruebas: `node scripts/react-micro/probar-caja.mjs` (26 casos en Chrome, con su propio Vite).
 
-## 10. Para decidir
+## 10. Decisiones (2026-12-07)
 
-Ya decidido en la charla (2026-12-07): la trama de § 7 (Prismalia, Vex robot, Jexa, Zus y el Núcleo, Vatio, los prismas y los jefes de § 5) y la evolución de los personajes en [historias/LINEA-DE-TIEMPO.md](historias/LINEA-DE-TIEMPO.md). Falta:
+La trama de § 7 se decidió en la charla (Prismalia, Vex robot, Jexa, Zus y el Núcleo, Vatio, los prismas y los jefes de § 5), y también la evolución de los personajes de [historias/LINEA-DE-TIEMPO.md](historias/LINEA-DE-TIEMPO.md). Después, el docente respondió las preguntas («lo más pedagógico, escalar y lineal; después de probarlo lo vamos puliendo»):
 
-1. **TypeScript desde la primera línea**, como FullCursos (recomendado: es lo que se usa hoy y el compilador ya está), ¿o en JavaScript (`.jsx`)?
-2. **Zustand** como rama propia después de Context (§ 4.1): ¿sí?
-3. **El puente a React Native** (§ 4.2) al final, con un celular de mentira: ¿alcanza con 3 o 4 nodos?
-4. **Las Sendas** (§ 6): ¿esas cuatro, alguna otra o ninguna por ahora?
-5. **React Native pide React:** ¿hasta dónde? Propuesta: hasta R04 (Zustand incluido).
+1. **TypeScript desde el primer `.tsx`, pero de a poco.** La Clase 0 escribe JSX sin anotar ningún tipo: una pieza sin props no necesita tipos. R01 enseña el TypeScript justo **antes** de que las props lo pidan. Cada tipo nuevo aparece recién cuando el código lo usa (`type Props` con las props, `useState<string[]>` con las listas, los eventos con los formularios). Nunca hay dos cosas nuevas en la misma micro-misión.
+2. **Zustand en su propia rama (R04)**, pero pegada a donde se usa: va justo después de Context y del rendimiento, y vuelve en R05 (`fetch` con acciones del store) y en los proyectos de R06. No queda como un tema aparte que se olvida.
+3. **El puente a React Native tiene los nodos que hagan falta.** Empieza con 4, y si falta un concepto (Flexbox en columna, qué es una pila de pantallas, qué es Expo), se suma su nodo o sus micro-misiones. Nada se da por sabido, aunque se estiren los nodos.
+4. **Las Sendas se ordenan en juegos y en apps de gestión:**
+   - **juegos:** *El Tablero de Arcadia* (por turnos, con historial y «volver atrás», cruce con Videojuegos) y *El Arcade de Luz* (de reflejos, con el reloj y `useEffect`);
+   - **gestión:** *El Correo de Prismalia* (contra el Puerto de Elefa, cruce con PHP) y *Las Fichas de Sila* (tabla con filtros, orden y páginas, cruce con Python).
+   - Tailwind, que antes era la Senda de Tesela, queda como una micro-misión en «Estilos». Tesela aparece ahí.
+5. **React Native pide el tronco de React entero (R00 a R07).** El puente (R07) es justamente la preparación. Las Sendas no se piden. Se pule después de probarlo.
+6. **La gente de Prismalia** (Flux, la señora Lumen, los chicos del Arcade de Luz, Ohm): sí.
+7. **El plano del portal grabado en la espalda de Vex:** sí.
+8. **La tienda** la atiende la señora Lumen.
+
+### Cómo queda el camino (lineal)
+
+| Rama | Nodos | Qué se suma en cada paso |
+|---|---|---|
+| R00 Clase 0 | 1 | una pieza (una función que devuelve JSX), mostrar una variable con `{}`, el `export default` |
+| R01 La Aduana | 3 | tipos básicos e inferencia; `type` para la forma de un objeto, opcionales y uniones de textos; funciones tipadas, `map`/`filter`, desestructurar y `...` (se muestran y se enlazan al Mirador y a la Feria) |
+| R02 Los Talleres de Piezas | 9 | JSX (las reglas); varias piezas y archivos; props con `type Props`; `children`; estado con `useState`; eventos; condiciones; listas con `key`; formularios controlados; estilos (CSS, CSS Modules y Tailwind) |
+| R03 a R07 | fase 3 | como en § 5 |

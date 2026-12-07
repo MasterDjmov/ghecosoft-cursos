@@ -88,8 +88,8 @@ Ahí termina el curso. En React Native, Vex descubre que el hueco es un **espejo
 - **JavaScript (Nima):** desde la Feria se ve la aurora quieta de Prismalia.
 - **React Native (Reacta):** la espera en el Muelle de los Espejos.
 
-## Para decidir
+## Decidido (2026-12-07)
 
-1. La gente de Prismalia (Flux, la señora Lumen, los chicos del Arcade de Luz, Ohm): ¿te va, o cambiamos alguno?
-2. ¿El plano del portal **grabado en la espalda de Vex**, como pieza del misterio?
-3. La tienda: ¿la atiende la señora Lumen?
+1. La gente de Prismalia (Flux, la señora Lumen, los chicos del Arcade de Luz, Ohm): sí.
+2. El plano del portal grabado en la espalda de Vex: sí.
+3. La tienda la atiende la señora Lumen.

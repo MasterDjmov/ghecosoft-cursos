@@ -15,12 +15,13 @@ class CodeFiles
         'java' => 'java', 'csharp' => 'csharp', 'cs' => 'csharp', 'php' => 'php', 'blade' => 'php', 'python' => 'python', 'py' => 'python',
         'html' => 'html', 'xml' => 'html', 'svg' => 'html', 'css' => 'css', 'sql' => 'sql',
         'js' => 'javascript', 'javascript' => 'javascript', 'json' => 'javascript', 'ts' => 'typescript', 'typescript' => 'typescript',
+        'tsx' => 'react', 'jsx' => 'react',
     ];
 
     /** Por la extensión del nombre, cuando el bloque no dice su lenguaje. */
     private const EXTENSIONS = [
         'c' => 'c', 'h' => 'c', 'cpp' => 'cpp', 'hpp' => 'cpp', 'java' => 'java', 'cs' => 'csharp', 'php' => 'php', 'py' => 'python',
-        'html' => 'html', 'xml' => 'html', 'svg' => 'html', 'css' => 'css', 'sql' => 'sql', 'js' => 'javascript', 'json' => 'javascript', 'ts' => 'typescript',
+        'html' => 'html', 'xml' => 'html', 'svg' => 'html', 'css' => 'css', 'sql' => 'sql', 'js' => 'javascript', 'json' => 'javascript', 'ts' => 'typescript', 'tsx' => 'react', 'jsx' => 'react',
     ];
 
     private const SHELL = ['bash', 'sh', 'shell', 'console', 'powershell', 'ps', 'cmd', 'bat'];

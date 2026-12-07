@@ -6,6 +6,8 @@
 // TypeScript (D115, fase 5): si el curso es `lenguaje: typescript`, cada código pasa antes por el compilador (el mismo
 // del navegador, en Node: scripts/ts-micro/compilador.mjs). Las micro-misiones con «#### Compilador» no ejecutan: su
 // salida son los errores de tipos.
+// React (D132): si el curso es `lenguaje: react`, cada código corre con runReact en Chrome (scripts/react-micro/banco.mjs:
+// compila el .tsx con sus tipos, monta el componente y suma la «#### Ruta» y los archivos .tsx y .css).
 //   node scripts/js-micro/probar.mjs cursos/javascript [--only=R01] [--fill] [--force]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,9 +20,10 @@ const only = (args.find((a) => a.startsWith('--only=')) ?? '').slice(7);
 const fill = args.includes('--fill');
 const force = args.includes('--force');
 
-const FIELD = { 'solución': 'solution', 'código inicial': 'starter', 'página': 'page', 'eventos': 'events', 'estado': 'checks', 'almacenamiento': 'storage', 'entrada': 'stdin', 'salida esperada': 'expected', archivos: 'files', compilador: 'compiler', tsconfig: 'tsconfig' };
+const FIELD = { 'solución': 'solution', 'código inicial': 'starter', 'página': 'page', 'eventos': 'events', 'estado': 'checks', 'almacenamiento': 'storage', 'entrada': 'stdin', 'salida esperada': 'expected', archivos: 'files', compilador: 'compiler', tsconfig: 'tsconfig', ruta: 'route' };
 const header = fs.existsSync(path.join(folder, '00-curso.md')) ? fs.readFileSync(path.join(folder, '00-curso.md'), 'utf8') : '';
 const typescript = /^lenguaje:\s*typescript\s*$/m.test(header);
+const react = /^lenguaje:\s*react\s*$/m.test(header);
 const { compileFiles } = typescript ? await import('../ts-micro/compilador.mjs') : {};
 const { splitFiles, cajaFiles } = typescript ? await import('../../resources/js/runners/ts-files.js') : {};
 
@@ -29,6 +32,10 @@ const { splitFiles, cajaFiles } = typescript ? await import('../../resources/js/
  * Compilador no ejecuta: su salida son los errores.
  */
 async function runCode(chrome, code, options = {}, compiler = false) {
+    if (react) {
+        const { tsconfig, ...rest } = options;
+        return chrome.run(code, { ...rest, compiler, tsconfig: tsconfig ? JSON.parse(tsconfig) : undefined });
+    }
     if (!typescript) return chrome.run(code, options);
     const { sources, raw } = splitFiles(code, options.files);
     const compiled = compileFiles(sources, options.tsconfig ? JSON.parse(options.tsconfig) : null);
@@ -68,7 +75,7 @@ function missions(text) {
 
 function filesOf(text) {
     const files = {};
-    for (const m of String(text ?? '').matchAll(/^\s*([\w.-]+\.[jt]s)\s*\n(`{3,}|~{3,})[\w-]*\n([\s\S]*?)\n\s*\2\s*$/gm)) files[m[1]] = m[3];
+    for (const m of String(text ?? '').matchAll(/^\s*([\w.-]+\.(?:[jt]sx?|css))\s*\n(`{3,}|~{3,})[\w-]*\n([\s\S]*?)\n\s*\2\s*$/gm)) files[m[1]] = m[3];
     return files;
 }
 
@@ -104,14 +111,14 @@ function writeExpected(file, mission, output) {
 function examples(text) {
     const found = [];
     for (const node of text.split(/^## /m).slice(1)) {
-        const code = node.match(/^### Código de ejemplo\s*\n+(`{3,})(?:javascript|typescript)\n([\s\S]*?)\n\1/m);
+        const code = node.match(/^### Código de ejemplo\s*\n+(`{3,})(?:javascript|typescript|tsx|jsx)\n([\s\S]*?)\n\1/m);
         const expected = node.match(/^### Salida esperada\s*\n+(`{3,})\w*\n([\s\S]*?)\n\1/m);
         if (code) found.push({ code: node.slice(0, node.indexOf(' ')), source: code[2], expected: expected?.[2] ?? null });
     }
     return found;
 }
 
-const chrome = await openChrome();
+const chrome = react ? await (await import('../react-micro/banco.mjs')).openBench() : await openChrome();
 let ok = 0;
 let bad = 0;
 let filled = 0;
@@ -136,7 +143,7 @@ for (const name of fs.readdirSync(folder).filter((f) => f.endsWith('.md')).sort(
             continue;
         }
         const { storage, cookies } = storageOf(f.storage);
-        const options = { page: f.page, events: f.events, checks: f.checks, stdin: f.stdin, storage, cookies, files: filesOf(f.files), tsconfig: f.tsconfig };
+        const options = { page: f.page, events: f.events, checks: f.checks, stdin: f.stdin, storage, cookies, files: filesOf(f.files), tsconfig: f.tsconfig, ...(f.route ? { route: f.route } : {}) };
         const result = await runCode(chrome, f.solution, options, Boolean(f.compiler));
         if (result.error) {
             console.log(`  ✗ ${mission.code}: la solución falla: ${result.error}`);

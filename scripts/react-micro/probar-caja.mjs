@@ -4,14 +4,8 @@
 // y los errores y avisos de React en criollo. Correrla después de tocar react.js, js-caja.js o js-sandbox/world.js:
 //   node scripts/build-react-toolchain.mjs   (una vez)
 //   node scripts/react-micro/probar-caja.mjs [--only=texto]
-import { spawn } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createServer } from 'vite';
-import WebSocket from 'ws';
+import { openBench } from './banco.mjs';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7);
 
 const CASES = [
@@ -58,40 +52,8 @@ const CASES = [
     ['en vivo: la app queda para tocarla', `import { useState } from 'react';\nexport default function App() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => { setN(n + 1); console.log('toque', n + 1); }}>{n}</button>;\n}`, { live: true }, { output: '', liveClick: 'button', liveIncludes: 'toque 1' }],
 ];
 
-// Vite sirve los ejecutores (con los workers y ?raw) y public/toolchains.
-const server = await createServer({ configFile: path.join(HERE, 'vite.config.mjs'), server: { port: 17890 + Math.floor(Math.random() * 100) } });
-await server.listen();
-const base = server.resolvedUrls.local[0].replace(/\/$/, '');
-
-const profile = fs.mkdtempSync(path.join(process.env.TMPDIR ?? '/tmp', 'caja-react-'));
-const chrome = spawn(process.env.CHROME ?? '/usr/bin/google-chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-const wsUrl = await new Promise((resolve, reject) => {
-    chrome.stderr.on('data', (d) => { const m = String(d).match(/ws:\/\/[^\s]+/); if (m) resolve(m[0]); });
-    setTimeout(() => reject(new Error('Chrome no arrancó')), 15000);
-});
-const browser = new WebSocket(wsUrl);
-await new Promise((r) => browser.on('open', r));
-let id = 0;
-const pending = new Map();
-const pageErrors = [];
-browser.on('message', (m) => {
-    const d = JSON.parse(m);
-    if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); }
-    if (d.method === 'Runtime.exceptionThrown') pageErrors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text);
-});
-const send = (method, params = {}, sessionId) => new Promise((r) => { const i = ++id; pending.set(i, r); browser.send(JSON.stringify({ id: i, method, params, sessionId })); });
-const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
-const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
-const page = (method, params) => send(method, params, sessionId);
-const evaluate = async (expression) => {
-    const answer = await page('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-    if (answer.result?.exceptionDetails) throw new Error(answer.result.exceptionDetails.exception?.description ?? 'error en Chrome');
-    return answer.result.result?.value;
-};
-await page('Page.enable');
-await page('Runtime.enable');
-await page('Page.navigate', { url: `${base}/scripts/react-micro/banco.html` });
-for (let i = 0; i < 200 && !(await evaluate('window.listo === true').catch(() => false)); i++) await new Promise((r) => setTimeout(r, 100));
+const bench = await openBench();
+const { evaluate, page, pageErrors } = bench;
 
 let passed = 0;
 let failed = 0;
@@ -137,8 +99,6 @@ if (pageErrors.length) {
     failed++;
     console.log(`✗ errores en la página de afuera: ${pageErrors.join(' | ')}`);
 }
-browser.close();
-chrome.kill();
-await server.close();
+await bench.close();
 console.log(`\n${passed} bien, ${failed} mal.`);
 process.exit(failed ? 1 : 0);

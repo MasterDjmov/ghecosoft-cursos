@@ -711,7 +711,7 @@ padre: R03-N01
 precio: 10
 criatura: troll
 temas: react.efectos
-usa: react.estado, js.async
+usa: react.estado, js.fetch
 ```
 
 ### Crónica
@@ -5437,3 +5437,1313 @@ Un solo cambio en el selector y todos los carteles de la entrada hablan inglés.
 - La entrada de las Avenidas con carteles que dicen *Welcome to Prismalia*; un grupo de visitantes con capas cerradas del Imperio los lee.
 - Tesela (unos 40 años, pelo recogido en un pañuelo, delantal cerrado manchado de pintura, anillos de colores) guiña un ojo.
 - Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) con un selector de idioma en la mano; Gheco con una banderita.
+
+## R03-N08 · Rendimiento: carteles que no se cansan
+
+```meta
+tipo: tema
+padre: R03-N07
+precio: 10
+criatura: troll
+temas: react.rendimiento
+usa: react.componentes, react.props, react.estado, react.listas, react.context
+```
+
+### Crónica
+
+En las últimas cuadras de las Avenidas, los carteles están **cansados**. Se encienden y se apagan cuando no hace falta: alguien toca un botón en la esquina y se redibujan cien carteles que no tienen nada que ver. La luz se gasta, los vidrios se calientan, y de noche se escucha un zumbido que pone nerviosos a todos.
+
+Ohm baja la voz. —Dicen que esto lo empezó una **bestia**. Un cartel vivo que titila sin parar y contagia a los demás. Antes de enfrentarla, tenés que aprender a cuidar la luz.
+
+### Objetivos
+
+- Entender **cuándo** se vuelve a dibujar una pieza: cuando cambia su estado, cuando se redibuja su madre, o cuando cambia un contexto que lee.
+- Medir con el tablero (los **dibujos**) antes de optimizar.
+- Evitar dibujos de más con `memo`, `useCallback` y `useMemo`, y saber cuándo **no** hacen falta.
+- **Bajar el estado** a la pieza que lo usa, para que no se redibuje todo.
+- Usar una `key` estable (no la posición) para que cada fila conserve lo suyo.
+
+### Antes de empezar
+
+- R03-N05 (pensar en React) y R03-N07 (Context).
+- R02-N08: listas con `key`.
+
+### Explicación
+
+#### Cuándo se redibuja una pieza
+1. Cuando cambia **su** estado.
+2. Cuando se redibuja **su madre**: React vuelve a llamar a **todas** las hijas, aunque sus props sean iguales.
+3. Cuando cambia un **contexto** que lee.
+
+La regla 2 es la que cansa a los carteles. Casi siempre no importa (React es rápido), pero con piezas pesadas o listas largas se nota.
+
+**Primero se mide, después se arregla:** el tablero cuenta los dibujos de cada pieza.
+
+#### `memo`: no redibujar si las props son iguales
+```tsx
+import { memo } from 'react';
+
+const Cartel = memo(function Cartel({ texto }: { texto: string }) {
+  return <p>{texto}</p>;
+});
+```
+Una pieza envuelta en `memo` se **saltea** cuando su madre se redibuja, **si sus props son iguales** que antes.
+
+#### `useCallback`: la misma función entre dibujos
+```tsx
+const avisar = () => console.log('hola');              // una función NUEVA en cada dibujo
+const avisar = useCallback(() => console.log('hola'), []);  // la MISMA
+```
+Para `memo`, una función nueva es una prop distinta, así que `<Boton onClick={avisar} />` se redibuja igual. `useCallback(función, dependencias)` devuelve **la misma** función mientras las dependencias no cambien. Lo mismo pasa con objetos y listas escritos adentro de la pieza (`estilo={{ color: 'red' }}`): son nuevos en cada dibujo.
+
+#### `useMemo`: no recalcular
+```tsx
+const visibles = useMemo(
+  () => prismas.filter((p) => p.nombre.includes(texto)),
+  [texto],
+);
+```
+Guarda el **resultado** de un cálculo y solo lo repite cuando cambian las dependencias. Sirve para cálculos pesados (filtrar miles de cosas), no para sumar dos números.
+
+#### Bajar el estado
+Si un estado lo usa **una sola** pieza, que viva **en ella**. Si vive en la madre, cada cambio redibuja a la madre y a todas sus hijas. Es lo contrario de «levantar el estado»: se sube solo hasta donde hace falta.
+
+#### La `key` estable
+Con `key={i}` (la posición), si borrás la primera fila, la segunda pasa a tener la `key` `0`, y React cree que es la misma pieza de antes: le deja **lo que tenía la primera** (lo escrito en un campo, su estado). Con `key={p.id}`, cada fila conserva lo suyo.
+
+#### ¿Y el React Compiler?
+Las versiones nuevas de React traen un **compilador** que agrega `memo`, `useCallback` y `useMemo` solo, donde hacen falta. Igual conviene entenderlos: vas a encontrarlos en casi todo el código que leas, y te ayudan a saber **por qué** se redibuja algo.
+
+### Código de ejemplo
+
+```tsx
+import { memo, useCallback, useState } from 'react';
+
+const Boton = memo(function Boton({ onClick, texto }: { onClick: () => void; texto: string }) {
+  return <button onClick={onClick}>{texto}</button>;
+});
+
+export default function App() {
+  const [n, setN] = useState(0);
+  const reiniciar = useCallback(() => setN(0), []);
+  return (
+    <main>
+      <p>{n}</p>
+      <button onClick={() => setN(n + 1)}>Sumar</button>
+      <Boton onClick={reiniciar} texto="Reiniciar" />
+    </main>
+  );
+}
+```
+
+Tocá **Sumar** varias veces y mirá los dibujos: `App` se redibuja cada vez; `Boton`, una sola.
+
+### ¿Para qué sirve?
+
+En apps chicas, casi nunca hace falta. En apps grandes (una tabla de mil filas, un mapa, un editor, un juego), la diferencia entre redibujar todo y redibujar lo justo es la diferencia entre una app que vuela y una que se traba. Y entender **por qué** se redibuja algo ayuda a encontrar errores raros.
+
+### Errores habituales
+
+**Troll: optimizar sin medir.** `memo` y `useCallback` en todos lados hacen el código más difícil de leer y a veces más lento. Mirá los dibujos primero.
+
+**`memo` con una prop nueva en cada dibujo.** Una función, un objeto o una lista escritos adentro de la madre rompen el `memo`. Usá `useCallback` o `useMemo`, o sacalos afuera de la pieza.
+
+**Orco: `key={i}` en una lista que cambia.** Las filas se mezclan lo que guardaban. Usá un `id`.
+
+**Olvidar una dependencia en `useCallback` o `useMemo`.** Se queda con el valor viejo (el ogro del valor atrapado).
+
+### Referencias
+
+- [memo](https://es.react.dev/reference/react/memo) (en castellano).
+- [useCallback](https://es.react.dev/reference/react/useCallback) y [useMemo](https://es.react.dev/reference/react/useMemo) (en castellano).
+- [Preservar y reiniciar el estado](https://es.react.dev/learn/preserving-and-resetting-state) (en castellano).
+
+### Micro-misión R03-N08-P1 · El cartel que no hace falta encender
+
+```meta
+lugar: Las últimas cuadras de las Avenidas
+personajes: Vex, Gheco, Ohm
+carta: memo | const Pieza = memo(function Pieza(props) { … }) · si las props son iguales, se saltea · mirá los dibujos antes y después
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+En una cuadra hay un contador de pasos y, al lado, un cartel enorme que dice siempre lo mismo: *Prismalia*. Cada vez que alguien pasa, el contador sube… y el cartel enorme **también se redibuja**, gastando luz.
+
+#### Gheco sugiere
+Cuando `App` se redibuja, React vuelve a llamar a **todas** sus hijas. `Letrero` recibe siempre el mismo texto, pero igual se redibuja.
+
+Con `memo`, se **saltea** si sus props son iguales que antes:
+
+```tsx
+const Letrero = memo(function Letrero({ texto }: { texto: string }) {
+  return <h1>{texto}</h1>;
+});
+```
+
+#### Desafío
+Envolvé `Letrero` con `memo`.
+
+#### Pasos
+1. Tocá **Ejecutar** y mirá los dibujos: `Letrero` se dibujó 4 veces.
+2. Cambiá `function Letrero(…) { … }` por `const Letrero = memo(function Letrero(…) { … });` (fijate el `);` del final).
+3. Agregá `memo` al `import`.
+4. Tocá **Ejecutar**. `Letrero` se tiene que dibujar `1` vez.
+
+#### Eventos
+```
+click button
+click button
+click button
+```
+
+#### Estado
+```
+dibujos App
+dibujos Letrero
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+function Letrero({ texto }: { texto: string }) {
+  return <h1>{texto}</h1>;
+}
+
+export default function App() {
+  const [pasos, setPasos] = useState(0);
+  return (
+    <main>
+      <Letrero texto="Prismalia" />
+      <button onClick={() => setPasos(pasos + 1)}>Pasos: {pasos}</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+dibujos App: 4
+dibujos Letrero: 1
+```
+
+#### Solución
+```tsx
+import { memo, useState } from 'react';
+
+const Letrero = memo(function Letrero({ texto }: { texto: string }) {
+  return <h1>{texto}</h1>;
+});
+
+export default function App() {
+  const [pasos, setPasos] = useState(0);
+  return (
+    <main>
+      <Letrero texto="Prismalia" />
+      <button onClick={() => setPasos(pasos + 1)}>Pasos: {pasos}</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El contador sube, sube, sube; el letrero gigante se queda quieto, encendido una sola vez. El zumbido de la cuadra baja un poco.
+
+#### Imagen
+- Una cuadra de noche con un letrero gigante de neón que dice *PRISMALIA*, quieto, y al lado un contador de pasos chiquito que sube.
+- Ohm (robot de latón, un ojo ámbar) mide la temperatura del letrero con un termómetro de luz: ya no está caliente.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) sobre su base flotante; Gheco sobre el contador.
+
+### Micro-misión R03-N08-P2 · La función siempre nueva
+
+```meta
+lugar: Las últimas cuadras de las Avenidas
+personajes: Vex, Gheco, Ohm
+criatura: troll
+carta: useCallback | una función escrita en la pieza es nueva en cada dibujo · rompe el memo · useCallback(f, []) da la misma
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El botón de **Apagar todo** ya tiene `memo`, pero igual se redibuja cada vez. Un **troll** le cambia la función por una nueva en cada dibujo, y `memo` piensa que la prop cambió.
+
+#### Gheco sugiere
+Cada vez que `App` se dibuja, `const apagar = () => …` crea una función **nueva**. Para `memo`, es una prop distinta.
+
+`useCallback` devuelve **la misma** función entre dibujos, mientras no cambien las dependencias:
+
+```tsx
+const apagar = useCallback(() => setPasos(0), []);
+```
+
+`setPasos` nunca cambia, así que la lista puede ser `[]`.
+
+#### Desafío
+Envolvé la función `apagar` con `useCallback`.
+
+#### Pasos
+1. Tocá **Ejecutar**: `BotonApagar` se dibujó 3 veces, aunque tiene `memo`.
+2. Cambiá `const apagar = () => setPasos(0);` por `const apagar = useCallback(() => setPasos(0), []);`.
+3. Agregá `useCallback` al `import`.
+4. Tocá **Ejecutar**. `BotonApagar` se tiene que dibujar `1` vez.
+
+#### Eventos
+```
+click button "Sumar"
+click button "Sumar"
+```
+
+#### Estado
+```
+dibujos BotonApagar
+```
+
+#### Código inicial
+```tsx
+import { memo, useState } from 'react';
+
+const BotonApagar = memo(function BotonApagar({ onApagar }: { onApagar: () => void }) {
+  return <button onClick={onApagar}>Apagar todo</button>;
+});
+
+export default function App() {
+  const [pasos, setPasos] = useState(0);
+  const apagar = () => setPasos(0);
+  return (
+    <main>
+      <p>{pasos}</p>
+      <button onClick={() => setPasos(pasos + 1)}>Sumar</button>
+      <BotonApagar onApagar={apagar} />
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+dibujos BotonApagar: 1
+```
+
+#### Solución
+```tsx
+import { memo, useCallback, useState } from 'react';
+
+const BotonApagar = memo(function BotonApagar({ onApagar }: { onApagar: () => void }) {
+  return <button onClick={onApagar}>Apagar todo</button>;
+});
+
+export default function App() {
+  const [pasos, setPasos] = useState(0);
+  const apagar = useCallback(() => setPasos(0), []);
+  return (
+    <main>
+      <p>{pasos}</p>
+      <button onClick={() => setPasos(pasos + 1)}>Sumar</button>
+      <BotonApagar onApagar={apagar} />
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El botón de **Apagar todo** se queda quieto, con la misma función de siempre. El troll intenta cambiársela otra vez, pero `useCallback` se la devuelve igualita.
+
+#### Imagen
+- Un botón grande de *Apagar todo* quieto y encendido; un troll de estática con una función de luz en la mano, desconcertado.
+- Ohm (robot de latón, un ojo ámbar) cruza los brazos, satisfecho.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) con la mano sobre el botón; Gheco.
+
+### Micro-misión R03-N08-P3 · El cálculo que se repetía
+
+```meta
+lugar: El archivo de carteles
+personajes: Vex, Gheco, Ohm, Flux
+carta: useMemo | useMemo(() => calcular(), [dato]) · guarda el resultado · lo repite solo si cambia el dato
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Flux tiene un archivo con todos los carteles de la ciudad y un buscador. Cada vez que toca el botón de **modo noche** (que no tiene nada que ver con la búsqueda), el archivo **vuelve a buscar** entre todos los carteles. En la consola se ve: *buscando…*, *buscando…*, *buscando…*
+
+#### Gheco sugiere
+Todo lo que está en el cuerpo de la pieza se repite en cada dibujo, también el `filter`. `useMemo` guarda el **resultado** y solo lo repite si cambian las dependencias:
+
+```tsx
+const visibles = useMemo(() => {
+  console.log('buscando…');
+  return carteles.filter((c) => c.includes(texto));
+}, [texto]);
+```
+
+Si cambia `noche` pero no `texto`, usa el resultado guardado.
+
+#### Desafío
+Guardá la búsqueda con `useMemo`.
+
+#### Pasos
+1. Tocá **Ejecutar**: *buscando…* sale 3 veces.
+2. Cambiá `const visibles = buscar(texto);` por `const visibles = useMemo(() => buscar(texto), [texto]);`.
+3. Agregá `useMemo` al `import`.
+4. Tocá **Ejecutar**. *buscando…* tiene que salir una sola vez.
+
+#### Eventos
+```
+click button
+click button
+```
+
+#### Estado
+```
+li #
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+const carteles = ['Torre Norte', 'Torre Sur', 'Puente', 'Plaza', 'Tranvía'];
+
+function buscar(texto: string) {
+  console.log('buscando…');
+  return carteles.filter((c) => c.includes(texto));
+}
+
+export default function Archivo() {
+  const [texto, setTexto] = useState('Torre');
+  const [noche, setNoche] = useState(false);
+  const visibles = buscar(texto);
+
+  return (
+    <main className={noche ? 'noche' : 'dia'}>
+      <input value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <button onClick={() => setNoche(!noche)}>Modo noche</button>
+      <ul>{visibles.map((c) => <li key={c}>{c}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+buscando…
+── Estado ──
+li #: 2
+```
+
+#### Solución
+```tsx
+import { useMemo, useState } from 'react';
+
+const carteles = ['Torre Norte', 'Torre Sur', 'Puente', 'Plaza', 'Tranvía'];
+
+function buscar(texto: string) {
+  console.log('buscando…');
+  return carteles.filter((c) => c.includes(texto));
+}
+
+export default function Archivo() {
+  const [texto, setTexto] = useState('Torre');
+  const [noche, setNoche] = useState(false);
+  const visibles = useMemo(() => buscar(texto), [texto]);
+
+  return (
+    <main className={noche ? 'noche' : 'dia'}>
+      <input value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <button onClick={() => setNoche(!noche)}>Modo noche</button>
+      <ul>{visibles.map((c) => <li key={c}>{c}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El archivo busca una vez y guarda el resultado en un cajón. Flux cambia de día a noche diez veces: el cajón ni se abre. —Esto con diez mil carteles se va a notar —dice Ohm.
+
+#### Imagen
+- Un archivo de vitral lleno de cajones; uno solo está abierto y brilla con dos torres dibujadas.
+- Flux (muchacho flaco, mono oscuro cerrado con ribetes de neón naranja) cambia un interruptor de día a noche.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) cierra el cajón; Ohm y Gheco miran.
+
+### Micro-misión R03-N08-P4 · El estado en su lugar
+
+```meta
+lugar: La cuadra de los comentarios
+personajes: Vex, Gheco, Ohm
+carta: Bajar el estado | lo que usa una sola pieza vive en ella · si vive en la madre, cada cambio redibuja a todas las hijas
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+En la cuadra hay un libro de visitas: un campo para dejar un comentario, y al lado, un **mapa gigante** de la ciudad. Cada letra que alguien escribe en el comentario **redibuja el mapa**, que no tiene nada que ver.
+
+#### Gheco sugiere
+El texto del comentario vive en `App`, así que cada cambio redibuja `App` y **todas** sus hijas, el mapa incluido. Pero el texto solo lo usa el comentario: que viva **ahí**.
+
+```tsx
+function Comentario() {
+  const [texto, setTexto] = useState('');
+  return <input value={texto} onChange={(e) => setTexto(e.target.value)} />;
+}
+```
+
+Es lo contrario de levantar el estado: se sube solo hasta donde hace falta.
+
+#### Desafío
+Bajá el estado del texto a una pieza `Comentario`.
+
+#### Pasos
+1. Tocá **Ejecutar**: el mapa se dibujó 3 veces.
+2. Creá la pieza `Comentario` de arriba, con el `useState` y el `<input id="comentario" …>`.
+3. En `App`, borrá el `useState` del texto y cambiá el `<input>` por `<Comentario />`.
+4. Tocá **Ejecutar**. `Mapa` se tiene que dibujar `1` vez.
+
+#### Eventos
+```
+escribir #comentario Hola
+escribir #comentario Hola Prismalia
+```
+
+#### Estado
+```
+#comentario @value
+dibujos Mapa
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+function Mapa() {
+  return <section>Mapa de Prismalia: 120 torres, 40 avenidas</section>;
+}
+
+export default function App() {
+  const [texto, setTexto] = useState('');
+  return (
+    <main>
+      <input id="comentario" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <Mapa />
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+#comentario @value: Hola Prismalia
+dibujos Mapa: 1
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+function Mapa() {
+  return <section>Mapa de Prismalia: 120 torres, 40 avenidas</section>;
+}
+
+function Comentario() {
+  const [texto, setTexto] = useState('');
+  return <input id="comentario" value={texto} onChange={(e) => setTexto(e.target.value)} />;
+}
+
+export default function App() {
+  return (
+    <main>
+      <Comentario />
+      <Mapa />
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Las letras aparecen en el libro de visitas y el mapa gigante ni se entera. Sin `memo`, sin nada raro: solo el estado en su lugar.
+
+#### Imagen
+- Un libro de visitas de vidrio con un comentario a medio escribir; al lado, un mapa gigante de la ciudad, quieto.
+- Ohm (robot de latón, un ojo ámbar) escribe con su dedo de metal.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) asiente; Gheco sobre el mapa.
+
+### Micro-misión R03-N08-P5 · El orco de los números de fila
+
+```meta
+lugar: La fila del tranvía
+personajes: Vex, Gheco, Lía, Tomi
+criatura: orc
+carta: La key estable | key={i} = la posición · al borrar una fila, la siguiente hereda lo de la borrada · key={p.id}
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+En la fila del tranvía, cada pasajero tiene un cartelito con su nombre y un campo para escribir su destino. Lía escribe *Plaza* en el suyo. Tomi, que estaba primero, se va de la fila… y de golpe, en el campo de Lía dice *Talleres*, lo que había escrito Tomi.
+
+#### Gheco sugiere
+Un **orco** puso `key={i}`: la posición. Al borrar el primero, Lía pasa a la posición `0`, y React cree que es **la misma fila** que antes: le deja el campo de Tomi.
+
+Con una `key` que es **de cada uno** (su `id`), React sabe quién es quién:
+
+```tsx
+{fila.map((p) => <li key={p.id}>…</li>)}
+```
+
+#### Desafío
+Cambiá la `key` por el `id` de cada pasajero.
+
+#### Pasos
+1. Tocá **Ejecutar**: después de que se va Tomi, el campo de Lía dice *Talleres*.
+2. En el `map`, cambiá `(p, i) =>` por `(p) =>` y `key={i}` por `key={p.id}`.
+3. Tocá **Ejecutar**. El campo de Lía tiene que decir `Plaza`.
+
+#### Eventos
+```
+click li:first-child button
+```
+
+#### Estado
+```
+li
+input @value
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Pasajero = { id: number; nombre: string; destino: string };
+
+export default function Fila() {
+  const [fila, setFila] = useState<Pasajero[]>([
+    { id: 1, nombre: 'Tomi', destino: 'Talleres' },
+    { id: 2, nombre: 'Lía', destino: 'Plaza' },
+  ]);
+
+  return (
+    <ul>
+      {fila.map((p, i) => (
+        <li key={i}>
+          {p.nombre} <input defaultValue={p.destino} />{' '}
+          <button onClick={() => setFila(fila.filter((x) => x.id !== p.id))}>Se va</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Lía Se va
+input @value: Plaza
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Pasajero = { id: number; nombre: string; destino: string };
+
+export default function Fila() {
+  const [fila, setFila] = useState<Pasajero[]>([
+    { id: 1, nombre: 'Tomi', destino: 'Talleres' },
+    { id: 2, nombre: 'Lía', destino: 'Plaza' },
+  ]);
+
+  return (
+    <ul>
+      {fila.map((p) => (
+        <li key={p.id}>
+          {p.nombre} <input defaultValue={p.destino} />{' '}
+          <button onClick={() => setFila(fila.filter((x) => x.id !== p.id))}>Se va</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+#### Al superarla
+Tomi se va de la fila, saludando, y el campo de Lía sigue diciendo *Plaza*, como tiene que ser. El orco busca otra fila para desordenar, pero ahora cada uno tiene su nombre bien puesto.
+
+#### Imagen
+- Una fila de tranvía con cartelitos de nombres; Tomi (11 años, buzo celeste con capucha, auriculares) se va saludando.
+- Lía (12 años, campera cerrada violeta, trenza) con su cartelito que dice *Plaza*.
+- Un orco de vidrio rajado con números de posición en las manos, sin saber dónde ponerlos; Vex (androide de vitral con torso y brazos) y Gheco.
+
+### Micro-misión R03-N08-P6 · La cuadra descansada
+
+```meta
+lugar: Las últimas cuadras de las Avenidas
+personajes: Vex, Gheco, Ohm, Jexa
+carta: Medir y arreglar | mirá los dibujos · memo en la pieza que no cambia · useCallback en la función que le pasás · useMemo en el cálculo
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Para preparar la pelea con la Bestia, Ohm le pide a Vex que deje **descansada** una cuadra entera: una lista de faroles con un botón para apagarlos, y un reloj que avanza cada segundo. Cada tic del reloj redibuja todos los faroles.
+
+#### Gheco sugiere
+Medí primero: cada segundo, `App` se redibuja (el reloj) y con ella la `ListaFaroles`. Para que la lista no se redibuje:
+1. `memo` en `ListaFaroles`.
+2. Sus props tienen que ser **las mismas**: `faroles` ya es un estado (no cambia con el reloj), pero `apagar` es una función nueva en cada dibujo: `useCallback`.
+
+```tsx
+const apagar = useCallback((id: number) => {
+  setFaroles((fs) => fs.filter((f) => f.id !== id));
+}, []);
+```
+
+Con la forma `setFaroles((fs) => …)`, la función no necesita `faroles` y la lista de dependencias queda vacía.
+
+#### Desafío
+Hacé que la lista de faroles no se redibuje con el reloj.
+
+#### Pasos
+1. Tocá **Ejecutar**: `ListaFaroles` se dibujó 5 veces.
+2. Envolvé `ListaFaroles` con `memo`.
+3. Cambiá `apagar` por la versión con `useCallback` de arriba.
+4. Agregá `memo` y `useCallback` al `import`.
+5. Tocá **Ejecutar**. En 3 segundos, con un farol apagado, `ListaFaroles` se tiene que dibujar `2` veces.
+
+#### Eventos
+```
+esperar 3000
+click li:first-child button
+```
+
+#### Estado
+```
+li #
+dibujos ListaFaroles
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+
+type Farol = { id: number; calle: string };
+
+function ListaFaroles({ faroles, onApagar }: { faroles: Farol[]; onApagar: (id: number) => void }) {
+  return (
+    <ul>
+      {faroles.map((f) => (
+        <li key={f.id}>{f.calle} <button onClick={() => onApagar(f.id)}>Apagar</button></li>
+      ))}
+    </ul>
+  );
+}
+
+export default function App() {
+  const [segundos, setSegundos] = useState(0);
+  const [faroles, setFaroles] = useState<Farol[]>([
+    { id: 1, calle: 'Norte' },
+    { id: 2, calle: 'Sur' },
+    { id: 3, calle: 'Este' },
+  ]);
+
+  useEffect(() => {
+    const id = setInterval(() => setSegundos((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const apagar = (id: number) => setFaroles(faroles.filter((f) => f.id !== id));
+
+  return (
+    <main>
+      <p>{segundos} s</p>
+      <ListaFaroles faroles={faroles} onApagar={apagar} />
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 2
+dibujos ListaFaroles: 2
+```
+
+#### Solución
+```tsx
+import { memo, useCallback, useEffect, useState } from 'react';
+
+type Farol = { id: number; calle: string };
+
+const ListaFaroles = memo(function ListaFaroles({ faroles, onApagar }: { faroles: Farol[]; onApagar: (id: number) => void }) {
+  return (
+    <ul>
+      {faroles.map((f) => (
+        <li key={f.id}>{f.calle} <button onClick={() => onApagar(f.id)}>Apagar</button></li>
+      ))}
+    </ul>
+  );
+});
+
+export default function App() {
+  const [segundos, setSegundos] = useState(0);
+  const [faroles, setFaroles] = useState<Farol[]>([
+    { id: 1, calle: 'Norte' },
+    { id: 2, calle: 'Sur' },
+    { id: 3, calle: 'Este' },
+  ]);
+
+  useEffect(() => {
+    const id = setInterval(() => setSegundos((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const apagar = useCallback((id: number) => {
+    setFaroles((fs) => fs.filter((f) => f.id !== id));
+  }, []);
+
+  return (
+    <main>
+      <p>{segundos} s</p>
+      <ListaFaroles faroles={faroles} onApagar={apagar} />
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El reloj sigue dando sus segundos, pero los faroles ya no se sobresaltan con cada tic. Solo se redibujan cuando de verdad cambia algo: cuando uno se apaga. Por primera vez en semanas, la cuadra está en silencio.
+
+Entonces, a lo lejos, al final de la avenida, un cartel empieza a **titilar**. Rápido. Cada vez más rápido.
+
+#### Imagen
+- Una cuadra tranquila de noche con faroles quietos y un reloj chiquito; al fondo de la avenida, un cartel enorme que titila con luz enferma.
+- Jexa (medusa gigante de luz violeta) asoma entre las nubes, preocupada.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) y Ohm (robot de latón, un ojo ámbar) miran hacia el fondo; Gheco se esconde detrás de Vex.
+
+## R03-N09 · Jefe: la Bestia del Parpadeo
+
+```meta
+tipo: jefe
+padre: R03-N08
+precio: 10
+criatura: dragon
+insignia: Ojo de la Bestia
+insignia_descripcion: Venciste a la Bestia del Parpadeo: cada efecto se limpia y cada cartel se enciende solo cuando hace falta.
+usa: react.efectos, react.refs, react.hooks-propios, react.reducer, react.context, react.rendimiento
+```
+
+### Crónica
+
+Al final de la avenida más larga de Prismalia, un cartel enorme **titila sin parar**. No es un cartel común: tiene ojos de estática y una boca de vidrio rajado, y cada vez que parpadea, los carteles de alrededor se contagian y empiezan a parpadear también. Es la **Bestia del Parpadeo**.
+
+Ohm se queda atrás, con la escoba temblando. Vatio gruñe bajito. Jexa, desde arriba, extiende sus tentáculos para que el contagio no llegue al resto de la ciudad, pero no puede sostenerlo mucho tiempo.
+
+—Sus trucos son los que viste en las Avenidas —dice Jexa—. Efectos que no paran, relojes que nadie apaga, piezas que se encienden sin motivo. Desarmalos uno por uno.
+
+### Objetivos
+
+- Integrar todo lo de las Avenidas: efectos y sus dependencias, temporizadores con limpieza, referencias, reductores, contexto y rendimiento.
+- Encontrar y arreglar cada truco de la Bestia.
+
+### Antes de empezar
+
+- Todos los nodos de las Avenidas de Carteles (R03-N01 a R03-N08).
+
+### Explicación
+
+#### Cómo encarar un jefe
+1. **Leé la consigna entera** y mirá qué tiene que mostrar la pantalla al final.
+2. **Ejecutá el código como está** y mirá el tablero: los dibujos, los temporizadores, los avisos.
+3. **Buscá los trucos de la Bestia** (la tabla de abajo).
+4. **Arreglalos de a uno**, y ejecutá después de cada cambio.
+
+#### Los trucos de la Bestia (y la verdad)
+| La Bestia hace… | La verdad |
+|---|---|
+| un efecto que depende de un objeto o una función nuevos en cada dibujo | depender de datos simples (`[brillo]`), o crear el objeto afuera de la pieza o con `useMemo` |
+| un reloj en un efecto sin `return` | `return () => clearInterval(id)` |
+| un contexto con `value={{ … }}` nuevo en cada dibujo | `useMemo(() => ({ … }), [datos])` |
+| `key={i}` en una lista que cambia | `key={x.id}` |
+| un estado que se puede calcular | calcularlo |
+
+### Micro-misión R03-N09-P1 · El parpadeo sin fin
+
+```meta
+lugar: El final de la avenida
+personajes: Vex, Gheco, Jexa, la Bestia del Parpadeo
+criatura: troll
+carta: Truco 1 | un objeto escrito en la pieza es nuevo en cada dibujo · si está en las dependencias, el efecto corre siempre · dependé de [brillo]
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+La Bestia muestra su primer truco: un cartel que cuenta sus **lecturas** de brillo. Lo lee una vez… y otra… y otra, sin parar, hasta que React lo apaga de un golpe.
+
+#### Gheco sugiere
+`const ajuste = { brillo: 5 }` crea un objeto **nuevo en cada dibujo**. El efecto depende de `[ajuste]`, y para React un objeto nuevo es un cambio: el efecto corre, cambia el estado, se redibuja, crea otro objeto, el efecto corre…
+
+El efecto en realidad usa `ajuste.brillo`, que es un número: dependé de **eso**.
+
+```tsx
+const brillo = 5;
+useEffect(() => { … }, [brillo]);   // ✓ un número igual no es un cambio
+```
+
+#### Desafío
+Hacé que el efecto dependa del número `brillo`.
+
+#### Pasos
+1. Tocá **Ejecutar**: React corta por actualizar sin fin.
+2. Cambiá `const ajuste = { brillo: 5 };` por `const brillo = 5;`.
+3. En el efecto, cambiá `ajuste.brillo` por `brillo`, y la lista `[ajuste]` por `[brillo]`.
+4. Tocá **Ejecutar**. Tiene que decir `1 lectura, brillo 5`.
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+
+export default function Cartel() {
+  const [lecturas, setLecturas] = useState(0);
+  const [nivel, setNivel] = useState(0);
+  const ajuste = { brillo: 5 };
+
+  useEffect(() => {
+    setNivel(ajuste.brillo);
+    setLecturas((l) => l + 1);
+  }, [ajuste]);
+
+  return <p>{lecturas} lectura, brillo {nivel}</p>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: 1 lectura, brillo 5
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+
+export default function Cartel() {
+  const [lecturas, setLecturas] = useState(0);
+  const [nivel, setNivel] = useState(0);
+  const brillo = 5;
+
+  useEffect(() => {
+    setNivel(brillo);
+    setLecturas((l) => l + 1);
+  }, [brillo]);
+
+  return <p>{lecturas} lectura, brillo {nivel}</p>;
+}
+```
+
+#### Al superarla
+El cartel lee su brillo una vez y se queda tranquilo. La Bestia parpadea, sorprendida: uno de sus ojos de estática se apaga.
+
+#### Imagen
+- Un cartel monstruoso de neón con ojos de estática y boca de vidrio rajado al final de una avenida; uno de sus ojos se apaga.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) de pie sobre su base flotante, firme.
+- Jexa (medusa gigante de luz violeta con borde cian) extiende los tentáculos sobre la avenida; Gheco agarrado del hombro de Vex.
+
+### Micro-misión R03-N09-P2 · Los relojes que se apilan
+
+```meta
+lugar: El final de la avenida
+personajes: Vex, Gheco, Ohm, la Bestia del Parpadeo
+criatura: troll
+carta: Truco 2 | un efecto con [modo] corre en cada cambio de modo · sin limpieza, cada vez queda un reloj más · return () => clearInterval(id)
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Segundo truco: un cartel con dos modos, **lento** y **normal**, que cuenta destellos. Cada vez que alguien cambia de modo, cuenta **más rápido**: los relojes viejos siguen andando debajo de los nuevos, apilados.
+
+#### Gheco sugiere
+El efecto depende de `[modo]`: corre otra vez en cada cambio. Sin limpieza, el reloj viejo **no se apaga**, y se suma al nuevo. El tablero cuenta los **temporizadores** que quedaron andando.
+
+```tsx
+useEffect(() => {
+  const id = setInterval(…, modo === 'lento' ? 2000 : 1000);
+  return () => clearInterval(id);   // ✓ apaga el viejo antes de prender el nuevo
+}, [modo]);
+```
+
+#### Desafío
+Agregale la limpieza al efecto.
+
+#### Pasos
+1. Tocá **Ejecutar**: quedan 3 temporizadores andando.
+2. Guardá el número del reloj: `const id = setInterval(…);`.
+3. Agregá `return () => clearInterval(id);` al final del efecto.
+4. Tocá **Ejecutar**. Tiene que quedar `1` temporizador y `3` destellos.
+
+#### Eventos
+```
+click button "Lento"
+click button "Normal"
+esperar 3000
+```
+
+#### Estado
+```
+p
+temporizadores
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+
+export default function Cartel() {
+  const [modo, setModo] = useState<'lento' | 'normal'>('normal');
+  const [destellos, setDestellos] = useState(0);
+
+  useEffect(() => {
+    setInterval(() => setDestellos((d) => d + 1), modo === 'lento' ? 2000 : 1000);
+  }, [modo]);
+
+  return (
+    <main>
+      <p>{destellos} destellos</p>
+      <button onClick={() => setModo('lento')}>Lento</button>
+      <button onClick={() => setModo('normal')}>Normal</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: 3 destellos
+temporizadores: 1
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+
+export default function Cartel() {
+  const [modo, setModo] = useState<'lento' | 'normal'>('normal');
+  const [destellos, setDestellos] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setDestellos((d) => d + 1), modo === 'lento' ? 2000 : 1000);
+    return () => clearInterval(id);
+  }, [modo]);
+
+  return (
+    <main>
+      <p>{destellos} destellos</p>
+      <button onClick={() => setModo('lento')}>Lento</button>
+      <button onClick={() => setModo('normal')}>Normal</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Los relojes apilados se detienen de a uno, como fichas de dominó, hasta que queda uno solo, el de la marcha correcta. La Bestia se tambalea y se le apaga el otro ojo.
+
+#### Imagen
+- Una pila de relojes de neón deteniéndose uno tras otro como fichas de dominó, frente al cartel monstruoso.
+- Ohm (robot de latón, un ojo ámbar) junta coraje y barre los relojes apagados.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) con la mano extendida; la Bestia del Parpadeo con los dos ojos apagados; Gheco.
+
+### Micro-misión R03-N09-P3 · El contagio por los hilos
+
+```meta
+lugar: Bajo los tentáculos de Jexa
+personajes: Vex, Gheco, Jexa, la Bestia del Parpadeo
+criatura: troll
+carta: Truco 3 | value={{ … }} es un objeto nuevo en cada dibujo · todo lo que lee el contexto se redibuja · useMemo(() => ({ … }), [datos])
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Tercer truco: la Bestia se cuelga de los **hilos de Jexa**. Cada vez que su reloj da un tic, el proveedor del tema se redibuja… y **todos** los carteles que leen el tema se encienden otra vez, aunque el tema no cambió.
+
+#### Gheco sugiere
+`value={{ tema, cambiar }}` crea un **objeto nuevo** en cada dibujo del proveedor. Para React, el contexto cambió, y redibuja a todas las piezas que lo leen.
+
+Con `useMemo`, el objeto es **el mismo** mientras no cambie el tema:
+
+```tsx
+const valor = useMemo(() => ({ tema, cambiar }), [tema, cambiar]);
+<TemaContext value={valor}>
+```
+
+`cambiar` ya tiene `useCallback`, así que también es siempre la misma.
+
+#### Desafío
+Guardá el valor del contexto con `useMemo`.
+
+#### Pasos
+1. Tocá **Ejecutar**: `Cartel` se dibujó 4 veces en 3 segundos.
+2. En `App`, antes del `return`, agregá `const valor = useMemo(() => ({ tema, cambiar }), [tema, cambiar]);`.
+3. En el proveedor, cambiá `value={{ tema, cambiar }}` por `value={valor}`.
+4. Agregá `useMemo` al `import`.
+5. Tocá **Ejecutar**. `Cartel` se tiene que dibujar `1` vez.
+
+#### Eventos
+```
+esperar 3000
+```
+
+#### Estado
+```
+.reloj
+dibujos Cartel
+```
+
+#### Código inicial
+```tsx
+import { createContext, memo, useCallback, useContext, useEffect, useState } from 'react';
+
+type Tema = { tema: 'dia' | 'noche'; cambiar: () => void };
+const TemaContext = createContext<Tema | null>(null);
+
+const Cartel = memo(function Cartel() {
+  const valor = useContext(TemaContext);
+  return <p>Modo {valor?.tema}</p>;
+});
+
+export default function App() {
+  const [tema, setTema] = useState<'dia' | 'noche'>('noche');
+  const [segundos, setSegundos] = useState(0);
+  const cambiar = useCallback(() => setTema((t) => (t === 'dia' ? 'noche' : 'dia')), []);
+
+  useEffect(() => {
+    const id = setInterval(() => setSegundos((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <TemaContext value={{ tema, cambiar }}>
+      <p className="reloj">{segundos} s</p>
+      <Cartel />
+    </TemaContext>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.reloj: 3 s
+dibujos Cartel: 1
+```
+
+#### Solución
+```tsx
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+
+type Tema = { tema: 'dia' | 'noche'; cambiar: () => void };
+const TemaContext = createContext<Tema | null>(null);
+
+const Cartel = memo(function Cartel() {
+  const valor = useContext(TemaContext);
+  return <p>Modo {valor?.tema}</p>;
+});
+
+export default function App() {
+  const [tema, setTema] = useState<'dia' | 'noche'>('noche');
+  const [segundos, setSegundos] = useState(0);
+  const cambiar = useCallback(() => setTema((t) => (t === 'dia' ? 'noche' : 'dia')), []);
+
+  useEffect(() => {
+    const id = setInterval(() => setSegundos((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const valor = useMemo(() => ({ tema, cambiar }), [tema, cambiar]);
+
+  return (
+    <TemaContext value={valor}>
+      <p className="reloj">{segundos} s</p>
+      <Cartel />
+    </TemaContext>
+  );
+}
+```
+
+#### Al superarla
+Los hilos de Jexa dejan de temblar con cada tic. El contagio se corta: los carteles de alrededor, uno por uno, dejan de parpadear. La Bestia, que se había agrandado con cada contagio, se encoge.
+
+#### Imagen
+- Los hilos de neón de Jexa, tensos y quietos, sobre una avenida donde los carteles dejan de parpadear uno tras otro.
+- La Bestia del Parpadeo encogiéndose, con los ojos apagados y la boca de vidrio rajada.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) con un hilo de luz entre las manos; Gheco sobre el hilo.
+
+### Micro-misión R03-N09-P4 · La avenida en calma
+
+```meta
+lugar: El final de la avenida
+personajes: Vex, Gheco, Ohm, Jexa, Vatio, la Bestia del Parpadeo
+carta: La Bestia, vencida | dependencias con datos simples · relojes con limpieza · key estable · lo que se calcula no es estado
+recompensa: xp 30, oro 20
+```
+
+#### Escena
+Queda el último cartel de la Bestia, su corazón: el **panel de la avenida**. Tiene una lista de carteles para apagar, un contador de encendidos y un reloj. Y en él, la Bestia escondió **tres** de sus trucos a la vez.
+
+#### Gheco sugiere
+Buscá los tres trucos:
+1. **El reloj** no tiene limpieza (`return () => clearInterval(id)`): al ocultarlo, sigue andando.
+2. **La lista** usa `key={i}`: al apagar un cartel, las notas se mezclan. Usá `key={c.id}`.
+3. **`encendidos`** está en un estado que se actualiza con un efecto: es un dato que se **calcula** (`carteles.length`), y con el efecto el panel se dibuja de más.
+
+Arreglalos de a uno y ejecutá después de cada cambio.
+
+#### Desafío
+Desarmá los tres trucos del panel.
+
+#### Pasos
+1. En el efecto de `Reloj`: `const id = setInterval(…)` y `return () => clearInterval(id);`.
+2. En el `map` de `Panel`: `(c) =>` y `key={c.id}`.
+3. Borrá el estado `encendidos` y su efecto, y escribí `const encendidos = carteles.length;`.
+4. Tocá **Ejecutar**. La prueba escribe una nota en el cartel de la Torre, apaga el Puente y oculta el reloj: la nota de la Torre tiene que seguir siendo suya, quedar `2` encendidos, `0` temporizadores, y el panel dibujado solo `3` veces.
+
+#### Eventos
+```
+escribir #nota-2 revisar
+click li:first-child button
+esperar 2000
+click button "Ocultar el reloj"
+esperar 2000
+```
+
+#### Estado
+```
+li
+input @value
+.encendidos
+temporizadores
+dibujos Panel
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+
+type Cartel = { id: number; nombre: string };
+
+function Reloj() {
+  const [segundos, setSegundos] = useState(0);
+
+  useEffect(() => {
+    setInterval(() => setSegundos((s) => s + 1), 1000);
+  }, []);
+
+  return <p>{segundos} s</p>;
+}
+
+export default function Panel() {
+  const [carteles, setCarteles] = useState<Cartel[]>([
+    { id: 1, nombre: 'Puente' },
+    { id: 2, nombre: 'Torre' },
+    { id: 3, nombre: 'Plaza' },
+  ]);
+  const [encendidos, setEncendidos] = useState(0);
+  const [conReloj, setConReloj] = useState(true);
+
+  useEffect(() => {
+    setEncendidos(carteles.length);
+  }, [carteles]);
+
+  return (
+    <main>
+      {conReloj && <Reloj />}
+      <button onClick={() => setConReloj(false)}>Ocultar el reloj</button>
+      <ul>
+        {carteles.map((c, i) => (
+          <li key={i}>
+            {c.nombre} <input id={`nota-${c.id}`} placeholder="nota" />{' '}
+            <button onClick={() => setCarteles(carteles.filter((x) => x.id !== c.id))}>Apagar</button>
+          </li>
+        ))}
+      </ul>
+      <p className="encendidos">Encendidos: {encendidos}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Torre Apagar
+li: Plaza Apagar
+input @value: revisar
+input @value: (vacío)
+.encendidos: Encendidos: 2
+temporizadores: 0
+dibujos Panel: 3
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+
+type Cartel = { id: number; nombre: string };
+
+function Reloj() {
+  const [segundos, setSegundos] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setSegundos((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  return <p>{segundos} s</p>;
+}
+
+export default function Panel() {
+  const [carteles, setCarteles] = useState<Cartel[]>([
+    { id: 1, nombre: 'Puente' },
+    { id: 2, nombre: 'Torre' },
+    { id: 3, nombre: 'Plaza' },
+  ]);
+  const [conReloj, setConReloj] = useState(true);
+  const encendidos = carteles.length;
+
+  return (
+    <main>
+      {conReloj && <Reloj />}
+      <button onClick={() => setConReloj(false)}>Ocultar el reloj</button>
+      <ul>
+        {carteles.map((c) => (
+          <li key={c.id}>
+            {c.nombre} <input id={`nota-${c.id}`} placeholder="nota" />{' '}
+            <button onClick={() => setCarteles(carteles.filter((x) => x.id !== c.id))}>Apagar</button>
+          </li>
+        ))}
+      </ul>
+      <p className="encendidos">Encendidos: {encendidos}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El reloj se apaga en paz, sin quedar andando en la oscuridad, y cada nota sigue en su cartel. La Bestia del Parpadeo da un último destello, débil, y se queda **quieta**: ya no es un monstruo, es un cartel viejo y cansado, que por fin puede descansar. Ohm se acerca y le pasa la escoba de luz por encima, con cuidado, como quien tapa a alguien que duerme.
+
+Jexa baja despacio sobre la avenida y recoge sus tentáculos. —Lo que corre sin parar, se limpia. Lo que no cambia, no se enciende. Ya lo sabés.
+
+Del fondo del cartel dormido cae algo envuelto en un paño: **dos piernas de vitral**, con las líneas de neón listas para encenderse. Ohm las limpia y se las alcanza. —Las tenía guardadas el Vidriero. Me dijo que eran para la que supiera **cuándo quedarse quieta**.
+
+Vex se baja de la base flotante y, por primera vez, **camina**.
+
+#### Imagen
+- Una avenida de noche en calma, con un cartel viejo y quieto al fondo; Vex (androide de vitral celeste y violeta, ahora con torso, brazos y **piernas** de vitral con líneas de neón, chaqueta técnica corta obsidiana con ribetes cian, pelo de fibras de luz violeta, ojos cian) da su primer paso, con la base flotante vacía al lado.
+- Ohm (robot bajito de latón, un ojo ámbar, ruedas) con el paño en la mano; Vatio (lince de cristal cachorro) salta alrededor de Vex.
+- Jexa (medusa gigante de luz violeta con borde cian) baja sobre la avenida; Gheco aplaude sobre la base flotante vacía.

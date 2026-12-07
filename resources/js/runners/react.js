@@ -18,6 +18,26 @@ declare module '*.css';
 
 let library = null;
 
+// Tailwind 4, como en un proyecto de Vite: el .css que dice @import "tailwindcss" se compila acá afuera (lo mismo que
+// el curso de HTML, runners/tailwind.js) con las clases que aparecen en el código, y a la caja llega solo el CSS.
+const TAILWIND_IMPORT = /@import\s+["']tailwindcss["']/;
+
+async function tailwind(text, sources) {
+    const words = new Set();
+    for (const [name, code] of Object.entries(sources)) {
+        if (!isCode(name)) continue;
+        for (const literal of String(code).matchAll(/(["'`])((?:(?!\1)[^\\]|\\.)*)\1/g)) {
+            for (const word of literal[2].split(/\s+/)) if (word) words.add(word);
+        }
+    }
+    try {
+        const { compileTailwind } = await import('./tailwind.js');
+        return await compileTailwind(text, [...words]);
+    } catch (error) {
+        return `/* Tailwind: ${String(error?.message ?? error).replace(/\*\//g, '')} */`;
+    }
+}
+
 async function download(url) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`No se pudo bajar ${url} (${response.status}).`);
@@ -78,9 +98,13 @@ export async function runReact(code, options = {}) {
     const mainJs = toJs(main);
     const sources = { [main]: code, 'caja-css.d.ts': CSS_TYPES };
     const raw = {};
+    const css = {};
     for (const [name, text] of Object.entries(options.files ?? {})) {
-        if (name.endsWith('.css')) raw[name] = cssModule(name, text);
+        if (name.endsWith('.css')) css[name] = text;
         else sources[name] = text;
+    }
+    for (const [name, text] of Object.entries(css)) {
+        raw[name] = cssModule(name, TAILWIND_IMPORT.test(text) ? await tailwind(text, sources) : text);
     }
 
     options.onStatus?.('Preparando React…');

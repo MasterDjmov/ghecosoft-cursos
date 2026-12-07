@@ -1022,6 +1022,10 @@
             } else if (head === 'dibujos' && rest) {
                 // React (D132): cuántas veces se dibujó ese componente (todas sus copias juntas).
                 lines.push(`${request}: ${renders.get(rest) ?? 0}`);
+            } else if (request === 'avisos') {
+                // React (D132): los avisos de React (una lista sin key, un campo sin onChange…), uno por renglón.
+                if (!reactWarnings.length) lines.push(`${request}: (ninguno)`);
+                for (const w of reactWarnings) lines.push(`${request}: ${w.split(/[.:]\s/)[0].slice(0, 90)}`);
             } else if (request === 'componentes') {
                 const tree = componentTree();
                 if (!tree.length) lines.push(`${request}: (ninguno)`);

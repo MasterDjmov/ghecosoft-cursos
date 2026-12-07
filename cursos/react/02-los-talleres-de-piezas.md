@@ -3945,3 +3945,3282 @@ Vex toca el botón y siente cómo el aviso **sube** por el hilo hasta {mentor}, 
 - La terraza más alta de los Talleres, de noche, con un botón de vidrio conectado por un hilo de neón hacia arriba; un pulso de luz sube por el hilo y otro baja.
 - Jexa (medusa gigante de cristal violeta con borde cian y un núcleo de luz, con tentáculos de neón) flota sobre la terraza.
 - La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio (lince de cristal con vetas celestes); Gheco mira hacia arriba.
+
+## R02-N07 · Mostrar según lo que pasa
+
+```meta
+tipo: tema
+padre: R02-N06
+precio: 10
+criatura: orc
+temas: react.listas
+usa: react.estado, react.eventos
+```
+
+### Crónica
+
+Lía, Tomi y Bru llevan a Vex y a Vatio al **Arcade de Luz**: un galpón enorme lleno de máquinas que zumban, pantallas de neón y música de juegos. Ninguna máquina muestra siempre lo mismo. Cuando tenés vidas, dice *Jugando*; cuando las perdés todas, *Fin del juego*; cuando rompés un récord, aparece una estrella.
+
+—Una pantalla así no se dibuja de una sola forma —explica Lía, con aires de experta—. Depende de lo que pasa.
+
+Entre las máquinas se mueve un **orco** de vidrio verde, que aparece justo cuando una pantalla no tiene nada para mostrar. Y le encanta un número: el **cero**.
+
+### Objetivos
+
+- Elegir entre dos cosas con el **ternario**: `cond ? a : b`.
+- Mostrar algo **solo si** se cumple una condición: `cond && <p>…</p>`.
+- Esquivar la trampa del `0` con `&&`.
+- Cortar antes con un `if` y un `return` temprano.
+- Elegir la clase de una etiqueta según el estado.
+
+### Antes de empezar
+
+- R02-N06: eventos.
+- `if`, el ternario y `&&` son de JavaScript: están en la Feria, R01-N03 (*Decisiones*). Acá se ve cómo se usan **adentro del JSX**.
+
+### Explicación
+
+#### Adentro del JSX no va un `if`
+Entre llaves solo van **expresiones** (algo que da un valor). Un `if` no da un valor, así que no va adentro del JSX. Hay tres formas de decidir.
+
+#### El ternario: esto o aquello
+```tsx
+<p>{vidas > 0 ? 'Jugando' : 'Fin del juego'}</p>
+```
+Se lee: «¿vidas mayor que 0? Si es así, *Jugando*; si no, *Fin del juego*». Sirve también para elegir etiquetas enteras: `{gano ? <Estrella /> : <Intento />}`.
+
+#### `&&`: solo si
+```tsx
+{puntos > 100 && <p>¡Récord!</p>}
+```
+Si la condición es `true`, se dibuja lo de la derecha. Si es `false`, no se dibuja nada (`false` no se muestra, R02-N01).
+
+**La trampa del orco:** `{fichas.length && <p>…</p>}`. Si la lista está vacía, `fichas.length` es `0`, y el `0` **sí** se muestra. Aparece un `0` suelto en la pantalla. Siempre con una comparación: `{fichas.length > 0 && …}`.
+
+#### El `return` temprano
+Antes del `return` de siempre, un `if` puede cortar y devolver otra cosa:
+```tsx
+if (!encendida) {
+  return <p>Máquina apagada</p>;
+}
+return <Juego />;
+```
+Es lo más claro cuando una condición cambia **toda** la pieza.
+
+#### La clase según el estado
+```tsx
+<button className={activo ? 'boton activo' : 'boton'}>Jugar</button>
+```
+La clase es un texto, así que se puede calcular como cualquier otro.
+
+### Código de ejemplo
+
+```tsx
+import { useState } from 'react';
+
+export default function Maquina() {
+  const [vidas, setVidas] = useState(3);
+  const [puntos, setPuntos] = useState(0);
+
+  if (vidas === 0) {
+    return <p>Fin del juego: {puntos} puntos</p>;
+  }
+
+  return (
+    <main>
+      <p>{vidas === 1 ? '¡Última vida!' : `Vidas: ${vidas}`}</p>
+      <p>Puntos: {puntos}</p>
+      {puntos >= 100 && <p className="record">★ ¡Récord!</p>}
+      <button onClick={() => setPuntos(puntos + 50)}>Atrapar</button>
+      <button onClick={() => setVidas(vidas - 1)}>Chocar</button>
+    </main>
+  );
+}
+```
+
+Tocá **Ejecutar** y jugá: con 100 puntos aparece la estrella; con la última vida cambia el cartel; sin vidas, la pieza entera cambia por el *Fin del juego*.
+
+### ¿Para qué sirve?
+
+Las pantallas cambian todo el tiempo según lo que pasa: un mensaje de error, un botón que aparece cuando hay algo para guardar, una pantalla de «cargando». Con estas tres formas se decide qué se dibuja.
+
+### Errores habituales
+
+**Slime: un `if` adentro del JSX.** `{if (x) …}` no compila. Usá el ternario, `&&`, o un `if` antes del `return`.
+
+**Orco: el `0` suelto.** `{lista.length && …}` muestra `0` cuando la lista está vacía. Escribí `{lista.length > 0 && …}`.
+
+**Ogro: un ternario sin la segunda parte.** `{cond ? <p>Sí</p>}` no compila: el ternario siempre lleva `:`. Si no hay nada que mostrar, usá `&&` (o `: null`).
+
+### Referencias
+
+- [Renderizado condicional](https://es.react.dev/learn/conditional-rendering) (en castellano).
+
+### Micro-misión R02-N07-P1 · Fin del juego
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Lía
+carta: Ternario | cond ? 'esto' : 'aquello' · adentro del JSX, entre llaves · elige entre dos
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+La primera máquina del Arcade es la favorita de Lía. Pero la pantalla siempre dice *Jugando*, aunque te quedes sin vidas.
+
+#### Gheco sugiere
+El **ternario** elige entre dos cosas:
+
+```tsx
+{lleno ? 'Lleno' : 'Hay lugar'}
+```
+
+Se lee: «si `lleno`, *Lleno*; si no, *Hay lugar*». Va entre llaves, adentro del JSX.
+
+#### Desafío
+Hacé que el cartel diga `Jugando` si quedan vidas, y `Fin del juego` si no.
+
+#### Pasos
+1. Buscá el `___` adentro del `<p>`.
+2. Cambialo por `{vidas > 0 ? 'Jugando' : 'Fin del juego'}`.
+3. Tocá **Ejecutar**. La prueba choca tres veces: tiene que decir `Fin del juego`.
+
+#### Eventos
+```
+click button
+click button
+click button
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [vidas, setVidas] = useState(3);
+  return (
+    <main>
+      <p>___</p>
+      <button onClick={() => setVidas(vidas - 1)}>Chocar</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Fin del juego
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [vidas, setVidas] = useState(3);
+  return (
+    <main>
+      <p>{vidas > 0 ? 'Jugando' : 'Fin del juego'}</p>
+      <button onClick={() => setVidas(vidas - 1)}>Chocar</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La máquina muestra *Fin del juego* con una musiquita triste. Lía pone otra ficha, sin dudarlo.
+
+#### Imagen
+- Una máquina de arcade de neón con la pantalla oscureciéndose (sin letras legibles), en un galpón lleno de máquinas y luces.
+- Lía (chica de 12, pelo castaño atado, campera de calle cerrada, zapatillas con luces) pone una ficha.
+- La cabeza de Vex (androide de vitral celeste y violeta, líneas de neón cian, ojos cian) sobre su base, en el lomo de Vatio (lince de cristal con vetas celestes); Gheco sobre la máquina.
+
+### Micro-misión R02-N07-P2 · La estrella del récord
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Tomi
+carta: && | {cond && <p>…</p>} · si es true, se dibuja · si es false, nada
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Tomi quiere que su máquina muestre una estrella cuando pasa los 100 puntos. Pero la estrella está siempre, aunque tenga cero.
+
+#### Gheco sugiere
+`&&` dibuja algo **solo si** la condición es verdadera:
+
+```tsx
+{lleno && <p>Lleno</p>}
+```
+
+Si `lleno` es `false`, no se dibuja nada.
+
+#### Desafío
+Hacé que la estrella aparezca solo con 100 puntos o más.
+
+#### Pasos
+1. Buscá `<p className="record">★ ¡Récord!</p>`.
+2. Envolvelo así: `{puntos >= 100 && <p className="record">★ ¡Récord!</p>}`.
+3. Tocá **Ejecutar**. La prueba atrapa una sola vez (50 puntos): la estrella **no** tiene que aparecer. Después probá vos: con dos toques, aparece.
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+.record #
+p
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [puntos, setPuntos] = useState(0);
+  return (
+    <main>
+      <p>Puntos: {puntos}</p>
+      <p className="record">★ ¡Récord!</p>
+      <button onClick={() => setPuntos(puntos + 50)}>Atrapar</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.record #: 0
+p: Puntos: 50
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [puntos, setPuntos] = useState(0);
+  return (
+    <main>
+      <p>Puntos: {puntos}</p>
+      {puntos >= 100 && <p className="record">★ ¡Récord!</p>}
+      <button onClick={() => setPuntos(puntos + 50)}>Atrapar</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Al llegar a 100, la estrella aparece con un destello. Tomi la señala a todos los que pasan.
+
+#### Imagen
+- La pantalla de una máquina de arcade con una estrella de neón dorada apareciendo con un destello.
+- Tomi (chico de 11, flequillo, buzo cerrado con capucha, zapatillas con luces) señala la estrella, orgulloso.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco aplaude.
+
+### Micro-misión R02-N07-P3 · El orco del cero
+
+```meta
+lugar: El depósito del Arcade
+personajes: Vex, Gheco
+criatura: orc
+carta: La trampa del 0 | {lista.length && …} muestra 0 si está vacía · el 0 sí se dibuja · {lista.length > 0 && …}
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+En el depósito, una pantalla muestra las fichas que quedan. Cuando no hay ninguna, en vez de no mostrar nada, aparece un **0** suelto, gigante, y un **orco** verde se ríe al lado.
+
+#### Gheco sugiere
+`false`, `null` y `undefined` no se dibujan, pero el número **`0` sí**. Por eso:
+
+```tsx
+{fichas.length && <p>Hay fichas</p>}   // con la lista vacía, muestra 0
+```
+
+Siempre con una comparación, que da `true` o `false`:
+
+```tsx
+{fichas.length > 0 && <p>Hay fichas</p>}
+```
+
+#### Desafío
+Arreglá la condición para que, sin fichas, no se muestre el `0`.
+
+#### Pasos
+1. Tocá **Ejecutar** y mirá el tablero: hay un `0` suelto.
+2. Cambiá `fichas.length &&` por `fichas.length > 0 &&`.
+3. Tocá **Ejecutar**. En el depósito solo tiene que quedar el título.
+
+#### Estado
+```
+section
+```
+
+#### Código inicial
+```tsx
+export default function App() {
+  const fichas: string[] = [];
+  return (
+    <section>
+      <h2>Depósito</h2>
+      {fichas.length && <p>Hay {fichas.length} fichas</p>}
+    </section>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+section: Depósito
+```
+
+#### Solución
+```tsx
+export default function App() {
+  const fichas: string[] = [];
+  return (
+    <section>
+      <h2>Depósito</h2>
+      {fichas.length > 0 && <p>Hay {fichas.length} fichas</p>}
+    </section>
+  );
+}
+```
+
+#### Al superarla
+El 0 gigante se apaga, y el orco, sin su número favorito, se va a buscar otra pantalla.
+
+#### Imagen
+- Una pantalla de depósito de un arcade con un cero gigante de neón que se apaga; estantes vacíos de fichas.
+- Un orco de vidrio verde se va enojado.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco sopla el cero.
+
+### Micro-misión R02-N07-P4 · La máquina apagada
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Bru
+carta: return temprano | if (!encendida) return <p>Apagada</p>; · corta antes del return de siempre · cambia toda la pieza
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Bru encontró una máquina en un rincón que muestra el juego aunque esté desenchufada. —¡Está rota!
+
+#### Gheco sugiere
+Si una condición cambia **toda** la pieza, lo más claro es cortar antes, con un `if` y un `return`:
+
+```tsx
+if (!abierto) {
+  return <p>Cerrado</p>;
+}
+return <Tienda />;
+```
+
+`!encendida` se lee «no encendida».
+
+#### Desafío
+Agregá el `if` que corta si la máquina no está encendida.
+
+#### Pasos
+1. Buscá el comentario `// si no está encendida, cortá acá`.
+2. Cambialo por `if (!encendida) return <p>Máquina apagada</p>;`.
+3. Tocá **Ejecutar**. La prueba la apaga: tiene que decir `Máquina apagada`.
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [encendida, setEncendida] = useState(true);
+
+  // si no está encendida, cortá acá
+
+  return (
+    <main>
+      <p>Bailá al ritmo de la luz</p>
+      <button onClick={() => setEncendida(false)}>Desenchufar</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Máquina apagada
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [encendida, setEncendida] = useState(true);
+
+  if (!encendida) return <p>Máquina apagada</p>;
+
+  return (
+    <main>
+      <p>Bailá al ritmo de la luz</p>
+      <button onClick={() => setEncendida(false)}>Desenchufar</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La pantalla se apaga como corresponde. Bru la enchufa de nuevo y la máquina vuelve a la vida, con música.
+
+#### Imagen
+- Una máquina de baile de arcade en un rincón, con la pantalla apagada y el cable desenchufado.
+- Bru (nene de 8, rulos, campera amarilla cerrada, zapatillas con luces) sostiene el enchufe.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco sobre la máquina.
+
+### Micro-misión R02-N07-P5 · El botón que brilla
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Lía
+carta: La clase según el estado | className={activo ? 'boton activo' : 'boton'} · la clase es un texto · se calcula como cualquier otro
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Lía quiere que el botón de su máquina brille cuando está activo. El estilo ya existe, con la clase `activo`; falta ponérsela según el estado.
+
+#### Gheco sugiere
+`className` es un texto, y entre llaves se puede **calcular**:
+
+```tsx
+<div className={abierto ? 'menu abierto' : 'menu'}>
+```
+
+Así la etiqueta tiene la clase `abierto` solo cuando corresponde.
+
+#### Desafío
+Hacé que el botón tenga la clase `boton activo` cuando está activo, y `boton` cuando no.
+
+#### Pasos
+1. Buscá `className="boton"`.
+2. Cambialo por `className={activo ? 'boton activo' : 'boton'}`.
+3. Tocá **Ejecutar**. La prueba lo activa: tiene que tener las clases `boton activo`.
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+button @class
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [activo, setActivo] = useState(false);
+  return (
+    <button className="boton" onClick={() => setActivo(!activo)}>
+      Jugar
+    </button>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+button @class: boton activo
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [activo, setActivo] = useState(false);
+  return (
+    <button className={activo ? 'boton activo' : 'boton'} onClick={() => setActivo(!activo)}>
+      Jugar
+    </button>
+  );
+}
+```
+
+#### Al superarla
+El botón se enciende con un borde de neón cian que late. Lía le pasa a Vex un **prisma** que ganó en una máquina. —Te debía uno.
+
+#### Imagen
+- Un botón grande de arcade con un borde de neón cian que late, en el tablero de una máquina.
+- Lía (chica de 12, pelo castaño atado, campera cerrada) aprieta el botón.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, con un prisma chiquito; Vatio y Gheco al lado.
+
+### Micro-misión R02-N07-P6 · Las tres pantallas
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Lía, Tomi, Bru
+carta: Todo junto | if con return temprano · ternario · && · una unión para el estado del juego
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Los tres chicos arman su propia máquina para el Arcade, con tres pantallas: la de espera, la del juego y la del final. Le piden a Vex que la termine.
+
+#### Gheco sugiere
+Juntá las tres formas:
+- un `if` con `return` para la pantalla de **espera** (toda la pieza cambia);
+- un ternario para el mensaje de **vidas**;
+- `&&` para la estrella del **récord**.
+
+El estado del juego es una unión: `'espera' | 'jugando'`.
+
+#### Desafío
+Completá las tres condiciones.
+
+#### Pasos
+1. Cambiá el comentario `// pantalla de espera` por `if (fase === 'espera') return <button onClick={() => setFase('jugando')}>Empezar</button>;`.
+2. En el primer `<p>`, cambiá el `___` por `{vidas > 0 ? `Vidas: ${vidas}` : 'Fin del juego'}`.
+3. Cambiá el otro `___` por `{puntos >= 100 && <p className="record">★</p>}`.
+4. Tocá **Ejecutar**. La prueba empieza, atrapa dos veces y choca tres.
+
+#### Eventos
+```
+click button "Empezar"
+click button "Atrapar"
+click button "Atrapar"
+click button "Chocar"
+click button "Chocar"
+click button "Chocar"
+```
+
+#### Estado
+```
+p
+.record #
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Fase = 'espera' | 'jugando';
+
+export default function App() {
+  const [fase, setFase] = useState<Fase>('espera');
+  const [vidas, setVidas] = useState(3);
+  const [puntos, setPuntos] = useState(0);
+
+  // pantalla de espera
+
+  return (
+    <main>
+      <p>___</p>
+      <p>Puntos: {puntos}</p>
+      ___
+      <button onClick={() => setPuntos(puntos + 50)}>Atrapar</button>
+      <button onClick={() => setVidas(vidas - 1)}>Chocar</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Fin del juego
+p: Puntos: 100
+p: ★
+.record #: 1
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Fase = 'espera' | 'jugando';
+
+export default function App() {
+  const [fase, setFase] = useState<Fase>('espera');
+  const [vidas, setVidas] = useState(3);
+  const [puntos, setPuntos] = useState(0);
+
+  if (fase === 'espera') return <button onClick={() => setFase('jugando')}>Empezar</button>;
+
+  return (
+    <main>
+      <p>{vidas > 0 ? `Vidas: ${vidas}` : 'Fin del juego'}</p>
+      <p>Puntos: {puntos}</p>
+      {puntos >= 100 && <p className="record">★</p>}
+      <button onClick={() => setPuntos(puntos + 50)}>Atrapar</button>
+      <button onClick={() => setVidas(vidas - 1)}>Chocar</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La máquina de los chicos se enciende en el centro del Arcade, con sus tres pantallas. Se arma una fila para jugar. Bru le pone un nombre: *La Máquina de Vex*. Vex no sabe qué decir; se le encienden las mejillas de vidrio.
+
+#### Imagen
+- Una máquina de arcade nueva en el centro del galpón, con luces de neón y una fila de chicos esperando para jugar.
+- Lía, Tomi y Bru (los chicos del Arcade, ropa de calle cerrada y zapatillas con luces) festejan al lado.
+- La cabeza de Vex (vitral celeste y violeta, mejillas brillando, ojos cian) sobre su base, en el lomo de Vatio; Gheco arriba de la máquina.
+
+## R02-N08 · Listas con key
+
+```meta
+tipo: tema
+padre: R02-N07
+precio: 10
+criatura: orc
+temas: react.listas, func.orden-superior
+usa: react.estado, react.eventos
+```
+
+### Crónica
+
+En la pared del fondo del Arcade está la **tabla de récords**: una columna de nombres y puntos que llega hasta el techo. Cada vez que alguien rompe un récord, las filas se reordenan solas.
+
+Esta noche, la tabla está loca. Los nombres quedan con los puntos de otro, las estrellas saltan de fila en fila. Detrás de la tabla, un **orco** de vidrio verde mezcla los vidrios. —Ninguna fila tiene nombre propio —gruñe Gheco—. Así cualquiera las mezcla.
+
+### Objetivos
+
+- Dibujar una lista con `map`, una etiqueta por elemento.
+- Darle a cada elemento una **`key`** única y estable.
+- Saber por qué la `key` no puede ser la posición cuando la lista cambia.
+- Filtrar, quitar y ordenar **sin modificar** la lista del estado.
+
+### Antes de empezar
+
+- R02-N07: mostrar según lo que pasa.
+- R01-N03: `map`, `filter` y spread.
+
+### Explicación
+
+#### Una lista en la pantalla
+`map` transforma cada elemento en una **etiqueta**, y React dibuja la lista de etiquetas:
+```tsx
+const nombres = ['Lía', 'Tomi', 'Bru'];
+
+<ul>
+  {nombres.map((n) => <li key={n}>{n}</li>)}
+</ul>
+```
+
+#### La `key`: el nombre propio de cada fila
+Cada elemento de una lista lleva una **`key`**: algo que lo identifica **siempre**, aunque la lista se reordene o se borre un elemento. Con la `key`, React sabe cuál es cuál y no los mezcla.
+- Lo mejor es un **`id`** del dato: `key={jugador.id}`.
+- La `key` va en la etiqueta **de afuera** del `map`.
+- Si falta, React lo avisa en las notas del tablero: *Each child in a list should have a unique "key" prop*.
+
+#### La posición no sirve de `key`
+`map` también da la **posición** (`(j, i) => …`). Parece cómodo usarla de `key`, pero si se borra o se mueve una fila, las posiciones cambian, y React le da a una fila lo que era de otra: el estado de una pieza termina en la fila de al lado. La posición sirve para **mostrar** un puesto (`i + 1`), no para identificar.
+
+#### Cambiar listas del estado: siempre con copias
+| Para… | Se hace | Nunca |
+|---|---|---|
+| agregar | `setLista([...lista, nuevo])` | `lista.push(nuevo)` |
+| quitar | `setLista(lista.filter((x) => x.id !== id))` | `lista.splice(…)` |
+| cambiar uno | `setLista(lista.map((x) => x.id === id ? { ...x, puntos: 10 } : x))` | `lista[0].puntos = 10` |
+| ordenar | `lista.toSorted((a, b) => b.puntos - a.puntos)` | `lista.sort(…)` |
+
+`toSorted` devuelve una lista **nueva** ordenada; `sort` desordena la del estado. La función de orden devuelve un número: negativo si `a` va antes, positivo si va después.
+
+### Código de ejemplo
+
+```tsx
+import { useState } from 'react';
+
+type Jugador = { id: number; nombre: string; puntos: number };
+
+const INICIO: Jugador[] = [
+  { id: 1, nombre: 'Lía', puntos: 120 },
+  { id: 2, nombre: 'Tomi', puntos: 95 },
+  { id: 3, nombre: 'Bru', puntos: 210 },
+];
+
+export default function Records() {
+  const [jugadores, setJugadores] = useState(INICIO);
+  const ordenados = jugadores.toSorted((a, b) => b.puntos - a.puntos);
+
+  function quitar(id: number) {
+    setJugadores(jugadores.filter((j) => j.id !== id));
+  }
+
+  return (
+    <ol>
+      {ordenados.map((j, i) => (
+        <li key={j.id}>
+          {i + 1}. {j.nombre}: {j.puntos}{' '}
+          <button onClick={() => quitar(j.id)}>✖</button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+```
+
+Tocá **Ejecutar**: la tabla sale ordenada por puntos, el puesto sale de la posición (`i + 1`) y la `key` es el `id`. Probá quitar una fila.
+
+### ¿Para qué sirve?
+
+Casi toda pantalla tiene una lista: mensajes, productos, tareas, resultados de una búsqueda. Con `map` y una buena `key`, React la dibuja y la actualiza sin mezclar nada.
+
+### Errores habituales
+
+**Orco: la lista sin `key`.** React lo avisa en las notas. Poné `key={x.id}` en la etiqueta de afuera del `map`.
+
+**Orco: la posición como `key`.** Funciona hasta que se borra o se reordena algo; ahí el estado de las filas se cruza. Usá un `id`.
+
+**Ogro: `push` o `sort` sobre el estado.** Cambian la lista vieja y React no se entera (o se entera mal). Usá `[...lista, x]` y `toSorted`.
+
+**Ogro: el `map` con llaves y sin `return`.** `(j) => { <li>…</li> }` no devuelve nada. Con paréntesis: `(j) => ( <li>…</li> )`.
+
+### Referencias
+
+- [Renderizado de listas](https://es.react.dev/learn/rendering-lists) (en castellano), con la explicación de la `key`.
+- [Actualizar arrays en el estado](https://es.react.dev/learn/updating-arrays-in-state) (en castellano).
+
+### Micro-misión R02-N08-P1 · La primera lista
+
+```meta
+lugar: La tabla de récords
+personajes: Vex, Gheco
+carta: map en el JSX | {lista.map((x) => <li key={x}>{x}</li>)} · una etiqueta por elemento · la key va en la de afuera
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+La tabla de récords está en blanco. Los nombres están guardados en una lista, pero nadie los dibujó.
+
+#### Gheco sugiere
+`map` convierte cada elemento en una **etiqueta**, y React dibuja todas:
+
+```tsx
+<ul>
+  {colores.map((c) => <li key={c}>{c}</li>)}
+</ul>
+```
+
+Cada `<li>` lleva una **`key`**: algo que lo identifica. Acá, como los nombres no se repiten, el mismo nombre sirve.
+
+#### Desafío
+Dibujá un `<li>` por cada nombre, con su `key`.
+
+#### Pasos
+1. Buscá el `___` adentro del `<ul>`.
+2. Cambialo por `{nombres.map((n) => <li key={n}>{n}</li>)}`.
+3. Tocá **Ejecutar**. Tienen que verse tres filas.
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+export default function App() {
+  const nombres = ['Lía', 'Tomi', 'Bru'];
+  return <ul>___</ul>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Lía
+li: Tomi
+li: Bru
+```
+
+#### Solución
+```tsx
+export default function App() {
+  const nombres = ['Lía', 'Tomi', 'Bru'];
+  return <ul>{nombres.map((n) => <li key={n}>{n}</li>)}</ul>;
+}
+```
+
+#### Al superarla
+Los tres nombres se encienden en la tabla, uno debajo del otro.
+
+#### Imagen
+- Una tabla de récords de neón altísima en la pared del fondo de un arcade, con tres filas encendidas (sin letras legibles).
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio (lince de cristal con vetas celestes), mirando hacia arriba.
+- Gheco trepado a la tabla.
+
+### Micro-misión R02-N08-P2 · Las filas sin nombre
+
+```meta
+lugar: La tabla de récords
+personajes: Vex, Gheco
+criatura: orc
+carta: key | sin key, React avisa en las notas · key={x.id} en la etiqueta de afuera · un id que no cambia
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Las filas de la tabla tienen jugadores con su `id`, pero el **orco** las dibujó sin `key`. Las notas del tablero se llenan de avisos.
+
+#### Gheco sugiere
+Si una lista no tiene `key`, la página se ve igual, pero React avisa en las **notas** del tablero:
+
+```
+Each child in a list should have a unique "key" prop.
+```
+
+Cuando los datos tienen un `id`, esa es la mejor `key`:
+
+```tsx
+{jugadores.map((j) => <li key={j.id}>{j.nombre}</li>)}
+```
+
+Esta micro-misión mira también los **avisos** de React: tiene que quedar sin ninguno.
+
+#### Desafío
+Agregale la `key` a cada fila, con el `id` del jugador.
+
+#### Pasos
+1. Tocá **Ejecutar** y mirá las notas del tablero.
+2. En el `<li>`, agregá `key={j.id}`.
+3. Tocá **Ejecutar**: el aviso de las notas desaparece.
+
+#### Estado
+```
+li
+avisos
+```
+
+#### Código inicial
+```tsx
+type Jugador = { id: number; nombre: string; puntos: number };
+
+const jugadores: Jugador[] = [
+  { id: 1, nombre: 'Lía', puntos: 120 },
+  { id: 2, nombre: 'Tomi', puntos: 95 },
+];
+
+export default function App() {
+  return (
+    <ul>
+      {jugadores.map((j) => <li>{j.nombre}: {j.puntos}</li>)}
+    </ul>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Lía: 120
+li: Tomi: 95
+avisos: (ninguno)
+```
+
+#### Solución
+```tsx
+type Jugador = { id: number; nombre: string; puntos: number };
+
+const jugadores: Jugador[] = [
+  { id: 1, nombre: 'Lía', puntos: 120 },
+  { id: 2, nombre: 'Tomi', puntos: 95 },
+];
+
+export default function App() {
+  return (
+    <ul>
+      {jugadores.map((j) => <li key={j.id}>{j.nombre}: {j.puntos}</li>)}
+    </ul>
+  );
+}
+```
+
+#### Al superarla
+Cada fila recibe su nombre propio, grabado en el vidrio. El orco las empuja, pero ya no se mezclan.
+
+#### Imagen
+- Filas de una tabla de récords de neón, cada una con una placa grabada a un costado (sin letras legibles); un orco de vidrio verde las empuja sin éxito.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio.
+- Gheco graba una placa con la cola.
+
+### Micro-misión R02-N08-P3 · Solo los del récord
+
+```meta
+lugar: La tabla de récords
+personajes: Vex, Gheco, Tomi
+carta: filter y map | lista.filter(…).map(…) · primero se eligen, después se dibujan · la lista original no cambia
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Tomi quiere una tabla chica, aparte, solo con los que pasaron los 100 puntos.
+
+#### Gheco sugiere
+`filter` y `map` se encadenan: primero se **eligen** los elementos y después se **dibujan**.
+
+```tsx
+{productos.filter((p) => p.stock > 0).map((p) => <li key={p.id}>{p.nombre}</li>)}
+```
+
+#### Desafío
+Dibujá solo los jugadores con más de 100 puntos.
+
+#### Pasos
+1. Buscá `{jugadores.map(`.
+2. Cambialo por `{jugadores.filter((j) => j.puntos > 100).map(`.
+3. Tocá **Ejecutar**. Tienen que quedar Lía y Bru.
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+type Jugador = { id: number; nombre: string; puntos: number };
+
+const jugadores: Jugador[] = [
+  { id: 1, nombre: 'Lía', puntos: 120 },
+  { id: 2, nombre: 'Tomi', puntos: 95 },
+  { id: 3, nombre: 'Bru', puntos: 210 },
+];
+
+export default function App() {
+  return (
+    <ul>
+      {jugadores.map((j) => <li key={j.id}>{j.nombre}</li>)}
+    </ul>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Lía
+li: Bru
+```
+
+#### Solución
+```tsx
+type Jugador = { id: number; nombre: string; puntos: number };
+
+const jugadores: Jugador[] = [
+  { id: 1, nombre: 'Lía', puntos: 120 },
+  { id: 2, nombre: 'Tomi', puntos: 95 },
+  { id: 3, nombre: 'Bru', puntos: 210 },
+];
+
+export default function App() {
+  return (
+    <ul>
+      {jugadores.filter((j) => j.puntos > 100).map((j) => <li key={j.id}>{j.nombre}</li>)}
+    </ul>
+  );
+}
+```
+
+#### Al superarla
+La tabla chica muestra a Lía y a Bru. Tomi resopla. —Mañana estoy ahí.
+
+#### Imagen
+- Una tabla de récords chica de neón dorado al lado de la grande, con dos filas encendidas (sin letras legibles).
+- Tomi (chico de 11, flequillo, buzo cerrado con capucha) resopla, con los brazos cruzados.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco sobre la tabla chica.
+
+### Micro-misión R02-N08-P4 · Quitar una fila
+
+```meta
+lugar: La tabla de récords
+personajes: Vex, Gheco
+carta: Quitar del estado | setLista(lista.filter((x) => x.id !== id)) · una lista nueva sin ese · nunca splice
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Un jugador hizo trampa y hay que sacarlo de la tabla. Cada fila tiene una cruz, pero la cruz todavía no hace nada.
+
+#### Gheco sugiere
+Para **quitar** un elemento de una lista del estado, se arma una lista **nueva** sin ese elemento, con `filter`:
+
+```tsx
+setTareas(tareas.filter((t) => t.id !== id));
+```
+
+`!==` es «distinto de»: se quedan todos menos el del `id` que se quiere quitar.
+
+#### Desafío
+Completá la función `quitar`.
+
+#### Pasos
+1. Buscá el `___` adentro de `quitar`.
+2. Cambialo por `setJugadores(jugadores.filter((j) => j.id !== id));`.
+3. Tocá **Ejecutar**. La prueba quita a Tomi: tienen que quedar Lía y Bru.
+
+#### Eventos
+```
+click li:nth-child(2) button
+```
+
+#### Estado
+```
+li #
+li
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Jugador = { id: number; nombre: string };
+
+export default function App() {
+  const [jugadores, setJugadores] = useState<Jugador[]>([
+    { id: 1, nombre: 'Lía' },
+    { id: 2, nombre: 'Tomi' },
+    { id: 3, nombre: 'Bru' },
+  ]);
+
+  function quitar(id: number) {
+    ___
+  }
+
+  return (
+    <ul>
+      {jugadores.map((j) => (
+        <li key={j.id}>
+          {j.nombre} <button onClick={() => quitar(j.id)}>✖</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 2
+li: Lía ✖
+li: Bru ✖
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Jugador = { id: number; nombre: string };
+
+export default function App() {
+  const [jugadores, setJugadores] = useState<Jugador[]>([
+    { id: 1, nombre: 'Lía' },
+    { id: 2, nombre: 'Tomi' },
+    { id: 3, nombre: 'Bru' },
+  ]);
+
+  function quitar(id: number) {
+    setJugadores(jugadores.filter((j) => j.id !== id));
+  }
+
+  return (
+    <ul>
+      {jugadores.map((j) => (
+        <li key={j.id}>
+          {j.nombre} <button onClick={() => quitar(j.id)}>✖</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+#### Al superarla
+La fila del tramposo se apaga y las otras suben un lugar. (Era Tomi, con una ficha trucha. Promete no hacerlo más.)
+
+#### Imagen
+- Una fila de la tabla de récords de neón apagándose, y las de abajo subiendo un lugar.
+- Tomi (chico de 11, flequillo, buzo cerrado con capucha) avergonzado, con una ficha falsa en la mano.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco aprieta la cruz.
+
+### Micro-misión R02-N08-P5 · El orco de las posiciones
+
+```meta
+lugar: Las máquinas del Arcade
+personajes: Vex, Gheco
+criatura: orc
+carta: La posición no es una key | key={i} cruza el estado al borrar · key={x.id} lo deja en su fila · la posición solo para mostrar
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Cada máquina tiene un contador de partidas, guardado en su propio estado. Al sacar la primera máquina, el contador de la segunda aparece con las partidas de la que se fue. El **orco** usó la posición como `key`.
+
+#### Gheco sugiere
+Con `key={i}` (la posición), React identifica cada fila por **su lugar**. Si se borra la primera, la que era segunda pasa a ser la primera, y React le da el **estado** de la que se fue.
+
+Con `key={m.id}`, cada fila se identifica por **su dato**, y su estado se queda con ella.
+
+#### Desafío
+Cambiá la `key` de la posición al `id`.
+
+#### Pasos
+1. Tocá **Ejecutar**. La prueba juega dos partidas en la primera máquina y la saca: la que queda arriba muestra `2`, que no es suyo.
+2. Cambiá `key={i}` por `key={m.id}` (y `(m, i)` por `(m)`).
+3. Tocá **Ejecutar**. Las dos que quedan tienen que tener `0` partidas.
+
+#### Eventos
+```
+click button "Jugar"
+click button "Jugar"
+click button "Sacar"
+```
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Maquina = { id: number; nombre: string };
+
+function Fila({ nombre, onSacar }: { nombre: string; onSacar: () => void }) {
+  const [partidas, setPartidas] = useState(0);
+  return (
+    <li>
+      {nombre}: {partidas}{' '}
+      <button onClick={() => setPartidas(partidas + 1)}>Jugar</button>
+      <button onClick={onSacar}>Sacar</button>
+    </li>
+  );
+}
+
+export default function App() {
+  const [maquinas, setMaquinas] = useState<Maquina[]>([
+    { id: 1, nombre: 'Baile' },
+    { id: 2, nombre: 'Naves' },
+    { id: 3, nombre: 'Laberinto' },
+  ]);
+  return (
+    <ul>
+      {maquinas.map((m, i) => (
+        <Fila key={i} nombre={m.nombre} onSacar={() => setMaquinas(maquinas.filter((x) => x.id !== m.id))} />
+      ))}
+    </ul>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Naves: 0 JugarSacar
+li: Laberinto: 0 JugarSacar
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Maquina = { id: number; nombre: string };
+
+function Fila({ nombre, onSacar }: { nombre: string; onSacar: () => void }) {
+  const [partidas, setPartidas] = useState(0);
+  return (
+    <li>
+      {nombre}: {partidas}{' '}
+      <button onClick={() => setPartidas(partidas + 1)}>Jugar</button>
+      <button onClick={onSacar}>Sacar</button>
+    </li>
+  );
+}
+
+export default function App() {
+  const [maquinas, setMaquinas] = useState<Maquina[]>([
+    { id: 1, nombre: 'Baile' },
+    { id: 2, nombre: 'Naves' },
+    { id: 3, nombre: 'Laberinto' },
+  ]);
+  return (
+    <ul>
+      {maquinas.map((m) => (
+        <Fila key={m.id} nombre={m.nombre} onSacar={() => setMaquinas(maquinas.filter((x) => x.id !== m.id))} />
+      ))}
+    </ul>
+  );
+}
+```
+
+#### Al superarla
+Cada máquina se queda con sus partidas. El orco, confundido, se choca con la máquina de naves y se va. Gheco encuentra un **prisma** debajo de la máquina que sacaron.
+
+#### Imagen
+- Una fila de máquinas de arcade de neón; una se retira por una puerta y las otras conservan sus contadores (sin legibles).
+- Un orco de vidrio verde choca contra una máquina y se tambalea.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco con un prisma chiquito.
+
+### Micro-misión R02-N08-P6 · La tabla ordenada
+
+```meta
+lugar: La tabla de récords
+personajes: Vex, Gheco, Lía, Tomi, Bru
+carta: Ordenar sin tocar | lista.toSorted((a, b) => b.puntos - a.puntos) · una lista nueva · el puesto es i + 1, la key es el id
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+La tabla de récords tiene que quedar ordenada de mayor a menor, con el puesto adelante. Y esta vez sin que el orco mezcle nada.
+
+#### Gheco sugiere
+`toSorted` devuelve una lista **nueva** ordenada, sin tocar la original (`sort` cambiaría la del estado):
+
+```tsx
+const ordenados = lista.toSorted((a, b) => b.puntos - a.puntos);
+```
+
+La función compara dos elementos: `b.puntos - a.puntos` deja primero al de más puntos.
+
+El **puesto** sale de la posición (`i + 1`), pero la **`key`** sigue siendo el `id`.
+
+#### Desafío
+Ordená los jugadores y mostrá su puesto.
+
+#### Pasos
+1. Cambiá `const ordenados = ___;` por `const ordenados = jugadores.toSorted((a, b) => b.puntos - a.puntos);`.
+2. En el `<li>`, cambiá el `___` por `{i + 1}.`.
+3. Tocá **Ejecutar**. Tiene que quedar Bru primero, Lía segunda y Tomi tercero.
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+type Jugador = { id: number; nombre: string; puntos: number };
+
+const jugadores: Jugador[] = [
+  { id: 1, nombre: 'Lía', puntos: 120 },
+  { id: 2, nombre: 'Tomi', puntos: 95 },
+  { id: 3, nombre: 'Bru', puntos: 210 },
+];
+
+export default function App() {
+  const ordenados = ___;
+  return (
+    <ol>
+      {ordenados.map((j, i) => (
+        <li key={j.id}>___ {j.nombre}: {j.puntos}</li>
+      ))}
+    </ol>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: 1. Bru: 210
+li: 2. Lía: 120
+li: 3. Tomi: 95
+```
+
+#### Solución
+```tsx
+type Jugador = { id: number; nombre: string; puntos: number };
+
+const jugadores: Jugador[] = [
+  { id: 1, nombre: 'Lía', puntos: 120 },
+  { id: 2, nombre: 'Tomi', puntos: 95 },
+  { id: 3, nombre: 'Bru', puntos: 210 },
+];
+
+export default function App() {
+  const ordenados = jugadores.toSorted((a, b) => b.puntos - a.puntos);
+  return (
+    <ol>
+      {ordenados.map((j, i) => (
+        <li key={j.id}>{i + 1}. {j.nombre}: {j.puntos}</li>
+      ))}
+    </ol>
+  );
+}
+```
+
+#### Al superarla
+La tabla se ordena sola, con Bru arriba de todo. Bru grita tan fuerte que la música del Arcade se corta un segundo. Los tres chicos levantan a Vatio (y a Vex, de paso) en andas.
+
+#### Imagen
+- La tabla de récords de neón ordenada, con la primera fila dorada y brillante (sin letras legibles).
+- Bru (nene de 8, rulos, campera amarilla cerrada) grita de alegría; Lía y Tomi levantan a Vatio, que lleva en el lomo la base con la cabeza de Vex.
+- Gheco salta de fila en fila.
+
+## R02-N09 · Formularios
+
+```meta
+tipo: tema
+padre: R02-N08
+precio: 10
+criatura: goblin
+temas: react.formularios
+usa: react.estado, react.eventos, react.listas
+```
+
+### Crónica
+
+La señora Lumen no da abasto con los pedidos de prismas. La gente le grita desde la pasarela: tres chicos, uno grande, ¡con moño!, para mañana. Ella anota en papelitos que se le vuelan.
+
+—Necesito un **formulario** —le dice a Vex—. Un cartel donde cada uno escriba su pedido, y que no me deje pasar los pedidos mal hechos. La última vez alguien pidió *menos dos* prismas. Fue un **goblin**, seguro.
+
+### Objetivos
+
+- Enviar un formulario con `onSubmit` y `preventDefault`.
+- Manejar campos de texto, número, listas desplegables (`select`) y casillas (`checkbox`) **controlados**.
+- Guardar todo el formulario en **un objeto** del estado, con una sola función para cambiarlo.
+- **Validar** antes de aceptar y mostrar los errores.
+- Calcular cosas a partir del formulario **sin** guardarlas en el estado.
+
+### Antes de empezar
+
+- R02-N06: `onChange` y `e.target.value`.
+- Los formularios de HTML (`<form>`, `<select>`, `<input type="checkbox">`) están en los Talleres, R03. En la Feria, R02-N04 (*Teclado y formularios*), se ve el envío con JavaScript.
+
+### Explicación
+
+#### Enviar: `onSubmit` y `preventDefault`
+```tsx
+function enviar(e: FormEvent<HTMLFormElement>) {
+  e.preventDefault();
+  setEnviado(true);
+}
+
+<form onSubmit={enviar}>
+  …
+  <button>Pedir</button>
+</form>
+```
+- `onSubmit` se dispara al tocar el botón **o** al apretar Enter en un campo.
+- El navegador, al enviar, **recarga la página**. `e.preventDefault()` lo evita: de lo que pasa se encarga React.
+- `FormEvent` se importa con `import type { FormEvent } from 'react'`.
+
+#### Campos controlados
+Cada campo muestra lo que dice el estado y avisa cuando cambia:
+| Campo | Muestra | Lee |
+|---|---|---|
+| texto, número | `value={x}` | `e.target.value` (siempre un **texto**) |
+| `<select>` | `value={x}` | `e.target.value` |
+| casilla | `checked={x}` | `e.target.checked` (un booleano) |
+
+Un `<input type="number">` también devuelve un texto: `'3'`. Para hacer cuentas, `Number(e.target.value)`.
+
+#### Todo el formulario en un objeto
+Con muchos campos, conviene **un** estado con todo, y **una** función que cambie la parte que corresponde:
+```tsx
+const [pedido, setPedido] = useState({ nombre: '', cantidad: 1 });
+
+function cambiar(campo: keyof typeof pedido, valor: string | number) {
+  setPedido({ ...pedido, [campo]: valor });
+}
+```
+`[campo]` entre corchetes usa **el valor** de `campo` como nombre de la propiedad: si `campo` es `'nombre'`, es como escribir `nombre: valor`. `keyof typeof pedido` es el tipo «uno de los nombres de las propiedades de `pedido`».
+
+#### Validar
+Una función aparte revisa el formulario y devuelve los errores. Los errores **no se guardan** en el estado: se **calculan** en cada dibujo, a partir del formulario. Se muestran recién después del primer intento de enviar, para no retar a nadie antes de tiempo.
+
+### Código de ejemplo
+
+```tsx
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+type Pedido = { nombre: string; cantidad: number; tamano: string; moño: boolean };
+
+function errores(p: Pedido): string[] {
+  const lista: string[] = [];
+  if (p.nombre.trim() === '') lista.push('Falta el nombre.');
+  if (p.cantidad < 1) lista.push('La cantidad tiene que ser 1 o más.');
+  return lista;
+}
+
+export default function Pedidos() {
+  const [pedido, setPedido] = useState<Pedido>({ nombre: '', cantidad: 1, tamano: 'chico', moño: false });
+  const [intento, setIntento] = useState(false);
+  const [listo, setListo] = useState(false);
+  const problemas = errores(pedido);
+
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setIntento(true);
+    if (problemas.length === 0) setListo(true);
+  }
+
+  if (listo) return <p>¡Pedido de {pedido.nombre} anotado!</p>;
+
+  return (
+    <form onSubmit={enviar}>
+      <input value={pedido.nombre} onChange={(e) => setPedido({ ...pedido, nombre: e.target.value })} />
+      <input type="number" value={pedido.cantidad} onChange={(e) => setPedido({ ...pedido, cantidad: Number(e.target.value) })} />
+      <select value={pedido.tamano} onChange={(e) => setPedido({ ...pedido, tamano: e.target.value })}>
+        <option value="chico">Chico</option>
+        <option value="grande">Grande</option>
+      </select>
+      <label>
+        <input type="checkbox" checked={pedido.moño} onChange={(e) => setPedido({ ...pedido, moño: e.target.checked })} />
+        Con moño
+      </label>
+      {intento && problemas.map((p) => <p key={p}>{p}</p>)}
+      <button>Pedir</button>
+    </form>
+  );
+}
+```
+
+Tocá **Ejecutar** y probá enviar vacío: aparecen los errores. Completalo y enviá de nuevo.
+
+### ¿Para qué sirve?
+
+Registrarse, comprar, buscar, comentar: casi todo lo que se carga en una app pasa por un formulario. Controlado por React, sabés en todo momento qué tiene cada campo, y podés validar, calcular y mostrar errores mientras se escribe.
+
+### Errores habituales
+
+**Ogro: la página se recarga al enviar.** Faltó `e.preventDefault()`. (En la caja no se recarga nada, pero en tu compu sí, y se pierde todo.)
+
+**Goblin: el número que es un texto.** `e.target.value` siempre es un texto. `'2' + 1` da `'21'`. Pasalo con `Number(…)`.
+
+**Ogro: el campo que no deja escribir.** `value={x}` sin `onChange`: React lo deja fijo. Lo avisa en las notas.
+
+**Ogro: la casilla con `value`.** Una casilla se controla con `checked` y se lee con `e.target.checked`, no con `value`.
+
+### Referencias
+
+- [Componentes de formulario: `<input>`](https://es.react.dev/reference/react-dom/components/input) (en castellano), con los campos controlados.
+
+### Micro-misión R02-N09-P1 · El primer pedido
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, la señora Lumen
+carta: onSubmit | <form onSubmit={enviar}> · e.preventDefault() evita que se recargue · el botón o Enter envían
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+La señora Lumen tiene un cartel con un campo y un botón **Pedir**. Pero cuando alguien pide, no pasa nada.
+
+#### Gheco sugiere
+Un formulario se envía con **`onSubmit`**, en la etiqueta `<form>`:
+
+```tsx
+function enviar(e: FormEvent<HTMLFormElement>) {
+  e.preventDefault();
+  // …
+}
+
+<form onSubmit={enviar}>
+```
+
+`e.preventDefault()` evita que el navegador recargue la página. El botón de adentro del formulario lo envía, y también Enter en el campo.
+
+#### Desafío
+Conectá la función `enviar` al formulario.
+
+#### Pasos
+1. Buscá `<form onSubmit={___}>`.
+2. Cambiá el `___` por `enviar`.
+3. Tocá **Ejecutar**. La prueba escribe `prisma grande` y envía: tiene que decir `Pedido: prisma grande`.
+
+#### Eventos
+```
+escribir #producto prisma grande
+enviar form
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+export default function App() {
+  const [producto, setProducto] = useState('');
+  const [pedido, setPedido] = useState('');
+
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setPedido(producto);
+  }
+
+  return (
+    <form onSubmit={___}>
+      <input id="producto" value={producto} onChange={(e) => setProducto(e.target.value)} />
+      <button>Pedir</button>
+      <p>Pedido: {pedido}</p>
+    </form>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Pedido: prisma grande
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+export default function App() {
+  const [producto, setProducto] = useState('');
+  const [pedido, setPedido] = useState('');
+
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setPedido(producto);
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <input id="producto" value={producto} onChange={(e) => setProducto(e.target.value)} />
+      <button>Pedir</button>
+      <p>Pedido: {pedido}</p>
+    </form>
+  );
+}
+```
+
+#### Al superarla
+El primer pedido aparece en el cartel, ordenado. La señora Lumen tira a la basura un montón de papelitos. —Qué alivio.
+
+#### Imagen
+- El puesto de vidrio de la señora Lumen en una pasarela de luz, con un cartel-formulario encendido (sin letras legibles) y papelitos volando hacia un tacho.
+- La señora Lumen (mujer mayor, pelo blanco recogido, anteojos de prisma, chal violeta cerrado, delantal con prismas) suspira aliviada.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco sobre el cartel.
+
+### Micro-misión R02-N09-P2 · El tamaño del prisma
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco
+carta: select controlado | <select value={x} onChange={(e) => setX(e.target.value)}> · cada <option> con su value · igual que un campo de texto
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Los prismas vienen en tres tamaños. La señora Lumen quiere una lista desplegable, para que nadie invente tamaños que no existen.
+
+#### Gheco sugiere
+Un `<select>` se controla igual que un campo de texto: `value` desde el estado y `onChange` para guardar:
+
+```tsx
+<select value={sabor} onChange={(e) => setSabor(e.target.value)}>
+  <option value="menta">Menta</option>
+  <option value="frutilla">Frutilla</option>
+</select>
+```
+
+`e.target.value` es el `value` de la opción elegida.
+
+#### Desafío
+Completá el `onChange` del `<select>`.
+
+#### Pasos
+1. Buscá `onChange={___}` en el `<select>`.
+2. Cambiá el `___` por `(e) => setTamano(e.target.value)`.
+3. Tocá **Ejecutar**. La prueba elige `grande`: tiene que decir `Tamaño: grande`.
+
+#### Eventos
+```
+elegir #tamano grande
+```
+
+#### Estado
+```
+p
+#tamano @value
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [tamano, setTamano] = useState('chico');
+  return (
+    <main>
+      <select id="tamano" value={tamano} onChange={___}>
+        <option value="chico">Chico</option>
+        <option value="mediano">Mediano</option>
+        <option value="grande">Grande</option>
+      </select>
+      <p>Tamaño: {tamano}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Tamaño: grande
+#tamano @value: grande
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [tamano, setTamano] = useState('chico');
+  return (
+    <main>
+      <select id="tamano" value={tamano} onChange={(e) => setTamano(e.target.value)}>
+        <option value="chico">Chico</option>
+        <option value="mediano">Mediano</option>
+        <option value="grande">Grande</option>
+      </select>
+      <p>Tamaño: {tamano}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La lista despliega los tres tamaños, cada uno con un prisma dibujado al lado. Nadie más va a pedir uno *gigantesco*.
+
+#### Imagen
+- Una lista desplegable de luz con tres opciones, cada una con un prisma de distinto tamaño dibujado (sin letras legibles).
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio, eligiendo.
+- Gheco sentado en el prisma más grande.
+
+### Micro-misión R02-N09-P3 · Con moño
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, la señora Lumen
+carta: Casilla | checked={x} · onChange={(e) => setX(e.target.checked)} · checked es un booleano, no value
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+—¡Con moño! —grita alguien desde la pasarela. La señora Lumen quiere una casilla para marcar los pedidos de regalo.
+
+#### Gheco sugiere
+Una casilla (`type="checkbox"`) no se controla con `value`, sino con **`checked`**, y se lee con **`e.target.checked`** (que es `true` o `false`):
+
+```tsx
+<input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} />
+```
+
+#### Desafío
+Completá la casilla del moño.
+
+#### Pasos
+1. Cambiá `checked={___}` por `checked={mono}`.
+2. Cambiá `onChange={___}` por `onChange={(e) => setMono(e.target.checked)}`.
+3. Tocá **Ejecutar**. La prueba la marca: tiene que decir `Para regalo: sí`.
+
+#### Eventos
+```
+marcar #mono
+```
+
+#### Estado
+```
+p
+#mono @checked
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [mono, setMono] = useState(false);
+  return (
+    <main>
+      <label>
+        <input id="mono" type="checkbox" checked={___} onChange={___} />
+        Con moño
+      </label>
+      <p>Para regalo: {mono ? 'sí' : 'no'}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Para regalo: sí
+#mono @checked: sí
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [mono, setMono] = useState(false);
+  return (
+    <main>
+      <label>
+        <input id="mono" type="checkbox" checked={mono} onChange={(e) => setMono(e.target.checked)} />
+        Con moño
+      </label>
+      <p>Para regalo: {mono ? 'sí' : 'no'}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La casilla se marca con un moñito de luz. La señora Lumen envuelve un prisma con una cinta violeta, por las dudas.
+
+#### Imagen
+- Una casilla de luz marcada con un moñito, en el cartel del puesto; un prisma envuelto con una cinta violeta sobre el mostrador.
+- La señora Lumen (mujer mayor, pelo blanco recogido, anteojos de prisma, chal violeta cerrado) ata la cinta.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco con la cinta.
+
+### Micro-misión R02-N09-P4 · Todo en una ficha
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco
+carta: Un objeto para el formulario | useState({ nombre: '', cantidad: 1 }) · setPedido({ ...pedido, nombre: … }) · un campo, una parte
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Con tantos campos, Vex tiene un estado por cada uno, y se marea. Gheco le propone juntar todo en **una sola** ficha.
+
+#### Gheco sugiere
+Con varios campos, conviene un **objeto** en el estado, y cambiar solo la parte que corresponde, con una copia:
+
+```tsx
+const [form, setForm] = useState({ nombre: '', edad: 0 });
+
+onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+```
+
+Un `<input type="number">` también devuelve un texto: para guardarlo como número, `Number(e.target.value)`.
+
+#### Desafío
+Completá los dos `onChange`: el del nombre y el de la cantidad.
+
+#### Pasos
+1. En el campo del nombre, cambiá el `___` por `(e) => setPedido({ ...pedido, nombre: e.target.value })`.
+2. En el de la cantidad, cambiá el `___` por `(e) => setPedido({ ...pedido, cantidad: Number(e.target.value) })`.
+3. Tocá **Ejecutar**. La prueba escribe `Ohm` y `4`: tiene que decir `Ohm pide 4`.
+
+#### Eventos
+```
+escribir #nombre Ohm
+escribir #cantidad 4
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Pedido = { nombre: string; cantidad: number };
+
+export default function App() {
+  const [pedido, setPedido] = useState<Pedido>({ nombre: '', cantidad: 1 });
+  return (
+    <main>
+      <input id="nombre" value={pedido.nombre} onChange={___} />
+      <input id="cantidad" type="number" value={pedido.cantidad} onChange={___} />
+      <p>{pedido.nombre} pide {pedido.cantidad}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Ohm pide 4
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Pedido = { nombre: string; cantidad: number };
+
+export default function App() {
+  const [pedido, setPedido] = useState<Pedido>({ nombre: '', cantidad: 1 });
+  return (
+    <main>
+      <input id="nombre" value={pedido.nombre} onChange={(e) => setPedido({ ...pedido, nombre: e.target.value })} />
+      <input id="cantidad" type="number" value={pedido.cantidad} onChange={(e) => setPedido({ ...pedido, cantidad: Number(e.target.value) })} />
+      <p>{pedido.nombre} pide {pedido.cantidad}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El pedido de Ohm aparece entero en la ficha: cuatro prismas, para iluminar la Aduana de noche. —Ese viejo —se ríe la señora Lumen—. Siempre pide de a cuatro.
+
+#### Imagen
+- Una ficha de pedido de luz con dos campos completos (sin letras legibles), sobre el mostrador del puesto.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio.
+- Al fondo, en la pasarela, Ohm (robot viejo y bajito de latón gastado, un ojo ámbar, ruedas, escoba de luz) saluda con la escoba; Gheco sobre la ficha.
+
+### Micro-misión R02-N09-P5 · El goblin de los menos dos
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, la señora Lumen
+criatura: goblin
+carta: Validar | una función devuelve los errores · se calculan, no se guardan · se muestran después del primer intento
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Un **goblin** se acerca al puesto y pide *menos dos* prismas, sin nombre. El formulario lo acepta. La señora Lumen frunce el ceño por arriba de sus anteojos.
+
+#### Gheco sugiere
+Antes de aceptar, el formulario se **valida**: una función revisa el pedido y devuelve la lista de problemas.
+
+```tsx
+function errores(p: Pedido): string[] {
+  const lista: string[] = [];
+  if (p.nombre.trim() === '') lista.push('Falta el nombre.');
+  return lista;
+}
+```
+
+Los errores **no se guardan** en el estado: se **calculan** en cada dibujo. Al enviar, si la lista está vacía, se acepta.
+
+#### Desafío
+Agregá la regla de la cantidad: si es menor que 1, el error `La cantidad tiene que ser 1 o más.`.
+
+#### Pasos
+1. Buscá el comentario `// la regla de la cantidad`.
+2. Cambialo por `if (p.cantidad < 1) lista.push('La cantidad tiene que ser 1 o más.');`.
+3. Tocá **Ejecutar**. La prueba pide `-2` sin nombre: tienen que salir los dos errores, y el pedido no se acepta.
+
+#### Eventos
+```
+escribir #cantidad -2
+enviar form
+```
+
+#### Estado
+```
+.error
+.aceptado #
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+type Pedido = { nombre: string; cantidad: number };
+
+function errores(p: Pedido): string[] {
+  const lista: string[] = [];
+  if (p.nombre.trim() === '') lista.push('Falta el nombre.');
+  // la regla de la cantidad
+  return lista;
+}
+
+export default function App() {
+  const [pedido, setPedido] = useState<Pedido>({ nombre: '', cantidad: 1 });
+  const [intento, setIntento] = useState(false);
+  const [aceptado, setAceptado] = useState(false);
+  const problemas = errores(pedido);
+
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setIntento(true);
+    if (problemas.length === 0) setAceptado(true);
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <input id="nombre" value={pedido.nombre} onChange={(e) => setPedido({ ...pedido, nombre: e.target.value })} />
+      <input id="cantidad" type="number" value={pedido.cantidad} onChange={(e) => setPedido({ ...pedido, cantidad: Number(e.target.value) })} />
+      {intento && problemas.map((p) => <p key={p} className="error">{p}</p>)}
+      {aceptado && <p className="aceptado">¡Pedido aceptado!</p>}
+      <button>Pedir</button>
+    </form>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.error: Falta el nombre.
+.error: La cantidad tiene que ser 1 o más.
+.aceptado #: 0
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+type Pedido = { nombre: string; cantidad: number };
+
+function errores(p: Pedido): string[] {
+  const lista: string[] = [];
+  if (p.nombre.trim() === '') lista.push('Falta el nombre.');
+  if (p.cantidad < 1) lista.push('La cantidad tiene que ser 1 o más.');
+  return lista;
+}
+
+export default function App() {
+  const [pedido, setPedido] = useState<Pedido>({ nombre: '', cantidad: 1 });
+  const [intento, setIntento] = useState(false);
+  const [aceptado, setAceptado] = useState(false);
+  const problemas = errores(pedido);
+
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setIntento(true);
+    if (problemas.length === 0) setAceptado(true);
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <input id="nombre" value={pedido.nombre} onChange={(e) => setPedido({ ...pedido, nombre: e.target.value })} />
+      <input id="cantidad" type="number" value={pedido.cantidad} onChange={(e) => setPedido({ ...pedido, cantidad: Number(e.target.value) })} />
+      {intento && problemas.map((p) => <p key={p} className="error">{p}</p>)}
+      {aceptado && <p className="aceptado">¡Pedido aceptado!</p>}
+      <button>Pedir</button>
+    </form>
+  );
+}
+```
+
+#### Al superarla
+El formulario rechaza el pedido del goblin con dos carteles rojos. El goblin se rasca la cabeza y se va. La señora Lumen le da a Vex un **prisma** del estante de arriba, el de los buenos.
+
+#### Imagen
+- El cartel-formulario del puesto con dos avisos rojos encendidos (sin letras legibles); un goblin de dedos de vidrio se rasca la cabeza.
+- La señora Lumen (mujer mayor, pelo blanco recogido, anteojos de prisma, chal violeta cerrado) le da un prisma brillante a Vex.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco señala los avisos.
+
+### Micro-misión R02-N09-P6 · La cuenta en vivo
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, la señora Lumen
+carta: Calcular, no guardar | const total = precio * cantidad · se calcula en cada dibujo · si sale de otros datos, no es estado
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+—¿Y cuánto le cobro? —pregunta la señora Lumen. Quiere que el formulario muestre el total **mientras** la gente elige, sin tocar ningún botón.
+
+#### Gheco sugiere
+El total sale del tamaño y de la cantidad: **no es estado**. Se **calcula** en cada dibujo, con una constante:
+
+```tsx
+const total = PRECIOS[tamano] * cantidad;
+```
+
+Cada vez que cambia el tamaño o la cantidad, React vuelve a dibujar y el total se recalcula solo. Si lo guardaras en otro estado, tendrías que acordarte de actualizarlo cada vez (y alguna te olvidarías).
+
+`PRECIOS` es un objeto con el precio de cada tamaño: `PRECIOS['grande']` es `5`.
+
+#### Desafío
+Calculá el total.
+
+#### Pasos
+1. Buscá `const total = ___;`.
+2. Cambiá el `___` por `PRECIOS[tamano] * cantidad`.
+3. Tocá **Ejecutar**. La prueba elige `grande` y `3`: tiene que decir `Total: 15 monedas`.
+
+#### Eventos
+```
+elegir #tamano grande
+escribir #cantidad 3
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Tamano = 'chico' | 'grande';
+
+const PRECIOS: Record<Tamano, number> = { chico: 2, grande: 5 };
+
+export default function App() {
+  const [tamano, setTamano] = useState<Tamano>('chico');
+  const [cantidad, setCantidad] = useState(1);
+  const total = ___;
+
+  return (
+    <main>
+      <select id="tamano" value={tamano} onChange={(e) => setTamano(e.target.value as Tamano)}>
+        <option value="chico">Chico</option>
+        <option value="grande">Grande</option>
+      </select>
+      <input id="cantidad" type="number" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} />
+      <p>Total: {total} monedas</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Total: 15 monedas
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Tamano = 'chico' | 'grande';
+
+const PRECIOS: Record<Tamano, number> = { chico: 2, grande: 5 };
+
+export default function App() {
+  const [tamano, setTamano] = useState<Tamano>('chico');
+  const [cantidad, setCantidad] = useState(1);
+  const total = PRECIOS[tamano] * cantidad;
+
+  return (
+    <main>
+      <select id="tamano" value={tamano} onChange={(e) => setTamano(e.target.value as Tamano)}>
+        <option value="chico">Chico</option>
+        <option value="grande">Grande</option>
+      </select>
+      <input id="cantidad" type="number" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} />
+      <p>Total: {total} monedas</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El total cambia solo mientras Vex prueba tamaños y cantidades. La señora Lumen aplaude, despacito. —Querida, cuando tengas manos, te contrato.
+
+> `Record<Tamano, number>` es un tipo de TypeScript: un objeto con una propiedad por cada opción de `Tamano`, todas `number`. Y `e.target.value as Tamano` le dice al compilador «confiá: es una de las opciones» (las opciones del `select` son justo esas). Los dos están en el Mirador, R03-N04 y R01-N03.
+
+#### Imagen
+- El cartel-formulario del puesto con un número grande que cambia (sin legibles), y prismas de dos tamaños en el mostrador.
+- La señora Lumen (mujer mayor, pelo blanco recogido, anteojos de prisma, chal violeta cerrado) aplaude despacito.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco hace la cuenta con las patas.
+
+## R02-N10 · Estilos: CSS, CSS Modules y Tailwind
+
+```meta
+tipo: tema
+padre: R02-N09
+precio: 10
+criatura: ogre
+temas: react.estilos
+usa: react.componentes, react.estado, css.selectores
+```
+
+### Crónica
+
+Flux vuelve corriendo al taller, con la cara roja. —¡Desastre! Hice un botón naranja para el Arcade y ahora **todos** los botones de la ciudad son naranjas. Hasta el de la señora Lumen.
+
+Detrás de él, desde la puerta, alguien se ríe bajito. Es una mujer con un delantal manchado de pintura de vitral y las manos llenas de anillos de colores: **Tesela**, la Vitralista de los Talleres de abajo. —Subí a ver qué hacían con mis vidrios —dice—. Y veo que tienen el mismo problema que tenía yo: los estilos se **pisan**.
+
+### Objetivos
+
+- Darle estilo a una pieza con un `.css` y `className`.
+- Saber por qué un `.css` importado es **para toda la página**, y cuándo choca.
+- Usar **CSS Modules** para que cada pieza tenga sus propias clases.
+- Elegir clases según el estado.
+- Usar estilos **en línea** (`style={{ … }}`) para lo que se calcula.
+- Usar **Tailwind** en una pieza de React.
+
+### Antes de empezar
+
+- R02-N07: la clase según el estado.
+- CSS (selectores, colores, `opacity`, `transition`) y **Tailwind** están en los Talleres (el curso de HTML y CSS). Acá se ve cómo se conectan con React.
+
+### Explicación
+
+#### Un `.css` para la pieza
+```tsx
+import './Boton.css';
+
+export default function Boton() {
+  return <button className="boton">Jugar</button>;
+}
+```
+`import './Boton.css'` agrega esos estilos a la página. **Ojo:** a **toda** la página. Si otra pieza también tiene una clase `boton`, las dos reglas se pisan: la última que se cargó gana. Es lo que le pasó a Flux.
+
+#### CSS Modules: clases propias
+Si el archivo se llama `Boton.module.css`, sus clases son **solo de esa pieza**:
+```tsx
+import estilos from './Boton.module.css';
+
+<button className={estilos.boton}>Jugar</button>
+```
+- `estilos` es un objeto con las clases del archivo.
+- `estilos.boton` es un nombre **nuevo** que inventa la herramienta (en Vite, algo como `_boton_x7f2a`; acá, en la caja, `boton__Boton`). Así no choca con ningún otro `boton`.
+
+#### Clases según el estado
+```tsx
+<p className={encendido ? estilos.on : estilos.off}>…</p>
+```
+Para sumar varias: `` className={`${estilos.boton} ${activo ? estilos.activo : ''}`} ``.
+
+#### Estilos en línea: para lo que se calcula
+```tsx
+<div style={{ opacity: energia / 100 }} />
+```
+`style` recibe un **objeto** (las llaves dobles: las de «va código» y las del objeto). Las propiedades van en *camelCase*: `backgroundColor`, no `background-color`. Úsalo para valores que salen de una cuenta; lo demás, mejor en el `.css`.
+
+#### Tailwind
+Con Tailwind, las clases ya traen el estilo: `text-cyan-400` (texto cian), `font-bold` (negrita), `p-4` (relleno). En un proyecto de Vite se instala con `npm install tailwindcss @tailwindcss/vite`, se suma el plugin en `vite.config.ts` y se importa en el `.css` principal:
+```css
+@import "tailwindcss";
+```
+En la caja de Prismalia funciona igual: si un `.css` dice `@import "tailwindcss";`, se generan las clases que usa tu código. Las clases se eligen con el estado igual que cualquier otra.
+
+### Código de ejemplo
+
+`Boton.module.css`
+```css
+.boton { background: #1a1030; color: #e0d4ff; border: 2px solid #7c3aed; padding: 6px 14px; border-radius: 8px; }
+.encendido { border-color: #22d3ee; color: #22d3ee; }
+```
+
+`App.tsx`
+```tsx
+import { useState } from 'react';
+import estilos from './Boton.module.css';
+
+export default function App() {
+  const [encendido, setEncendido] = useState(false);
+  const [energia, setEnergia] = useState(20);
+  return (
+    <main>
+      <button
+        className={`${estilos.boton} ${encendido ? estilos.encendido : ''}`}
+        onClick={() => setEncendido(!encendido)}
+      >
+        {encendido ? 'Encendido' : 'Apagado'}
+      </button>
+      <div style={{ width: 120, height: 12, background: '#22d3ee', opacity: energia / 100 }} />
+      <button onClick={() => setEnergia(Math.min(100, energia + 20))}>Cargar</button>
+    </main>
+  );
+}
+```
+
+Tocá **Ejecutar**, encendé el botón y cargá la barra: el borde cambia de clase y la barra se vuelve más opaca.
+
+### ¿Para qué sirve?
+
+Una app de verdad tiene cientos de piezas, y cada una con sus estilos. Si todos los estilos fueran de toda la página, cada cambio rompería algo en otra parte. CSS Modules y Tailwind son las dos formas más usadas de que cada pieza tenga lo suyo.
+
+### Errores habituales
+
+**Ogro: los estilos que se pisan.** Dos `.css` con la misma clase: gana el último. Usá CSS Modules, o nombres de clase más específicos.
+
+**Goblin: `class` o el nombre de la clase como texto.** Con CSS Modules, `className="boton"` no encuentra nada (la clase se llama distinto). Usá `className={estilos.boton}`.
+
+**Goblin: `style` con un texto.** `style="color: red"` no compila: `style` recibe un objeto, `style={{ color: 'red' }}`.
+
+**Ogro: la propiedad con guion.** `style={{ background-color: … }}` no compila. En *camelCase*: `backgroundColor`.
+
+### Referencias
+
+- [Añadir estilos](https://es.react.dev/learn#adding-styles) (en castellano), en el inicio rápido de React.
+- [CSS Modules en Vite](https://vite.dev/guide/features#css-modules) y [Tailwind con Vite](https://tailwindcss.com/docs/installation/using-vite) (en inglés).
+
+### Micro-misión R02-N10-P1 · El cartel con estilo
+
+```meta
+lugar: Los Talleres de Piezas
+personajes: Vex, Gheco, Flux
+carta: Un .css para la pieza | import './Cartel.css' · className="titulo" · el estilo es para toda la página
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Flux tiene el estilo de un cartel en su archivo, `Cartel.css`, pero el cartel sale gris. Nadie lo importó.
+
+#### Gheco sugiere
+Un `.css` se suma a la página con un `import`, sin nombre:
+
+```tsx
+import './Cartel.css';
+```
+
+Después, las etiquetas usan sus clases con `className`. El archivo está en el tablero, en **Archivos**.
+
+#### Desafío
+Importá el `.css` del cartel.
+
+#### Pasos
+1. En la primera línea, cambiá el comentario por `import './Cartel.css';`.
+2. Tocá **Ejecutar**. El título tiene que ser cian: `rgb(34, 211, 238)`.
+
+#### Archivos
+Cartel.css
+```css
+.titulo { color: rgb(34, 211, 238); font-weight: bold; }
+```
+
+#### Estado
+```
+estilo h1 { color }
+```
+
+#### Código inicial
+```tsx
+// falta el estilo
+
+export default function App() {
+  return <h1 className="titulo">Taller de Flux</h1>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+estilo h1 { color }: rgb(34, 211, 238)
+```
+
+#### Solución
+```tsx
+import './Cartel.css';
+
+export default function App() {
+  return <h1 className="titulo">Taller de Flux</h1>;
+}
+```
+
+#### Al superarla
+El título del cartel se enciende cian. Flux respira: por lo menos ese salió bien.
+
+#### Imagen
+- Un cartel con el título encendido en neón cian sobre la mesa del taller (sin letras legibles).
+- Flux (muchacho flaco, mono oscuro con ribetes de neón naranja, visor en la frente) respira aliviado.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco sobre el cartel.
+
+### Micro-misión R02-N10-P2 · Los botones naranjas
+
+```meta
+lugar: Los Talleres de Piezas
+personajes: Vex, Gheco, Flux, Tesela
+criatura: ogre
+carta: CSS Modules | Boton.module.css · import estilos from './Boton.module.css' · className={estilos.boton}: la clase es solo de esa pieza
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El botón naranja de Flux usa la clase `boton`, la misma que todos los botones de la ciudad. Un **ogro** de estilos se ríe: todos quedaron naranjas. Tesela le muestra a Vex cómo lo resolvieron en los Talleres de abajo.
+
+#### Gheco sugiere
+Si el archivo se llama **`.module.css`**, sus clases son **solo** de la pieza que lo importa:
+
+```tsx
+import estilos from './Boton.module.css';
+
+<button className={estilos.boton}>Jugar</button>
+```
+
+`estilos.boton` es un nombre nuevo que no choca con ningún otro `boton`. En la caja se ve como `boton__Boton` (la clase, dos guiones bajos y el nombre del archivo).
+
+#### Desafío
+Pasá el botón del Arcade a CSS Modules.
+
+#### Pasos
+1. Cambiá `import './Boton.module.css';` por `import estilos from './Boton.module.css';`.
+2. Cambiá `className="boton"` por `className={estilos.boton}`.
+3. Tocá **Ejecutar**. La clase del botón tiene que ser `boton__Boton`.
+
+#### Archivos
+Boton.module.css
+```css
+.boton { background: rgb(249, 115, 22); color: white; }
+```
+
+#### Estado
+```
+button @class
+estilo button { background-color }
+```
+
+#### Código inicial
+```tsx
+import './Boton.module.css';
+
+export default function App() {
+  return <button className="boton">Jugar</button>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+button @class: boton__Boton
+estilo button { background-color }: rgb(249, 115, 22)
+```
+
+#### Solución
+```tsx
+import estilos from './Boton.module.css';
+
+export default function App() {
+  return <button className={estilos.boton}>Jugar</button>;
+}
+```
+
+#### Al superarla
+Solo el botón del Arcade queda naranja; los de la ciudad vuelven a sus colores, uno por uno. El ogro se queda sin nada que pisar.
+
+#### Imagen
+- Una pasarela de Prismalia donde los botones de los carteles vuelven a sus colores (cian, violeta, dorado) y solo uno sigue naranja.
+- Tesela (mujer de unos 40, pelo oscuro recogido con un pañuelo, delantal cerrado manchado de pintura de vitral, anillos de colores) señala el botón naranja.
+- Flux (muchacho flaco, mono oscuro con ribetes de neón naranja) se agarra la cabeza; la cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco.
+
+### Micro-misión R02-N10-P3 · Encendido y apagado
+
+```meta
+lugar: El taller de Tesela
+personajes: Vex, Gheco, Tesela
+carta: Clases con CSS Modules | className={on ? estilos.on : estilos.off} · cada estado, su clase · las dos del mismo módulo
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Tesela trajo un vitral chiquito que cambia de color: apagado es violeta y encendido, cian. Las dos clases ya están en su `.module.css`.
+
+#### Gheco sugiere
+Con CSS Modules, la clase según el estado se elige igual que antes, pero con las del objeto `estilos`:
+
+```tsx
+className={abierto ? estilos.abierto : estilos.cerrado}
+```
+
+#### Desafío
+Elegí la clase del vitral según el estado.
+
+#### Pasos
+1. Buscá `className={___}` en el `<div>`.
+2. Cambiá el `___` por `encendido ? estilos.on : estilos.off`.
+3. Tocá **Ejecutar**. La prueba lo enciende: tiene que tener la clase `on__Vitral`.
+
+#### Archivos
+Vitral.module.css
+```css
+.on { background: rgb(34, 211, 238); }
+.off { background: rgb(124, 58, 237); }
+```
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+main div @class
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import estilos from './Vitral.module.css';
+
+export default function App() {
+  const [encendido, setEncendido] = useState(false);
+  return (
+    <main>
+      <div className={___}>Vitral</div>
+      <button onClick={() => setEncendido(!encendido)}>Encender</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+main div @class: on__Vitral
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import estilos from './Vitral.module.css';
+
+export default function App() {
+  const [encendido, setEncendido] = useState(false);
+  return (
+    <main>
+      <div className={encendido ? estilos.on : estilos.off}>Vitral</div>
+      <button onClick={() => setEncendido(!encendido)}>Encender</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El vitral pasa de violeta a cian, y la luz cruza el taller. Tesela sonríe. —Mis vidrios, con su energía. Así los soñaba el Vidriero.
+
+#### Imagen
+- Un vitral chiquito que pasa de violeta a cian, con la luz atravesando el taller.
+- Tesela (mujer de unos 40, pelo oscuro recogido con un pañuelo, delantal cerrado manchado de pintura de vitral, anillos de colores) sonríe.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco se baña en la luz.
+
+### Micro-misión R02-N10-P4 · La barra de energía
+
+```meta
+lugar: El taller de Tesela
+personajes: Vex, Gheco
+carta: Estilo en línea | style={{ opacity: energia / 100 }} · un objeto, en camelCase · para lo que se calcula
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Vex quiere una barra que muestre la energía de Vatio: cuanto más carga, más brilla. El brillo sale de una cuenta, y eso no se puede escribir de antemano en un `.css`.
+
+#### Gheco sugiere
+`style` recibe un **objeto**, con las propiedades de CSS en *camelCase*:
+
+```tsx
+<div style={{ opacity: 0.5, backgroundColor: 'cyan' }} />
+```
+
+Las llaves dobles no son raras: las de afuera dicen «va código» y las de adentro son el objeto. Es lo ideal para valores **calculados**.
+
+#### Desafío
+Hacé que la opacidad de la barra sea la energía dividida por 100.
+
+#### Pasos
+1. Buscá `style={___}`.
+2. Cambiá el `___` por `{ opacity: energia / 100 }`.
+3. Tocá **Ejecutar**. La prueba carga dos veces (60): la opacidad tiene que ser `0.6`.
+
+#### Eventos
+```
+click button
+click button
+```
+
+#### Estado
+```
+estilo .barra { opacity }
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [energia, setEnergia] = useState(20);
+  return (
+    <main>
+      <div className="barra" style={___}>Vatio</div>
+      <button onClick={() => setEnergia(energia + 20)}>Cargar</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+estilo .barra { opacity }: 0.6
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function App() {
+  const [energia, setEnergia] = useState(20);
+  return (
+    <main>
+      <div className="barra" style={{ opacity: energia / 100 }}>Vatio</div>
+      <button onClick={() => setEnergia(energia + 20)}>Cargar</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La barra brilla más con cada carga, y Vatio, como si la viera, brilla con ella.
+
+#### Imagen
+- Una barra de luz cian que se vuelve cada vez más intensa, en la pared del taller de vitral.
+- Vatio (lince de cristal con vetas de neón celeste) brilla al mismo ritmo, con la base de Vex en el lomo.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) mira la barra; Gheco aprieta el botón.
+
+### Micro-misión R02-N10-P5 · Las clases de Tesela
+
+```meta
+lugar: El taller de Tesela
+personajes: Vex, Gheco, Tesela
+carta: Tailwind | @import "tailwindcss" en el .css · las clases ya traen el estilo: text-cyan-400, font-bold · se eligen con el estado igual que las otras
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Tesela saca su cuaderno de los Talleres: en vez de escribir un `.css` por pieza, ella usa **Tailwind**, clases que ya traen su estilo. —En mis Talleres lo usamos para todo. A ver si en Prismalia también anda.
+
+#### Gheco sugiere
+Con Tailwind, cada clase es un estilo: `font-bold` es negrita; `text-cyan-400`, texto cian; `text-violet-400`, violeta. Para que funcione, un `.css` tiene que decir `@import "tailwindcss";` y estar importado. Acá ya está: es `index.css`.
+
+Las clases de Tailwind se eligen con el estado igual que cualquier otra:
+
+```tsx
+className={activo ? 'text-cyan-400' : 'text-gray-500'}
+```
+
+(Las clases de Tailwind se enseñan en los Talleres, el curso de HTML y CSS.)
+
+#### Desafío
+Hacé que el nombre esté en negrita siempre, cian si está encendido y violeta si no.
+
+#### Pasos
+1. Buscá `className={___}` en el `<p>`.
+2. Cambiá el `___` por `encendido ? 'font-bold text-cyan-400' : 'font-bold text-violet-400'`.
+3. Tocá **Ejecutar**. La prueba lo enciende: tiene que quedar en negrita (`700`) y con la clase `text-cyan-400`.
+
+#### Archivos
+index.css
+```css
+@import "tailwindcss";
+```
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+p @class
+estilo p { font-weight }
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import './index.css';
+
+export default function App() {
+  const [encendido, setEncendido] = useState(false);
+  return (
+    <main>
+      <p className={___}>Vex</p>
+      <button onClick={() => setEncendido(!encendido)}>Encender</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p @class: font-bold text-cyan-400
+estilo p { font-weight }: 700
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import './index.css';
+
+export default function App() {
+  const [encendido, setEncendido] = useState(false);
+  return (
+    <main>
+      <p className={encendido ? 'font-bold text-cyan-400' : 'font-bold text-violet-400'}>Vex</p>
+      <button onClick={() => setEncendido(!encendido)}>Encender</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El nombre de Vex se enciende cian y en negrita, con el estilo de los Talleres de abajo. Tesela cierra su cuaderno, contenta, y le da a Vex un **prisma** tallado por ella. —Para que te acuerdes de dónde salió tu vidrio.
+
+#### Imagen
+- Un cuaderno de vitralista abierto con dibujos de clases y colores, al lado de un cartel donde un nombre se enciende cian (sin letras legibles).
+- Tesela (mujer de unos 40, pelo oscuro recogido con un pañuelo, delantal cerrado manchado de pintura de vitral, anillos de colores) le da un prisma tallado a Vex.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco sobre el cuaderno.
+
+### Micro-misión R02-N10-P6 · El botón del Arcade, bien hecho
+
+```meta
+lugar: El Arcade de Luz
+personajes: Vex, Gheco, Flux, Tesela
+carta: Todo junto | CSS Modules con dos clases · una fija y una según el estado · un estilo en línea calculado
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Flux quiere rehacer el botón del Arcade, esta vez bien: con su propio módulo, que brille cuando está activo y que muestre cuántas veces lo tocaron con el brillo.
+
+#### Gheco sugiere
+Para sumar **dos** clases (una fija y otra según el estado), se arma un texto con las dos:
+
+```tsx
+className={`${estilos.boton} ${activo ? estilos.activo : ''}`}
+```
+
+Las comillas invertidas (`` ` ``) arman el texto con lo que está entre `${ }`. Y el estilo en línea, como en la barra.
+
+#### Desafío
+Completá la clase y el estilo del botón.
+
+#### Pasos
+1. Cambiá `className={___}` por ``className={`${estilos.boton} ${activo ? estilos.activo : ''}`}``.
+2. Cambiá `style={___}` por `style={{ opacity: 0.4 + toques * 0.2 }}`.
+3. Tocá **Ejecutar**. La prueba lo toca dos veces: clases `boton__Boton activo__Boton` y opacidad `0.8`.
+
+#### Archivos
+Boton.module.css
+```css
+.boton { background: rgb(26, 16, 48); color: rgb(224, 212, 255); }
+.activo { border: 2px solid rgb(34, 211, 238); }
+```
+
+#### Eventos
+```
+click button
+click button
+```
+
+#### Estado
+```
+button @class
+estilo button { opacity }
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import estilos from './Boton.module.css';
+
+export default function App() {
+  const [toques, setToques] = useState(0);
+  const activo = toques > 0;
+  return (
+    <button className={___} style={___} onClick={() => setToques(toques + 1)}>
+      Jugar
+    </button>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+button @class: boton__Boton activo__Boton
+estilo button { opacity }: 0.8
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import estilos from './Boton.module.css';
+
+export default function App() {
+  const [toques, setToques] = useState(0);
+  const activo = toques > 0;
+  return (
+    <button className={`${estilos.boton} ${activo ? estilos.activo : ''}`} style={{ opacity: 0.4 + toques * 0.2 }} onClick={() => setToques(toques + 1)}>
+      Jugar
+    </button>
+  );
+}
+```
+
+#### Al superarla
+El botón nuevo se enciende en el Arcade, con su borde cian y un brillo que crece. Ningún otro botón de la ciudad cambia de color. Flux y Tesela chocan las manos, y Flux se lastima con los anillos de ella.
+
+—Bueno, Vex —dice Flux, frotándose la mano—. Ya sabés todo lo que sé yo. Pero esta noche pasó algo raro: alguien entró al taller y **cambió vidrios** de los carteles. Y los carteles no se dieron cuenta.
+
+#### Imagen
+- El botón nuevo de una máquina del Arcade con un borde de neón cian que brilla cada vez más, y el resto de los botones de la ciudad con sus colores.
+- Flux (muchacho flaco, mono oscuro con ribetes de neón naranja) se frota la mano después de chocarla con Tesela (mujer de unos 40, pelo recogido con un pañuelo, delantal cerrado manchado de pintura, anillos de colores).
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco sobre la máquina.
+
+## R02-N11 · Jefe: el Ladrón de Vidrios
+
+```meta
+tipo: jefe
+padre: R02-N10
+precio: 10
+criatura: dragon
+insignia: Guante del Ladrón
+insignia_descripcion: Venciste al Ladrón de Vidrios: el estado se copia, nunca se cambia a escondidas.
+usa: react.componentes, react.props, react.estado, react.eventos, react.listas, react.formularios, react.estilos
+```
+
+### Crónica
+
+Esa noche, Vex y Vatio se quedan de guardia en el taller. A medianoche, una **sombra con guantes de neón** se mete por una ventana. Va de cartel en cartel y **cambia los vidrios** sin hacer ruido: saca uno, mete otro, y sigue. Los carteles no se enteran. Siguen mostrando lo de antes, aunque por dentro ya no son los mismos.
+
+Es el **Ladrón de Vidrios**. Su truco es el del ogro, pero a lo grande: cambia las cosas **por dentro**, sin hacer una copia, y nadie avisa a nadie.
+
+—El tablero de tareas del taller es su próximo blanco —dice Flux, que llegó en pijama—. Ahí anotamos todo lo que hay que fabricar. Si se lo roba, no sabemos ni qué hacer mañana.
+
+—Entonces lo armamos de nuevo —dice Vex—. Bien. Con copias.
+
+### Objetivos
+
+- Integrar todo lo de los Talleres: piezas, props, `children`, estado, eventos, condiciones, listas, formularios y estilos.
+- Encontrar y arreglar cada cambio a escondidas del estado.
+
+### Antes de empezar
+
+- Todos los nodos de los Talleres de Piezas (R02-N01 a R02-N10).
+
+### Explicación
+
+#### Cómo encarar un jefe
+1. **Leé la consigna entera** y mirá qué tiene que mostrar la pantalla al final.
+2. **Ejecutá el código como está** y fijate qué no anda.
+3. **Buscá los trucos del Ladrón:** cada `push`, `sort`, `splice` o asignación sobre el estado (`tarea.hecha = …`) es un vidrio cambiado a escondidas.
+4. **Cambialos por copias**, de a uno, y ejecutá después de cada cambio.
+
+#### Los trucos del Ladrón (y la verdad)
+| El Ladrón hace… | La verdad |
+|---|---|
+| `tareas.push(nueva); setTareas(tareas)` | `setTareas([...tareas, nueva])` |
+| `tarea.hecha = true; setTareas(tareas)` | `setTareas(tareas.map((t) => t.id === id ? { ...t, hecha: true } : t))` |
+| `tareas.sort(…)` para mostrar ordenado | `tareas.toSorted(…)`: una lista nueva, el estado no se toca |
+| guardar «cuántas faltan» en otro estado | se **calcula**: `tareas.filter((t) => !t.hecha).length` |
+
+### Micro-misión R02-N11-P1 · La tarea que no aparece
+
+```meta
+lugar: El taller, de noche
+personajes: Vex, Gheco, Flux, el Ladrón de Vidrios
+criatura: ogre
+carta: Truco 1 | push cambia la lista vieja · React ve la misma lista y no dibuja · setLista([...lista, nueva])
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Flux anota una tarea nueva en el tablero: *cien carteles para el Arcade*. No aparece. El Ladrón, desde una viga, se ríe: metió el vidrio por dentro.
+
+#### Gheco sugiere
+`tareas.push(nueva)` cambia la lista **vieja**, y `setTareas(tareas)` le pasa **la misma** lista a React. React compara, ve que es la misma y no vuelve a dibujar.
+
+Para agregar, una lista **nueva** con todo lo de antes y la nueva al final:
+
+```tsx
+setTareas([...tareas, nueva]);
+```
+
+#### Desafío
+Arreglá `agregar` para que haga una lista nueva.
+
+#### Pasos
+1. Tocá **Ejecutar**: la tarea nueva no aparece.
+2. Cambiá las dos líneas `tareas.push(nueva);` y `setTareas(tareas);` por `setTareas([...tareas, nueva]);`.
+3. Tocá **Ejecutar**. Tienen que verse las dos tareas.
+
+#### Eventos
+```
+click button "Agregar"
+```
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Tarea = { id: number; texto: string; hecha: boolean };
+
+export default function App() {
+  const [tareas, setTareas] = useState<Tarea[]>([{ id: 1, texto: 'Pulir vidrios', hecha: false }]);
+
+  function agregar() {
+    const nueva = { id: 2, texto: 'Cien carteles para el Arcade', hecha: false };
+    tareas.push(nueva);
+    setTareas(tareas);
+  }
+
+  return (
+    <main>
+      <ul>
+        {tareas.map((t) => <li key={t.id}>{t.texto}</li>)}
+      </ul>
+      <button onClick={agregar}>Agregar</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Pulir vidrios
+li: Cien carteles para el Arcade
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Tarea = { id: number; texto: string; hecha: boolean };
+
+export default function App() {
+  const [tareas, setTareas] = useState<Tarea[]>([{ id: 1, texto: 'Pulir vidrios', hecha: false }]);
+
+  function agregar() {
+    const nueva = { id: 2, texto: 'Cien carteles para el Arcade', hecha: false };
+    setTareas([...tareas, nueva]);
+  }
+
+  return (
+    <main>
+      <ul>
+        {tareas.map((t) => <li key={t.id}>{t.texto}</li>)}
+      </ul>
+      <button onClick={agregar}>Agregar</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La tarea nueva aparece en el tablero, con una luz propia. El Ladrón deja de reírse.
+
+#### Imagen
+- Un tablero de tareas de vidrio en la pared del taller, de noche, con una fila nueva encendiéndose (sin letras legibles).
+- El Ladrón de Vidrios (una sombra delgada sin cara, con guantes de neón violeta y una capucha de humo) en una viga, molesto.
+- La cabeza de Vex (androide de vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio (lince de cristal); Flux en pijama (pijama cerrado gris con ribetes naranjas); Gheco.
+
+### Micro-misión R02-N11-P2 · La tarea hecha que no se tacha
+
+```meta
+lugar: El taller, de noche
+personajes: Vex, Gheco, el Ladrón de Vidrios
+criatura: ogre
+carta: Truco 2 | t.hecha = true cambia por dentro · map con una copia del que cambia · t.id === id ? { ...t, hecha: !t.hecha } : t
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Vex marca *Pulir vidrios* como hecha, pero la tarea no se tacha. El Ladrón cambió el vidrio por dentro: la tarea dice *hecha*, pero la pantalla no se enteró.
+
+#### Gheco sugiere
+Para cambiar **un** elemento de una lista del estado, se arma una lista nueva con `map`: el que cambia se reemplaza por una **copia** con el cambio, y los demás quedan como estaban:
+
+```tsx
+setTareas(tareas.map((t) => (t.id === id ? { ...t, hecha: !t.hecha } : t)));
+```
+
+#### Desafío
+Arreglá `alternar` para que haga una lista nueva con la copia.
+
+#### Pasos
+1. Tocá **Ejecutar**: la casilla se marca, pero la tarea no se tacha.
+2. Cambiá todo lo de adentro de `alternar` por `setTareas(tareas.map((t) => (t.id === id ? { ...t, hecha: !t.hecha } : t)));`.
+3. Tocá **Ejecutar**. La tarea tiene que quedar tachada (adentro de un `<s>`).
+
+#### Eventos
+```
+marcar li input
+```
+
+#### Estado
+```
+li s #
+li input @checked
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Tarea = { id: number; texto: string; hecha: boolean };
+
+export default function App() {
+  const [tareas, setTareas] = useState<Tarea[]>([
+    { id: 1, texto: 'Pulir vidrios', hecha: false },
+    { id: 2, texto: 'Encender hornos', hecha: false },
+  ]);
+
+  function alternar(id: number) {
+    const tarea = tareas.find((t) => t.id === id);
+    if (tarea) tarea.hecha = !tarea.hecha;
+    setTareas(tareas);
+  }
+
+  return (
+    <ul>
+      {tareas.map((t) => (
+        <li key={t.id}>
+          <input type="checkbox" checked={t.hecha} onChange={() => alternar(t.id)} />
+          {t.hecha ? <s>{t.texto}</s> : t.texto}
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li s #: 1
+li input @checked: sí
+li input @checked: no
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Tarea = { id: number; texto: string; hecha: boolean };
+
+export default function App() {
+  const [tareas, setTareas] = useState<Tarea[]>([
+    { id: 1, texto: 'Pulir vidrios', hecha: false },
+    { id: 2, texto: 'Encender hornos', hecha: false },
+  ]);
+
+  function alternar(id: number) {
+    setTareas(tareas.map((t) => (t.id === id ? { ...t, hecha: !t.hecha } : t)));
+  }
+
+  return (
+    <ul>
+      {tareas.map((t) => (
+        <li key={t.id}>
+          <input type="checkbox" checked={t.hecha} onChange={() => alternar(t.id)} />
+          {t.hecha ? <s>{t.texto}</s> : t.texto}
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+#### Al superarla
+*Pulir vidrios* se tacha con una raya de luz. El Ladrón pierde uno de sus guantes de neón al saltar de la viga.
+
+#### Imagen
+- Una fila del tablero de tareas tachada con una raya de luz; un guante de neón violeta cae al piso.
+- El Ladrón de Vidrios (sombra delgada sin cara, con un solo guante de neón violeta y capucha de humo) salta de una viga a otra.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco atrapa el guante.
+
+### Micro-misión R02-N11-P3 · El orden robado
+
+```meta
+lugar: El taller, de noche
+personajes: Vex, Gheco, Flux, el Ladrón de Vidrios
+criatura: ogre
+carta: Truco 3 | sort desordena la lista del estado · toSorted da una nueva · para mostrar ordenado, no se toca el estado
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Flux quiere ver las tareas ordenadas por prioridad, pero cada vez que el tablero se dibuja, el orden de las tareas **guardadas** cambia. El Ladrón usó `sort`, que desordena la lista del estado.
+
+#### Gheco sugiere
+`sort` ordena **la lista misma** (la del estado, a escondidas). `toSorted` devuelve una lista **nueva** ordenada, y el estado queda igual. Para **mostrar** ordenado, se calcula una lista nueva en cada dibujo:
+
+```tsx
+const ordenadas = tareas.toSorted((a, b) => a.prioridad - b.prioridad);
+```
+
+#### Desafío
+Cambiá `sort` por `toSorted`.
+
+#### Pasos
+1. Buscá `tareas.sort(`.
+2. Cambialo por `tareas.toSorted(`.
+3. Tocá **Ejecutar**. La lista se ve ordenada por prioridad, y el contador de abajo (que mira la primera tarea guardada) sigue diciendo `Primera guardada: Pulir vidrios`.
+
+#### Estado
+```
+li
+p
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Tarea = { id: number; texto: string; prioridad: number };
+
+export default function App() {
+  const [tareas] = useState<Tarea[]>([
+    { id: 1, texto: 'Pulir vidrios', prioridad: 3 },
+    { id: 2, texto: 'Cien carteles', prioridad: 1 },
+    { id: 3, texto: 'Encender hornos', prioridad: 2 },
+  ]);
+  const ordenadas = tareas.sort((a, b) => a.prioridad - b.prioridad);
+
+  return (
+    <main>
+      <ol>
+        {ordenadas.map((t) => <li key={t.id}>{t.texto}</li>)}
+      </ol>
+      <p>Primera guardada: {tareas[0].texto}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Cien carteles
+li: Encender hornos
+li: Pulir vidrios
+p: Primera guardada: Pulir vidrios
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Tarea = { id: number; texto: string; prioridad: number };
+
+export default function App() {
+  const [tareas] = useState<Tarea[]>([
+    { id: 1, texto: 'Pulir vidrios', prioridad: 3 },
+    { id: 2, texto: 'Cien carteles', prioridad: 1 },
+    { id: 3, texto: 'Encender hornos', prioridad: 2 },
+  ]);
+  const ordenadas = tareas.toSorted((a, b) => a.prioridad - b.prioridad);
+
+  return (
+    <main>
+      <ol>
+        {ordenadas.map((t) => <li key={t.id}>{t.texto}</li>)}
+      </ol>
+      <p>Primera guardada: {tareas[0].texto}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El tablero se ordena para mostrar, y la lista guardada queda intacta. El Ladrón, sin vidrios para cambiar, se acerca al último: el formulario de las tareas nuevas.
+
+#### Imagen
+- El tablero de tareas ordenado, con la lista guardada intacta en un cajón de vidrio aparte.
+- El Ladrón de Vidrios (sombra delgada sin cara, un guante de neón violeta, capucha de humo) se escurre hacia un formulario en la pared.
+- La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Flux en pijama; Gheco.
+
+### Micro-misión R02-N11-P4 · El tablero del taller
+
+```meta
+lugar: El taller, al amanecer
+personajes: Vex, Gheco, Flux, Jexa, el Ladrón de Vidrios
+criatura: dragon
+carta: Todo junto | el formulario avisa con onAgregar · cada fila con key · lo que falta se calcula · siempre copias
+recompensa: xp 30, oro 20
+```
+
+#### Escena
+El Ladrón se mete en la última pieza: el formulario para anotar tareas. Si lo vencen ahí, el tablero queda armado y el Ladrón no tiene más vidrios para cambiar. —Juntá todo lo que aprendiste en los Talleres —dice {mentor}, que bajó un tentáculo hasta la ventana.
+
+#### Gheco sugiere
+Hay tres cosas para completar:
+- **`NuevaTarea`** es un formulario: al enviar, avisa a la madre con `onAgregar(texto)`, y vacía el campo. Solo avisa si el texto tiene 3 letras o más.
+- **`App`** guarda la lista: agrega con una copia (`[...tareas, …]`).
+- **Lo que falta** (cuántas quedan sin hacer) **se calcula**: no es otro estado.
+
+Revisá también que cada fila tenga su `key`.
+
+#### Desafío
+Completá las tres partes del tablero.
+
+#### Pasos
+1. En `enviar`, cambiá el comentario `// avisar a la madre` por `onAgregar(texto); setTexto('');` (adentro del `if`, ya escrito).
+2. En `agregar`, cambiá el `___` por `setTareas([...tareas, { id: tareas.length + 1, texto: t, hecha: false }]);`.
+3. Cambiá `const faltan = ___;` por `const faltan = tareas.filter((t) => !t.hecha).length;`.
+4. Tocá **Ejecutar**. La prueba intenta agregar `ab` (corto: no se agrega) y después `Cien carteles`.
+
+#### Eventos
+```
+escribir #texto ab
+enviar form
+escribir #texto Cien carteles
+enviar form
+```
+
+#### Estado
+```
+li
+#texto @value
+p
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+type Tarea = { id: number; texto: string; hecha: boolean };
+
+function NuevaTarea({ onAgregar }: { onAgregar: (texto: string) => void }) {
+  const [texto, setTexto] = useState('');
+
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (texto.trim().length >= 3) {
+      // avisar a la madre
+    }
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <input id="texto" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <button>Anotar</button>
+    </form>
+  );
+}
+
+export default function App() {
+  const [tareas, setTareas] = useState<Tarea[]>([{ id: 1, texto: 'Pulir vidrios', hecha: true }]);
+
+  function agregar(t: string) {
+    ___
+  }
+
+  const faltan = ___;
+
+  return (
+    <main>
+      <NuevaTarea onAgregar={agregar} />
+      <ul>
+        {tareas.map((t) => <li key={t.id}>{t.hecha ? <s>{t.texto}</s> : t.texto}</li>)}
+      </ul>
+      <p>{faltan > 0 ? `Faltan ${faltan}` : '¡Todo hecho!'}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Pulir vidrios
+li: Cien carteles
+#texto @value: (vacío)
+p: Faltan 1
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+type Tarea = { id: number; texto: string; hecha: boolean };
+
+function NuevaTarea({ onAgregar }: { onAgregar: (texto: string) => void }) {
+  const [texto, setTexto] = useState('');
+
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (texto.trim().length >= 3) {
+      onAgregar(texto);
+      setTexto('');
+    }
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <input id="texto" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <button>Anotar</button>
+    </form>
+  );
+}
+
+export default function App() {
+  const [tareas, setTareas] = useState<Tarea[]>([{ id: 1, texto: 'Pulir vidrios', hecha: true }]);
+
+  function agregar(t: string) {
+    setTareas([...tareas, { id: tareas.length + 1, texto: t, hecha: false }]);
+  }
+
+  const faltan = tareas.filter((t) => !t.hecha).length;
+
+  return (
+    <main>
+      <NuevaTarea onAgregar={agregar} />
+      <ul>
+        {tareas.map((t) => <li key={t.id}>{t.hecha ? <s>{t.texto}</s> : t.texto}</li>)}
+      </ul>
+      <p>{faltan > 0 ? `Faltan ${faltan}` : '¡Todo hecho!'}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La tarea se anota, el campo se vacía y el tablero dice *Faltan 1*. El Ladrón de Vidrios intenta cambiar un último vidrio, pero cada pieza ya hace sus copias, y no encuentra ninguno que cambiar a escondidas. Se deshace en humo, y lo único que queda de él es su otro guante.
+
+Amanece sobre los Talleres. Flux, todavía en pijama, trae el marco del torso, con los paneles, y dos brazos de vidrio que fabricó durante la noche. —Te los ganaste.
+
+{mentor} baja todos sus tentáculos sobre el taller. Hilos de luz se conectan a la cabeza de Vex, al torso, a los brazos. Las piezas se encastran solas, una en otra, como en un cartel. Las líneas de neón se encienden de la cabeza hasta las manos.
+
+Vex levanta una mano. La mira. Mueve los dedos, uno por uno. —Eso no lo tenía.
+
+En el centro del pecho, el hueco rectangular sigue vacío. Nadie dice nada. Vatio le lame la mano nueva.
+
+#### Imagen
+- El taller de Flux al amanecer, con luz dorada entrando por los vidrios; tentáculos de neón violeta de Jexa bajan y conectan piezas.
+- Vex con cabeza, torso y brazos (androide de vitral celeste y violeta unidos por líneas de neón cian encendidas, pelo corto de fibras de luz violeta, ojos cian; chaqueta técnica corta, cerrada y opaca, de cuello alto, color obsidiana con ribetes cian; la chaqueta, cerrada, tiene un recorte rectangular en el pecho que deja ver el hueco vacío de esquinas redondeadas; todavía sin piernas, apoyada sobre la base flotante) mira su mano nueva.
+- Vatio (lince de cristal con vetas celestes) le lame la mano; Flux en pijama sonríe; Gheco sostiene un guante de neón violeta, lo único que quedó del Ladrón.

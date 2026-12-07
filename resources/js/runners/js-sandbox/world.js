@@ -290,7 +290,6 @@
     // Con eso se cuenta cuántas veces se dibujó cada componente (la Bestia del Parpadeo) y se arma el árbol del tablero.
     const FUNCTION_LIKE = new Set([0, 1, 11, 14, 15]);
     const renders = new Map();
-    const lastSeen = new WeakMap();
     let reactRoot = null;
     const componentName = (fiber) => {
         const type = fiber.tag === 14 || fiber.tag === 15 ? (fiber.type?.type ?? fiber.type) : fiber.tag === 11 ? (fiber.type?.render ?? fiber.type) : fiber.type;
@@ -301,6 +300,19 @@
             const isComponent = FUNCTION_LIKE.has(node.tag);
             visit(node, depth, isComponent);
             eachFiber(node.child, visit, depth + (isComponent ? 1 : 0));
+        }
+    }
+    // Como las React Developer Tools: una pieza se dibujó si React llamó a su función en este «commit» (la marca
+    // PerformedWork). Una rama que React ni tocó (sus hijos son los mismos de antes) conserva marcas viejas: se saltea.
+    // Así se cuentan también las piezas que solo leen un contexto, sin props ni estado que cambien.
+    const PERFORMED_WORK = 1;
+    function countRenders(fiber, untouched) {
+        for (let node = fiber; node; node = node.sibling) {
+            if (!untouched && FUNCTION_LIKE.has(node.tag) && (node.flags & PERFORMED_WORK)) {
+                const name = componentName(node);
+                renders.set(name, (renders.get(name) ?? 0) + 1);
+            }
+            countRenders(node.child, untouched || (node.alternate !== null && node.child === node.alternate.child));
         }
     }
     if (CONFIG.react) {
@@ -314,17 +326,7 @@
             onCommitFiberUnmount() {},
             onCommitFiberRoot(id, root) {
                 reactRoot = root;
-                eachFiber(root.current.child, (fiber, depth, isComponent) => {
-                    if (!isComponent) return;
-                    // Se dibujó si es nuevo, o si cambiaron sus props o sus hooks (React arma hooks nuevos en cada dibujo).
-                    const seen = lastSeen.get(fiber) ?? (fiber.alternate && lastSeen.get(fiber.alternate));
-                    if (seen && seen.props === fiber.memoizedProps && seen.state === fiber.memoizedState) return;
-                    const record = { props: fiber.memoizedProps, state: fiber.memoizedState };
-                    lastSeen.set(fiber, record);
-                    if (fiber.alternate) lastSeen.set(fiber.alternate, record);
-                    const name = componentName(fiber);
-                    renders.set(name, (renders.get(name) ?? 0) + 1);
-                });
+                countRenders(root.current.child, root.current.alternate !== null && root.current.child === root.current.alternate.child);
                 boardChanged();
             },
         });

@@ -2903,3 +2903,2537 @@ Bru aprieta las flechas y Vatio salta de baldosa en baldosa, que se encienden a 
 - Una plaza con baldosas de luz numeradas; Vatio (lince de cristal cachorro con vetas celestes) saltando sobre la baldosa *2*, que se enciende.
 - Bru (8 años, campera amarilla cerrada) riéndose, con una linterna de juguete cayéndose de la mano.
 - Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) en su base flotante, con una tarjeta de receta que dice *useTecla*; Gheco sobre una baldosa.
+
+## R03-N05 · Pensar en React: la tienda de Lumen
+
+```meta
+tipo: tema
+padre: R03-N04
+precio: 10
+criatura: ogre
+temas: react.arquitectura
+usa: react.componentes, react.props, react.estado, react.listas, react.formularios
+```
+
+### Crónica
+
+Al final de la pasarela de las Avenidas está el puesto de **la señora Lumen**: una señora mayor con anteojos de prisma y un chal violeta, que vende prismas de todos los colores. Su cartel es un desastre: una sola pieza gigante que hace todo, con números que no coinciden y un buscador que no busca nada.
+
+—Lo armó un sobrino —suspira Lumen—. Muy voluntarioso. ¿Me lo arreglás, querida? Te convido un té de luz.
+
+Vex lo mira con cuidado antes de tocar nada. Jexa le dijo una vez cómo se piensa una pantalla en Prismalia: **primero se dibujan las piezas, después se decide qué se recuerda y dónde**.
+
+### Objetivos
+
+- Pensar una pantalla en **cinco pasos**: piezas, versión quieta, estado mínimo, dónde vive el estado y flujo de abajo hacia arriba.
+- Partir una pieza grande en piezas chicas.
+- Guardar el **estado mínimo**: lo que se puede calcular, se calcula (el **ogro** del estado duplicado).
+- **Levantar el estado** a la pieza madre cuando dos hermanas lo necesitan.
+- Mandar funciones hacia abajo para que las hijas avisen hacia arriba («la luz baja; los avisos suben»).
+
+### Antes de empezar
+
+- R02 entero: piezas, props, estado, eventos, listas y formularios controlados.
+- R03-N01: lo que se calcula no va en un efecto.
+- `filter` y `toSorted` (una copia ordenada) están en la Feria (JavaScript), R03.
+
+### Explicación
+
+#### Los cinco pasos
+1. **Dibujá las piezas.** Mirá la pantalla y encerrá cada parte en una caja: el buscador, la lista, cada fila, el carrito. Cada caja es una pieza. Una pieza hace **una** cosa.
+2. **Armá una versión quieta.** Primero que se vea, con datos fijos y props, sin estado.
+3. **Encontrá el estado mínimo.** ¿Qué cambia con el tiempo y **no** se puede calcular? Eso es estado. Lo demás se calcula.
+4. **Decidí dónde vive.** Buscá **todas** las piezas que lo usan y ponelo en la madre común más cercana.
+5. **Avisá hacia arriba.** Las hijas reciben funciones por props (`onCambiar`) y las llaman cuando pasa algo.
+
+#### ¿Es estado o se calcula?
+| Dato | ¿Estado? |
+|---|---|
+| la lista de prismas (viene fija) | no: es un dato fijo, o una prop |
+| lo que escribiste en el buscador | **sí**: cambia y no se calcula |
+| si «solo con stock» está marcado | **sí** |
+| los prismas que se muestran | no: se **calcula** filtrando la lista |
+| cuántos hay en el carrito | no: es `carrito.length` |
+| el total a pagar | no: se suma con el carrito |
+
+#### El ogro del estado duplicado
+```tsx
+const [carrito, setCarrito] = useState<Prisma[]>([]);
+const [cuantos, setCuantos] = useState(0);   // ✗ se puede calcular
+```
+Dos estados que dicen lo mismo terminan diciendo cosas distintas: alguien actualiza uno y se olvida del otro. `const cuantos = carrito.length;` nunca se equivoca.
+
+#### Levantar el estado
+```tsx
+function Buscador({ texto, onCambiar }: { texto: string; onCambiar: (t: string) => void }) {
+  return <input value={texto} onChange={(e) => onCambiar(e.target.value)} />;
+}
+
+export default function Tienda() {
+  const [texto, setTexto] = useState('');                       // vive en la madre
+  const visibles = prismas.filter((p) => p.nombre.includes(texto));
+  return (
+    <>
+      <Buscador texto={texto} onCambiar={setTexto} />           {/* la luz baja… */}
+      <Lista prismas={visibles} />
+    </>
+  );
+}
+```
+El `Buscador` y la `Lista` son **hermanas**: ninguna ve el estado de la otra. Por eso `texto` sube a la madre, que se lo da a las dos. El buscador **avisa** con `onCambiar`: la luz baja y los avisos suben.
+
+### Código de ejemplo
+
+```tsx
+import { useState } from 'react';
+
+type Prisma = { id: number; nombre: string; precio: number; stock: number };
+
+const prismas: Prisma[] = [
+  { id: 1, nombre: 'Prisma cian', precio: 3, stock: 5 },
+  { id: 2, nombre: 'Prisma violeta', precio: 4, stock: 0 },
+  { id: 3, nombre: 'Prisma dorado', precio: 9, stock: 2 },
+];
+
+function Fila({ prisma }: { prisma: Prisma }) {
+  return <li>{prisma.nombre}: {prisma.precio} prismas{prisma.stock === 0 && ' (agotado)'}</li>;
+}
+
+export default function Tienda() {
+  const [texto, setTexto] = useState('');
+  const visibles = prismas.filter((p) => p.nombre.toLowerCase().includes(texto.toLowerCase()));
+
+  return (
+    <main>
+      <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar" />
+      <ul>{visibles.map((p) => <Fila key={p.id} prisma={p} />)}</ul>
+      <p>Mostrando {visibles.length} de {prismas.length}</p>
+    </main>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+Así se piensa cualquier pantalla, de una tienda a un juego: cuando sabés qué es estado, qué se calcula y dónde vive cada cosa, el código se escribe casi solo, y los errores raros («este número no coincide con aquel») desaparecen.
+
+### Errores habituales
+
+**Ogro: el estado duplicado.** Dos estados que dicen lo mismo, o un estado que se puede calcular. Calculalo.
+
+**El estado en la hija equivocada.** Si la hermana lo necesita, no lo ve. Subilo a la madre común.
+
+**Copiar una prop en un estado.** `const [lista, setLista] = useState(props.prismas)` se queda con la primera versión y no se entera si la madre la cambia. Usá la prop directamente.
+
+### Referencias
+
+- [Pensar en React](https://es.react.dev/learn/thinking-in-react) (en castellano).
+- [Compartir el estado entre componentes](https://es.react.dev/learn/sharing-state-between-components) (en castellano).
+- [Elegir la estructura del estado](https://es.react.dev/learn/choosing-the-state-structure) (en castellano).
+
+### Micro-misión R03-N05-P1 · La fila de cada prisma
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, la señora Lumen
+carta: Dibujar las piezas | cada parte de la pantalla, una pieza · una pieza hace una cosa · <Fila prisma={p} /> en el map
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Lo primero que hace Vex es **dibujar cajas** sobre el cartel de Lumen: la lista, y adentro, cada fila. —Cada fila es igual a las otras —dice—. Es una pieza.
+
+#### Gheco sugiere
+Si el `map` arma algo con varias partes, conviene que cada elemento sea **una pieza**:
+
+```tsx
+function Fila({ prisma }: { prisma: Prisma }) {
+  return <li>{prisma.nombre}: {prisma.precio} prismas</li>;
+}
+
+{prismas.map((p) => <Fila key={p.id} prisma={p} />)}
+```
+
+La `key` va en la pieza que devuelve el `map` (en `<Fila>`), no adentro de ella.
+
+#### Desafío
+Usá la pieza `Fila` en el `map`.
+
+#### Pasos
+1. Mirá la pieza `Fila`: ya está escrita.
+2. En el `map`, cambiá `<li key={p.id}>{p.nombre}: {p.precio} prismas</li>` por `<Fila key={p.id} prisma={p} />`.
+3. Tocá **Ejecutar**. En las piezas tienen que aparecer las tres `Fila`.
+
+#### Estado
+```
+componentes
+```
+
+#### Código inicial
+```tsx
+type Prisma = { id: number; nombre: string; precio: number };
+
+const prismas: Prisma[] = [
+  { id: 1, nombre: 'Cian', precio: 3 },
+  { id: 2, nombre: 'Violeta', precio: 4 },
+  { id: 3, nombre: 'Dorado', precio: 9 },
+];
+
+function Fila({ prisma }: { prisma: Prisma }) {
+  return <li>{prisma.nombre}: {prisma.precio} prismas</li>;
+}
+
+export default function Tienda() {
+  return (
+    <ul>
+      {prismas.map((p) => <li key={p.id}>{p.nombre}: {p.precio} prismas</li>)}
+    </ul>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+componentes: Tienda
+componentes:   Fila (prisma={ id: 1, nombre: 'Cian', precio: 3 })
+componentes:   Fila (prisma={ id: 2, nombre: 'Violeta', precio: 4 })
+componentes:   Fila (prisma={ id: 3, nombre: 'Dorado', precio: 9 })
+```
+
+#### Solución
+```tsx
+type Prisma = { id: number; nombre: string; precio: number };
+
+const prismas: Prisma[] = [
+  { id: 1, nombre: 'Cian', precio: 3 },
+  { id: 2, nombre: 'Violeta', precio: 4 },
+  { id: 3, nombre: 'Dorado', precio: 9 },
+];
+
+function Fila({ prisma }: { prisma: Prisma }) {
+  return <li>{prisma.nombre}: {prisma.precio} prismas</li>;
+}
+
+export default function Tienda() {
+  return (
+    <ul>
+      {prismas.map((p) => <Fila key={p.id} prisma={p} />)}
+    </ul>
+  );
+}
+```
+
+#### Al superarla
+Las tres filas se encienden, cada una en su cajita. Lumen se acomoda los anteojos de prisma. —Ah, mirá vos. Ahora cada una es una cosa.
+
+#### Imagen
+- Un puesto de pasarela lleno de prismas de colores, con un cartel de tres filas recuadradas en cajitas de luz.
+- La señora Lumen (señora mayor, anteojos de prisma, chal violeta, delantal lleno de prismas) se acomoda los anteojos.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) dibuja cajas en el aire con el dedo; Gheco sobre el mostrador.
+
+### Micro-misión R03-N05-P2 · El ogro de los dos números
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, la señora Lumen
+criatura: ogre
+carta: Estado mínimo | lo que se calcula no es estado · const cuantos = carrito.length · dos estados que dicen lo mismo terminan peleados
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El carrito del puesto tiene dos números: la lista de lo que llevás y **cuántos** llevás. Un **ogro** se encargó de que nunca coincidan: al sacar un prisma, la lista se achica pero el número no.
+
+#### Gheco sugiere
+`cuantos` se puede **calcular**: es `carrito.length`. Guardarlo en otro estado es buscarse problemas, porque hay que acordarse de actualizar los dos.
+
+```tsx
+const [cuantos, setCuantos] = useState(0);   // ✗
+const cuantos = carrito.length;               // ✓ nunca se equivoca
+```
+
+#### Desafío
+Sacá el estado `cuantos` y calculalo.
+
+#### Pasos
+1. Tocá **Ejecutar**: después de agregar dos y sacar uno, dice `2` pero hay `1`.
+2. Cambiá `const [cuantos, setCuantos] = useState(0);` por `const cuantos = carrito.length;`.
+3. En `agregar`, borrá `setCuantos(cuantos + 1);`.
+4. Tocá **Ejecutar**. Tiene que decir `Llevás 1`.
+
+#### Eventos
+```
+click button "Agregar cian"
+click button "Agregar violeta"
+click button "Sacar el último"
+```
+
+#### Estado
+```
+li #
+.cuantos
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+export default function Carrito() {
+  const [carrito, setCarrito] = useState<string[]>([]);
+  const [cuantos, setCuantos] = useState(0);
+
+  function agregar(prisma: string) {
+    setCarrito([...carrito, prisma]);
+    setCuantos(cuantos + 1);
+  }
+
+  return (
+    <main>
+      <button onClick={() => agregar('cian')}>Agregar cian</button>
+      <button onClick={() => agregar('violeta')}>Agregar violeta</button>
+      <button onClick={() => setCarrito(carrito.slice(0, -1))}>Sacar el último</button>
+      <ul>{carrito.map((p, i) => <li key={i}>{p}</li>)}</ul>
+      <p className="cuantos">Llevás {cuantos}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 1
+.cuantos: Llevás 1
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+export default function Carrito() {
+  const [carrito, setCarrito] = useState<string[]>([]);
+  const cuantos = carrito.length;
+
+  function agregar(prisma: string) {
+    setCarrito([...carrito, prisma]);
+  }
+
+  return (
+    <main>
+      <button onClick={() => agregar('cian')}>Agregar cian</button>
+      <button onClick={() => agregar('violeta')}>Agregar violeta</button>
+      <button onClick={() => setCarrito(carrito.slice(0, -1))}>Sacar el último</button>
+      <ul>{carrito.map((p, i) => <li key={i}>{p}</li>)}</ul>
+      <p className="cuantos">Llevás {cuantos}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El número y la lista, por fin, dicen lo mismo. El ogro intenta despegarlos, pero no hay nada que despegar: el número **sale** de la lista. —Un número menos para cuidar —dice Lumen—. Como debe ser.
+
+#### Imagen
+- Un carrito de vidrio con un solo prisma cian adentro y un cartelito con el número *1*; un ogro de vidrio rajado tironea del cartelito sin poder sacarlo.
+- La señora Lumen (anteojos de prisma, chal violeta) asiente.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) y Gheco miran el carrito.
+
+### Micro-misión R03-N05-P3 · El buscador que nadie escuchaba
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, la señora Lumen, Jexa
+carta: Levantar el estado | dos hermanas usan un dato → vive en la madre · la madre lo baja por props · la hija avisa con onCambiar
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+El buscador del puesto tiene su propio estado, encerrado adentro. Escribís *dor* y no pasa nada: la lista, que es su **hermana**, no se entera. Jexa baja un tentáculo. —La luz baja; los avisos suben. Lo que comparten dos hermanas lo guarda su madre.
+
+#### Gheco sugiere
+Cuando dos piezas hermanas necesitan el mismo dato, el estado **sube** a la madre común:
+
+```tsx
+export default function Tienda() {
+  const [texto, setTexto] = useState('');
+  const visibles = prismas.filter((p) => p.nombre.includes(texto));
+  return (
+    <>
+      <Buscador texto={texto} onCambiar={setTexto} />
+      <Lista prismas={visibles} />
+    </>
+  );
+}
+```
+
+`Buscador` ya no tiene estado: recibe `texto` para mostrar y `onCambiar` para **avisar** lo que se escribió.
+
+#### Desafío
+Subí el estado del buscador a `Tienda`.
+
+#### Pasos
+1. En `Buscador`, borrá la línea del `useState`. Cambiá su firma por `function Buscador({ texto, onCambiar }: { texto: string; onCambiar: (t: string) => void })`.
+2. En el `<input>` del buscador: `value={texto}` y `onChange={(e) => onCambiar(e.target.value)}`.
+3. En `Tienda`, arriba: `const [texto, setTexto] = useState('');`.
+4. Cambiá `const visibles = prismas;` por `const visibles = prismas.filter((p) => p.nombre.includes(texto));`.
+5. Cambiá `<Buscador />` por `<Buscador texto={texto} onCambiar={setTexto} />`.
+6. Tocá **Ejecutar**. Al escribir *Dor*, tiene que quedar solo el dorado.
+
+#### Eventos
+```
+escribir #buscar Dor
+```
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Prisma = { id: number; nombre: string };
+
+const prismas: Prisma[] = [
+  { id: 1, nombre: 'Cian' },
+  { id: 2, nombre: 'Violeta' },
+  { id: 3, nombre: 'Dorado' },
+];
+
+function Buscador() {
+  const [texto, setTexto] = useState('');
+  return <input id="buscar" value={texto} onChange={(e) => setTexto(e.target.value)} />;
+}
+
+function Lista({ prismas }: { prismas: Prisma[] }) {
+  return <ul>{prismas.map((p) => <li key={p.id}>{p.nombre}</li>)}</ul>;
+}
+
+export default function Tienda() {
+  const visibles = prismas;
+  return (
+    <main>
+      <Buscador />
+      <Lista prismas={visibles} />
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Dorado
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Prisma = { id: number; nombre: string };
+
+const prismas: Prisma[] = [
+  { id: 1, nombre: 'Cian' },
+  { id: 2, nombre: 'Violeta' },
+  { id: 3, nombre: 'Dorado' },
+];
+
+function Buscador({ texto, onCambiar }: { texto: string; onCambiar: (t: string) => void }) {
+  return <input id="buscar" value={texto} onChange={(e) => onCambiar(e.target.value)} />;
+}
+
+function Lista({ prismas }: { prismas: Prisma[] }) {
+  return <ul>{prismas.map((p) => <li key={p.id}>{p.nombre}</li>)}</ul>;
+}
+
+export default function Tienda() {
+  const [texto, setTexto] = useState('');
+  const visibles = prismas.filter((p) => p.nombre.includes(texto));
+  return (
+    <main>
+      <Buscador texto={texto} onCambiar={setTexto} />
+      <Lista prismas={visibles} />
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Escribís *Dor* y los otros prismas se apagan, suavemente. Solo queda el dorado, brillando. Lumen aplaude con las manos llenas de anillos. —¡Ahora busca!
+
+#### Imagen
+- El cartel del puesto con un buscador que dice *Dor* y un solo prisma dorado encendido; los demás apagados.
+- Un tentáculo de neón violeta de Jexa baja desde arriba, uniendo el buscador y la lista con un hilo de luz.
+- La señora Lumen (anteojos de prisma, chal violeta) aplaude; Vex (androide de vitral con torso y brazos) y Gheco miran.
+
+### Micro-misión R03-N05-P4 · Solo los que hay
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, la señora Lumen
+carta: Dos filtros | cada estado que cambia, en la madre · se combinan al calcular · checked y onChange con e.target.checked
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Lumen quiere una cajita para marcar **«Solo con stock»**: que se escondan los prismas agotados. Y que funcione junto con el buscador.
+
+#### Gheco sugiere
+`soloStock` es otro estado (cambia y no se calcula), y lo usan la casilla y la lista: también vive en la madre. Los dos filtros se **combinan** al calcular:
+
+```tsx
+const visibles = prismas
+  .filter((p) => p.nombre.includes(texto))
+  .filter((p) => !soloStock || p.stock > 0);
+```
+
+Una casilla controlada usa `checked` y `e.target.checked` (R02-N09).
+
+#### Desafío
+Agregale a la tienda el filtro de stock.
+
+#### Pasos
+1. En `Tienda`, agregá `const [soloStock, setSoloStock] = useState(false);`.
+2. Pasale a `Filtros` las props `soloStock={soloStock}` y `onSoloStock={setSoloStock}`.
+3. En `visibles`, agregá `.filter((p) => !soloStock || p.stock > 0)` después del primer `filter`.
+4. Tocá **Ejecutar**. Marcando la casilla y buscando *o*, tienen que quedar *Dorado* y *Rosa*.
+
+#### Eventos
+```
+marcar #stock
+escribir #buscar o
+```
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Prisma = { id: number; nombre: string; stock: number };
+
+const prismas: Prisma[] = [
+  { id: 1, nombre: 'Cian', stock: 5 },
+  { id: 2, nombre: 'Violeta', stock: 0 },
+  { id: 3, nombre: 'Dorado', stock: 2 },
+  { id: 4, nombre: 'Rosa', stock: 1 },
+];
+
+type FiltrosProps = {
+  texto: string;
+  onTexto: (t: string) => void;
+  soloStock: boolean;
+  onSoloStock: (v: boolean) => void;
+};
+
+function Filtros({ texto, onTexto, soloStock, onSoloStock }: FiltrosProps) {
+  return (
+    <div>
+      <input id="buscar" value={texto} onChange={(e) => onTexto(e.target.value)} />
+      <label>
+        <input id="stock" type="checkbox" checked={soloStock} onChange={(e) => onSoloStock(e.target.checked)} />
+        Solo con stock
+      </label>
+    </div>
+  );
+}
+
+export default function Tienda() {
+  const [texto, setTexto] = useState('');
+  const visibles = prismas.filter((p) => p.nombre.includes(texto));
+
+  return (
+    <main>
+      <Filtros texto={texto} onTexto={setTexto} />
+      <ul>{visibles.map((p) => <li key={p.id}>{p.nombre}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Dorado
+li: Rosa
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Prisma = { id: number; nombre: string; stock: number };
+
+const prismas: Prisma[] = [
+  { id: 1, nombre: 'Cian', stock: 5 },
+  { id: 2, nombre: 'Violeta', stock: 0 },
+  { id: 3, nombre: 'Dorado', stock: 2 },
+  { id: 4, nombre: 'Rosa', stock: 1 },
+];
+
+type FiltrosProps = {
+  texto: string;
+  onTexto: (t: string) => void;
+  soloStock: boolean;
+  onSoloStock: (v: boolean) => void;
+};
+
+function Filtros({ texto, onTexto, soloStock, onSoloStock }: FiltrosProps) {
+  return (
+    <div>
+      <input id="buscar" value={texto} onChange={(e) => onTexto(e.target.value)} />
+      <label>
+        <input id="stock" type="checkbox" checked={soloStock} onChange={(e) => onSoloStock(e.target.checked)} />
+        Solo con stock
+      </label>
+    </div>
+  );
+}
+
+export default function Tienda() {
+  const [texto, setTexto] = useState('');
+  const [soloStock, setSoloStock] = useState(false);
+  const visibles = prismas
+    .filter((p) => p.nombre.includes(texto))
+    .filter((p) => !soloStock || p.stock > 0);
+
+  return (
+    <main>
+      <Filtros texto={texto} onTexto={setTexto} soloStock={soloStock} onSoloStock={setSoloStock} />
+      <ul>{visibles.map((p) => <li key={p.id}>{p.nombre}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El violeta, agotado, se esconde; el cian, que no tiene *o*, también. Quedan el dorado y el rosa, uno al lado del otro. —El rosa me queda uno solo —dice Lumen—. Lo guardo para vos.
+
+#### Imagen
+- El cartel del puesto con una casilla marcada *Solo con stock* y dos prismas encendidos: uno dorado y uno rosa.
+- La señora Lumen (anteojos de prisma, chal violeta, delantal con prismas) separa el prisma rosa.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) marca la casilla; Gheco sobre el cartel.
+
+### Micro-misión R03-N05-P5 · Del más barato al más caro
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, la señora Lumen, Lía
+carta: Ordenar sin tocar | lista.toSorted((a, b) => a.precio - b.precio) · una copia ordenada · el orden elegido es estado, la lista ordenada se calcula
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Lía llega con tres prismas de ahorro y quiere ver primero los **más baratos**. Lumen agrega un selector: *Como vienen* o *Por precio*. Los prismas vienen de un archivo, `datos.ts`.
+
+#### Gheco sugiere
+El **orden elegido** es estado (cambia y no se calcula). La **lista ordenada** se calcula, sin tocar la original:
+
+```tsx
+const ordenados = orden === 'precio'
+  ? visibles.toSorted((a, b) => a.precio - b.precio)
+  : visibles;
+```
+
+`toSorted` devuelve una **copia** ordenada (`sort` cambiaría la lista original: el truco del Ladrón de Vidrios). Restar los precios ordena de menor a mayor. (Está en la Feria, R03.)
+
+#### Desafío
+Agregale a la tienda el orden por precio.
+
+#### Pasos
+1. En `Tienda`, agregá `const [orden, setOrden] = useState('como-vienen');`.
+2. En el `<select>`, poné `value={orden}` y `onChange={(e) => setOrden(e.target.value)}`.
+3. Debajo de `visibles`, calculá `ordenados` como arriba.
+4. En el `map`, cambiá `visibles` por `ordenados`.
+5. Tocá **Ejecutar**. Por precio: *Cian*, *Violeta*, *Rosa*, *Dorado*.
+
+#### Archivos
+datos.ts
+```typescript
+export type Prisma = { id: number; nombre: string; precio: number };
+
+export const prismas: Prisma[] = [
+  { id: 1, nombre: 'Dorado', precio: 9 },
+  { id: 2, nombre: 'Cian', precio: 3 },
+  { id: 3, nombre: 'Rosa', precio: 5 },
+  { id: 4, nombre: 'Violeta', precio: 4 },
+];
+```
+
+#### Eventos
+```
+elegir #orden precio
+```
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { prismas } from './datos';
+
+export default function Tienda() {
+  const visibles = prismas;
+
+  return (
+    <main>
+      <select id="orden">
+        <option value="como-vienen">Como vienen</option>
+        <option value="precio">Por precio</option>
+      </select>
+      <ul>{visibles.map((p) => <li key={p.id}>{p.nombre}: {p.precio}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Cian: 3
+li: Violeta: 4
+li: Rosa: 5
+li: Dorado: 9
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { prismas } from './datos';
+
+export default function Tienda() {
+  const [orden, setOrden] = useState('como-vienen');
+  const visibles = prismas;
+  const ordenados = orden === 'precio'
+    ? visibles.toSorted((a, b) => a.precio - b.precio)
+    : visibles;
+
+  return (
+    <main>
+      <select id="orden" value={orden} onChange={(e) => setOrden(e.target.value)}>
+        <option value="como-vienen">Como vienen</option>
+        <option value="precio">Por precio</option>
+      </select>
+      <ul>{ordenados.map((p) => <li key={p.id}>{p.nombre}: {p.precio}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Los prismas se acomodan solos, del más barato al más caro. Lía cuenta sus monedas: le alcanza para el cian. Y la lista original, en `datos.ts`, sigue en su orden, intacta.
+
+#### Imagen
+- El cartel del puesto con cuatro prismas ordenados de menor a mayor precio, como una escalera de luz.
+- Lía (12 años, campera cerrada violeta, trenza) cuenta tres monedas en la mano.
+- La señora Lumen (anteojos de prisma, chal violeta) le muestra el prisma cian; Vex (androide de vitral con torso y brazos) y Gheco al lado.
+
+### Micro-misión R03-N05-P6 · La tienda entera
+
+```meta
+lugar: El puesto de la señora Lumen
+personajes: Vex, Gheco, la señora Lumen, Vatio
+carta: Pensar en React | piezas · estado mínimo (texto, carrito) · vive en la madre · lo demás se calcula (visibles, total) · las hijas avisan
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Lo último: el **carrito**. Cada fila tiene un botón **Llevar**, y abajo tiene que verse el **total**. Vex junta todo lo que aprendió: piezas chicas, estado mínimo en la madre, y lo demás calculado.
+
+#### Gheco sugiere
+Pensalo en pasos:
+- **Estado mínimo:** `texto` (lo que se busca) y `carrito` (los prismas elegidos). Nada más.
+- **Se calcula:** `visibles` (con el filtro) y `total` (sumando los precios del carrito).
+- **Avisos:** `Fila` recibe `onLlevar` y lo llama con su prisma.
+
+Para sumar, `reduce` (en la Feria, R03):
+```tsx
+const total = carrito.reduce((suma, p) => suma + p.precio, 0);
+```
+
+#### Desafío
+Agregale el carrito a la tienda.
+
+#### Pasos
+1. En `Fila`, agregá la prop `onLlevar: (p: Prisma) => void` al tipo y a la desestructuración, y un botón: `<button onClick={() => onLlevar(prisma)}>Llevar</button>`.
+2. En `Tienda`, agregá `const [carrito, setCarrito] = useState<Prisma[]>([]);`.
+3. Calculá `const total = carrito.reduce((suma, p) => suma + p.precio, 0);`.
+4. En el `map`, pasale a cada `Fila` la prop `onLlevar={(p) => setCarrito([...carrito, p])}`.
+5. En el `<p className="total">`, mostrá `Total: {total} prismas`.
+6. Tocá **Ejecutar**. Llevando el cian y el dorado: `Total: 12 prismas`.
+
+#### Eventos
+```
+click li:nth-child(1) button
+escribir #buscar Dor
+click li:nth-child(1) button
+```
+
+#### Estado
+```
+.total
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Prisma = { id: number; nombre: string; precio: number };
+
+const prismas: Prisma[] = [
+  { id: 1, nombre: 'Cian', precio: 3 },
+  { id: 2, nombre: 'Violeta', precio: 4 },
+  { id: 3, nombre: 'Dorado', precio: 9 },
+];
+
+function Fila({ prisma }: { prisma: Prisma }) {
+  return <li>{prisma.nombre}: {prisma.precio} </li>;
+}
+
+export default function Tienda() {
+  const [texto, setTexto] = useState('');
+  const visibles = prismas.filter((p) => p.nombre.includes(texto));
+
+  return (
+    <main>
+      <input id="buscar" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <ul>{visibles.map((p) => <Fila key={p.id} prisma={p} />)}</ul>
+      <p className="total"></p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.total: Total: 12 prismas
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Prisma = { id: number; nombre: string; precio: number };
+
+const prismas: Prisma[] = [
+  { id: 1, nombre: 'Cian', precio: 3 },
+  { id: 2, nombre: 'Violeta', precio: 4 },
+  { id: 3, nombre: 'Dorado', precio: 9 },
+];
+
+function Fila({ prisma, onLlevar }: { prisma: Prisma; onLlevar: (p: Prisma) => void }) {
+  return <li>{prisma.nombre}: {prisma.precio} <button onClick={() => onLlevar(prisma)}>Llevar</button></li>;
+}
+
+export default function Tienda() {
+  const [texto, setTexto] = useState('');
+  const [carrito, setCarrito] = useState<Prisma[]>([]);
+  const visibles = prismas.filter((p) => p.nombre.includes(texto));
+  const total = carrito.reduce((suma, p) => suma + p.precio, 0);
+
+  return (
+    <main>
+      <input id="buscar" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <ul>{visibles.map((p) => <Fila key={p.id} prisma={p} onLlevar={(p) => setCarrito([...carrito, p])} />)}</ul>
+      <p className="total">Total: {total} prismas</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El cartel de Lumen funciona entero: buscás, llevás, y el total se suma solo. Lumen le sirve a Vex un té de luz en una taza de vidrio, aunque Vex no sabe muy bien si puede tomarlo. Vatio, por las dudas, lo lame.
+
+#### Imagen
+- El puesto de Lumen con el cartel nuevo funcionando: buscador, filas con botones *Llevar* y un total de *12* brillando abajo.
+- La señora Lumen (anteojos de prisma, chal violeta, delantal lleno de prismas) sirve un té de luz en una taza de vidrio.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) sostiene la taza, dudando; Vatio (lince de cristal cachorro) la lame; Gheco se ríe.
+
+## R03-N06 · useReducer: la Central del tranvía
+
+```meta
+tipo: tema
+padre: R03-N05
+precio: 10
+criatura: ogre
+temas: react.reducer
+usa: react.estado, react.eventos, cal.tipos
+```
+
+### Crónica
+
+El tranvía de luz tiene una **Central**: una sala redonda llena de palancas donde trabaja una sola persona, Flux, que esta semana reemplaza al operador. Cada palanca cambia algo: sube pasajeros, los baja, agrega una parada, cierra las puertas. El problema es que cada palanca está conectada a su manera, con cables que se cruzan, y Flux ya no sabe qué cambia qué.
+
+Ohm lo mira con paciencia. —En la Central vieja había un **libro de órdenes**. Las palancas no tocaban nada: solo **pedían** una orden por escrito. Y un solo encargado, el **reductor**, leía cada orden y decidía cómo quedaba el tranvía.
+
+### Objetivos
+
+- Juntar todos los cambios de un estado en **una función**: el **reductor** (*reducer*).
+- Pedir cambios con **acciones** (`dispatch({ tipo: 'subir' })`) en vez de llamar a muchos `set…`.
+- Tipar las acciones con una **unión** de objetos, para que TypeScript avise si una orden está mal escrita.
+- Reconocer al **ogro** del reductor que cambia el estado en vez de devolver uno nuevo.
+
+### Antes de empezar
+
+- R03-N05: el estado mínimo.
+- R01-N02: las uniones de textos (`'subir' | 'bajar'`). Las uniones de objetos y `switch` están en el Mirador (TypeScript), R02, y en la Feria (JavaScript), R01.
+
+### Explicación
+
+#### Muchos `set…` desparramados
+```tsx
+const [pasajeros, setPasajeros] = useState(0);
+const [puertas, setPuertas] = useState('abiertas');
+// cada botón cambia una cosa a su manera, y las reglas («no subir con las puertas cerradas») quedan repartidas
+```
+
+#### Un reductor: todas las reglas en un lugar
+```tsx
+type Estado = { pasajeros: number; puertas: 'abiertas' | 'cerradas' };
+
+type Accion =
+  | { tipo: 'subir'; cantidad: number }
+  | { tipo: 'bajar' }
+  | { tipo: 'cerrar' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'subir':
+      if (estado.puertas === 'cerradas') return estado;      // la regla, en un solo lugar
+      return { ...estado, pasajeros: estado.pasajeros + accion.cantidad };
+    case 'bajar':
+      return { ...estado, pasajeros: Math.max(0, estado.pasajeros - 1) };
+    case 'cerrar':
+      return { ...estado, puertas: 'cerradas' };
+  }
+}
+```
+- El reductor recibe el **estado actual** y una **acción**, y **devuelve el estado nuevo**.
+- No cambia nada: devuelve una **copia** (`{ ...estado, … }`), como siempre con el estado.
+- Es una función **pura**: con lo mismo, devuelve siempre lo mismo. No llama a `fetch`, no prende relojes.
+
+#### Usarlo en la pieza
+```tsx
+const [estado, dispatch] = useReducer(reductor, { pasajeros: 0, puertas: 'abiertas' });
+
+<button onClick={() => dispatch({ tipo: 'subir', cantidad: 2 })}>Suben dos</button>
+<p>{estado.pasajeros} pasajeros</p>
+```
+- `useReducer(reductor, inicial)` devuelve el estado y `dispatch`, que **despacha** una acción.
+- React llama al reductor con la acción, guarda lo que devuelve y vuelve a dibujar.
+
+#### Las acciones con tipos
+Con `type Accion = | { tipo: 'subir'; cantidad: number } | …`, TypeScript sabe que `'subir'` lleva `cantidad` y `'bajar'` no. Si escribís `dispatch({ tipo: 'sbir' })`, avisa antes de ejecutar.
+
+#### ¿`useState` o `useReducer`?
+| | `useState` | `useReducer` |
+|---|---|---|
+| Para… | un dato simple, pocos cambios | varios datos que cambian juntos, muchas reglas |
+| Las reglas están… | en cada evento | en el reductor, todas juntas |
+| Se prueba… | con la pieza | el reductor solo, como una función común |
+
+### Código de ejemplo
+
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { pasajeros: number; puertas: 'abiertas' | 'cerradas' };
+type Accion = { tipo: 'subir'; cantidad: number } | { tipo: 'bajar' } | { tipo: 'cerrar' } | { tipo: 'abrir' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'subir':
+      if (estado.puertas === 'cerradas') return estado;
+      return { ...estado, pasajeros: estado.pasajeros + accion.cantidad };
+    case 'bajar':
+      return { ...estado, pasajeros: Math.max(0, estado.pasajeros - 1) };
+    case 'cerrar':
+      return { ...estado, puertas: 'cerradas' };
+    case 'abrir':
+      return { ...estado, puertas: 'abiertas' };
+  }
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { pasajeros: 0, puertas: 'abiertas' });
+  return (
+    <main>
+      <p>{estado.pasajeros} pasajeros, puertas {estado.puertas}</p>
+      <button onClick={() => dispatch({ tipo: 'subir', cantidad: 2 })}>Suben dos</button>
+      <button onClick={() => dispatch({ tipo: 'bajar' })}>Baja uno</button>
+      <button onClick={() => dispatch({ tipo: estado.puertas === 'abiertas' ? 'cerrar' : 'abrir' })}>Puertas</button>
+    </main>
+  );
+}
+```
+
+Probá cerrar las puertas y subir pasajeros: no sube nadie, porque la regla está en el reductor.
+
+### ¿Para qué sirve?
+
+Carritos, formularios de varios pasos, juegos (el estado del tablero y cada jugada), editores con «deshacer». Cuando un estado tiene muchas reglas, juntarlas en un reductor hace que se lean en un solo lugar y se prueben sin pantalla. Es la misma idea que vas a ver en el Núcleo (Zustand) y la que usa Redux.
+
+### Errores habituales
+
+**Ogro: cambiar el estado adentro del reductor.** `estado.pasajeros++; return estado;` devuelve **el mismo** objeto: React no ve el cambio. Devolvé una copia.
+
+**Olvidar el `return`.** Un `case` sin `return` devuelve `undefined`, y el estado se pierde. Con el tipo de retorno (`: Estado`), TypeScript lo avisa.
+
+**Hacer cosas en el reductor.** Un `fetch` o un `setTimeout` adentro del reductor no va: el reductor solo calcula. Lo de afuera, en eventos o efectos.
+
+### Referencias
+
+- [Extraer la lógica de estado en un reductor](https://es.react.dev/learn/extracting-state-logic-into-a-reducer) (en castellano).
+- [useReducer](https://es.react.dev/reference/react/useReducer) (en castellano).
+
+### Micro-misión R03-N06-P1 · El libro de órdenes
+
+```meta
+lugar: La Central del tranvía
+personajes: Vex, Gheco, Flux, Ohm
+carta: Reductor | function reductor(estado, accion) { switch (accion.tipo) … } · devuelve el estado nuevo · nunca lo cambia
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Ohm encuentra el viejo **libro de órdenes** en un cajón de la Central. Tiene escrita la orden **bajar**, pero la página de **subir** está en blanco.
+
+#### Gheco sugiere
+El reductor lee la acción y **devuelve** el estado nuevo. Para `'subir'`, una copia con un pasajero más:
+
+```tsx
+case 'subir':
+  return { ...estado, pasajeros: estado.pasajeros + 1 };
+```
+
+`{ ...estado, … }` copia todo y cambia solo lo que decís.
+
+#### Desafío
+Escribí el `case 'subir'` del reductor.
+
+#### Pasos
+1. Buscá `// falta subir` en el reductor.
+2. Cambialo por el `case 'subir':` y su `return`, como arriba.
+3. Tocá **Ejecutar**. Suben tres y baja uno: tienen que quedar `2`.
+
+#### Eventos
+```
+click button "Sube uno"
+click button "Sube uno"
+click button "Sube uno"
+click button "Baja uno"
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { pasajeros: number };
+type Accion = { tipo: 'subir' } | { tipo: 'bajar' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    // falta subir
+    case 'bajar':
+      return { ...estado, pasajeros: estado.pasajeros - 1 };
+  }
+  return estado;
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { pasajeros: 0 });
+  return (
+    <main>
+      <p>{estado.pasajeros} pasajeros</p>
+      <button onClick={() => dispatch({ tipo: 'subir' })}>Sube uno</button>
+      <button onClick={() => dispatch({ tipo: 'bajar' })}>Baja uno</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: 2 pasajeros
+```
+
+#### Solución
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { pasajeros: number };
+type Accion = { tipo: 'subir' } | { tipo: 'bajar' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'subir':
+      return { ...estado, pasajeros: estado.pasajeros + 1 };
+    case 'bajar':
+      return { ...estado, pasajeros: estado.pasajeros - 1 };
+  }
+  return estado;
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { pasajeros: 0 });
+  return (
+    <main>
+      <p>{estado.pasajeros} pasajeros</p>
+      <button onClick={() => dispatch({ tipo: 'subir' })}>Sube uno</button>
+      <button onClick={() => dispatch({ tipo: 'bajar' })}>Baja uno</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La página en blanco del libro se llena de letras de luz: *subir*. La palanca de subir, que estaba floja, hace *clic* y queda firme. Flux respira aliviado.
+
+#### Imagen
+- Una sala redonda llena de palancas de luz, con un libro abierto sobre un atril cuyas páginas brillan.
+- Flux (muchacho flaco, mono oscuro cerrado con ribetes de neón naranja, visor en la frente) con la mano en una palanca.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) lee el libro; Ohm (robot de latón, un ojo ámbar) y Gheco al lado.
+
+### Micro-misión R03-N06-P2 · Las palancas piden
+
+```meta
+lugar: La Central del tranvía
+personajes: Vex, Gheco, Flux
+carta: dispatch | const [estado, dispatch] = useReducer(reductor, inicial) · onClick={() => dispatch({ tipo: 'cerrar' })} · la palanca pide, el reductor decide
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El reductor ya sabe abrir y cerrar las puertas, pero las palancas no están conectadas: no **piden** nada.
+
+#### Gheco sugiere
+Con `useReducer`, los botones no cambian el estado: **despachan** una acción. El reductor decide qué pasa.
+
+```tsx
+const [estado, dispatch] = useReducer(reductor, { puertas: 'abiertas' });
+
+<button onClick={() => dispatch({ tipo: 'cerrar' })}>Cerrar</button>
+```
+
+#### Desafío
+Conectá las dos palancas con `dispatch`.
+
+#### Pasos
+1. En el botón **Cerrar**, cambiá el `___` por `() => dispatch({ tipo: 'cerrar' })`.
+2. En el botón **Abrir**, por `() => dispatch({ tipo: 'abrir' })`.
+3. Tocá **Ejecutar**. Abre, cierra, abre y cierra: tienen que quedar `cerradas`.
+
+#### Eventos
+```
+click button "Abrir"
+click button "Cerrar"
+click button "Abrir"
+click button "Cerrar"
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { puertas: 'abiertas' | 'cerradas' };
+type Accion = { tipo: 'abrir' } | { tipo: 'cerrar' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'abrir':
+      return { ...estado, puertas: 'abiertas' };
+    case 'cerrar':
+      return { ...estado, puertas: 'cerradas' };
+  }
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { puertas: 'abiertas' });
+  return (
+    <main>
+      <p>Puertas {estado.puertas}</p>
+      <button onClick={___}>Abrir</button>
+      <button onClick={___}>Cerrar</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Puertas cerradas
+```
+
+#### Solución
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { puertas: 'abiertas' | 'cerradas' };
+type Accion = { tipo: 'abrir' } | { tipo: 'cerrar' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'abrir':
+      return { ...estado, puertas: 'abiertas' };
+    case 'cerrar':
+      return { ...estado, puertas: 'cerradas' };
+  }
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { puertas: 'abiertas' });
+  return (
+    <main>
+      <p>Puertas {estado.puertas}</p>
+      <button onClick={() => dispatch({ tipo: 'abrir' })}>Abrir</button>
+      <button onClick={() => dispatch({ tipo: 'cerrar' })}>Cerrar</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Las puertas del tranvía se abren y se cierran con un siseo de luz, obedientes. Flux mueve las palancas una y otra vez. —¡Ahora piden por favor!
+
+#### Imagen
+- Por una ventana de la Central se ve el tranvía de luz con las puertas cerrándose; en la sala, dos palancas brillan conectadas a un libro.
+- Flux (muchacho flaco, mono oscuro cerrado con ribetes de neón naranja) mueve las palancas, contento.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) y Gheco miran por la ventana.
+
+### Micro-misión R03-N06-P3 · Suben de a muchos
+
+```meta
+lugar: La parada de la Plaza
+personajes: Vex, Gheco, Flux, Lía, Tomi, Bru
+carta: Acción con datos | { tipo: 'subir'; cantidad: number } · dispatch({ tipo: 'subir', cantidad: 3 }) · el reductor usa accion.cantidad
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+En la parada de la Plaza esperan Lía, Tomi y Bru, y atrás, un grupo de la escuela. No van a subir de a uno: la palanca tiene que decir **cuántos** suben.
+
+#### Gheco sugiere
+Una acción puede llevar **datos**. Se agregan al tipo:
+
+```tsx
+type Accion = { tipo: 'subir'; cantidad: number } | { tipo: 'bajar' };
+```
+
+Y el reductor los usa: `estado.pasajeros + accion.cantidad`. Al despachar: `dispatch({ tipo: 'subir', cantidad: 3 })`.
+
+#### Desafío
+Hacé que `'subir'` lleve una `cantidad`.
+
+#### Pasos
+1. En `type Accion`, cambiá `{ tipo: 'subir' }` por `{ tipo: 'subir'; cantidad: number }`.
+2. En el reductor, cambiá `estado.pasajeros + 1` por `estado.pasajeros + accion.cantidad`.
+3. En el botón **Suben 3**, despachá `{ tipo: 'subir', cantidad: 3 }`, y en **Suben 10**, `{ tipo: 'subir', cantidad: 10 }`.
+4. Tocá **Ejecutar**. Tienen que quedar `13` pasajeros.
+
+#### Eventos
+```
+click button "Suben 3"
+click button "Suben 10"
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { pasajeros: number };
+type Accion = { tipo: 'subir' } | { tipo: 'bajar' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'subir':
+      return { ...estado, pasajeros: estado.pasajeros + 1 };
+    case 'bajar':
+      return { ...estado, pasajeros: estado.pasajeros - 1 };
+  }
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { pasajeros: 0 });
+  return (
+    <main>
+      <p>{estado.pasajeros} pasajeros</p>
+      <button onClick={() => dispatch({ tipo: 'subir' })}>Suben 3</button>
+      <button onClick={() => dispatch({ tipo: 'subir' })}>Suben 10</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: 13 pasajeros
+```
+
+#### Solución
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { pasajeros: number };
+type Accion = { tipo: 'subir'; cantidad: number } | { tipo: 'bajar' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'subir':
+      return { ...estado, pasajeros: estado.pasajeros + accion.cantidad };
+    case 'bajar':
+      return { ...estado, pasajeros: estado.pasajeros - 1 };
+  }
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { pasajeros: 0 });
+  return (
+    <main>
+      <p>{estado.pasajeros} pasajeros</p>
+      <button onClick={() => dispatch({ tipo: 'subir', cantidad: 3 })}>Suben 3</button>
+      <button onClick={() => dispatch({ tipo: 'subir', cantidad: 10 })}>Suben 10</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Suben los tres chicos y después la escuela entera, con la maestra contando cabezas. El tablero de la Central marca *13*. Bru se pega a la ventanilla.
+
+#### Imagen
+- Un tranvía de luz lleno de chicos con uniforme cerrado; en la ventanilla, Bru (8 años, campera amarilla) con la nariz pegada al vidrio.
+- Lía (campera violeta, trenza) y Tomi (buzo celeste con capucha) saludan desde la puerta.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) en la Central, con la palanca *10*; Flux y Gheco al lado.
+
+### Micro-misión R03-N06-P4 · El ogro del libro tachado
+
+```meta
+lugar: La Central del tranvía
+personajes: Vex, Gheco, Ohm
+criatura: ogre
+carta: El reductor no cambia nada | estado.x++ y return estado = el mismo objeto · React no ve el cambio · return { ...estado, x: estado.x + 1 }
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Un **ogro** se metió en la Central y tachó una orden del libro: en vez de escribir una página nueva, **borronea la vieja**. La palanca de agregar paradas se mueve, pero el cartel de paradas no cambia.
+
+#### Gheco sugiere
+El reductor **devuelve un estado nuevo**; nunca cambia el que recibe. Si cambia el viejo y lo devuelve, React ve **el mismo** objeto y no vuelve a dibujar:
+
+```tsx
+estado.paradas.push(accion.nombre);   // ✗ el mismo arreglo, borroneado
+return estado;
+
+return { ...estado, paradas: [...estado.paradas, accion.nombre] };   // ✓ todo nuevo
+```
+
+#### Desafío
+Hacé que el `case 'agregar'` devuelva un estado nuevo.
+
+#### Pasos
+1. Tocá **Ejecutar**: la parada nueva no aparece.
+2. Borrá las dos líneas `estado.paradas.push(accion.nombre);` y `return estado;` del `case 'agregar'`.
+3. En su lugar: `return { ...estado, paradas: [...estado.paradas, accion.nombre] };`.
+4. Tocá **Ejecutar**. Tienen que verse *Talleres* y *Aduana*.
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { paradas: string[] };
+type Accion = { tipo: 'agregar'; nombre: string };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'agregar':
+      estado.paradas.push(accion.nombre);
+      return estado;
+  }
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { paradas: ['Talleres'] });
+  return (
+    <main>
+      <button onClick={() => dispatch({ tipo: 'agregar', nombre: 'Aduana' })}>Agregar Aduana</button>
+      <ul>{estado.paradas.map((p) => <li key={p}>{p}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Talleres
+li: Aduana
+```
+
+#### Solución
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { paradas: string[] };
+type Accion = { tipo: 'agregar'; nombre: string };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'agregar':
+      return { ...estado, paradas: [...estado.paradas, accion.nombre] };
+  }
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { paradas: ['Talleres'] });
+  return (
+    <main>
+      <button onClick={() => dispatch({ tipo: 'agregar', nombre: 'Aduana' })}>Agregar Aduana</button>
+      <ul>{estado.paradas.map((p) => <li key={p}>{p}</li>)}</ul>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El libro estrena una página limpia, y en el cartel aparece *Aduana* debajo de *Talleres*. El ogro mira su página borroneada, que ya no sirve para nada, y se la lleva hecha un bollo.
+
+#### Imagen
+- Un libro de órdenes con una página nueva y limpia que brilla, y un ogro de vidrio rajado que se va con una hoja hecha un bollo.
+- En la pared, un cartel de paradas con *Talleres* y *Aduana* en neón.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) escribe con un lápiz de luz; Ohm y Gheco miran.
+
+### Micro-misión R03-N06-P5 · La orden mal escrita
+
+```meta
+lugar: La Central del tranvía
+personajes: Vex, Gheco, Flux
+criatura: goblin
+carta: Acciones con tipos | type Accion = { tipo: 'subir'; … } | … · dispatch({ tipo: 'sbir' }) no compila · TypeScript revisa cada orden
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Flux, apurado como siempre, escribió dos órdenes con errores: una con una letra de menos y otra sin la cantidad. Un **goblin** se las va a hacer pasar como buenas… salvo que TypeScript las lea primero.
+
+#### Gheco sugiere
+Como `Accion` es una unión de objetos con su `tipo`, TypeScript revisa cada `dispatch`:
+- `{ tipo: 'sbir' }`: `'sbir'` no es ninguno de los tipos.
+- `{ tipo: 'subir' }`: a `'subir'` le falta `cantidad`.
+
+Esta micro-misión **no ejecuta**: solo revisa los tipos. Tiene que quedar `Compila sin errores`.
+
+#### Desafío
+Arreglá las dos órdenes de Flux.
+
+#### Pasos
+1. Tocá **Ejecutar**: salen dos errores, con su línea.
+2. En el primer botón, cambiá `'sbir'` por `'subir'`.
+3. En el segundo, agregale `cantidad: 5` a la acción.
+4. Tocá **Ejecutar**. Tiene que decir `Compila sin errores`.
+
+#### Compilador
+```
+sí
+```
+
+#### Código inicial
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { pasajeros: number };
+type Accion = { tipo: 'subir'; cantidad: number } | { tipo: 'bajar' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'subir':
+      return { pasajeros: estado.pasajeros + accion.cantidad };
+    case 'bajar':
+      return { pasajeros: estado.pasajeros - 1 };
+  }
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { pasajeros: 0 });
+  return (
+    <main>
+      <p>{estado.pasajeros}</p>
+      <button onClick={() => dispatch({ tipo: 'sbir', cantidad: 2 })}>Suben 2</button>
+      <button onClick={() => dispatch({ tipo: 'subir' })}>Suben 5</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+Compila sin errores
+```
+
+#### Solución
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { pasajeros: number };
+type Accion = { tipo: 'subir'; cantidad: number } | { tipo: 'bajar' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'subir':
+      return { pasajeros: estado.pasajeros + accion.cantidad };
+    case 'bajar':
+      return { pasajeros: estado.pasajeros - 1 };
+  }
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { pasajeros: 0 });
+  return (
+    <main>
+      <p>{estado.pasajeros}</p>
+      <button onClick={() => dispatch({ tipo: 'subir', cantidad: 2 })}>Suben 2</button>
+      <button onClick={() => dispatch({ tipo: 'subir', cantidad: 5 })}>Suben 5</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Las dos órdenes, corregidas, entran al libro sin un solo error. El goblin, que tenía preparado un sello falso, lo guarda en el bolsillo y se va silbando bajito.
+
+#### Imagen
+- Dos tarjetas de órdenes sobre el libro: una con una letra agregada en luz y otra con un número *5* recién escrito.
+- Un goblin de vidrio esconde un sello falso y se va silbando.
+- Flux (muchacho flaco, mono oscuro cerrado con ribetes de neón naranja) avergonzado; Vex (androide de vitral con torso y brazos) y Gheco corrigen.
+
+### Micro-misión R03-N06-P6 · La Central completa
+
+```meta
+lugar: La Central del tranvía
+personajes: Vex, Gheco, Flux, Ohm
+carta: Reglas en el reductor | if (estado.puertas === 'cerradas') return estado · cada regla en un case · la pieza solo despacha
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Para dejar la Central lista, Ohm pide una última **regla**: con las puertas cerradas, **no sube nadie**. Antes, esa regla estaba repartida en tres palancas distintas; ahora va en un solo lugar.
+
+#### Gheco sugiere
+Una regla del reductor: si la acción no se puede hacer, se devuelve **el mismo** estado (no cambia nada):
+
+```tsx
+case 'subir':
+  if (estado.puertas === 'cerradas') return estado;
+  return { ...estado, pasajeros: estado.pasajeros + accion.cantidad };
+```
+
+Y las acciones `'abrir'` y `'cerrar'` cambian `puertas`.
+
+#### Desafío
+Completá el reductor: `abrir`, `cerrar` y la regla de `subir`.
+
+#### Pasos
+1. En el `case 'subir'`, agregá primero la línea del `if`.
+2. Agregá `case 'cerrar':` que devuelve `{ ...estado, puertas: 'cerradas' }`.
+3. Agregá `case 'abrir':` que devuelve `{ ...estado, puertas: 'abiertas' }`.
+4. Tocá **Ejecutar**. Suben 2, se cierran las puertas, intentan subir 2 más (no pueden), se abren y suben 2: tienen que quedar `4`.
+
+#### Eventos
+```
+click button "Suben 2"
+click button "Cerrar"
+click button "Suben 2"
+click button "Abrir"
+click button "Suben 2"
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { pasajeros: number; puertas: 'abiertas' | 'cerradas' };
+type Accion = { tipo: 'subir'; cantidad: number } | { tipo: 'abrir' } | { tipo: 'cerrar' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'subir':
+      return { ...estado, pasajeros: estado.pasajeros + accion.cantidad };
+  }
+  return estado;
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { pasajeros: 0, puertas: 'abiertas' });
+  return (
+    <main>
+      <p>{estado.pasajeros} pasajeros, puertas {estado.puertas}</p>
+      <button onClick={() => dispatch({ tipo: 'subir', cantidad: 2 })}>Suben 2</button>
+      <button onClick={() => dispatch({ tipo: 'cerrar' })}>Cerrar</button>
+      <button onClick={() => dispatch({ tipo: 'abrir' })}>Abrir</button>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: 4 pasajeros, puertas abiertas
+```
+
+#### Solución
+```tsx
+import { useReducer } from 'react';
+
+type Estado = { pasajeros: number; puertas: 'abiertas' | 'cerradas' };
+type Accion = { tipo: 'subir'; cantidad: number } | { tipo: 'abrir' } | { tipo: 'cerrar' };
+
+function reductor(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'subir':
+      if (estado.puertas === 'cerradas') return estado;
+      return { ...estado, pasajeros: estado.pasajeros + accion.cantidad };
+    case 'cerrar':
+      return { ...estado, puertas: 'cerradas' };
+    case 'abrir':
+      return { ...estado, puertas: 'abiertas' };
+  }
+  return estado;
+}
+
+export default function Central() {
+  const [estado, dispatch] = useReducer(reductor, { pasajeros: 0, puertas: 'abiertas' });
+  return (
+    <main>
+      <p>{estado.pasajeros} pasajeros, puertas {estado.puertas}</p>
+      <button onClick={() => dispatch({ tipo: 'subir', cantidad: 2 })}>Suben 2</button>
+      <button onClick={() => dispatch({ tipo: 'cerrar' })}>Cerrar</button>
+      <button onClick={() => dispatch({ tipo: 'abrir' })}>Abrir</button>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Con las puertas cerradas, el tranvía no deja subir a nadie, por más que tiren de la palanca. Al abrir, sube el que faltaba. Ohm le entrega a Flux el libro de órdenes, ya completo. —Ahora es tuyo. Cuidalo.
+
+#### Imagen
+- La Central del tranvía ordenada: palancas alineadas, cables prolijos y un libro de órdenes completo que brilla.
+- Ohm (robot de latón, un ojo ámbar, ruedas) le entrega el libro a Flux (muchacho flaco, mono oscuro cerrado con ribetes de neón naranja), que lo recibe con las dos manos.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) sonríe desde su base flotante; Gheco sobre una palanca.
+
+## R03-N07 · Context: los hilos de Jexa
+
+```meta
+tipo: tema
+padre: R03-N06
+precio: 10
+criatura: orc
+temas: react.context
+usa: react.props, react.estado, react.hooks-propios, cal.tipos
+```
+
+### Crónica
+
+Cae la noche sobre las Avenidas y los carteles tienen que pasar a **modo noche**: luz más suave, para no encandilar. El problema es que el interruptor está en la Central, y para llegar a cada cartel, la orden tiene que pasar de mano en mano: de la Central a la torre, de la torre a la avenida, de la avenida a la cuadra, de la cuadra al cartel. Cada uno la recibe solo para pasarla al siguiente.
+
+—Así no —dice Jexa, y su voz retumba suave sobre la ciudad—. Para eso están mis **hilos**. Yo dejo la luz arriba, y el cartel que la necesita la **toma directo**, sin que nadie se la pase.
+
+### Objetivos
+
+- Reconocer el problema de pasar una prop por muchas capas que no la usan (*prop drilling*).
+- Crear un **contexto** con `createContext`, **proveer** un valor y **leerlo** con `useContext` desde cualquier pieza de adentro.
+- Poner un estado en el contexto para que todas las piezas se actualicen al cambiarlo.
+- Pasar un objeto con un valor y una función, con su tipo, y un gancho propio (`useTema`) que avisa si falta el proveedor.
+
+### Antes de empezar
+
+- R03-N04: ganchos propios.
+- R03-N05: levantar el estado.
+
+### Explicación
+
+#### El problema: la prop que pasa de mano en mano
+```tsx
+<Ciudad tema={tema} />                     // Ciudad no lo usa: lo pasa
+  <Avenida tema={tema} />                  // Avenida tampoco: lo pasa
+    <Cartel tema={tema} />                 // recién Cartel lo usa
+```
+Con dos capas está bien. Con diez, cada pieza del medio carga con una prop que no le importa.
+
+#### Crear, proveer y leer
+```tsx
+import { createContext, useContext } from 'react';
+
+const TemaContext = createContext<'dia' | 'noche'>('dia');   // 1. crear (con un valor por defecto)
+
+export default function App() {
+  return (
+    <TemaContext value="noche">                             {/* 2. proveer */}
+      <Ciudad />
+    </TemaContext>
+  );
+}
+
+function Cartel() {
+  const tema = useContext(TemaContext);                     // 3. leer, desde cualquier profundidad
+  return <p className={tema}>Prismalia</p>;
+}
+```
+- `createContext(porDefecto)` crea el contexto. El valor por defecto se usa si no hay ningún proveedor arriba.
+- `<TemaContext value={…}>` **provee** el valor a todo lo que está adentro, a cualquier profundidad. (En versiones viejas de React se escribía `<TemaContext.Provider value={…}>`; vas a verlo en muchos ejemplos, y anda igual.)
+- `useContext(TemaContext)` **lee** el valor del proveedor más cercano hacia arriba.
+
+#### Un contexto con estado
+Si el valor del proveedor sale de un `useState`, al cambiarlo **todas** las piezas que leen el contexto se vuelven a dibujar.
+
+#### Un objeto con su función, y un gancho que cuida
+```tsx
+type Tema = { tema: 'dia' | 'noche'; cambiar: () => void };
+const TemaContext = createContext<Tema | null>(null);
+
+function useTema() {
+  const valor = useContext(TemaContext);
+  if (valor === null) throw new Error('useTema va adentro de <ProveedorTema>');
+  return valor;
+}
+```
+Con `null` por defecto y el gancho `useTema`, si alguien usa el contexto **afuera** del proveedor, el error dice exactamente qué pasó (el **orco** del contexto vacío), en vez de fallar más adelante sin explicación.
+
+#### ¿Cuándo usar un contexto?
+Para datos que necesitan **muchas** piezas en **muchos** niveles: el tema (día o noche), el idioma, el usuario que inició sesión. Para dos o tres capas, las props alcanzan y se leen mejor. Y si el dato cambia muy seguido y lo usan muchas piezas, en el Núcleo (R04) vas a ver una herramienta mejor: Zustand.
+
+### Código de ejemplo
+
+```tsx
+import { createContext, useContext, useState, type ReactNode } from 'react';
+
+type Tema = { tema: 'dia' | 'noche'; cambiar: () => void };
+const TemaContext = createContext<Tema | null>(null);
+
+function ProveedorTema({ children }: { children: ReactNode }) {
+  const [tema, setTema] = useState<'dia' | 'noche'>('dia');
+  const cambiar = () => setTema((t) => (t === 'dia' ? 'noche' : 'dia'));
+  return <TemaContext value={{ tema, cambiar }}>{children}</TemaContext>;
+}
+
+function useTema() {
+  const valor = useContext(TemaContext);
+  if (valor === null) throw new Error('useTema va adentro de <ProveedorTema>');
+  return valor;
+}
+
+function Cartel() {
+  const { tema } = useTema();
+  return <p className={tema}>Cartel en modo {tema}</p>;
+}
+
+function Interruptor() {
+  const { cambiar } = useTema();
+  return <button onClick={cambiar}>Cambiar</button>;
+}
+
+export default function App() {
+  return (
+    <ProveedorTema>
+      <Cartel />
+      <Interruptor />
+    </ProveedorTema>
+  );
+}
+```
+
+`type ReactNode` es el tipo de `children` (R02-N04). El `type` adelante dice que solo se importa un tipo.
+
+### ¿Para qué sirve?
+
+El modo oscuro de una app, el idioma, el usuario que inició sesión, el carrito que se ve en el encabezado y en la página de pagar. Todo lo que es «de toda la app» y lo leen piezas lejanas entre sí.
+
+### Errores habituales
+
+**Orco: leer el contexto afuera del proveedor.** Se usa el valor por defecto (o `null`) y algo falla más adelante. Un gancho como `useTema` lo avisa claro.
+
+**Esqueleto: crear el contexto adentro de una pieza.** `createContext` va **afuera**, arriba del archivo: si no, cada dibujo crea un contexto nuevo.
+
+**Usarlo para todo.** Un contexto para un dato que usan dos piezas vecinas complica más de lo que ayuda: ahí van props.
+
+### Referencias
+
+- [Pasar datos en profundidad con contexto](https://es.react.dev/learn/passing-data-deeply-with-context) (en castellano).
+- [useContext](https://es.react.dev/reference/react/useContext) (en castellano).
+
+### Micro-misión R03-N07-P1 · El cartel toma la luz
+
+```meta
+lugar: Una cuadra de las Avenidas
+personajes: Vex, Gheco, Jexa
+carta: useContext | const tema = useContext(TemaContext) · lee el valor de arriba · sin pasarlo de mano en mano
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El cartel de la esquina está tres capas adentro: la ciudad, la avenida, la cuadra. Jexa ya dejó la luz arriba (el proveedor), pero el cartel no sabe **tomarla**.
+
+#### Gheco sugiere
+`useContext(TemaContext)` lee el valor del proveedor que está más arriba, sin importar cuántas capas haya en el medio:
+
+```tsx
+const tema = useContext(TemaContext);
+```
+
+Mirá que `Ciudad` y `Avenida` no reciben ni pasan ninguna prop.
+
+#### Desafío
+Hacé que el cartel lea el tema del contexto.
+
+#### Pasos
+1. En `Cartel`, cambiá el `___` por `useContext(TemaContext)`.
+2. Tocá **Ejecutar**. El cartel tiene que estar en modo `noche`.
+
+#### Estado
+```
+p
+p @class
+```
+
+#### Código inicial
+```tsx
+import { createContext, useContext } from 'react';
+
+const TemaContext = createContext<'dia' | 'noche'>('dia');
+
+function Cartel() {
+  const tema = ___;
+  return <p className={tema}>Modo {tema}</p>;
+}
+
+function Avenida() {
+  return <section><Cartel /></section>;
+}
+
+function Ciudad() {
+  return <div><Avenida /></div>;
+}
+
+export default function App() {
+  return (
+    <TemaContext value="noche">
+      <Ciudad />
+    </TemaContext>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Modo noche
+p @class: noche
+```
+
+#### Solución
+```tsx
+import { createContext, useContext } from 'react';
+
+const TemaContext = createContext<'dia' | 'noche'>('dia');
+
+function Cartel() {
+  const tema = useContext(TemaContext);
+  return <p className={tema}>Modo {tema}</p>;
+}
+
+function Avenida() {
+  return <section><Cartel /></section>;
+}
+
+function Ciudad() {
+  return <div><Avenida /></div>;
+}
+
+export default function App() {
+  return (
+    <TemaContext value="noche">
+      <Ciudad />
+    </TemaContext>
+  );
+}
+```
+
+#### Al superarla
+Un hilo de neón baja desde lo alto, atraviesa la avenida y la cuadra sin tocarlas, y llega al cartel, que se enciende con luz suave de noche.
+
+#### Imagen
+- Un hilo de neón violeta que baja desde el cielo nocturno hasta un cartel de esquina, que se enciende con luz suave.
+- Un tentáculo de Jexa (medusa gigante de luz violeta con borde cian) asoma arriba, entre las nubes.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) sigue el hilo con la mirada; Gheco pegado al cartel.
+
+### Micro-misión R03-N07-P2 · Jexa deja la luz
+
+```meta
+lugar: Sobre las Avenidas
+personajes: Vex, Gheco, Jexa
+carta: El proveedor | <TemaContext value="noche"> … </TemaContext> · todo lo de adentro lo puede leer · sin proveedor, el valor por defecto
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Esta vez los carteles **saben** tomar la luz, pero arriba no hay nadie que la deje: usan el valor por defecto, `dia`, aunque ya es de noche.
+
+#### Gheco sugiere
+El **proveedor** envuelve a las piezas y les da el valor:
+
+```tsx
+<TemaContext value="noche">
+  <Ciudad />
+</TemaContext>
+```
+
+Sin proveedor, `useContext` devuelve el valor por defecto de `createContext('dia')`.
+
+#### Desafío
+Envolvé la ciudad con el proveedor, con el valor `noche`.
+
+#### Pasos
+1. En `App`, cambiá `return <Ciudad />;` por el proveedor con `value="noche"` y `<Ciudad />` adentro.
+2. Tocá **Ejecutar**. Los dos carteles tienen que estar de `noche`.
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { createContext, useContext } from 'react';
+
+const TemaContext = createContext<'dia' | 'noche'>('dia');
+
+function Cartel({ texto }: { texto: string }) {
+  const tema = useContext(TemaContext);
+  return <p>{texto}: {tema}</p>;
+}
+
+function Ciudad() {
+  return (
+    <main>
+      <Cartel texto="Torre" />
+      <Cartel texto="Puente" />
+    </main>
+  );
+}
+
+export default function App() {
+  return <Ciudad />;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Torre: noche
+p: Puente: noche
+```
+
+#### Solución
+```tsx
+import { createContext, useContext } from 'react';
+
+const TemaContext = createContext<'dia' | 'noche'>('dia');
+
+function Cartel({ texto }: { texto: string }) {
+  const tema = useContext(TemaContext);
+  return <p>{texto}: {tema}</p>;
+}
+
+function Ciudad() {
+  return (
+    <main>
+      <Cartel texto="Torre" />
+      <Cartel texto="Puente" />
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <TemaContext value="noche">
+      <Ciudad />
+    </TemaContext>
+  );
+}
+```
+
+#### Al superarla
+Jexa extiende sus tentáculos sobre la ciudad entera, como un paraguas de luz. Debajo, la torre y el puente pasan juntos a modo noche.
+
+#### Imagen
+- Jexa (medusa gigante de cristal violeta con borde cian y un núcleo que late) extendida sobre la ciudad como un paraguas, con hilos de neón que bajan a una torre y a un puente.
+- Los carteles de la torre y el puente brillando con luz suave de noche.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) mira hacia arriba desde su base flotante; Gheco en su hombro.
+
+### Micro-misión R03-N07-P3 · El interruptor de la Central
+
+```meta
+lugar: La Central del tranvía
+personajes: Vex, Gheco, Flux, Jexa
+carta: Contexto con estado | value={tema} sale de un useState · al cambiar, todas las piezas que lo leen se redibujan
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Flux quiere que el interruptor de la Central **cambie** el modo de todos los carteles a la vez. El proveedor está, pero su valor es fijo: siempre `dia`.
+
+#### Gheco sugiere
+Si el valor del proveedor sale de un **estado**, al cambiarlo, todas las piezas que leen el contexto se vuelven a dibujar:
+
+```tsx
+const [tema, setTema] = useState<'dia' | 'noche'>('dia');
+
+<TemaContext value={tema}>
+```
+
+#### Desafío
+Poné el tema en un estado y cambialo con el botón.
+
+#### Pasos
+1. En `App`, agregá `const [tema, setTema] = useState<'dia' | 'noche'>('dia');`.
+2. En el proveedor, cambiá `value="dia"` por `value={tema}`.
+3. En el botón, cambiá el `___` por `() => setTema('noche')`.
+4. Tocá **Ejecutar**. Después del click, los dos carteles tienen que estar de `noche`.
+
+#### Eventos
+```
+click button
+```
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { createContext, useContext, useState } from 'react';
+
+const TemaContext = createContext<'dia' | 'noche'>('dia');
+
+function Cartel({ texto }: { texto: string }) {
+  const tema = useContext(TemaContext);
+  return <p>{texto}: {tema}</p>;
+}
+
+export default function App() {
+  return (
+    <TemaContext value="dia">
+      <Cartel texto="Torre" />
+      <Cartel texto="Puente" />
+      <button onClick={___}>Modo noche</button>
+    </TemaContext>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Torre: noche
+p: Puente: noche
+```
+
+#### Solución
+```tsx
+import { createContext, useContext, useState } from 'react';
+
+const TemaContext = createContext<'dia' | 'noche'>('dia');
+
+function Cartel({ texto }: { texto: string }) {
+  const tema = useContext(TemaContext);
+  return <p>{texto}: {tema}</p>;
+}
+
+export default function App() {
+  const [tema, setTema] = useState<'dia' | 'noche'>('dia');
+  return (
+    <TemaContext value={tema}>
+      <Cartel texto="Torre" />
+      <Cartel texto="Puente" />
+      <button onClick={() => setTema('noche')}>Modo noche</button>
+    </TemaContext>
+  );
+}
+```
+
+#### Al superarla
+Flux baja la palanca y una ola de luz suave recorre las Avenidas: todos los carteles pasan a modo noche a la vez. Desde arriba, Jexa ilumina más bajito.
+
+#### Imagen
+- Una ola de luz suave recorriendo una avenida de noche, apagando el brillo fuerte de los carteles uno tras otro.
+- Flux (muchacho flaco, mono oscuro cerrado con ribetes de neón naranja) baja una palanca grande en la Central.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) mira por la ventana; Gheco con antiparras de sol.
+
+### Micro-misión R03-N07-P4 · El interruptor en cualquier lado
+
+```meta
+lugar: La Central del tranvía
+personajes: Vex, Gheco, Flux
+carta: Valor y función | value={{ tema, cambiar }} · createContext<Tema | null>(null) · useTema() lo lee y avisa si falta
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Flux quiere poner un interruptor también en la torre, en la parada y en su taller: muchas piezas lejanas que tienen que **cambiar** el tema, no solo leerlo.
+
+#### Gheco sugiere
+El contexto puede llevar un **objeto** con el valor **y** la función que lo cambia:
+
+```tsx
+type Tema = { tema: 'dia' | 'noche'; cambiar: () => void };
+const TemaContext = createContext<Tema | null>(null);
+
+<TemaContext value={{ tema, cambiar }}>
+```
+
+Las dos llaves de `value={{ … }}`: las de afuera son de JSX; las de adentro, del objeto.
+
+El gancho `useTema` ya está escrito: lee el contexto y, si es `null`, avisa.
+
+#### Desafío
+Proveé el objeto con `tema` y `cambiar`, y usá `useTema` en el interruptor.
+
+#### Pasos
+1. En `ProveedorTema`, cambiá `value={___}` por `value={{ tema, cambiar }}`.
+2. En `Interruptor`, cambiá el `___` por `useTema()`.
+3. Tocá **Ejecutar**. Dos clicks: el cartel tiene que volver a `dia`.
+
+#### Eventos
+```
+click button
+click button
+```
+
+#### Estado
+```
+p
+dibujos Cartel
+```
+
+#### Código inicial
+```tsx
+import { createContext, useContext, useState, type ReactNode } from 'react';
+
+type Tema = { tema: 'dia' | 'noche'; cambiar: () => void };
+const TemaContext = createContext<Tema | null>(null);
+
+function ProveedorTema({ children }: { children: ReactNode }) {
+  const [tema, setTema] = useState<'dia' | 'noche'>('dia');
+  const cambiar = () => setTema((t) => (t === 'dia' ? 'noche' : 'dia'));
+  return <TemaContext value={___}>{children}</TemaContext>;
+}
+
+function useTema() {
+  const valor = useContext(TemaContext);
+  if (valor === null) throw new Error('useTema va adentro de <ProveedorTema>');
+  return valor;
+}
+
+function Cartel() {
+  const { tema } = useTema();
+  return <p>Modo {tema}</p>;
+}
+
+function Interruptor() {
+  const { cambiar } = ___;
+  return <button onClick={cambiar}>Cambiar</button>;
+}
+
+export default function App() {
+  return (
+    <ProveedorTema>
+      <Cartel />
+      <Interruptor />
+    </ProveedorTema>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Modo dia
+dibujos Cartel: 3
+```
+
+#### Solución
+```tsx
+import { createContext, useContext, useState, type ReactNode } from 'react';
+
+type Tema = { tema: 'dia' | 'noche'; cambiar: () => void };
+const TemaContext = createContext<Tema | null>(null);
+
+function ProveedorTema({ children }: { children: ReactNode }) {
+  const [tema, setTema] = useState<'dia' | 'noche'>('dia');
+  const cambiar = () => setTema((t) => (t === 'dia' ? 'noche' : 'dia'));
+  return <TemaContext value={{ tema, cambiar }}>{children}</TemaContext>;
+}
+
+function useTema() {
+  const valor = useContext(TemaContext);
+  if (valor === null) throw new Error('useTema va adentro de <ProveedorTema>');
+  return valor;
+}
+
+function Cartel() {
+  const { tema } = useTema();
+  return <p>Modo {tema}</p>;
+}
+
+function Interruptor() {
+  const { cambiar } = useTema();
+  return <button onClick={cambiar}>Cambiar</button>;
+}
+
+export default function App() {
+  return (
+    <ProveedorTema>
+      <Cartel />
+      <Interruptor />
+    </ProveedorTema>
+  );
+}
+```
+
+#### Al superarla
+Noche, día. El cartel cambia dos veces, y el interruptor podría estar en cualquier rincón de la ciudad. Flux ya está pensando dónde poner los otros diez.
+
+#### Imagen
+- Varios interruptores de luz repartidos por la ciudad (en una torre, una parada, un taller), todos unidos por hilos de neón a un mismo punto en el cielo.
+- Flux (muchacho flaco, mono oscuro cerrado con ribetes de neón naranja) con un interruptor en cada mano.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) en su base flotante; Gheco sobre un hilo.
+
+### Micro-misión R03-N07-P5 · El orco fuera del paraguas
+
+```meta
+lugar: Las afueras de las Avenidas
+personajes: Vex, Gheco, Ohm
+criatura: orc
+carta: Afuera del proveedor | useTema() sin proveedor arriba → null · el gancho lo avisa con un error claro · la pieza va adentro
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Un **orco** se llevó un cartel **afuera** del paraguas de Jexa, a las afueras de la ciudad. Ahí no llega ningún hilo: el cartel busca la luz y no encuentra nada.
+
+#### Gheco sugiere
+`useTema` lee el contexto; si no hay ningún proveedor **arriba**, el valor es `null`, y el gancho lanza el error que escribimos: `useTema va adentro de <ProveedorTema>`.
+
+La pieza tiene que estar **adentro** del proveedor:
+
+```tsx
+<ProveedorTema>
+  <Cartel />        {/* ✓ adentro */}
+</ProveedorTema>
+<Cartel />          {/* ✗ afuera */}
+```
+
+#### Desafío
+Mové el cartel de las afueras adentro del proveedor.
+
+#### Pasos
+1. Tocá **Ejecutar**: sale el error de `useTema`.
+2. En `App`, mové `<Cartel lugar="Afueras" />` adentro del `<ProveedorTema>`, debajo del otro cartel.
+3. Tocá **Ejecutar**. Los dos carteles tienen que estar de `noche`.
+
+#### Estado
+```
+p
+```
+
+#### Código inicial
+```tsx
+import { createContext, useContext, type ReactNode } from 'react';
+
+type Tema = { tema: 'dia' | 'noche' };
+const TemaContext = createContext<Tema | null>(null);
+
+function ProveedorTema({ children }: { children: ReactNode }) {
+  return <TemaContext value={{ tema: 'noche' }}>{children}</TemaContext>;
+}
+
+function useTema() {
+  const valor = useContext(TemaContext);
+  if (valor === null) throw new Error('useTema va adentro de <ProveedorTema>');
+  return valor;
+}
+
+function Cartel({ lugar }: { lugar: string }) {
+  const { tema } = useTema();
+  return <p>{lugar}: {tema}</p>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <ProveedorTema>
+        <Cartel lugar="Centro" />
+      </ProveedorTema>
+      <Cartel lugar="Afueras" />
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+p: Centro: noche
+p: Afueras: noche
+```
+
+#### Solución
+```tsx
+import { createContext, useContext, type ReactNode } from 'react';
+
+type Tema = { tema: 'dia' | 'noche' };
+const TemaContext = createContext<Tema | null>(null);
+
+function ProveedorTema({ children }: { children: ReactNode }) {
+  return <TemaContext value={{ tema: 'noche' }}>{children}</TemaContext>;
+}
+
+function useTema() {
+  const valor = useContext(TemaContext);
+  if (valor === null) throw new Error('useTema va adentro de <ProveedorTema>');
+  return valor;
+}
+
+function Cartel({ lugar }: { lugar: string }) {
+  const { tema } = useTema();
+  return <p>{lugar}: {tema}</p>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <ProveedorTema>
+        <Cartel lugar="Centro" />
+        <Cartel lugar="Afueras" />
+      </ProveedorTema>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Vex trae el cartel de vuelta bajo el paraguas de Jexa, y un hilo de neón lo encuentra enseguida. El orco se queda en las afueras, a oscuras, con las manos vacías.
+
+#### Imagen
+- El borde de la ciudad: de un lado, luz de neón suave bajo los tentáculos de Jexa; del otro, oscuridad, con un orco de vidrio rajado con las manos vacías.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) carga un cartel de vuelta hacia la luz.
+- Ohm (robot de latón, un ojo ámbar) ilumina el camino con su escoba; Gheco sobre el cartel.
+
+### Micro-misión R03-N07-P6 · Los carteles bilingües
+
+```meta
+lugar: La entrada de las Avenidas
+personajes: Vex, Gheco, Jexa, Tesela
+carta: Idioma en un contexto | createContext<Idioma | null>(null) · useIdioma() · textos[idioma] · lo leen piezas lejanas
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Llegan visitantes de lejos, del Imperio de las Clases, y no entienden los carteles. Tesela, que subió desde sus Talleres a visitar a Vex, propone lo que hacen en los vitrales: cada cartel en **dos idiomas**, y un selector que los cambia todos.
+
+#### Gheco sugiere
+El idioma es un dato de **toda la ciudad**: un contexto. Los textos, en un objeto por idioma:
+
+```tsx
+const textos = {
+  es: { bienvenida: 'Bienvenidos a Prismalia' },
+  en: { bienvenida: 'Welcome to Prismalia' },
+};
+
+const { idioma } = useIdioma();
+<h1>{textos[idioma].bienvenida}</h1>
+```
+
+Armalo como el tema: un proveedor con un estado, el objeto `{ idioma, cambiar }` y el gancho que lo lee.
+
+#### Desafío
+Completá el proveedor y el gancho del idioma.
+
+#### Pasos
+1. En `ProveedorIdioma`, creá el estado: `const [idioma, setIdioma] = useState<'es' | 'en'>('es');`.
+2. Devolvé `<IdiomaContext value={{ idioma, cambiar: setIdioma }}>{children}</IdiomaContext>`.
+3. En `useIdioma`, leé el contexto con `useContext(IdiomaContext)`, y si es `null`, lanzá `throw new Error('useIdioma va adentro de <ProveedorIdioma>');`. Si no, devolvelo.
+4. Tocá **Ejecutar**. Al elegir *English*, los carteles tienen que pasar a inglés.
+
+#### Eventos
+```
+elegir #idioma en
+```
+
+#### Estado
+```
+h1
+p
+```
+
+#### Código inicial
+```tsx
+import { createContext, useContext, useState, type ReactNode } from 'react';
+
+type Idioma = { idioma: 'es' | 'en'; cambiar: (i: 'es' | 'en') => void };
+const IdiomaContext = createContext<Idioma | null>(null);
+
+const textos = {
+  es: { bienvenida: 'Bienvenidos a Prismalia', tranvia: 'El tranvía sale cada 2 minutos' },
+  en: { bienvenida: 'Welcome to Prismalia', tranvia: 'The tram leaves every 2 minutes' },
+};
+
+function ProveedorIdioma({ children }: { children: ReactNode }) {
+  // tu proveedor
+}
+
+function useIdioma() {
+  // tu gancho
+}
+
+function Selector() {
+  const { idioma, cambiar } = useIdioma();
+  return (
+    <select id="idioma" value={idioma} onChange={(e) => cambiar(e.target.value as 'es' | 'en')}>
+      <option value="es">Español</option>
+      <option value="en">English</option>
+    </select>
+  );
+}
+
+function Carteles() {
+  const { idioma } = useIdioma();
+  return (
+    <section>
+      <h1>{textos[idioma].bienvenida}</h1>
+      <p>{textos[idioma].tranvia}</p>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <ProveedorIdioma>
+      <Selector />
+      <Carteles />
+    </ProveedorIdioma>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+h1: Welcome to Prismalia
+p: The tram leaves every 2 minutes
+```
+
+#### Solución
+```tsx
+import { createContext, useContext, useState, type ReactNode } from 'react';
+
+type Idioma = { idioma: 'es' | 'en'; cambiar: (i: 'es' | 'en') => void };
+const IdiomaContext = createContext<Idioma | null>(null);
+
+const textos = {
+  es: { bienvenida: 'Bienvenidos a Prismalia', tranvia: 'El tranvía sale cada 2 minutos' },
+  en: { bienvenida: 'Welcome to Prismalia', tranvia: 'The tram leaves every 2 minutes' },
+};
+
+function ProveedorIdioma({ children }: { children: ReactNode }) {
+  const [idioma, setIdioma] = useState<'es' | 'en'>('es');
+  return <IdiomaContext value={{ idioma, cambiar: setIdioma }}>{children}</IdiomaContext>;
+}
+
+function useIdioma() {
+  const valor = useContext(IdiomaContext);
+  if (valor === null) throw new Error('useIdioma va adentro de <ProveedorIdioma>');
+  return valor;
+}
+
+function Selector() {
+  const { idioma, cambiar } = useIdioma();
+  return (
+    <select id="idioma" value={idioma} onChange={(e) => cambiar(e.target.value as 'es' | 'en')}>
+      <option value="es">Español</option>
+      <option value="en">English</option>
+    </select>
+  );
+}
+
+function Carteles() {
+  const { idioma } = useIdioma();
+  return (
+    <section>
+      <h1>{textos[idioma].bienvenida}</h1>
+      <p>{textos[idioma].tranvia}</p>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <ProveedorIdioma>
+      <Selector />
+      <Carteles />
+    </ProveedorIdioma>
+  );
+}
+```
+
+#### Al superarla
+Un solo cambio en el selector y todos los carteles de la entrada hablan inglés. Los visitantes del Imperio sonríen. Tesela le guiña un ojo a Vex. —En los Talleres tardamos un mes en hacer esto a mano.
+
+#### Imagen
+- La entrada de las Avenidas con carteles que dicen *Welcome to Prismalia*; un grupo de visitantes con capas cerradas del Imperio los lee.
+- Tesela (unos 40 años, pelo recogido en un pañuelo, delantal cerrado manchado de pintura, anillos de colores) guiña un ojo.
+- Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) con un selector de idioma en la mano; Gheco con una banderita.

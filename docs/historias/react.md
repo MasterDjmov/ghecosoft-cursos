@@ -32,6 +32,7 @@ La ciudad la levantó **el Vidriero**, el maestro de Tesela, antes de desaparece
 | **La señora Lumen** | Vende prismas en un puesto de la pasarela y atiende la tienda del juego | Una señora mayor con anteojos de prisma, chal violeta y un delantal lleno de prismas de colores |
 | **Tesela** (visita, R02 «Estilos») | La Vitralista; le enseña a Vex a dar color (CSS, CSS Modules y Tailwind) | Como en HTML y CSS: unos 40 años, pelo recogido en un pañuelo, delantal cerrado manchado de pintura y anillos de colores |
 | **Chispa** | Un segundo lince, más chico, que aparece en R02 con `useState` para mostrar que cada pieza tiene su propia memoria | Como Vatio cachorro, más chiquito y con vetas naranjas |
+| **Onda** (R05) | La antenista del Borde: atiende las antenas que hablan con el Puerto de Elefa y con el resto del mundo. Práctica y de pocas palabras; habla sin sacarse un auricular | Una chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes, pantalón de trabajo y una antena plegable en la mochila |
 
 **Los jefes de la fase 2:** el **Espectro del `any`** (R01) es un fantasma de vidrio sin forma fija, que toma la forma de lo que tiene adelante y deja ver a través los errores escondidos; el **Ladrón de Vidrios** (R02) es una sombra flaca sin cara, con capucha de humo y guantes de neón violeta, que cambia los vidrios de los carteles a escondidas. Al vencerlo, a Vex se le encienden el torso y los brazos (aspecto 2).
 

@@ -178,7 +178,7 @@ class CourseImporter
                     $this->report->error("{$step['where']}: la micro-misión {$step['code']} no tiene «Salida esperada»: sin ella no se puede comprobar sola.");
                 }
                 // JavaScript (D115): los eventos y lo guardado al empezar, en renglones que la caja entienda.
-                if (in_array($courseLanguage, [Language::JavaScript, Language::TypeScript], true)) {
+                if (in_array($courseLanguage, [Language::JavaScript, Language::TypeScript, Language::React], true)) {
                     foreach (JsMission::problems($step['fields']) as $problem) {
                         $this->report->error("{$step['where']}: la micro-misión {$step['code']} {$problem}.");
                     }
@@ -589,7 +589,7 @@ class CourseImporter
                 $fields['expected_output'] = AsmState::expected($fields['expected_output'] ?? null, (string) $fields['checks']);
             }
             // JavaScript (D115): la página, los eventos, el Estado y lo guardado viajan juntos (JSON) en `checks`.
-            if (in_array($this->course->language, [Language::JavaScript, Language::TypeScript], true)) {
+            if (in_array($this->course->language, [Language::JavaScript, Language::TypeScript, Language::React], true)) {
                 $fields['checks'] = JsMission::encode($fields);
             }
             // Juegos (D126): los eventos y lo que se mira al final viajan juntos (JSON) en `checks`.

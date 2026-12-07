@@ -94,10 +94,12 @@ class CourseFileParser
         'compilador' => 'compiler',
         // TypeScript: las «compilerOptions» de la micro-misión, en JSON (por ejemplo, {"noUncheckedIndexedAccess": true}).
         'tsconfig' => 'tsconfig',
+        // React (D132): la ruta donde empieza React Router.
+        'ruta' => 'route',
     ];
 
     /** Columnas que guardan código: se toma el contenido del primer bloque ``` si lo hay. */
-    private const CODE_FIELDS = ['example_code', 'sample_input', 'checks', 'expected_output', 'starter_code', 'reference_solution', 'solution', 'page', 'events', 'state', 'storage', 'tsconfig'];
+    private const CODE_FIELDS = ['example_code', 'sample_input', 'checks', 'expected_output', 'starter_code', 'reference_solution', 'solution', 'page', 'events', 'state', 'storage', 'tsconfig', 'route'];
 
     private const SEPARATOR = '\s*[·:–—-]\s*';
 

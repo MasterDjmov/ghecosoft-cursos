@@ -18,13 +18,17 @@ namespace App\Support;
  *   #### tsconfig        solo TypeScript: las «compilerOptions» de la micro-misión, en JSON, que se suman a las del Mirador
  *                        (por ejemplo {"noUncheckedIndexedAccess": true} o {"strict": false})
  *   En TypeScript, «Archivos» también acepta un `.js` sin tipos junto a su `.d.ts` (la declaración de sus tipos).
+ *   React (D132): «Archivos» acepta `.tsx`, `.jsx` y `.css` (también `.module.css`); en «Eventos», `atrás` e `ir /ruta`
+ *   (React Router); en «Estado», `dibujos Componente` (cuántas veces se dibujó), `componentes` (el árbol con sus props
+ *   y su estado) y `ruta`;
+ *   #### Ruta            solo React: la dirección donde empieza React Router (por ejemplo /libros/3)
  *
  * La «Salida esperada» es la consola y, si hay Estado, el bloque «── Estado ──» debajo (lo escribe
  * scripts/js-micro/probar.mjs --fill corriendo la solución, nunca a mano).
  */
 class JsMission
 {
-    public const EVENTS = ['click', 'doble', 'pasar', 'salir', 'mover', 'escribir', 'elegir', 'marcar', 'foco', 'enviar', 'tecla', 'apretar', 'soltar', 'esperar', 'cuadros'];
+    public const EVENTS = ['click', 'doble', 'pasar', 'salir', 'mover', 'escribir', 'elegir', 'marcar', 'foco', 'enviar', 'tecla', 'apretar', 'soltar', 'esperar', 'cuadros', 'atrás', 'atras', 'ir'];
 
     /** @param  array<string, string|null>  $fields  los campos de la micro-misión (page, events, state, storage) */
     public static function encode(array $fields): ?string
@@ -37,6 +41,8 @@ class JsMission
             'files' => self::files((string) ($fields['files'] ?? '')),
             'compiler' => filled($fields['compiler'] ?? null) ? true : null,
             'tsconfig' => filled($fields['tsconfig'] ?? null) ? json_decode((string) $fields['tsconfig'], true) : null,
+            // React (D132): la ruta donde empieza React Router (`#### Ruta`, por ejemplo /libros/3).
+            'route' => self::text($fields['route'] ?? null),
         ], fn ($value) => $value !== null && $value !== [] && $value !== '');
 
         return $mission ? json_encode($mission, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
@@ -64,7 +70,7 @@ class JsMission
     /** «vec2.js» y su bloque de código, uno detrás del otro → ['vec2.js' => código]. */
     public static function files(string $text): array
     {
-        preg_match_all('/^\s*([\w.-]+\.[jt]s)\s*\n(`{3,}|~{3,})[\w-]*\n(.*?)\n\s*\2\s*$/msu', $text, $found, PREG_SET_ORDER);
+        preg_match_all('/^\s*([\w.-]+\.(?:[jt]sx?|css))\s*\n(`{3,}|~{3,})[\w-]*\n(.*?)\n\s*\2\s*$/msu', $text, $found, PREG_SET_ORDER);
 
         return collect($found)->mapWithKeys(fn ($m) => [$m[1] => $m[3]])->all();
     }

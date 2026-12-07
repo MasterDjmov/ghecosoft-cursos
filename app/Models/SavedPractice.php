@@ -34,7 +34,7 @@ class SavedPractice extends Model
     }
 
     /** Los lenguajes de las herramientas que no son «Practicar»: el Gólem y la caja de la Feria. */
-    public const OTHER_TOOLS = ['asm' => 'Ensamblador 8086', 'javascript' => 'JavaScript', 'typescript' => 'TypeScript'];
+    public const OTHER_TOOLS = ['asm' => 'Ensamblador 8086', 'javascript' => 'JavaScript', 'typescript' => 'TypeScript', 'react' => 'React'];
 
     /** «Python», «C#», «Ensamblador 8086»… */
     public function languageLabel(): string
@@ -56,6 +56,7 @@ class SavedPractice extends Model
         return match ($this->language) {
             'asm' => route('student.asm-tool', ['practica' => $this->id]),
             'javascript', 'typescript' => route('student.js-tool', ['practica' => $this->id]),
+            'react' => route('student.react-tool', ['practica' => $this->id]),
             default => route('student.practice-tool', ['language' => $this->language, 'practica' => $this->id]),
         };
     }

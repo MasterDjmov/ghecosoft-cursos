@@ -12,6 +12,8 @@ enum Language: string
     case Csharp = 'csharp';
     case JavaScript = 'javascript';
     case TypeScript = 'typescript';
+    // D132: React con TypeScript (.tsx), en la caja de JavaScript con el compilador del navegador.
+    case React = 'react';
     case Php = 'php';
     case Html = 'html';
     case Sql = 'sql';
@@ -32,6 +34,7 @@ enum Language: string
             self::Csharp => 'C#',
             self::JavaScript => 'JS',
             self::TypeScript => 'TS',
+            self::React => 'Re',
             self::Php => 'PHP',
             self::Html => 'HTML',
             self::Sql => 'SQL',
@@ -53,6 +56,7 @@ enum Language: string
             self::Csharp => 'C#',
             self::JavaScript => 'JavaScript',
             self::TypeScript => 'TypeScript',
+            self::React => 'React',
             self::Php => 'PHP',
             self::Html => 'HTML y CSS',
             self::Sql => 'SQL',
@@ -71,12 +75,13 @@ enum Language: string
      * PHP 8.3 en WebAssembly, el mismo del docente, sin red y con una carpeta vacía en cada ejecución) y JavaScript
      * (D115: en una caja sandbox="allow-scripts" sin mismo origen, sin red y con un mundo virtual: reloj,
      * temporizadores, cookies, almacenamiento y el Puerto simulado), TypeScript (D115: el compilador en un Web
-     * Worker revisa los tipos y el JavaScript que sale corre en la misma caja) y C# (D119: Roslyn y .NET en WebAssembly, en un Web
+     * Worker revisa los tipos y el JavaScript que sale corre en la misma caja), React (D132: el mismo compilador pasa el JSX a
+     * JavaScript y la misma caja lo dibuja, con React del paquete de public/toolchains/react) y C# (D119: Roslyn y .NET en WebAssembly, en un Web
      * Worker, con consola, teclado y carpeta de mentira). El resto, solo quien corrige (D69).
      */
     public function runsForStudents(): bool
     {
-        return in_array($this, [self::Python, self::Html, self::Sql, self::C, self::Cpp, self::Php, self::Asm, self::JavaScript, self::TypeScript, self::Csharp], true);
+        return in_array($this, [self::Python, self::Html, self::Sql, self::C, self::Cpp, self::Php, self::Asm, self::JavaScript, self::TypeScript, self::React, self::Csharp], true);
     }
 
     /**
@@ -120,6 +125,7 @@ enum Language: string
             self::Python => 'py',
             self::JavaScript => 'js',
             self::TypeScript => 'ts',
+            self::React => 'tsx',
             self::Arduino => 'ino',
             self::Other, self::English => 'txt',
             self::Csharp => 'cs',

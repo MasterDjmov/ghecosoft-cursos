@@ -226,7 +226,7 @@ Con el mismo HTML, el CSS cambia todo: el modo oscuro de una app, los colores de
 En CSS, un error **no rompe nada**: la regla se ignora en silencio. Abrí DevTools →
 *Elementos* → panel *Estilos*: las propiedades inválidas aparecen **tachadas** con un ícono de advertencia, y las que perdieron contra otra regla, tachadas sin ícono.
 
-**Goblin: valor inválido**: `font-size: 20 px;` (espacio), `color: #22d3e;` (5 dígitos), `colour: red;`. Se ignoran.
+**Goblin: valor inválido**: `font-size: 20 px;` (con espacio), `color: #22d3e;` (con 5 dígitos) o `colour: red;`. El navegador los ignora.
 
 **Slime: falta un `;` o una `}`**: se pierde esa regla **y la siguiente**.
 
@@ -1145,7 +1145,7 @@ Cada botón, tarjeta, foto y párrafo de una página es una caja. Cuando algo "s
 
 ### Errores habituales
 
-**Orco del Desborde: caja más ancha que la pantalla.** `width: 400px` (o `100%` + padding sin `border-box`): aparece scroll horizontal en el celular. Usá `max-width` y `border-box`.
+**Orco del Desborde: caja más ancha que la pantalla.** Con `width: 400px` (o `100%` + padding sin `border-box`), aparece scroll horizontal en el celular. Usá `max-width` y `border-box`.
 
 **Ogro: el `width` en un `span` no hace nada** (es `inline`). Usá `inline-block` o `block`.
 
@@ -2369,7 +2369,7 @@ Las barras de navegación, las filas de un chat, una tarjeta con foto y texto, l
 
 ### Errores habituales
 
-**Ogro: `justify-content: center` no centra en vertical.** En una fila, `justify` trabaja en horizontal: para vertical, `align-items`.
+**Ogro: `justify-content: center` no centra en vertical.** En una fila, `justify` trabaja en horizontal; para centrar en vertical, se usa `align-items`.
 
 **Ogro: `flex` en el hijo en vez del padre.** `display: flex` va en el
 **contenedor**.

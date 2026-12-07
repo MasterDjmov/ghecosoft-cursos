@@ -904,7 +904,7 @@ Los lectores de pantalla, que usan las personas ciegas, saltan de zona en zona u
 
 ### Errores habituales
 
-**Ogro: "divitis"** — todo con `div`: funciona, pero el lector de pantalla no encuentra nada.
+**Ogro: "divitis"**: todo está hecho con `div`. Funciona, pero el lector de pantalla no encuentra nada.
 
 **Ogro: dos `main`**: solo puede haber uno visible.
 
@@ -2494,7 +2494,7 @@ Horarios, facturas, comparaciones de precios, tablas de posiciones, resultados d
 
 **Ogro: tabla para maquetar** (logo a la izquierda, menú a la derecha): el lector de pantalla anuncia "tabla de 1 fila y 2 columnas" y en el celular no se adapta.
 
-**Orco: tabla ancha en el celular**: aparece scroll horizontal en toda la página.
+**Orco: tabla ancha en el celular**: aparece un scroll horizontal en toda la página.
 
 ### Micro-misión R01-N04-P5 · El horario del taller
 

@@ -2261,9 +2261,9 @@ En cualquier proyecto con Tailwind, el diseño adaptable se escribe así: una cl
 
 ### Errores habituales
 
-**Ogro: pensar en "desktop first"**: `lg:hidden` en un elemento que solo querés en la computadora lo oculta **en la computadora**. Lo correcto: `hidden lg:block`.
+**Ogro: pensar en «desktop first»**: `lg:hidden` en un elemento que solo querés en la computadora lo oculta **en la computadora**. Lo correcto es `hidden lg:block`.
 
-**Ogro: prefijo sin la base**: `md:grid-cols-2` sin `grid`: no hay grilla a la que cambiarle las columnas.
+**Ogro: prefijo sin la base**: con `md:grid-cols-2` sin `grid`, no hay grilla a la que cambiarle las columnas.
 
 **Troll: la barra fija tapa el final**: falta `pb-16` en el `body` (y `md:pb-0` para sacarlo cuando la barra desaparece).
 

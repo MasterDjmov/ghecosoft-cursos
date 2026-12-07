@@ -184,9 +184,9 @@ Y como el `<strong>` quedó abierto, **todo lo que sigue** sale en negrita.
 ```
 2:2  error  <html> is missing required "lang" attribute   element-required-attributes
 ```
-**Ogro: tildes rotas** (`Ã¡` en vez de `á`): falta `<meta charset="utf-8">`.
+**Ogro: tildes rotas** (`Ã¡` en vez de `á`): falta `<meta charset="utf-8">` en el `head`.
 
-**Ogro: en el celular se ve todo diminuto**: falta el `meta viewport`.
+**Ogro: en el celular se ve todo diminuto**: es que falta el `meta viewport`.
 
 ### Micro-misión R00-N01-P5 · La presentación
 

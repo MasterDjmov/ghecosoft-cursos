@@ -173,7 +173,7 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 |---|---|---|
 | 1 ✓ (2026-12-07, probada) | **React en la caja**: el paquete (React, `react-dom`, React Router, Zustand), los `.tsx` con el TypeScript del navegador, varios archivos y CSS Modules, el árbol de componentes y los dibujos en el tablero, las micro-misiones de página y de pruebas, el Taller de Vex, y sus pruebas en Chrome | escribir una app en *Herramientas → El Taller de Vex* |
 | 2 ✓ (2026-12-07, probada) | La historia aprobada y el curso: Clase 0, R01 y R02, con `probar.mjs`; Próximamente en la portada | la Clase 0 y los Talleres de Piezas |
-| 3 (en curso: R03 y R04 hechas) | R03 a R07 (con Zustand y el puente a React Native) y las Sendas; la simulación | todo el curso |
+| 3 (en curso: R03, R04 y casi toda R05) | R03 a R07 (con Zustand y el puente a React Native) y las Sendas; la simulación | todo el curso |
 | 4 | «Llevalo a tu compu» (el `.zip` de Vite) | correrlo con `npm run dev` |
 | 5 | Imágenes: proyecto de Stitch, logo, prisma, Vex y sus aspectos, Vatio, Jexa, Zus, la gente, los jefes, los ítems, el mapa y las escenas; juego, enciclopedia, landing y propaganda | publicarlo |
 | 6 | La temporada de inglés de Prismalia | — |
@@ -199,7 +199,17 @@ Lo que se arregló en la caja mientras tanto:
 - Los dibujos cuentan solo las piezas que React de verdad volvió a dibujar (antes, una pieza que solo leía un contexto contaba de más).
 - Hay explicación en español para «cambió el orden de los ganchos» y para el selector que devuelve un objeto nuevo (`getSnapshot should be cached`).
 
-Faltan R05 (las Antenas del Borde), R06 (la Torre del Vidriero), R07 (el Muelle de los Espejos), las cuatro Sendas y la simulación.
+- `05-las-antenas-del-borde.md` (R05: 6 nodos y el jefe, faltan 2). Pedir datos desde una pieza (cargando, error, `res.ok`, la carrera y `AbortController`), rutas (`Routes`, `Link`, `NavLink`, la 404, `useNavigate`), parámetros y rutas anidadas (`useParams`, `Outlet`, `useSearchParams`), las acciones de React 19 (`form action`, `useActionState`, `useFormStatus`), límites de error con `use` y `Suspense` (y el troll de la promesa creada al dibujar), y accesibilidad (`button`, `alt`, `htmlFor`, `aria-label`, `role="status"`, mover el foco). El jefe es el enjambre de los **Drones Sin Señal**, con la insignia «Antena del Enjambre». Vex enciende el traje entero (aspecto 5). Gente nueva: **Onda**, la antenista, y **Lucio**, el señor ciego con su perro guía de cristal.
+
+Lo que se sumó a la caja para R05:
+- el pedido de estado `foco` (dónde quedó el foco);
+- el error que atrapa un límite de error ya no se repite en la salida (lo muestra el límite).
+
+**Para decidir con el docente: los dos nodos que faltan de R05.** El jefe (`R05-N09`) cuelga por ahora de `R05-N06`; cuando estén los dos nodos, pasa a colgar de `R05-N08`.
+- **R05-N07, Pruebas.** Lo más útil es que el alumno escriba las pruebas **igual que en un proyecto de verdad** (`import { test, expect } from 'vitest'`, `render` y `screen` de `@testing-library/react`, `userEvent`), así las copia tal cual en la fase 4. Para eso hay que sumar al paquete de la caja Testing Library (`@testing-library/dom` y `user-event` ya están en `node_modules`; `@testing-library/react` es un envoltorio chico que se puede escribir) y un `vitest` de mentira para el navegador (`test`, `describe`, `expect` con los comparadores más comunes), y que la caja muestre cada prueba con ✓ o ✗. La otra opción, más rápida pero menos real, es un archivo de pruebas propio en `#### Archivos`.
+- **R05-N08, Publicar.** `npm run build`, la carpeta `dist/`, las variables `import.meta.env.VITE_…` y subirlo a un hosting. En la caja se puede practicar poco: queda casi todo como explicación, con micro-misiones de `import.meta.env` (habría que simularlo en la caja). Se puede juntar con la fase 4 («Llevalo a tu compu»).
+
+Faltan además R06 (la Torre del Vidriero), R07 (el Muelle de los Espejos), las cuatro Sendas y la simulación.
 
 La gente nueva de la historia (Ohm, Flux, Lía, Tomi y Bru, la señora Lumen, Tesela, Chispa, el Espectro del `any` y el Ladrón de Vidrios) está descrita en [historias/react.md](historias/react.md), para las escenas.
 

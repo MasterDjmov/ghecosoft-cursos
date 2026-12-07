@@ -39,6 +39,8 @@ La ciudad la levantó **el Vidriero**, el maestro de Tesela, antes de desaparece
 
 **Los jefes de la fase 3:** la **Bestia del Parpadeo** (R03) es un cartel enorme y vivo, con ojos de estática y una boca de vidrio rajado, que titila sin parar y contagia el parpadeo a los carteles de alrededor; con cada truco vencido se le apaga un ojo. Al vencerla, Vex camina (aspecto 3). El **Gemelo de Espejo** (R04) es idéntico a Vex pero con un brillo plateado de espejo, y su sonrisa llega un instante tarde; en cada micro-misión se le raja más la chaqueta, hasta que se parte en pedacitos de espejo. Al final, Jexa le pone a Vex un ovillo de luz del Núcleo en el centro del cuerpo (aspecto 4). Las dos van con su hoja de personaje cuando se hagan las escenas.
 
+**El jefe de R05:** los **Drones Sin Señal** son cientos de drones chiquitos de vidrio, cada uno con una antenita, que se juntan en un enjambre con forma de pájaro y zumban y titilan. Con cada truco vencido pierde una pluma, un ala, la otra ala, y al final se desarma en una lluvia mansa de cristales. Onda enciende uno de verde: no eran malos, estaban perdidos. Jexa le enciende a Vex todas las líneas del traje (aspecto 5) y le señala la Torre del Vidriero.
+
 ## Cómo crece Vex (una parte del cuerpo por rama)
 
 Los 6 aspectos del juego cuentan la historia solos:

@@ -909,3 +909,817 @@ El cartel de los puestos aguanta todo: la gente toca rápido, el pedido viejo se
 - Un cartel de antena con botones *Puesto 1, 2, 3, 9* y un aviso prolijo; detrás, el Puerto de Elefa a lo lejos, junto al mar.
 - Onda (chica de unos 16 años, campera técnica cerrada gris con ribetes verdes) con los auriculares en el cuello, conforme.
 - Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Vatio (lince de cristal con vetas celestes) y Gheco.
+
+## R05-N02 · Los caminos de la ciudad: rutas
+
+```meta
+tipo: tema
+padre: R05-N01
+precio: 10
+criatura: skeleton
+temas: react.router
+usa: react.componentes, react.eventos
+```
+
+### Crónica
+
+Onda lleva a Vex hasta la **Torre de los Caminos**, la antena más alta del Borde. Desde arriba se ve toda Prismalia, y sobre cada calle flota un cartel con una dirección: `/tienda`, `/arcade`, `/nucleo`.
+
+—Cuando alguien llega a Prismalia de afuera —explica Onda—, no entra por una sola puerta. Escribe una dirección y quiere ir **derecho** a ese lugar. Y si se equivoca, hay que decirle que ese camino no existe, en vez de dejarlo perdido en el medio de la nada. Esta torre decide qué se muestra según el camino: es el **enrutador**.
+
+### Objetivos
+
+- Entender qué es una **ruta**: la parte de la dirección (`/tienda`) que dice qué pantalla mostrar.
+- Armar las rutas con **React Router**: `BrowserRouter`, `Routes` y `Route`.
+- Moverse con `Link` (sin recargar la página) y marcar el lugar actual con `NavLink`.
+- Mostrar una página para los caminos que **no existen** (`path="*"`).
+- Ir a otra ruta desde el código, con `useNavigate`.
+
+### Antes de empezar
+
+- R02-N02 (varias piezas) y R02-N06 (eventos).
+- Qué es una dirección web (`https://prismalia.com/tienda`) y el enlace `<a href>` de HTML se explican en los Talleres (HTML y CSS), R01. Acá alcanza con saber que la parte de después del dominio (`/tienda`) es la **ruta**.
+
+### Explicación
+
+#### Una sola página, muchas pantallas
+Una app de React es **una sola página**: el navegador la carga una vez, y React cambia lo que se ve. Pero la gente quiere **direcciones**: poder guardar `/tienda`, compartirla, y usar el botón de *atrás*. Un **enrutador** mira la ruta y decide qué pieza mostrar.
+
+En la caja, React Router se importa de `'react-router'`:
+
+```tsx
+import { BrowserRouter, Routes, Route } from 'react-router';
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/tienda" element={<Tienda />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+- `BrowserRouter` envuelve **toda** la app (una vez).
+- `Routes` elige **una** de sus `Route`: la que coincide con la ruta.
+- Cada `Route` dice: en este `path`, mostrá este `element`.
+
+#### `Link`, no `<a href>`
+```tsx
+import { Link } from 'react-router';
+
+<Link to="/tienda">Ir a la tienda</Link>
+```
+Un `<a href>` común le pide al navegador **otra página**: se recarga todo y se pierde el estado. `Link` cambia la ruta **sin recargar**: React solo cambia la pantalla.
+
+#### `NavLink`: dónde estoy
+```tsx
+<NavLink to="/tienda">Tienda</NavLink>
+```
+Es un `Link` que, cuando su ruta es la actual, lleva la clase `active`. Con CSS, el menú marca dónde estás.
+
+#### El camino que no existe
+```tsx
+<Route path="*" element={<NoExiste />} />
+```
+El `*` coincide con **cualquier** ruta. Como `Routes` elige la más específica, solo se usa cuando ninguna otra coincide.
+
+#### Ir desde el código: `useNavigate`
+A veces no se navega con un enlace, sino **después** de algo: comprar, guardar, iniciar sesión.
+
+```tsx
+const navegar = useNavigate();
+
+function comprar() {
+  // … guardar la compra
+  navegar('/gracias');
+}
+```
+
+`useNavigate` funciona dentro de una pieza que está **adentro** del `BrowserRouter`.
+
+#### En la caja
+- `#### Ruta` dice en qué ruta arranca la app (si no dice nada, en `/`).
+- En el tablero, «Ruta» muestra dónde estás; los eventos `ir /tienda` y `atrás` hacen lo mismo que escribir la dirección y tocar *atrás*.
+
+### Código de ejemplo
+
+```tsx
+import { BrowserRouter, Routes, Route, NavLink, useNavigate } from 'react-router';
+
+function Inicio() {
+  return <h2>Bienvenida a Prismalia</h2>;
+}
+
+function Tienda() {
+  const navegar = useNavigate();
+  return (
+    <section>
+      <h2>La tienda de Lumen</h2>
+      <button onClick={() => navegar('/gracias')}>Comprar un prisma</button>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <nav>
+        <NavLink to="/">Inicio</NavLink> · <NavLink to="/tienda">Tienda</NavLink>
+      </nav>
+      <Routes>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/tienda" element={<Tienda />} />
+        <Route path="/gracias" element={<h2>¡Gracias por tu compra!</h2>} />
+        <Route path="*" element={<h2>Ese camino no existe</h2>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+Tocá **Ejecutar**, andá a la tienda y comprá: mirá cómo cambia la ruta en el tablero.
+
+### ¿Para qué sirve?
+
+Toda app con más de una pantalla tiene rutas: una tienda (`/productos/12`), un correo (`/bandeja`), un juego (`/partida`, `/records`). Con rutas, cada pantalla tiene su dirección: se puede guardar, compartir y volver con *atrás*.
+
+### Errores habituales
+
+**Esqueleto: `useNavigate() may be used only in the context of a <Router>`.** La pieza que lo usa quedó afuera del `BrowserRouter`.
+
+**Un `<a href>` en vez de `Link`.** Funciona, pero recarga toda la página y se pierde el estado.
+
+**Dos `BrowserRouter`.** Va **uno**, envolviendo toda la app.
+
+**Olvidarse de `Routes`.** Las `Route` sueltas no andan: tienen que estar adentro de `Routes`.
+
+### Referencias
+
+- [React Router: el tutorial de inicio](https://reactrouter.com/start/declarative/installation) (en inglés).
+- [Rutas](https://reactrouter.com/start/declarative/routing) y [Navegar](https://reactrouter.com/start/declarative/navigating) (en inglés).
+
+### Micro-misión R05-N02-P1 · La torre decide
+
+```meta
+lugar: La Torre de los Caminos
+personajes: Vex, Gheco, Onda
+carta: Rutas | <BrowserRouter><Routes><Route path="/tienda" element={<Tienda />} /></Routes></BrowserRouter> · se muestra la que coincide
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Un visitante llega a Prismalia por la dirección `/tienda`, pero el cartel de la torre le muestra **todas** las pantallas, una arriba de otra.
+
+#### Gheco sugiere
+El enrutador elige **una** pantalla según la ruta:
+
+```tsx
+<BrowserRouter>
+  <Routes>
+    <Route path="/" element={<Inicio />} />
+    <Route path="/tienda" element={<Tienda />} />
+  </Routes>
+</BrowserRouter>
+```
+
+#### Desafío
+Hacé que la app muestre solo la pantalla de la ruta.
+
+#### Pasos
+1. Importá `BrowserRouter`, `Routes` y `Route` de `'react-router'`.
+2. En `App`, cambiá el `<main>` con las dos piezas por el `BrowserRouter` de arriba.
+3. Tocá **Ejecutar**. La app arranca en `/tienda`: tiene que verse solo la tienda.
+
+#### Ruta
+```
+/tienda
+```
+
+#### Estado
+```
+h2 #
+h2
+```
+
+#### Código inicial
+```tsx
+function Inicio() {
+  return <h2>Bienvenida a Prismalia</h2>;
+}
+
+function Tienda() {
+  return <h2>La tienda de Lumen</h2>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <Inicio />
+      <Tienda />
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+h2 #: 1
+h2: La tienda de Lumen
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route } from 'react-router';
+
+function Inicio() {
+  return <h2>Bienvenida a Prismalia</h2>;
+}
+
+function Tienda() {
+  return <h2>La tienda de Lumen</h2>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/tienda" element={<Tienda />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+El visitante escribe `/tienda` y la torre le muestra **solo** la tienda de Lumen. —Cada camino, su lugar —dice Onda.
+
+#### Imagen
+- La Torre de los Caminos: una antena altísima con carteles de direcciones flotando sobre las calles (`/`, `/tienda`); uno brilla.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) señala la calle iluminada.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco en la plataforma de la torre.
+
+### Micro-misión R05-N02-P2 · Un camino sin recargar
+
+```meta
+lugar: La Torre de los Caminos
+personajes: Vex, Gheco, Onda
+criatura: skeleton
+carta: Link | <Link to="/tienda">Tienda</Link> · cambia la ruta sin recargar la página
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+En el menú de la torre falta el camino a la tienda: la gente tiene que escribir la dirección a mano.
+
+#### Gheco sugiere
+`Link` cambia la ruta **sin recargar** la página (un `<a href>` común recargaría todo):
+
+```tsx
+import { Link } from 'react-router';
+
+<Link to="/tienda">Tienda</Link>
+```
+
+#### Desafío
+Agregá al menú el enlace a la tienda.
+
+#### Pasos
+1. Agregá `Link` al `import` de `'react-router'`.
+2. En el `<nav>`, al lado del enlace de inicio, escribí `<Link to="/tienda">Tienda</Link>`.
+3. Tocá **Ejecutar**. Al tocar el enlace, tiene que verse la tienda en `/tienda`.
+
+#### Eventos
+```
+click a "Tienda"
+```
+
+#### Estado
+```
+h2
+ruta
+```
+
+#### Código inicial
+```tsx
+import { BrowserRouter, Routes, Route } from 'react-router';
+
+function Inicio() {
+  return <h2>Bienvenida a Prismalia</h2>;
+}
+
+function Tienda() {
+  return <h2>La tienda de Lumen</h2>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <nav>
+        <Link to="/">Inicio</Link>
+      </nav>
+      <Routes>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/tienda" element={<Tienda />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+h2: La tienda de Lumen
+ruta: /tienda
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
+
+function Inicio() {
+  return <h2>Bienvenida a Prismalia</h2>;
+}
+
+function Tienda() {
+  return <h2>La tienda de Lumen</h2>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <nav>
+        <Link to="/">Inicio</Link> <Link to="/tienda">Tienda</Link>
+      </nav>
+      <Routes>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/tienda" element={<Tienda />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Un visitante toca *Tienda* y la pantalla cambia al instante, sin parpadear. La dirección de arriba dice `/tienda`. —Ni se dio cuenta de que viajó —se ríe Onda.
+
+#### Imagen
+- Un menú de luz con dos enlaces (*Inicio*, *Tienda*); un visitante de Prismalia toca *Tienda* y una calle se ilumina hacia la tienda de Lumen.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) mira.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco; un esqueleto de estática se desarma.
+
+### Micro-misión R05-N02-P3 · Dónde estoy
+
+```meta
+lugar: La Torre de los Caminos
+personajes: Vex, Gheco, Onda
+carta: NavLink | <NavLink to="/tienda">Tienda</NavLink> · lleva la clase active cuando es la ruta actual
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Los visitantes se pierden: el menú no dice **dónde están**. Onda quiere que el camino actual se ilumine.
+
+#### Gheco sugiere
+`NavLink` es un `Link` que lleva la clase `active` cuando su ruta es la actual. El CSS ya está listo para pintarla:
+
+```tsx
+<NavLink to="/tienda">Tienda</NavLink>
+```
+
+#### Desafío
+Cambiá los `Link` del menú por `NavLink`.
+
+#### Pasos
+1. En el `import`, cambiá `Link` por `NavLink`.
+2. Cambiá los dos `<Link …>…</Link>` del menú por `<NavLink …>…</NavLink>`.
+3. Tocá **Ejecutar**. Después de ir al arcade, el enlace iluminado (`.active`) tiene que ser `Arcade`.
+
+#### Archivos
+menu.css
+```css
+.active { color: cyan; font-weight: bold; }
+```
+
+#### Eventos
+```
+click a "Arcade"
+```
+
+#### Estado
+```
+.active
+```
+
+#### Código inicial
+```tsx
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
+import './menu.css';
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <nav>
+        <Link to="/">Inicio</Link> <Link to="/arcade">Arcade</Link>
+      </nav>
+      <Routes>
+        <Route path="/" element={<h2>Bienvenida a Prismalia</h2>} />
+        <Route path="/arcade" element={<h2>El Arcade de Luz</h2>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.active: Arcade
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route, NavLink } from 'react-router';
+import './menu.css';
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <nav>
+        <NavLink to="/">Inicio</NavLink> <NavLink to="/arcade">Arcade</NavLink>
+      </nav>
+      <Routes>
+        <Route path="/" element={<h2>Bienvenida a Prismalia</h2>} />
+        <Route path="/arcade" element={<h2>El Arcade de Luz</h2>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+El enlace del Arcade se enciende en cian apenas llegás. Lía, Tomi y Bru, que andaban por ahí, lo saludan desde la puerta del Arcade: —¡Por acá!
+
+#### Imagen
+- Un menú de luz con *Inicio* apagado y *Arcade* encendido en cian; al fondo, la entrada del Arcade de Luz.
+- Lía (12, campera cerrada violeta y trenza), Tomi (11, buzo celeste con capucha y auriculares) y Bru (8, campera amarilla y linterna de juguete) saludan desde la puerta.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Onda y Gheco.
+
+### Micro-misión R05-N02-P4 · El camino que no existe
+
+```meta
+lugar: La Torre de los Caminos
+personajes: Vex, Gheco, Onda
+criatura: skeleton
+carta: La ruta * | <Route path="*" element={<NoExiste />} /> · coincide con cualquier camino que no tenga otra ruta
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Un visitante escribe mal la dirección: `/tiendaa`. La pantalla queda **en blanco**, sin un solo cartel. El visitante se queda parado en el medio de la nada.
+
+#### Gheco sugiere
+Una ruta con `path="*"` coincide con **cualquier** camino que no tenga otra:
+
+```tsx
+<Route path="*" element={<NoExiste />} />
+```
+
+#### Desafío
+Mostrá la pieza `NoExiste` en los caminos que no existen.
+
+#### Pasos
+1. Tocá **Ejecutar**: con `/tiendaa` no se ve ningún título.
+2. Al final de `Routes`, agregá `<Route path="*" element={<NoExiste />} />`.
+3. Tocá **Ejecutar**. Tiene que aparecer el aviso.
+
+#### Ruta
+```
+/tiendaa
+```
+
+#### Estado
+```
+h2
+```
+
+#### Código inicial
+```tsx
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
+
+function NoExiste() {
+  return (
+    <section>
+      <h2>Ese camino no existe</h2>
+      <Link to="/">Volver al inicio</Link>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<h2>Bienvenida a Prismalia</h2>} />
+        <Route path="/tienda" element={<h2>La tienda de Lumen</h2>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+h2: Ese camino no existe
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
+
+function NoExiste() {
+  return (
+    <section>
+      <h2>Ese camino no existe</h2>
+      <Link to="/">Volver al inicio</Link>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<h2>Bienvenida a Prismalia</h2>} />
+        <Route path="/tienda" element={<h2>La tienda de Lumen</h2>} />
+        <Route path="*" element={<NoExiste />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+El visitante perdido ve un cartel amable: *Ese camino no existe*, y abajo, un camino para volver. —Nadie se pierde en mi torre —dice Onda, satisfecha.
+
+#### Imagen
+- Una calle cortada en el borde de la ciudad con un cartel amable: *Ese camino no existe*, y una flecha de luz que vuelve al centro.
+- Un visitante de Prismalia (con ropa cerrada) sigue la flecha.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Onda y Gheco.
+
+### Micro-misión R05-N02-P5 · Después de comprar
+
+```meta
+lugar: La tienda de Lumen
+personajes: Vex, Gheco, la señora Lumen
+carta: useNavigate | const navegar = useNavigate() · navegar('/gracias') después de hacer algo · adentro del BrowserRouter
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+La señora Lumen quiere que, después de comprar un prisma, el visitante vaya a la pantalla de **gracias**. No es un enlace: pasa **después** de comprar.
+
+#### Gheco sugiere
+`useNavigate` devuelve una función para ir a otra ruta desde el código:
+
+```tsx
+const navegar = useNavigate();
+
+function comprar() {
+  setComprados(comprados + 1);
+  navegar('/gracias');
+}
+```
+
+#### Desafío
+Hacé que el botón de comprar lleve a `/gracias`.
+
+#### Pasos
+1. Agregá `useNavigate` al `import` de `'react-router'`.
+2. Adentro de `Tienda`, escribí `const navegar = useNavigate();`.
+3. En `comprar`, después de `alert(…)`, agregá `navegar('/gracias');`.
+4. Tocá **Ejecutar**. Después de comprar, tiene que verse la pantalla de gracias.
+
+#### Ruta
+```
+/tienda
+```
+
+#### Eventos
+```
+click button "Comprar un prisma"
+```
+
+#### Estado
+```
+h2
+ruta
+```
+
+#### Código inicial
+```tsx
+import { BrowserRouter, Routes, Route } from 'react-router';
+
+function Tienda() {
+  function comprar() {
+    alert('Compraste un prisma');
+  }
+  return (
+    <section>
+      <h2>La tienda de Lumen</h2>
+      <button onClick={comprar}>Comprar un prisma</button>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/tienda" element={<Tienda />} />
+        <Route path="/gracias" element={<h2>¡Gracias por tu compra!</h2>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+[alerta] Compraste un prisma
+── Estado ──
+h2: ¡Gracias por tu compra!
+ruta: /gracias
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route, useNavigate } from 'react-router';
+
+function Tienda() {
+  const navegar = useNavigate();
+  function comprar() {
+    alert('Compraste un prisma');
+    navegar('/gracias');
+  }
+  return (
+    <section>
+      <h2>La tienda de Lumen</h2>
+      <button onClick={comprar}>Comprar un prisma</button>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/tienda" element={<Tienda />} />
+        <Route path="/gracias" element={<h2>¡Gracias por tu compra!</h2>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Vex compra un prisma, y la pantalla la lleva sola a las gracias. La señora Lumen le guiña un ojo detrás de sus anteojos de prisma: —Así da gusto vender.
+
+#### Imagen
+- El puesto de la señora Lumen en la pasarela, con un cartel *¡Gracias por tu compra!*.
+- La señora Lumen (mayor, anteojos de prisma, chal violeta, delantal lleno de prismas) le da un prisma a Vex.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N02-P6 · El mapa del Borde
+
+```meta
+lugar: La Torre de los Caminos
+personajes: Vex, Gheco, Onda, Vatio
+carta: El enrutador entero | BrowserRouter · Routes y Route · NavLink · path="*" · useNavigate
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Onda le confía a Vex el mapa entero del Borde: inicio, antenas y un mirador. Con un menú que diga dónde estás, un camino para los perdidos y un botón en el mirador que te lleve de vuelta a las antenas.
+
+#### Gheco sugiere
+Juntá todo lo del nodo:
+- el `BrowserRouter` con `Routes` y una `Route` para `/`, `/antenas` y `/mirador`;
+- el menú con `NavLink`;
+- `path="*"` con `NoExiste`;
+- en `Mirador`, un botón que llama a `navegar('/antenas')`.
+
+#### Desafío
+Armá el enrutador del Borde.
+
+#### Pasos
+1. Importá lo que hace falta de `'react-router'`.
+2. En `App`, armá el `BrowserRouter` con el menú (`NavLink` a `/`, `/antenas` y `/mirador`) y las cuatro rutas.
+3. En `Mirador`, usá `useNavigate` para que el botón lleve a `/antenas`.
+4. Tocá **Ejecutar**. El recorrido termina en las antenas, con su enlace iluminado.
+
+#### Eventos
+```
+click a "Mirador"
+click button "Volver a las antenas"
+```
+
+#### Estado
+```
+h2
+.active
+ruta
+```
+
+#### Código inicial
+```tsx
+function Inicio() {
+  return <h2>El Borde de Prismalia</h2>;
+}
+
+function Antenas() {
+  return <h2>El bosque de antenas</h2>;
+}
+
+function Mirador() {
+  return (
+    <section>
+      <h2>El mirador</h2>
+      <button>Volver a las antenas</button>
+    </section>
+  );
+}
+
+function NoExiste() {
+  return <h2>Ese camino no existe</h2>;
+}
+
+export default function App() {
+  return <Inicio />;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+h2: El bosque de antenas
+.active: Antenas
+ruta: /antenas
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route, NavLink, useNavigate } from 'react-router';
+
+function Inicio() {
+  return <h2>El Borde de Prismalia</h2>;
+}
+
+function Antenas() {
+  return <h2>El bosque de antenas</h2>;
+}
+
+function Mirador() {
+  const navegar = useNavigate();
+  return (
+    <section>
+      <h2>El mirador</h2>
+      <button onClick={() => navegar('/antenas')}>Volver a las antenas</button>
+    </section>
+  );
+}
+
+function NoExiste() {
+  return <h2>Ese camino no existe</h2>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <nav>
+        <NavLink to="/">Inicio</NavLink> <NavLink to="/antenas">Antenas</NavLink> <NavLink to="/mirador">Mirador</NavLink>
+      </nav>
+      <Routes>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/antenas" element={<Antenas />} />
+        <Route path="/mirador" element={<Mirador />} />
+        <Route path="*" element={<NoExiste />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Vex recorre el Borde entero sin perderse: el menú se ilumina en cada lugar, y desde el mirador un botón la devuelve a las antenas. Vatio corre adelante, como si ya conociera el camino. —Ahora sí —dice Onda—. Pero hay caminos que **cambian**: `/puesto/1`, `/puesto/2`… Uno para cada puesto. Eso es lo que sigue.
+
+#### Imagen
+- Vista desde la Torre de los Caminos: el Borde con tres calles iluminadas (inicio, antenas, mirador) y un menú de luz flotando.
+- Vatio (lince de cristal con vetas celestes) corre por una cornisa; Onda (chica de unos 16 años, auriculares, campera técnica cerrada gris con ribetes verdes) señala.
+- Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.

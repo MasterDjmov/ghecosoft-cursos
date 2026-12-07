@@ -4086,3 +4086,1581 @@ Adentro, en penumbra, hay un taller enorme: mesas llenas de vidrios, herramienta
 - La puerta de piedra abierta de par en par; adentro, en penumbra, un taller enorme con mesas de vidrios, herramientas y una biblioteca hasta el techo.
 - Jexa (medusa gigante de luz violeta con borde cian) asomando un tentáculo; Ohm, Zus y Vatio miran desde la puerta.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) da el primer paso adentro; Gheco en su hombro.
+
+## R06-N04 · Las Runas Gemelas (4): una puerta para todos
+
+```meta
+tipo: tema
+padre: R06-N03
+precio: 10
+criatura: ogre
+temas: react.arquitectura
+usa: react.accesibilidad, react.store, react.estilos, react.listas
+```
+
+### Crónica
+
+La puerta del taller quedó abierta, pero Jexa no deja pasar a nadie todavía. —El Vidriero quería que esta puerta fuera un **juego para la ciudad** —dice—. Que la jueguen los chicos del Arcade, que la juegue Lucio con su lector, que haya un nivel fácil y uno difícil, y que quede anotado el mejor récord. Antes de entrar, terminala.
+
+Lucio, que subió con su perro de cristal, pasa la mano por la piedra. —Por ahora, para mí, son doce botones que dicen *signo de pregunta*.
+
+### Objetivos
+
+- Darle a cada carta un **nombre accesible** que diga lo que se ve, y esconder la runa del lector (`aria-hidden`).
+- **Derivar** el aviso del juego («1 de 3 pares», «No coinciden») y que se lea (`role="status"`).
+- Guardar el **récord** con `persist` de Zustand, en un efecto que depende de `gano`.
+- Cambiar de **nivel** con `key`: una partida nueva, limpia.
+- Animar con **CSS** según la clase, respetando a quien pidió *reducir movimiento*.
+
+### Antes de empezar
+
+- R05-N06 (accesibilidad), R04-N05 (`persist`) y R03-N08 (la `key` estable).
+- En estas micro-misiones, el motor está en `runas.ts` y el juego (el reducer y `useJuego`) en `juego.ts`: el archivo principal es **solo la pantalla**. Ahora hay tres runas: la difícil tiene seis cartas.
+
+### Explicación
+
+#### Una carta que se deja leer
+```tsx
+const nombre = (c: Carta) =>
+  c.estado === 'oculta' ? `Carta ${c.id}, boca abajo` : `Carta ${c.id}, ${c.nombre}, ${c.estado}`;
+
+<button aria-label={nombre(c)} …>
+  <span aria-hidden="true">{c.estado === 'oculta' ? '?' : c.cara}</span>
+</button>
+```
+El lector dice «Carta 3, Uruz, la fuerza, visible» en vez de «ᚢ» (que no le dice nada a nadie). La runa dibujada lleva `aria-hidden`.
+
+#### El aviso, derivado
+```tsx
+const pares = juego.cartas.filter((c) => c.estado === 'encontrada').length / 2;
+const aviso = juego.fase === 'ganado' ? '¡La puerta se abre!…'
+  : juego.elegidas.length === 2 ? 'No coinciden: se dan vuelta'
+  : `${pares} de ${total} pares`;
+
+<p role="status">{aviso}</p>
+```
+
+#### El récord, con `persist`
+```tsx
+const gano = juego.fase === 'ganado';
+useEffect(() => {
+  if (gano) anotar(juego.movimientos);
+}, [gano, anotar, juego.movimientos]);
+```
+Guardar el récord es **sincronizar con algo de afuera** (el almacenamiento) en un momento justo: al ganar. Por eso es un efecto. El almacén con `persist` (R04-N05) lo deja en `localStorage`.
+
+#### Cambiar de nivel con `key`
+```tsx
+<Partida key={nivel} runas={runas} />
+```
+`useJuego` arma el mazo **una sola vez** (el tercer argumento de `useReducer`). Si cambia el nivel y la `Partida` sigue siendo la misma, sigue con el mazo viejo. Con `key={nivel}`, al cambiar de nivel React tira la partida vieja y arma una **nueva**, con su reducer y sus relojes limpios (R03-N08).
+
+#### Animar con CSS, según la clase
+React solo cambia la **clase** (`carta oculta`, `carta encontrada`); el navegador anima:
+
+```css
+.carta.encontrada { animation: brillo 0.6s; }
+@keyframes brillo { from { filter: brightness(2); } to { filter: brightness(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .carta.encontrada { animation: none; }
+}
+```
+`prefers-reduced-motion` es lo que eligió en su sistema quien se marea con las animaciones: hay que respetarlo.
+
+### Código de ejemplo
+
+Es la solución de la última micro-misión: la puerta entera, con `runas.ts`, `juego.ts` y `runas.css`. Abrila desde ahí y jugala en el nivel difícil.
+
+### ¿Para qué sirve?
+
+Así se termina un proyecto: la misma lógica, pero pensada para **todas** las personas que lo van a usar, con lo que recuerda entre visitas y con niveles que arrancan de cero. Es lo que separa un ejercicio de algo que se puede publicar.
+
+### Errores habituales
+
+**Ogro: el nivel que no cambia.** Sin `key`, la partida vieja sigue con su mazo.
+
+**El nombre que no dice nada.** Un botón con «ᚢ» o «?» no le sirve al lector: `aria-label` con lo que se ve.
+
+**Guardar el récord mientras se dibuja.** Escribir en el almacenamiento va en un efecto, no en el cuerpo de la pieza.
+
+**Animaciones para todos.** Sin `prefers-reduced-motion`, quien pidió menos movimiento las sufre igual.
+
+### Referencias
+
+- [Restablecer el estado con una key](https://es.react.dev/learn/preserving-and-resetting-state#option-2-resetting-state-with-a-key) (en castellano).
+- [prefers-reduced-motion](https://developer.mozilla.org/es/docs/Web/CSS/@media/prefers-reduced-motion) (MDN, en castellano).
+
+### Micro-misión R06-N04-P1 · Doce signos de pregunta
+
+```meta
+lugar: La puerta del taller del Vidriero
+personajes: Vex, Gheco, Lucio
+carta: El nombre de la carta | aria-label={`Carta ${c.id}, boca abajo`} o con su nombre y estado · la runa con aria-hidden
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Lucio recorre la puerta con su lector y escucha: *«botón, signo de pregunta»*, doce veces. Da vuelta una y escucha: *«botón, ᚠ»*.
+
+#### Gheco sugiere
+Cada carta necesita un nombre que diga lo que se ve, y la runa dibujada se esconde del lector:
+
+```tsx
+const nombre = (c: Carta) =>
+  c.estado === 'oculta' ? `Carta ${c.id}, boca abajo` : `Carta ${c.id}, ${c.nombre}, ${c.estado}`;
+
+<button … aria-label={nombre(c)}>
+  <span aria-hidden="true">{c.estado === 'oculta' ? '?' : c.cara}</span>
+</button>
+```
+
+#### Desafío
+Dale nombre a cada carta.
+
+#### Pasos
+1. Antes del `return`, escribí la función `nombre`.
+2. En el botón, agregá `aria-label={nombre(c)}`.
+3. Envolvé lo de adentro del botón en `<span aria-hidden="true">…</span>`.
+4. Tocá **Ejecutar**. Se da vuelta la primera carta.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+  { clave: 'ansuz', cara: 'ᚨ', nombre: 'Ansuz, la voz' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+juego.ts
+```tsx
+import { useEffect, useReducer } from 'react';
+import { crearCartas, mezclar, marcar, type Carta, type Azar, type Runa } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+export type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+export function useJuego(runas: readonly Runa[], azar: Azar) {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(runas), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  const fallo = juego.elegidas.length === 2;
+  useEffect(() => {
+    if (!fallo) return;
+    const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+    return () => clearTimeout(id);
+  }, [fallo]);
+
+  return [juego, despachar] as const;
+}
+```
+
+#### Eventos
+```
+click .muro button:nth-child(1)
+```
+
+#### Estado
+```
+button @aria-label
+```
+
+#### Código inicial
+```tsx
+import { RUNAS, type Azar, type Carta } from './runas';
+import { useJuego } from './juego';
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useJuego(RUNAS.slice(0, 2), azar);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+        <button key={c.id} className={c.estado}
+          onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+          {c.estado === 'oculta' ? '?' : c.cara}
+        </button>
+        ))}
+      </div>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+button @aria-label: Carta 1, Fehu, la riqueza, visible
+button @aria-label: Carta 2, boca abajo
+button @aria-label: Carta 3, boca abajo
+button @aria-label: Carta 4, boca abajo
+```
+
+#### Solución
+```tsx
+import { RUNAS, type Azar, type Carta } from './runas';
+import { useJuego } from './juego';
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useJuego(RUNAS.slice(0, 2), azar);
+  const nombre = (c: Carta) => (c.estado === 'oculta' ? `Carta ${c.id}, boca abajo` : `Carta ${c.id}, ${c.nombre}, ${c.estado}`);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+        <button key={c.id} className={c.estado} aria-label={nombre(c)}
+          onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+          <span aria-hidden="true">{c.estado === 'oculta' ? '?' : c.cara}</span>
+        </button>
+        ))}
+      </div>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El lector de Lucio dice: *«Carta 1, Fehu, la riqueza, visible»*. Lucio sonríe: —Fehu. La riqueza. Ahora sí sé qué tengo en la mano.
+
+#### Imagen
+- La puerta del taller con las runas; sobre una, un globo de luz con su nombre: *Fehu, la riqueza*.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en la piedra; su perro guía de cristal.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N04-P2 · El aviso de la puerta
+
+```meta
+lugar: La puerta del taller del Vidriero
+personajes: Vex, Gheco, Lucio
+carta: El aviso derivado | se calcula del juego en cada dibujo · ganado, un fallo a la vista o cuántos pares · role="status"
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+La puerta tiene un aviso para contar cómo va el juego, pero está siempre vacío. Lucio no sabe si encontró un par o si falló.
+
+#### Gheco sugiere
+El aviso **no** se guarda: se calcula del juego en cada dibujo.
+
+```tsx
+const pares = juego.cartas.filter((c) => c.estado === 'encontrada').length / 2;
+const total = juego.cartas.length / 2;
+const aviso = juego.fase === 'ganado'
+  ? `¡La puerta se abre! ${juego.movimientos} movimientos`
+  : juego.elegidas.length === 2 ? 'No coinciden: se dan vuelta' : `${pares} de ${total} pares`;
+```
+
+#### Desafío
+Calculá el aviso.
+
+#### Pasos
+1. Cambiá `const aviso = '';` por las líneas de arriba.
+2. Tocá **Ejecutar**. Se encuentra un par y después se falla.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+  { clave: 'ansuz', cara: 'ᚨ', nombre: 'Ansuz, la voz' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+juego.ts
+```tsx
+import { useEffect, useReducer } from 'react';
+import { crearCartas, mezclar, marcar, type Carta, type Azar, type Runa } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+export type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+export function useJuego(runas: readonly Runa[], azar: Azar) {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(runas), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  const fallo = juego.elegidas.length === 2;
+  useEffect(() => {
+    if (!fallo) return;
+    const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+    return () => clearTimeout(id);
+  }, [fallo]);
+
+  return [juego, despachar] as const;
+}
+```
+
+#### Eventos
+```
+click .muro button:nth-child(1)
+click .muro button:nth-child(2)
+click .muro button:nth-child(3)
+click .muro button:nth-child(5)
+```
+
+#### Estado
+```
+.aviso
+.aviso @role
+```
+
+#### Código inicial
+```tsx
+import { RUNAS, type Azar, type Carta } from './runas';
+import { useJuego } from './juego';
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useJuego(RUNAS, azar);
+  const nombre = (c: Carta) => (c.estado === 'oculta' ? `Carta ${c.id}, boca abajo` : `Carta ${c.id}, ${c.nombre}, ${c.estado}`);
+  const aviso = '';
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+        <button key={c.id} className={c.estado} aria-label={nombre(c)}
+          onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+          <span aria-hidden="true">{c.estado === 'oculta' ? '?' : c.cara}</span>
+        </button>
+        ))}
+      </div>
+      <p className="aviso" role="status">{aviso}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.aviso: No coinciden: se dan vuelta
+.aviso @role: status
+```
+
+#### Solución
+```tsx
+import { RUNAS, type Azar, type Carta } from './runas';
+import { useJuego } from './juego';
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useJuego(RUNAS, azar);
+  const nombre = (c: Carta) => (c.estado === 'oculta' ? `Carta ${c.id}, boca abajo` : `Carta ${c.id}, ${c.nombre}, ${c.estado}`);
+  const pares = juego.cartas.filter((c) => c.estado === 'encontrada').length / 2;
+  const total = juego.cartas.length / 2;
+  const aviso = juego.fase === 'ganado'
+    ? `¡La puerta se abre! ${juego.movimientos} movimientos`
+    : juego.elegidas.length === 2 ? 'No coinciden: se dan vuelta' : `${pares} de ${total} pares`;
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+        <button key={c.id} className={c.estado} aria-label={nombre(c)}
+          onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+          <span aria-hidden="true">{c.estado === 'oculta' ? '?' : c.cara}</span>
+        </button>
+        ))}
+      </div>
+      <p className="aviso" role="status">{aviso}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El aviso cuenta el juego en voz alta: *«1 de 3 pares»*, y después: *«No coinciden: se dan vuelta»*. Lucio se ríe: —¡Fallé! Pero por lo menos me enteré.
+
+#### Imagen
+- La puerta del taller con un aviso de luz: *No coinciden: se dan vuelta*; ondas de sonido que salen del aviso.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) riéndose.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N04-P3 · El récord de la puerta
+
+```meta
+lugar: La puerta del taller del Vidriero
+personajes: Vex, Gheco, Zus, Lía, Tomi, Bru
+carta: El récord | persist guarda en localStorage · useEffect(() => { if (gano) anotar(juego.movimientos); }, [gano, …]) · al ganar, una vez
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Los chicos del Arcade subieron a jugar: Lía tiene el récord, **5** movimientos, guardado en la puerta. Vex gana en 2… y el récord sigue diciendo 5.
+
+#### Gheco sugiere
+Guardar el récord es sincronizar con lo de afuera, **al ganar**: un efecto que depende de `gano`.
+
+```tsx
+useEffect(() => {
+  if (gano) anotar(juego.movimientos);
+}, [gano, anotar, juego.movimientos]);
+```
+
+`anotar` (en el almacén) solo lo cambia si es mejor.
+
+#### Desafío
+Anotá el récord al ganar.
+
+#### Pasos
+1. Agregá `useEffect` al `import` de `'react'`.
+2. Donde dice `// Anotá el récord al ganar`, escribí el efecto.
+3. Tocá **Ejecutar**. El récord tiene que pasar de 5 a 2, también en lo guardado.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+  { clave: 'ansuz', cara: 'ᚨ', nombre: 'Ansuz, la voz' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+juego.ts
+```tsx
+import { useEffect, useReducer } from 'react';
+import { crearCartas, mezclar, marcar, type Carta, type Azar, type Runa } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+export type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+export function useJuego(runas: readonly Runa[], azar: Azar) {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(runas), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  const fallo = juego.elegidas.length === 2;
+  useEffect(() => {
+    if (!fallo) return;
+    const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+    return () => clearTimeout(id);
+  }, [fallo]);
+
+  return [juego, despachar] as const;
+}
+```
+
+#### Almacenamiento
+```
+local runas-record = {"state":{"mejor":5},"version":0}
+```
+
+#### Eventos
+```
+click .muro button:nth-child(1)
+click .muro button:nth-child(2)
+click .muro button:nth-child(3)
+click .muro button:nth-child(4)
+```
+
+#### Estado
+```
+.record
+local runas-record
+```
+
+#### Código inicial
+```tsx
+import { useEffect } from 'react';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { RUNAS, type Azar, type Carta } from './runas';
+import { useJuego } from './juego';
+
+type Marca = { mejor: number | null; anotar: (movimientos: number) => void };
+
+const useRecord = create<Marca>()(
+  persist(
+    (set, get) => ({
+      mejor: null,
+      anotar: (movimientos) => {
+        const mejor = get().mejor;
+        if (mejor === null || movimientos < mejor) set({ mejor: movimientos });
+      },
+    }),
+    { name: 'runas-record' },
+  ),
+);
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useJuego(RUNAS.slice(0, 2), azar);
+  const nombre = (c: Carta) => (c.estado === 'oculta' ? `Carta ${c.id}, boca abajo` : `Carta ${c.id}, ${c.nombre}, ${c.estado}`);
+  const mejor = useRecord((s) => s.mejor);
+  const anotar = useRecord((s) => s.anotar);
+  const gano = juego.fase === 'ganado';
+
+  // Anotá el récord al ganar
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+        <button key={c.id} className={c.estado} aria-label={nombre(c)}
+          onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+          <span aria-hidden="true">{c.estado === 'oculta' ? '?' : c.cara}</span>
+        </button>
+        ))}
+      </div>
+      <p className="record">Récord: {mejor ?? '—'} movimientos</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.record: Récord: 2 movimientos
+local runas-record: {"state":{"mejor":2},"version":0}
+```
+
+#### Solución
+```tsx
+import { useEffect } from 'react';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { RUNAS, type Azar, type Carta } from './runas';
+import { useJuego } from './juego';
+
+type Marca = { mejor: number | null; anotar: (movimientos: number) => void };
+
+const useRecord = create<Marca>()(
+  persist(
+    (set, get) => ({
+      mejor: null,
+      anotar: (movimientos) => {
+        const mejor = get().mejor;
+        if (mejor === null || movimientos < mejor) set({ mejor: movimientos });
+      },
+    }),
+    { name: 'runas-record' },
+  ),
+);
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useJuego(RUNAS.slice(0, 2), azar);
+  const nombre = (c: Carta) => (c.estado === 'oculta' ? `Carta ${c.id}, boca abajo` : `Carta ${c.id}, ${c.nombre}, ${c.estado}`);
+  const mejor = useRecord((s) => s.mejor);
+  const anotar = useRecord((s) => s.anotar);
+  const gano = juego.fase === 'ganado';
+
+  useEffect(() => {
+    if (gano) anotar(juego.movimientos);
+  }, [gano, anotar, juego.movimientos]);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+        <button key={c.id} className={c.estado} aria-label={nombre(c)}
+          onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+          <span aria-hidden="true">{c.estado === 'oculta' ? '?' : c.cara}</span>
+        </button>
+        ))}
+      </div>
+      <p className="record">Récord: {mejor ?? '—'} movimientos</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+En la piedra, el récord cambia: *2 movimientos*. Lía abre la boca, indignada; Tomi aplaude; Bru ya está pidiendo jugar. Zus anota el récord en su libreta, por las dudas. —¡No, no, no! —se corrige enseguida—. Ya está guardado. Una sola verdad.
+
+#### Imagen
+- La puerta del taller con un cartel de récord: *2 movimientos*.
+- Lía (12, campera cerrada violeta y trenza) indignada, Tomi (11, buzo celeste con capucha y auriculares) aplaude, Bru (8, campera amarilla) levanta la mano; Zus tachando su libreta.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N04-P4 · El nivel difícil
+
+```meta
+lugar: La puerta del taller del Vidriero
+personajes: Vex, Gheco, Lía, Tomi
+criatura: ogre
+carta: Reiniciar con key | <Partida key={nivel} … /> · al cambiar la key, React arma una partida nueva con su estado limpio
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Tomi elige el nivel **difícil**… y la puerta sigue con cuatro cartas. La partida vieja no se enteró del cambio: su mazo se armó una sola vez.
+
+#### Gheco sugiere
+`useJuego` arma el mazo **una vez**. Para empezar una partida nueva al cambiar de nivel, dale a `Partida` una `key` que cambie con el nivel:
+
+```tsx
+<Partida key={nivel} runas={runas} />
+```
+
+#### Desafío
+Hacé que el nivel difícil arme una partida nueva.
+
+#### Pasos
+1. Tocá **Ejecutar**: después de *Difícil* siguen 4 cartas.
+2. Agregale `key={nivel}` a `<Partida … />`.
+3. Tocá **Ejecutar**. Tienen que ser `6`.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+  { clave: 'ansuz', cara: 'ᚨ', nombre: 'Ansuz, la voz' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+juego.ts
+```tsx
+import { useEffect, useReducer } from 'react';
+import { crearCartas, mezclar, marcar, type Carta, type Azar, type Runa } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+export type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+export function useJuego(runas: readonly Runa[], azar: Azar) {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(runas), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  const fallo = juego.elegidas.length === 2;
+  useEffect(() => {
+    if (!fallo) return;
+    const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+    return () => clearTimeout(id);
+  }, [fallo]);
+
+  return [juego, despachar] as const;
+}
+```
+
+#### Eventos
+```
+click button "Difícil"
+```
+
+#### Estado
+```
+.cuantas
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { RUNAS, type Azar, type Runa } from './runas';
+import { useJuego } from './juego';
+
+const azar: Azar = () => 0.999;
+
+function Partida({ runas }: { runas: readonly Runa[] }) {
+  const [juego, despachar] = useJuego(runas, azar);
+  return (
+    <section>
+      <p className="cuantas">{juego.cartas.length} cartas</p>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+type Nivel = 'facil' | 'dificil';
+
+export default function Puerta() {
+  const [nivel, setNivel] = useState<Nivel>('facil');
+  const runas = nivel === 'facil' ? RUNAS.slice(0, 2) : RUNAS;
+  return (
+    <main>
+      <button onClick={() => setNivel('facil')}>Fácil</button>
+      <button onClick={() => setNivel('dificil')}>Difícil</button>
+      <Partida runas={runas} />
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.cuantas: 6 cartas
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { RUNAS, type Azar, type Runa } from './runas';
+import { useJuego } from './juego';
+
+const azar: Azar = () => 0.999;
+
+function Partida({ runas }: { runas: readonly Runa[] }) {
+  const [juego, despachar] = useJuego(runas, azar);
+  return (
+    <section>
+      <p className="cuantas">{juego.cartas.length} cartas</p>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+          <button key={c.id} className={c.estado} onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+            {c.estado === 'oculta' ? '?' : c.cara}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+type Nivel = 'facil' | 'dificil';
+
+export default function Puerta() {
+  const [nivel, setNivel] = useState<Nivel>('facil');
+  const runas = nivel === 'facil' ? RUNAS.slice(0, 2) : RUNAS;
+  return (
+    <main>
+      <button onClick={() => setNivel('facil')}>Fácil</button>
+      <button onClick={() => setNivel('dificil')}>Difícil</button>
+      <Partida key={nivel} runas={runas} />
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Tomi toca *Difícil* y la puerta se reacomoda: seis runas boca abajo, una partida nueva. Un ogro de estática que estaba sentado sobre el mazo viejo se cae de cola.
+
+#### Imagen
+- La puerta del taller reacomodándose con seis runas; un ogro de estática cayéndose de cola.
+- Tomi (11, buzo celeste con capucha y auriculares) con el dedo en *Difícil*; Lía mira.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N04-P5 · El brillo de las gemelas
+
+```meta
+lugar: La puerta del taller del Vidriero
+personajes: Vex, Gheco, Tesela
+carta: Animar con CSS | React cambia la clase (carta encontrada) · el navegador anima · prefers-reduced-motion: reduce, sin animación
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Tesela, la Vitralista, sube a ver la puerta. Escribió un CSS para que las gemelas **brillen** al encontrarse, pero no brillan: el CSS busca `.carta.encontrada` y los botones solo tienen `encontrada`.
+
+#### Gheco sugiere
+El CSS anima según la **clase**. Cada botón tiene que llevar `carta` y su estado:
+
+```tsx
+className={`carta ${c.estado}`}
+```
+
+El CSS ya respeta `prefers-reduced-motion`.
+
+#### Desafío
+Hacé que brillen las gemelas.
+
+#### Pasos
+1. En el botón, cambiá `className={c.estado}` por ``className={`carta ${c.estado}`}``.
+2. Tocá **Ejecutar**. Al encontrar un par, su animación tiene que ser `brillo`.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+  { clave: 'ansuz', cara: 'ᚨ', nombre: 'Ansuz, la voz' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+juego.ts
+```tsx
+import { useEffect, useReducer } from 'react';
+import { crearCartas, mezclar, marcar, type Carta, type Azar, type Runa } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+export type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+export function useJuego(runas: readonly Runa[], azar: Azar) {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(runas), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  const fallo = juego.elegidas.length === 2;
+  useEffect(() => {
+    if (!fallo) return;
+    const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+    return () => clearTimeout(id);
+  }, [fallo]);
+
+  return [juego, despachar] as const;
+}
+```
+runas.css
+```css
+.carta { transition: transform 0.4s; }
+.carta.encontrada { animation: brillo 0.6s; }
+@keyframes brillo { from { filter: brightness(2); } to { filter: brightness(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .carta { transition: none; }
+  .carta.encontrada { animation: none; }
+}
+```
+
+#### Eventos
+```
+click .muro button:nth-child(1)
+click .muro button:nth-child(2)
+```
+
+#### Estado
+```
+estilo .encontrada { animation-name }
+```
+
+#### Código inicial
+```tsx
+import { RUNAS, type Azar, type Carta } from './runas';
+import { useJuego } from './juego';
+import './runas.css';
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useJuego(RUNAS.slice(0, 2), azar);
+  const nombre = (c: Carta) => (c.estado === 'oculta' ? `Carta ${c.id}, boca abajo` : `Carta ${c.id}, ${c.nombre}, ${c.estado}`);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+        <button key={c.id} className={c.estado} aria-label={nombre(c)}
+          onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+          <span aria-hidden="true">{c.estado === 'oculta' ? '?' : c.cara}</span>
+        </button>
+        ))}
+      </div>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+estilo .encontrada { animation-name }: brillo
+```
+
+#### Solución
+```tsx
+import { RUNAS, type Azar, type Carta } from './runas';
+import { useJuego } from './juego';
+import './runas.css';
+
+const azar: Azar = () => 0.999;
+
+export default function Puerta() {
+  const [juego, despachar] = useJuego(RUNAS.slice(0, 2), azar);
+  const nombre = (c: Carta) => (c.estado === 'oculta' ? `Carta ${c.id}, boca abajo` : `Carta ${c.id}, ${c.nombre}, ${c.estado}`);
+
+  return (
+    <main>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+        <button key={c.id} className={`carta ${c.estado}`} aria-label={nombre(c)}
+          onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+          <span aria-hidden="true">{c.estado === 'oculta' ? '?' : c.cara}</span>
+        </button>
+        ))}
+      </div>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Las dos ᚠ se encuentran y brillan con un destello, como un vitral al sol. Tesela asiente: —Eso es vidrio de verdad. El Vidriero aprendió conmigo, ¿sabías?
+
+#### Imagen
+- Dos runas ᚠ con un destello de luz, como un vitral al sol.
+- Tesela (unos 40 años, pañuelo en el pelo, delantal cerrado manchado de pintura, anillos de colores) asiente con orgullo.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N04-P6 · La puerta terminada
+
+```meta
+lugar: La puerta del taller del Vidriero
+personajes: Vex, Gheco, Jexa, Lucio, Lía, Tomi, Bru
+carta: Las Runas Gemelas | el motor (runas.ts) · el juego (juego.ts) · la pantalla: nombres, aviso, récord, key y CSS
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Última vuelta antes de entrar al taller. Jexa revisa la puerta y encuentra tres cosas sin terminar: las cartas no tienen nombre, el récord no se anota y el nivel no cambia la partida.
+
+#### Gheco sugiere
+Las tres, de a una:
+1. la función `nombre` y `aria-label={nombre(c)}` en el botón;
+2. el efecto que anota el récord al ganar (y `useEffect` en el `import`);
+3. `key={nivel}` en `<Partida … />`.
+
+#### Desafío
+Terminá la puerta.
+
+#### Pasos
+1. Escribí `nombre` (con `Carta` en el `import` de `./runas`) y ponela en el `aria-label`.
+2. Escribí el efecto del récord.
+3. Agregá la `key`.
+4. Tocá **Ejecutar**. Se elige *Difícil* y se encuentran los tres pares.
+
+#### Archivos
+runas.ts
+```tsx
+export type Runa = { clave: string; cara: string; nombre: string };
+export type EstadoCarta = 'oculta' | 'visible' | 'encontrada';
+export type Carta = Runa & { id: number; estado: EstadoCarta };
+export type Azar = () => number;
+
+export const RUNAS: Runa[] = [
+  { clave: 'fehu', cara: 'ᚠ', nombre: 'Fehu, la riqueza' },
+  { clave: 'uruz', cara: 'ᚢ', nombre: 'Uruz, la fuerza' },
+  { clave: 'ansuz', cara: 'ᚨ', nombre: 'Ansuz, la voz' },
+];
+
+export function crearCartas(runas: readonly Runa[]): Carta[] {
+  return runas.flatMap((runa, i): Carta[] => [
+    { id: i * 2 + 1, ...runa, estado: 'oculta' },
+    { id: i * 2 + 2, ...runa, estado: 'oculta' },
+  ]);
+}
+
+export function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+export function marcar(cartas: readonly Carta[], ids: readonly number[], estado: EstadoCarta): Carta[] {
+  return cartas.map((c) => (ids.includes(c.id) ? { ...c, estado } : c));
+}
+```
+juego.ts
+```tsx
+import { useEffect, useReducer } from 'react';
+import { crearCartas, mezclar, marcar, type Carta, type Azar, type Runa } from './runas';
+
+type Fase = 'esperando' | 'jugando' | 'ganado';
+export type Juego = { cartas: Carta[]; elegidas: number[]; movimientos: number; segundos: number; fase: Fase };
+type Accion =
+  | { tipo: 'voltear'; id: number }
+  | { tipo: 'ocultar' }
+  | { tipo: 'tic' }
+  | { tipo: 'reiniciar'; cartas: Carta[] };
+
+function nuevoJuego(cartas: Carta[]): Juego {
+  return { cartas, elegidas: [], movimientos: 0, segundos: 0, fase: 'esperando' };
+}
+
+function reducer(j: Juego, accion: Accion): Juego {
+  switch (accion.tipo) {
+    case 'voltear': {
+      if (j.fase === 'ganado') return j;
+      if (j.elegidas.length >= 2) return j;
+      const carta = j.cartas.find((c) => c.id === accion.id);
+      if (!carta || carta.estado !== 'oculta') return j;
+      const elegidas = [...j.elegidas, carta.id];
+      const cartas = marcar(j.cartas, [carta.id], 'visible');
+      if (elegidas.length < 2) return { ...j, cartas, elegidas, fase: 'jugando' };
+
+      const movimientos = j.movimientos + 1;
+      const [a, b] = cartas.filter((c) => elegidas.includes(c.id));
+      if (a.clave !== b.clave) return { ...j, cartas, elegidas, movimientos };
+      const encontradas = marcar(cartas, elegidas, 'encontrada');
+      const gano = encontradas.every((c) => c.estado === 'encontrada');
+      return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
+    }
+    case 'ocultar':
+      if (j.elegidas.length < 2) return j;
+      return { ...j, cartas: marcar(j.cartas, j.elegidas, 'oculta'), elegidas: [] };
+    case 'tic':
+      return j.fase === 'jugando' ? { ...j, segundos: j.segundos + 1 } : j;
+    case 'reiniciar':
+      return nuevoJuego(accion.cartas);
+  }
+}
+
+const DEMORA_FALLO = 900;
+
+export function useJuego(runas: readonly Runa[], azar: Azar) {
+  const [juego, despachar] = useReducer(reducer, undefined, () => nuevoJuego(mezclar(crearCartas(runas), azar)));
+
+  const corriendo = juego.fase === 'jugando';
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => despachar({ tipo: 'tic' }), 1000);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  const fallo = juego.elegidas.length === 2;
+  useEffect(() => {
+    if (!fallo) return;
+    const id = setTimeout(() => despachar({ tipo: 'ocultar' }), DEMORA_FALLO);
+    return () => clearTimeout(id);
+  }, [fallo]);
+
+  return [juego, despachar] as const;
+}
+```
+runas.css
+```css
+.carta { transition: transform 0.4s; }
+.carta.encontrada { animation: brillo 0.6s; }
+@keyframes brillo { from { filter: brightness(2); } to { filter: brightness(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .carta { transition: none; }
+  .carta.encontrada { animation: none; }
+}
+```
+
+#### Eventos
+```
+click button "Difícil"
+click .muro button:nth-child(1)
+click .muro button:nth-child(2)
+click .muro button:nth-child(3)
+click .muro button:nth-child(4)
+click .muro button:nth-child(5)
+click .muro button:nth-child(6)
+```
+
+#### Estado
+```
+.aviso
+.record
+.muro button @aria-label
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { RUNAS, type Azar, type Runa } from './runas';
+import { useJuego } from './juego';
+import './runas.css';
+
+type Marca = { mejor: number | null; anotar: (movimientos: number) => void };
+
+const useRecord = create<Marca>()(
+  persist(
+    (set, get) => ({
+      mejor: null,
+      anotar: (movimientos) => {
+        const mejor = get().mejor;
+        if (mejor === null || movimientos < mejor) set({ mejor: movimientos });
+      },
+    }),
+    { name: 'runas-record' },
+  ),
+);
+
+const azar: Azar = () => 0.999;
+
+function Partida({ runas }: { runas: readonly Runa[] }) {
+  const [juego, despachar] = useJuego(runas, azar);
+  const mejor = useRecord((s) => s.mejor);
+  const anotar = useRecord((s) => s.anotar);
+  const gano = juego.fase === 'ganado';
+  const pares = juego.cartas.filter((c) => c.estado === 'encontrada').length / 2;
+  const total = juego.cartas.length / 2;
+  const aviso = juego.fase === 'ganado'
+    ? `¡La puerta se abre! ${juego.movimientos} movimientos`
+    : juego.elegidas.length === 2 ? 'No coinciden: se dan vuelta' : `${pares} de ${total} pares`;
+
+  return (
+    <section>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+        <button key={c.id} className={`carta ${c.estado}`}
+          onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+          <span aria-hidden="true">{c.estado === 'oculta' ? '?' : c.cara}</span>
+        </button>
+        ))}
+      </div>
+      <p className="aviso" role="status">{aviso}</p>
+      <p className="record">Récord: {mejor ?? '—'} movimientos</p>
+    </section>
+  );
+}
+
+type Nivel = 'facil' | 'dificil';
+
+export default function Puerta() {
+  const [nivel, setNivel] = useState<Nivel>('facil');
+  const runas = nivel === 'facil' ? RUNAS.slice(0, 2) : RUNAS;
+  return (
+    <main>
+      <button onClick={() => setNivel('facil')}>Fácil</button>
+      <button onClick={() => setNivel('dificil')}>Difícil</button>
+      <Partida runas={runas} />
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.aviso: ¡La puerta se abre! 3 movimientos
+.record: Récord: 3 movimientos
+.muro button @aria-label: Carta 1, Fehu, la riqueza, encontrada
+.muro button @aria-label: Carta 2, Fehu, la riqueza, encontrada
+.muro button @aria-label: Carta 3, Uruz, la fuerza, encontrada
+.muro button @aria-label: Carta 4, Uruz, la fuerza, encontrada
+.muro button @aria-label: Carta 5, Ansuz, la voz, encontrada
+.muro button @aria-label: Carta 6, Ansuz, la voz, encontrada
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { RUNAS, type Azar, type Carta, type Runa } from './runas';
+import { useJuego } from './juego';
+import './runas.css';
+
+type Marca = { mejor: number | null; anotar: (movimientos: number) => void };
+
+const useRecord = create<Marca>()(
+  persist(
+    (set, get) => ({
+      mejor: null,
+      anotar: (movimientos) => {
+        const mejor = get().mejor;
+        if (mejor === null || movimientos < mejor) set({ mejor: movimientos });
+      },
+    }),
+    { name: 'runas-record' },
+  ),
+);
+
+const azar: Azar = () => 0.999;
+
+function Partida({ runas }: { runas: readonly Runa[] }) {
+  const [juego, despachar] = useJuego(runas, azar);
+  const nombre = (c: Carta) => (c.estado === 'oculta' ? `Carta ${c.id}, boca abajo` : `Carta ${c.id}, ${c.nombre}, ${c.estado}`);
+  const mejor = useRecord((s) => s.mejor);
+  const anotar = useRecord((s) => s.anotar);
+  const gano = juego.fase === 'ganado';
+  useEffect(() => {
+    if (gano) anotar(juego.movimientos);
+  }, [gano, anotar, juego.movimientos]);
+  const pares = juego.cartas.filter((c) => c.estado === 'encontrada').length / 2;
+  const total = juego.cartas.length / 2;
+  const aviso = juego.fase === 'ganado'
+    ? `¡La puerta se abre! ${juego.movimientos} movimientos`
+    : juego.elegidas.length === 2 ? 'No coinciden: se dan vuelta' : `${pares} de ${total} pares`;
+
+  return (
+    <section>
+      <div className="muro">
+        {juego.cartas.map((c) => (
+        <button key={c.id} className={`carta ${c.estado}`} aria-label={nombre(c)}
+          onClick={() => despachar({ tipo: 'voltear', id: c.id })}>
+          <span aria-hidden="true">{c.estado === 'oculta' ? '?' : c.cara}</span>
+        </button>
+        ))}
+      </div>
+      <p className="aviso" role="status">{aviso}</p>
+      <p className="record">Récord: {mejor ?? '—'} movimientos</p>
+    </section>
+  );
+}
+
+type Nivel = 'facil' | 'dificil';
+
+export default function Puerta() {
+  const [nivel, setNivel] = useState<Nivel>('facil');
+  const runas = nivel === 'facil' ? RUNAS.slice(0, 2) : RUNAS;
+  return (
+    <main>
+      <button onClick={() => setNivel('facil')}>Fácil</button>
+      <button onClick={() => setNivel('dificil')}>Difícil</button>
+      <Partida key={nivel} runas={runas} />
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La puerta de las Runas Gemelas queda terminada: Lucio la juega con su lector, Bru la juega en fácil, Lía recupera su récord en difícil. Jexa deja pasar a todos.
+
+Adentro del taller del Vidriero, sobre la mesa principal, Vex encuentra un **plano** de vidrio: es ella. Su cuerpo entero, dibujado con líneas finas, y en el pecho, donde ella tiene el hueco, una pieza dibujada con mucho cuidado y una sola palabra: *Biblioteca*.
+
+#### Imagen
+- El taller del Vidriero por dentro: mesas de vidrios y herramientas; sobre la mesa principal, un plano de vidrio con el dibujo de Vex y una pieza en el pecho marcada *Biblioteca*.
+- Lucio con su perro, Lía, Tomi y Bru jugando en la puerta del fondo; Jexa (medusa gigante de luz violeta) asoma por una ventana.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) mira el plano con la mano en el pecho; Gheco.

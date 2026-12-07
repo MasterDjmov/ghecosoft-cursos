@@ -35,6 +35,8 @@ La ciudad la levantó **el Vidriero**, el maestro de Tesela, antes de desaparece
 
 **Los jefes de la fase 2:** el **Espectro del `any`** (R01) es un fantasma de vidrio sin forma fija, que toma la forma de lo que tiene adelante y deja ver a través los errores escondidos; el **Ladrón de Vidrios** (R02) es una sombra flaca sin cara, con capucha de humo y guantes de neón violeta, que cambia los vidrios de los carteles a escondidas. Al vencerlo, a Vex se le encienden el torso y los brazos (aspecto 2).
 
+**Los jefes de la fase 3:** la **Bestia del Parpadeo** (R03) es un cartel enorme y vivo, con ojos de estática y una boca de vidrio rajado, que titila sin parar y contagia el parpadeo a los carteles de alrededor; con cada truco vencido se le apaga un ojo. Al vencerla, Vex camina (aspecto 3). El **Gemelo de Espejo** (R04) es idéntico a Vex pero con un brillo plateado de espejo, y su sonrisa llega un instante tarde; en cada micro-misión se le raja más la chaqueta, hasta que se parte en pedacitos de espejo. Al final, Jexa le pone a Vex un ovillo de luz del Núcleo en el centro del cuerpo (aspecto 4). Las dos van con su hoja de personaje cuando se hagan las escenas.
+
 ## Cómo crece Vex (una parte del cuerpo por rama)
 
 Los 6 aspectos del juego cuentan la historia solos:

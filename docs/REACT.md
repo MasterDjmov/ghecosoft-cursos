@@ -171,9 +171,9 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 
 | Fase | Qué | Para probar |
 |---|---|---|
-| 1 ✓ (2026-12-07, a probar) | **React en la caja**: el paquete (React, `react-dom`, React Router, Zustand), los `.tsx` con el TypeScript del navegador, varios archivos y CSS Modules, el árbol de componentes y los dibujos en el tablero, las micro-misiones de página y de pruebas, el Taller de Vex, y sus pruebas en Chrome | escribir una app en *Herramientas → El Taller de Vex* |
-| 2 ✓ (2026-12-07, a probar) | La historia aprobada y el curso: Clase 0, R01 y R02, con `probar.mjs`; Próximamente en la portada | la Clase 0 y los Talleres de Piezas |
-| 3 | R03 a R07 (con Zustand y el puente a React Native) y las Sendas; la simulación | todo el curso |
+| 1 ✓ (2026-12-07, probada) | **React en la caja**: el paquete (React, `react-dom`, React Router, Zustand), los `.tsx` con el TypeScript del navegador, varios archivos y CSS Modules, el árbol de componentes y los dibujos en el tablero, las micro-misiones de página y de pruebas, el Taller de Vex, y sus pruebas en Chrome | escribir una app en *Herramientas → El Taller de Vex* |
+| 2 ✓ (2026-12-07, probada) | La historia aprobada y el curso: Clase 0, R01 y R02, con `probar.mjs`; Próximamente en la portada | la Clase 0 y los Talleres de Piezas |
+| 3 (en curso: R03 y R04 hechas) | R03 a R07 (con Zustand y el puente a React Native) y las Sendas; la simulación | todo el curso |
 | 4 | «Llevalo a tu compu» (el `.zip` de Vite) | correrlo con `npm run dev` |
 | 5 | Imágenes: proyecto de Stitch, logo, prisma, Vex y sus aspectos, Vatio, Jexa, Zus, la gente, los jefes, los ítems, el mapa y las escenas; juego, enciclopedia, landing y propaganda | publicarlo |
 | 6 | La temporada de inglés de Prismalia | — |
@@ -187,6 +187,19 @@ Después, el curso de React Native ([REACT-NATIVE.md](REACT-NATIVE.md)), ya más
 - el pedido de estado `avisos` (la `key` que falta se ve en la salida);
 - Tailwind en React: un `.css` con `@import "tailwindcss"` se compila afuera de la caja;
 - explicaciones de errores de TypeScript para React: la pieza en minúscula (TS2339 con `JSX.IntrinsicElements`), `onClick={f()}` (pasaste lo que la función devuelve), un objeto entero dentro de `{}`, el comentario de HTML en JSX (TS1382) y las props sin tipo (TS7031).
+
+**Fase 3, por dónde va (2026-12-07).** Hechas, con todas sus soluciones probadas con `probar.mjs` y ningún código inicial que ya dé la salida:
+- `03-las-avenidas-de-carteles.md` (R03: 8 nodos y el jefe). `useEffect`, temporizadores y limpieza, `useRef`, ganchos propios, «Pensar en React» (la tienda de Lumen), `useReducer` (la Central del tranvía), Context (los hilos de Jexa, `<Ctx value>` de React 19) y rendimiento (`memo`, `useCallback`, `useMemo`, bajar el estado, `key` estable). El jefe es la **Bestia del Parpadeo**, con la insignia «Ojo de la Bestia». Vex recibe las piernas.
+- `04-el-nucleo-prisma.md` (R04: 7 nodos y el jefe). Por qué un Núcleo, `set` y `get`, selectores y `useShallow`, acciones asíncronas contra el Puerto, `persist` (`partialize`, borrar lo guardado), tipos y partes con `StateCreator`, `getState` y `subscribe`, y cuándo sí y cuándo no (dónde vive cada dato). El jefe es el **Gemelo de Espejo** (las copias del almacén), con la insignia «Espejo Partido». Vex recibe el Núcleo: una luz propia en el centro del cuerpo.
+
+Lo que se arregló en la caja mientras tanto:
+- `Enter` en un campo ahora envía el formulario: el foco se sigue a mano, porque en la caja `focus()` no mueve `activeElement`.
+- Los `import` sin extensión solo se resuelven en React (en JS y TS siguen pidiendo `.js`).
+- El aviso «An error occurred in the <App>» de React 19 ya no se cuela en la salida.
+- Los dibujos cuentan solo las piezas que React de verdad volvió a dibujar (antes, una pieza que solo leía un contexto contaba de más).
+- Hay explicación en español para «cambió el orden de los ganchos» y para el selector que devuelve un objeto nuevo (`getSnapshot should be cached`).
+
+Faltan R05 (las Antenas del Borde), R06 (la Torre del Vidriero), R07 (el Muelle de los Espejos), las cuatro Sendas y la simulación.
 
 La gente nueva de la historia (Ohm, Flux, Lía, Tomi y Bru, la señora Lumen, Tesela, Chispa, el Espectro del `any` y el Ladrón de Vidrios) está descrita en [historias/react.md](historias/react.md), para las escenas.
 

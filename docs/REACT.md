@@ -1,0 +1,194 @@
+# D132 · El curso de React: la Colmena de los Componentes — propuesta 1 (2026-12-07), a revisar
+
+Pedido del docente (2026-12-06 y 07): antes de React Native, **un curso de React solo**, que enseñe React, **explique React Native** y **Zustand**. Recién después viene el curso de React Native completo ([REACT-NATIVE.md](REACT-NATIVE.md), D133). El material está en FullCursos, cap. 30 (`30-React`). Como siempre: historia, personajes, escenas, moneda, logos, juego, enciclopedia, Mis Crónicas, su temporada de inglés y el editor mínimo.
+
+Las preguntas, al final (§ 10).
+
+---
+
+## 1. Lo que trae FullCursos (cap. 30)
+
+**React 19 con TypeScript desde la primera línea**, Vite, React Router y pruebas con Vitest + Testing Library. 26 prácticas, unas 270 líneas cada una, con el formato de siempre (Crónica, Objetivo, Antes de empezar, Explicación, Código, Salida esperada, Errores habituales, Misiones, Encargo del Gremio, Prueba del sello) y soluciones con sus pruebas. **El material es muy bueno y muy explicado**: se puede adaptar casi tal cual.
+
+| Bloque | Prácticas | Jefe |
+|---|---|---|
+| 0 TypeScript para React | 01 TS esencial, 02 TS moderno | el Espectro del `any` |
+| 1 Fundamentos | 03 Hola React (Vite, JSX), 04 componentes, 05 props, 06 `useState`, 07 eventos, 08 condiciones y listas, 09 formularios, 10 estilos (CSS y CSS Modules) | el Oso de la Miel Derramada |
+| 2 Hooks y arquitectura | 11 `useEffect`, 12 `useRef`, 13 hooks propios, 14 pensar en React, 15 `useReducer`, 16 Context, 17 rendimiento | la Polilla de los Re-renders |
+| 3 App real | 18 `fetch`, 19 React Router, 20 acciones de React 19, 21 Suspense y errores, 22 accesibilidad, 23 pruebas, 24 build y deploy | el Enjambre Desconectado |
+| Proyectos | 25 *Las Runas Gemelas* (juego de memoria), 26 *La Biblioteca del Gremio* (app de gestión) | el Dragón de la Colmena |
+
+**Lo que no trae y pidió el docente:**
+- **Zustand.** Solo se nombra en la 16 («las librerías suman selectores y persistencia para apps grandes»).
+- **Explicar React Native.** Solo hay un desplegable al principio («el mismo React, cambian las piezas»).
+
+Las dos se suman como ramas nuevas (§ 4).
+
+## 2. Dónde corre: la caja de JS y el compilador de TS que ya existen
+
+El código del alumno nunca corre en el servidor. Para React **no hace falta nada nuevo en seguridad**:
+- **El TypeScript del navegador** (D115, fase 5) ya revisa tipos y traduce. Con `jsx: react-jsx` y los tipos de React (`@types/react`), un `.tsx` se revisa igual que en VS Code: si el tipo de una prop no encaja, el error sale en español con su línea y su criatura, y el programa no corre (como en el Mirador).
+- **La caja de JavaScript** (D115) dibuja la app: React 19 y `react-dom` se suman a la caja como un paquete armado una vez (`public/toolchains/react/`, como el de TypeScript). Sin cambiar sus permisos ni su CSP.
+- **Lo que ya simula la caja sirve tal cual:** el reloj (para `useEffect` y temporizadores), `localStorage` (hooks propios, Zustand con `persist`), el **Puerto de Elefa** para `fetch` (la 18 usa un `simularFetch`; acá es el Puerto, con nuevas direcciones para la Biblioteca), los eventos de prueba y el tablero.
+- **Varios archivos** (`App.tsx`, `Celda.tsx`, `datos.ts`, `panal.css`, `App.module.css`): con las solapas del editor (D116) y `import` entre ellos. Los CSS Modules se traducen en la página antes de entrar a la caja.
+- **React Router:** con la dirección simulada; el tablero muestra la barra de direcciones y se puede ir «atrás».
+- **El tablero suma:** el árbol de componentes con sus props y su estado (lo que muestran las *React Developer Tools*), y cuántas veces se dibujó cada uno (para la Polilla de los Re-renders y la 17).
+
+### Cómo se comprueban las micro-misiones
+
+| Tipo | Qué se compara | Para qué |
+|---|---|---|
+| **Consola** | la salida, como en TS | el Bloque 0 y la lógica pura (motores de juego, reducers) |
+| **Compilador** | que compile o el error que da, como en TS | props mal tipadas, eventos, `useState<string[]>([])` |
+| **Página** | el estado de la página después de los eventos (`click Sumar`, `escribir #nombre Ana`, `esperar 1000`), como en JS, más `dibujos Celda` (cuántas veces se dibujó) y `ruta` (la dirección) | casi todo el curso |
+| **Pruebas** | las pruebas que escribe el alumno, al estilo Vitest + Testing Library (`render`, `screen.getByRole`, `user.click`, `expect(…).toHaveTextContent`), con una versión chica adentro de la caja | la 23 y los proyectos, que en FullCursos traen sus pruebas |
+
+Las soluciones y sus pruebas de FullCursos sirven para escribir y comprobar cada micro-misión: `scripts/react-micro/probar.mjs cursos/react` las corre en Chrome antes de reimportar.
+
+**«Llevalo a tu compu»**: un `.zip` con el proyecto de Vite armado (`package.json`, `index.html`, `main.tsx` y los archivos del alumno) y cómo correrlo en Windows y en Linux (`npm install`, `npm run dev`), como el de Videojuegos.
+
+## 3. Las micro-misiones y el editor
+
+- **Solo micro-misiones**, como JS, TS y Ensamblador: las que vienen de una misión pagan la moneda y abren el siguiente nodo. Sin entregas para el docente.
+- Cada práctica de FullCursos da sus **Misiones** (3), su **Encargo del Gremio** y su **Prueba del sello**: eso se parte en 6 a 9 micro-misiones por nodo, con sus `#### Pasos` (D123) y explicando lo nuevo en la propia micro-misión.
+- **El editor mínimo de siempre**, con solapas, sugerencias de React (`completions.js`), Bajar, Mis prácticas y Herramientas.
+- **Herramientas → «El Panal de pruebas»**: practicar React sin instalar nada, con ejemplos (un contador, una lista, un formulario, un `fetch`, Zustand).
+
+## 4. Lo que se suma (pedido del docente)
+
+### 4.1 Zustand: la despensa del Oso (rama nueva, después de Context)
+
+Va justo después de Context y del rendimiento (16–17), cuando el alumno ya sufrió el problema que resuelve: pasar props por diez capas, o un Context que redibuja todo.
+
+| Nodo | Qué |
+|---|---|
+| Por qué una despensa | el problema: Context que redibuja todo, props que bajan por diez celdas; qué es un store |
+| `create` y el hook | crear el store con estado y acciones; usarlo en dos componentes lejanos sin proveedor |
+| Selectores | tomar solo lo que se usa; ver en el tablero que la Polilla ya no redibuja todo |
+| Acciones con lógica | `set` con función, inmutabilidad, acciones `async` contra el Puerto |
+| `persist` | guardar el store en `localStorage` («la segunda visita») |
+| Tipar el store y cortarlo en partes | `create<Estado>()(…)` y *slices* |
+| Cuándo sí y cuándo no | `useState`, Context, `useReducer` o Zustand: tabla para decidir; Redux, solo de nombre |
+
+Zustand pesa unos 2 KB y va en el mismo paquete de la caja. **Es el mismo en React Native**: lo que se aprende acá sirve tal cual en el Archipiélago.
+
+### 4.2 Hacia el Archipiélago: qué es React Native (rama nueva, al final)
+
+Un puente corto (3 o 4 nodos), para que al pasar al curso de React Native no haya nada raro:
+- **Lo que no cambia:** componentes, props, estado, hooks, Context, Zustand.
+- **Lo que cambia:** `<div>` → `<View>`, `<p>` → `<Text>`, `<button>` → `<Pressable>`, `<input>` → `<TextInput>`; CSS → `StyleSheet` y Flexbox en columna; `map` → `FlatList`; React Router → navegación por pilas; `localStorage` → AsyncStorage; no hay HTML ni DOM.
+- **Expo**: qué es, Expo Go, el QR, cómo se prueba en el celular.
+- **Para probarlo:** una micro-misión en la que la misma celda se escribe con `View` y `Text` y se ve en un **celular de mentira** (`react-native-web`, lo mismo que va a usar el curso de React Native). Ahí el curso le pasa la posta al Archipiélago.
+
+### 4.3 Lo que ya está en otros cursos: se nombra y se muestra, no se repite
+
+Regla del docente (2026-12-07): si un tema ya se enseña en otro curso, acá **se menciona y se muestra** (un resumen corto, un ejemplo y el enlace al nodo de ese curso), sin volver a enseñarlo entero. Si falta algo que es de **otro** curso, se crea la práctica **en ese curso** y desde acá se la nombra.
+
+| Tema | Dónde se enseña | Qué hace este curso |
+|---|---|---|
+| TypeScript (tipos, `interface`, uniones, genéricos) | el Mirador (TypeScript), R01 a R03 | R01 queda **corta** (3 nodos): un repaso con ejemplos y enlaces. Quien no hizo el Mirador tiene lo justo; quien lo hizo, lo pasa rápido |
+| `map`/`filter`/`reduce`, desestructuración, spread, módulos | la Feria (JavaScript), R01 y R03 | se muestran dentro del repaso de R01 |
+| Promesas, `async`/`await`, `fetch` al Puerto | la Feria, R04 | en `fetch` (R05) se recuerda con un ejemplo y se pasa a lo propio de React: cargando, error, cancelar |
+| Tailwind | los Talleres (HTML y CSS) | en estilos, un ejemplo de Tailwind en un componente; la Senda del Panal con Tailwind lo usa |
+| Accesibilidad en HTML (etiquetas, roles) | los Talleres | en accesibilidad (R05) se recuerda y se pasa a lo de React: foco, avisos en vivo, `<dialog>` |
+
+Mientras se escribe el curso, se revisa práctica por práctica qué está en otro curso. Lo que falte allá y haga falta acá (por ejemplo `toSorted` o `satisfies` en TypeScript) se suma como práctica nueva en ese curso, y se anota en su .md.
+
+### 4.4 Otros temas que FullCursos no tiene (más chicos)
+
+| Tema | Dónde |
+|---|---|
+| Animaciones simples (transiciones de CSS) | ya las trae la 25; se suman a estilos |
+
+## 5. El curso: la Colmena de los Componentes
+
+Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en las Sendas**, con unas 280 micro-misiones. La moneda: **gotas de miel** (no la usa ningún curso). Cada rama es una parte de la colmena.
+
+| Rama | Lugar de la Colmena | Prácticas de FullCursos | Jefe |
+|---|---|---|---|
+| R00 Clase 0 | La entrada del panal | qué es React, la primera celda en pantalla (03, una parte) | — |
+| R01 | El Vestíbulo de los Contratos | el TypeScript que hace falta (01–02), corto: se muestra y se enlaza al Mirador (§ 4.3) | el **Espectro del `any`** |
+| R02 | Los Panales | JSX, componentes, props, estado, eventos, condiciones, listas, formularios, estilos (03–10) | el **Oso de la Miel Derramada** |
+| R03 | Las Galerías de las Obreras | `useEffect`, `useRef`, hooks propios, pensar en React, `useReducer`, Context, rendimiento (11–17) | la **Polilla de los Re-renders** |
+| R04 | **La Despensa del Oso** (nueva) | Zustand (§ 4.1) | **la Urraca de la Miel** (se lleva el estado de un lado al otro, mezclando: estado duplicado entre store y componente) |
+| R05 | Los Campos de Flores | `fetch`, React Router, acciones de React 19, Suspense y errores, accesibilidad, pruebas, build y deploy (18–24) | el **Enjambre Desconectado** |
+| R06 | El Corazón de la Colmena | *Las Runas Gemelas* y *La Biblioteca del Gremio* (25–26), con Zustand donde convenga | el **Dragón de la Colmena** |
+| R07 | **El Muelle de los Espejos** (nueva) | hacia React Native (§ 4.2) | — (el paso al Archipiélago) |
+
+**El bestiario** de React (del guion de FullCursos):
+
+| Criatura | En React con TypeScript |
+|---|---|
+| Slime | sintaxis de JSX (`Expected corresponding JSX closing tag`) |
+| Goblin | errores de tipo (`Type 'string' is not assignable to type 'number'`) |
+| Esqueleto | nombres o componentes que no existen (`Cannot find name`) |
+| Orco | listas sin `key`, leer adentro de `undefined` |
+| Ogro | el estado se modificó en vez de copiarse y la pantalla no cambia; valores viejos atrapados |
+| Troll | renderizados sin fin y efectos sin limpiar (`Too many re-renders`) |
+
+**Requisitos:** se **recomienda** JavaScript (y TypeScript); no se pide, porque R01 enseña lo necesario. El curso de React Native, en cambio, **pediría** React hasta R03 o R04 (§ 10).
+
+## 6. Las Sendas (propuesta, gamificadas y cruzadas)
+
+| Senda | Se cruza con | Qué se hace |
+|---|---|---|
+| **El Correo de la Colmena** | PHP (el Puerto de Elefa) | la Biblioteca contra el Puerto: iniciar sesión, listar, crear y borrar, los errores |
+| **El Panal con Tailwind** | HTML y CSS (los Talleres) | las celdas con Tailwind: Tesela visita la Colmena |
+| **El Tablero de Arcadia** | Videojuegos | un juego por turnos en React (el tres en línea de las abejas, con historial y «volver atrás») |
+| **Las Fichas de Sila** | Python (el Valle) | tabla con filtros, orden y paginación sobre el Archivo de Sila |
+
+## 7. La historia (propuesta)
+
+- **La región: la Colmena de los Componentes** (la de FullCursos): una colmena del tamaño de una ciudad en las colinas, hecha de celdas hexagonales que se encastran. Cada celda guarda su miel (el estado) y recibe lo que necesita de la que la contiene (las props). Cuando algo cambia, la colmena **reacciona** sola. Es la región **hermana del Archipiélago de los Espejos**: la misma magia, en las ventanas del navegador.
+- **La líder: Jexa, la Arquitecta de la Colmena** (de FullCursos). Propuesta de aspecto: una **abeja reina arquitecta**, grande como una persona, con un casco de cera, una regla y planos en las patas. Escribe cada plano «con contrato»: *«Si el plano dice que la celda recibe un número, nadie le va a meter un texto.»*
+- **El héroe: uno nuevo** (cada curso tiene el suyo). Propuesta: **Lía**, 12 años, apicultora aprendiz, con su traje de tela clara bien cerrado y su velo levantado. Llega a la Colmena porque las abejas de su casa empezaron a volar todas hacia el mismo lado. Su frase: *«No lo arreglo a mano: cambio la miel y que la colmena se acomode.»* Montura: **Zumbo**, un abejorro grande y peludo (5 etapas).
+- **El Oso (la idea que une todo):** el jefe de R02 es el **Oso de la Miel Derramada**, que mete la pata en las celdas y las cambia sin avisar (modificar el estado). Al vencerlo, Lía no lo echa: le enseña a guardar la miel **en un solo lugar y con reglas**. En R04 vuelve como **Zus, el Oso de la Despensa**, que cuida la miel que comparte toda la Colmena. Es Zustand (su logo es un oso; *Zustand* es «estado» en alemán).
+- **La pieza del portal:** en el Atlas (JS y TS) el plano del portal tiene una figura que falta. En la Colmena, Jexa reconoce el **hexágono** de sus celdas en el plano, pero el hueco que queda **no es un hexágono**: es un rectángulo con las esquinas redondeadas, chico como para caber en la mano. Jexa dice que eso no se hace en la Colmena, sino **en las islas**. Ahí el curso termina en el Muelle de los Espejos y le pasa la posta al Archipiélago (React Native), donde se revela que es un **espejo de bolsillo**.
+- **Los cruces:**
+  - **Nima** (la Feria): la Colmena está al lado de la Feria; Lía ve los faroles desde las colinas;
+  - **Rigel** (el Mirador): le arregla a Jexa el contrato de un plano (TypeScript);
+  - **Elefa** (el Correo de la Colmena);
+  - **Tesela** (el Panal con Tailwind);
+  - **Reacta** (la Tejedora del Archipiélago), en R07: la hermana de Jexa. Una construye con celdas, la otra teje espejos.
+
+## 8. Lo demás (ALTA-DE-CURSOS-Y-PERSONAJES.md, punto por punto)
+
+| Punto | Qué |
+|---|---|
+| Lenguaje | `Language::React` (`react`, `.tsx`), corre para los alumnos; en `SubmissionCases::LANGUAGES` y `components/code-runner` |
+| Contenido y temas | `cursos/react/`; los temas de React y Zustand en `cursos/temas.md` |
+| Seeder y deploy | el seeder local; `deploy.sh --cursos`; el paquete de React en `deploy.sh` |
+| Landing, universo, enciclopedia, monedas | logo y gota de miel, el color ámbar en `UniverseGraph`, la Colmena en `WORLDS`, la gota en `EncyclopediaItems` |
+| Juego | Lía en `protagonists` (6 aspectos, tienda, expediciones, mapa), Zumbo en `mounts.species`, ítems con imagen, recetas |
+| Personajes | fichas en PERSONAJES.md (Lía, Jexa, Zus, la gente de la Colmena, los jefes); la región en NOVELA-GRAFICA.md |
+| Imágenes (Stitch) | proyecto nuevo de la Colmena, con las hojas de Gheco (el oficial), Nima, Rigel, Elefa y Tesela; cuerpos, hojas de 8 ángulos, retratos, jefes, ítems, mapa, fondo y una escena por micro-misión y por nodo (unas 270) |
+| Mis Crónicas | una crónica por nodo y la pieza del portal |
+| Referencias | `### Referencias` en cada nodo (react.dev en español, la documentación de Zustand, Vite, React Router) |
+| Herramientas | el Panal de pruebas y sus sugerencias |
+| Propaganda | su afiche con el molde de C#, y los fondos del elenco con Lía |
+| Inglés | su temporada en Primaria y Secundaria |
+| Simulación | `app:simulate-course react` antes de abrirlo |
+
+## 9. Por fases (frenando en cada una)
+
+| Fase | Qué | Para probar |
+|---|---|---|
+| 1 | **React en la caja**: el paquete (React, `react-dom`, React Router, Zustand), los `.tsx` con el TypeScript del navegador, varios archivos y CSS Modules, el árbol de componentes y los dibujos en el tablero, las micro-misiones de página y de pruebas, el Panal de pruebas, y sus pruebas en Chrome | escribir una app en *Herramientas → El Panal de pruebas* |
+| 2 | La historia aprobada y el curso: Clase 0, R01 y R02, con `probar.mjs`; Próximamente en la portada | la Clase 0 y los Panales |
+| 3 | R03 a R07 (con Zustand y el puente a React Native) y las Sendas; la simulación | todo el curso |
+| 4 | «Llevalo a tu compu» (el `.zip` de Vite) | correrlo con `npm run dev` |
+| 5 | Imágenes: proyecto de Stitch, logo, gota, Lía y sus aspectos, Zumbo, Jexa, Zus, la gente, los jefes, los ítems, el mapa y las escenas; juego, enciclopedia, landing y propaganda | publicarlo |
+| 6 | La temporada de inglés de la Colmena | — |
+
+Después, el curso de React Native ([REACT-NATIVE.md](REACT-NATIVE.md)), ya más corto: el celular de mentira se apoya en lo de la fase 1.
+
+## 10. Para decidir
+
+1. **TypeScript desde la primera línea**, como FullCursos (recomendado: es lo que se usa hoy y el compilador ya está), ¿o en JavaScript (`.jsx`)?
+2. **Zustand** como rama propia después de Context (§ 4.1), con el Oso que vuelve como Zus: ¿te va?
+3. **El puente a React Native** (§ 4.2) al final, con un celular de mentira: ¿alcanza con 3 o 4 nodos?
+4. **El héroe:** ¿Lía, la apicultora aprendiz, con Zumbo de montura? ¿O preferís otro (un chico, alguien que ya existe)?
+5. **Jexa como abeja reina arquitecta**, y **Reacta (React Native) como su hermana**: ¿sí?
+6. **La moneda:** ¿gotas de miel?
+7. **Las Sendas** (§ 6): ¿esas cuatro, alguna otra o ninguna por ahora?
+8. **React Native pide React:** ¿hasta dónde? Propuesta: hasta R04 (Zustand incluido).

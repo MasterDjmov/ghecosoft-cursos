@@ -91,6 +91,9 @@ function special(d) {
     if (d.code === 'TS2339' && d.message.includes('JSX.IntrinsicElements')) {
         return ['Esqueleto', 'esa etiqueta no existe en HTML. Si es un componente tuyo, su nombre va con mayúscula (`Ojo`, no `ojo`).'];
     }
+    if (d.code === 'TS2322' && /^El tipo 'void'/.test(d.message) && /EventHandler/.test(d.message)) {
+        return ['Troll', 'le pasaste lo que la función **devuelve** (nada), no la función: sacale los paréntesis (`onClick={encender}`) o envolvela en una flecha (`onClick={() => encender()}`).'];
+    }
     if (d.code === 'TS2322' && /'ReactNode'/.test(d.message) && /^El tipo '\{/.test(d.message)) {
         return ['Goblin', 'la pantalla no sabe mostrar un objeto entero: mostrá una de sus partes (`{ficha.nombre}`).'];
     }

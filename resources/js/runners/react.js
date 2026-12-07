@@ -8,7 +8,7 @@
 // propio createRoot, se respeta. Los .css se cargan como estilos y los .module.css dan sus clases, como en Vite.
 import { runJavaScript } from './javascript.js';
 import { compileInWorker, remap } from './typescript.js';
-import { REACT_BASE, REACT_VERSION } from './react-config.js';
+import { REACT_BASE, REACT_NATIVE_WEB_VERSION, REACT_VERSION } from './react-config.js';
 import { explainTypeErrors, summarizeTypeErrors } from './ts-errors.js';
 
 const ROOT_PAGE = '<div id="root"></div>';
@@ -17,6 +17,19 @@ declare module '*.css';
 `;
 
 let library = null;
+let nativeLibrary = null;
+
+// React Native (R07 y el curso de React Native, D133): si el código importa 'react-native', la caja recibe además
+// react-native-web y dibuja la app adentro de un celular de mentira.
+const USES_NATIVE = /\bfrom\s+['"]react-native['"]|\bimport\s+['"]react-native['"]/;
+const PHONE_PAGE = `<style>
+html, body { height: 100%; margin: 0; }
+body { display: flex; align-items: flex-start; justify-content: center; background: #0b1020; padding: 12px 0; box-sizing: border-box; }
+.celular { height: calc(100vh - 24px); max-height: 720px; aspect-ratio: 1 / 2; border: 10px solid #1f2937; border-radius: 36px; background: #000; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 0 0 2px #334155, 0 12px 32px rgba(0, 0, 0, 0.5); }
+.celular-barra { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; color: #e2e8f0; background: #000; font: 600 12px system-ui, sans-serif; }
+#root { flex: 1; display: flex; flex-direction: column; background: #fff; overflow: hidden; position: relative; }
+</style>
+<div class="celular"><div class="celular-barra" aria-hidden="true"><span>9:41</span><span>▂▄▆ 100%</span></div><div id="root"></div></div>`;
 
 // Tailwind 4, como en un proyecto de Vite: el .css que dice @import "tailwindcss" se compila acá afuera (lo mismo que
 // el curso de HTML, runners/tailwind.js) con las clases que aparecen en el código, y a la caja llega solo el CSS.
@@ -47,6 +60,16 @@ async function download(url) {
     }
 
     return new TextDecoder().decode(bytes);
+}
+
+/** react-native-web (unos 90 KB comprimido), una sola vez por página y solo si se usa. */
+function loadNative() {
+    nativeLibrary ??= download(`${REACT_BASE}/react-native-${REACT_NATIVE_WEB_VERSION}.js.gz`).catch((error) => {
+        nativeLibrary = null;
+        throw error;
+    });
+
+    return nativeLibrary;
 }
 
 /** El paquete de React (unos 215 KB comprimido), una sola vez por página. */
@@ -108,9 +131,11 @@ export async function runReact(code, options = {}) {
     }
 
     options.onStatus?.('Preparando React…');
+    const native = Object.entries(sources).some(([name, text]) => isCode(name) && USES_NATIVE.test(String(text)));
     let lib;
     try {
         lib = await loadLibrary();
+        if (native) lib = { ...lib, native: await loadNative() };
     } catch (error) {
         return { output: '', error: `✗ No se pudo cargar React: ${error.message}\n  Revisá la conexión y probá de nuevo.`, stderr: '', ms: 0, state: null, board: null, notes: [], line: null };
     }
@@ -146,7 +171,7 @@ export async function runReact(code, options = {}) {
         : `import App from './${mainJs}';\nimport { createElement } from 'react';\nimport { createRoot } from 'react-dom/client';\ncreateRoot(document.getElementById('root')).render(createElement(App));\n`;
 
     options.onStatus?.('Ejecutando…');
-    const result = await runJavaScript(entry, { ...options, files, page: options.page ?? ROOT_PAGE, react: lib });
+    const result = await runJavaScript(entry, { ...options, files, page: options.page ?? (native ? PHONE_PAGE : ROOT_PAGE), react: lib });
     const mapped = (text) => remap(text, compiled.maps, origin, own ? 'main.js' : mainJs);
     let line = null;
     if (own && result.line) line = compiled.maps['main.js']?.[result.line] ?? result.line;

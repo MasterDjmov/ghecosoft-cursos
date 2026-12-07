@@ -286,6 +286,8 @@ document.addEventListener('alpine:init', () => {
         jsBoard: null,
         jsNotes: [],
         jsHasPage: Boolean(config.jsHasPage),
+        // React Native (R07, D133): la página es un celular de mentira, más alto.
+        jsPhone: config.language === 'react' && /from\s+['"]react-native['"]/.test(String(config.code ?? '') + Object.values(config.jsMission?.files ?? {}).join('\n')),
         jsLive: false,
         jsFiles: config.jsMission?.files ?? {},
         // TypeScript: las «compilerOptions» propias de la micro-misión (`#### tsconfig`), para mostrarlas en el tablero.
@@ -620,6 +622,7 @@ document.addEventListener('alpine:init', () => {
             const mission = config.jsMission ?? {};
             // React (D132): siempre dibuja en una página (la caja le pone el <div id="root">).
             this.jsHasPage = config.language === 'react' || Boolean(mission.page) || /^\s*</.test(this.code);
+            this.jsPhone = config.language === 'react' && /from\s+['"]react-native['"]/.test(String(this.runSource ?? this.code) + Object.values(mission.files ?? {}).join('\n'));
             this.jsNotes = [];
             this.jsLive = false;
             this.status = 'Ejecutando…';

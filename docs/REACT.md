@@ -256,6 +256,12 @@ La trama de § 7 se decidió en la charla (Prismalia, Vex robot, Jexa, Zus y el 
 7. **El plano del portal grabado en la espalda de Vex:** sí.
 8. **La tienda** la atiende la señora Lumen.
 
+### Decisiones de la fase 3 (2026-12-07, a la tarde)
+
+1. **R07 con React Native de verdad:** `react-native-web` adentro de la caja de JavaScript, sin sumarle permisos, con un celular de mentira. Lo pidió el docente: «mis alumnos van a querer verlo en práctica, mejor lo hacés de una». Es la misma pieza que va a usar el curso de React Native (D133, pregunta 1 de REACT-NATIVE.md).
+2. **R05-N07, las pruebas:** Testing Library y un `vitest` de mentira (`describe`, `it`, `expect`) en el paquete de la caja. **R05-N08, publicar:** sí.
+3. **Las Sendas que faltan no repiten otros cursos:** el Correo de Prismalia y las Fichas de Sila tienen que ser mundos distintos del Palomar (JS) y del Archivo de Sila (JS y Python).
+
 ### Cómo queda el camino (lineal)
 
 | Rama | Nodos | Qué se suma en cada paso |

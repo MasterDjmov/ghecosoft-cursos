@@ -2,6 +2,9 @@
 // scripts/build-react-toolchain.mjs en public/toolchains/react/ (lo corre deploy.sh).
 export const REACT_VERSION = '19.3.1';
 export const REACT_BASE = '/toolchains/react';
+// React Native en la caja (R07 y el curso de React Native, D133): react-native-web, que se importa como 'react-native'.
+// Va en un paquete aparte (se baja solo si el código lo importa) y usa el React del paquete principal.
+export const REACT_NATIVE_WEB_VERSION = '0.21.4';
 
 /** Lo que el código del alumno puede importar (además de sus propios archivos). */
 export const REACT_MODULES = [

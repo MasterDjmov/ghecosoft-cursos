@@ -8,6 +8,9 @@ Esta propuesta ordena todo y deja las preguntas al final (§ 10).
 
 ---
 
+
+> **Hecho (2026-12-07), para el R07 de React:** `react-native-web` 0.21.4 ya va en la caja de JavaScript, sin sumarle permisos. Es un paquete aparte (`public/toolchains/react/react-native-0.21.4.js.gz`, unos 90 KB), que se baja solo si el código importa `'react-native'` y usa el React del paquete principal. Los tipos son propios (`resources/react-caja/react-native.d.ts`), y la app se dibuja en un celular de mentira (la barra de estado y la pantalla; el tablero se agranda). `Platform.OS` da `'web'`. Todavía faltan el botón «atrás», girar, la zona segura y los módulos de Expo, que son de la fase 1 de este curso.
+
 ## 1. Lo que trae FullCursos
 
 23 prácticas en cuatro bloques, cada una con su `README.md` (Crónica, Objetivo, Explicación, Errores habituales, Misiones, Encargo del Gremio, Prueba del sello), un `App.js`, pruebas con Jest y soluciones. Usa **Expo SDK 57** (React Native 0.86, React 19.2), React Navigation, AsyncStorage y `expo-speech`.

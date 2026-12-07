@@ -15,7 +15,7 @@
                 <flux:icon name="stop" variant="micro" /> Detener
             </button>
         </div>
-        <div x-ref="jsPage" wire:ignore class="h-72 bg-white">
+        <div x-ref="jsPage" wire:ignore class="bg-white" :class="jsPhone ? 'h-[600px] bg-[#0b1020]' : 'h-72'">
             <p class="p-4 text-sm text-slate-500" x-show="! jsLive">Tocá <strong>Ejecutar</strong> para ver la página.</p>
         </div>
     </div>

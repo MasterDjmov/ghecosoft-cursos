@@ -1354,6 +1354,10 @@ export const createHashRouter = createBrowserRouter;
                     + (rest.length ? `export const { ${rest.join(', ')} } = M;\n` : '');
                 imports[name] = real.createObjectURL(new real.Blob([shim], { type: 'text/javascript' }));
             });
+            // React Native (R07 y D133): react-native-web, que se importa como 'react-native' y toma React de arriba.
+            if (CONFIG.react.native) {
+                imports['react-native'] = real.createObjectURL(new real.Blob([CONFIG.react.native], { type: 'text/javascript' }));
+            }
         }
         for (const file of CONFIG.files ?? []) {
             const url = real.createObjectURL(new real.Blob([file.code], { type: 'text/javascript' }));

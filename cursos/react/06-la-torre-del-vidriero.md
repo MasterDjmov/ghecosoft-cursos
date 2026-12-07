@@ -5664,3 +5664,1112 @@ Adentro del taller del Vidriero, sobre la mesa principal, Vex encuentra un **pla
 - El taller del Vidriero por dentro: mesas de vidrios y herramientas; sobre la mesa principal, un plano de vidrio con el dibujo de Vex y una pieza en el pecho marcada *Biblioteca*.
 - Lucio con su perro, Lía, Tomi y Bru jugando en la puerta del fondo; Jexa (medusa gigante de luz violeta) asoma por una ventana.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) mira el plano con la mano en el pecho; Gheco.
+
+## R06-N05 · La Biblioteca del Gremio (1): el modelo
+
+```meta
+tipo: tema
+padre: R06-N04
+precio: 10
+criatura: ogre
+temas: react.arquitectura
+usa: react.estado, react.formularios, func.orden-superior
+```
+
+### Crónica
+
+Al fondo del taller, detrás de una cortina de vidrio, está la **Biblioteca del Gremio**: estantes que suben hasta el techo, escaleras con ruedas y un mostrador cubierto de fichas de papel, desordenadas, con manchas de café. Sobre el mostrador, un cartel: *Préstamos: 14 días*.
+
+El plano decía *Biblioteca*, así que Vex busca entre los estantes. Hay un lugar vacío, con una etiqueta: **Planos de piezas**. El libro no está. Alguien se lo llevó.
+
+—¿Quién? —pregunta Vex.
+
+Ohm revuelve las fichas, desesperado. —Acá nadie sabe quién tiene qué. Flux se llevó un libro hace semanas, Lía otro, y las fichas dicen cosas distintas. Esta biblioteca necesita lo mismo que la puerta: un **motor** con las reglas claras, escritas una sola vez. Pero no de un juego: de una app de **gestión**.
+
+### Objetivos
+
+- Escribir el **modelo** de una app de gestión: tipos y **reglas del negocio** como funciones puras.
+- Guardar las fechas como texto `AAAA-MM-DD`, compararlas como texto y hacer cuentas de días.
+- Pasar **hoy** como parámetro, nunca un `new Date()` escondido.
+- **Derivar** lo que se puede calcular (los disponibles, el atraso) en vez de guardarlo.
+- Escribir una regla que devuelve el **motivo** en palabras, listo para mostrar.
+
+### Antes de empezar
+
+- R06-N01 (el motor sin pantalla). Es la misma idea, para otra clase de app: libros, socios y préstamos.
+- `Date` y `toISOString` se explican en la Feria (JavaScript). Acá solo se usan para sumar días.
+
+### Explicación
+
+#### Los tipos
+```ts
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = {
+  id: string;
+  libroId: string;          // se guarda el id, no el libro entero
+  socioId: string;
+  desde: string;            // '2026-12-07'
+  vence: string;
+  devuelto: string | null;  // null: el socio todavía lo tiene
+};
+```
+Un préstamo guarda los **id** del libro y del socio. Si guardara una copia del libro, al cambiarle el título habría dos versiones distintas.
+
+#### Fechas como texto
+- `'2026-12-01' < '2026-12-07'` da `true`: con el formato `AAAA-MM-DD`, comparar textos es comparar fechas.
+- Viajan en JSON tal cual y no tienen líos de horas ni de zonas horarias.
+- Para sumar días, se pasa a número de días (en UTC) y se vuelve:
+
+```ts
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+```
+
+#### Hoy, como parámetro
+```ts
+const estaVencido = (p: Prestamo, hoy: string) => p.devuelto === null && p.vence < hoy;
+```
+Si adentro estuviera `new Date()`, el resultado cambiaría según el día en que se mire. Con `hoy` como parámetro, la regla se puede revisar con cualquier fecha (igual que el azar en las Runas).
+
+#### Derivar, no guardar
+Cuántos ejemplares quedan **se calcula** de los préstamos:
+
+```ts
+function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && p.devuelto === null).length;
+}
+```
+Un contador guardado aparte, tarde o temprano, no coincide con los préstamos.
+
+#### La regla que explica
+```ts
+function motivoParaNoPrestar(libro, socio, prestamos, hoy): string | null
+```
+Devuelve `null` si se puede prestar, o el **motivo** en palabras («Flux tiene un préstamo vencido…»). La misma regla la usan la pantalla (para avisar) y, más adelante, el servidor (para decidir).
+
+### Código de ejemplo
+
+```tsx
+import { useState } from 'react';
+
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+const HOY = '2026-12-07';
+
+const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+  { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+  { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+];
+
+const SOCIOS: Socio[] = [
+  { id: 's1', nombre: 'Ohm' },
+  { id: 's2', nombre: 'Flux' },
+  { id: 's3', nombre: 'Lía' },
+];
+
+const PRESTAMOS: Prestamo[] = [
+  { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  { id: 'p3', libroId: 'l1', socioId: 's1', desde: '2026-10-01', vence: '2026-10-15', devuelto: '2026-10-10' },
+];
+
+const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+const estaActivo = (p: Prestamo) => p.devuelto === null;
+const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+const MAXIMO_POR_SOCIO = 3;
+
+function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+
+export default function Mostrador() {
+  const [socioId, setSocioId] = useState('s1');
+  const [libroId, setLibroId] = useState('l1');
+  const [resultado, setResultado] = useState('');
+
+  const vencidos = PRESTAMOS.filter((p) => estaVencido(p, HOY));
+
+  const libro = (id: string) => LIBROS.find((l) => l.id === id)!;
+  const socio = (id: string) => SOCIOS.find((s) => s.id === id)!;
+
+  function revisar() {
+    const motivo = motivoParaNoPrestar(libro(libroId), socio(socioId), PRESTAMOS, HOY);
+    setResultado(motivo ?? `Se puede prestar: vence el ${formatearFecha(sumarDias(HOY, DIAS_DE_PRESTAMO))}`);
+  }
+
+  return (
+    <main>
+      <h2>Vencidos</h2>
+      <ul>
+        {vencidos.map((p) => (
+          <li key={p.id}>{socio(p.socioId).nombre}: «{libro(p.libroId).titulo}», {diasDeAtraso(p, HOY)} días de atraso</li>
+        ))}
+      </ul>
+      <select id="socio" value={socioId} onChange={(e) => setSocioId(e.target.value)}>
+        {SOCIOS.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+      </select>
+      <select id="libro" value={libroId} onChange={(e) => setLibroId(e.target.value)}>
+        {LIBROS.map((l) => <option key={l.id} value={l.id}>{l.titulo}</option>)}
+      </select>
+      <button onClick={revisar}>Revisar</button>
+      <p className="resultado" role="status">{resultado}</p>
+    </main>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+Así empieza toda app de gestión (una biblioteca, un turnero, un sistema de stock): con un modelo claro y reglas que se escriben **una** vez. Después la pantalla y el servidor solo las usan, y cuando una regla cambia, cambia en un solo lugar.
+
+### Errores habituales
+
+**Ogro: el contador guardado.** `prestados: 0` en el libro, y nadie lo actualizó: lo que se deriva se calcula.
+
+**`new Date()` escondido en una regla.** El resultado depende del día. `hoy` entra como parámetro.
+
+**Sumar días al número del día.** `'2026-12-25'` más 14 no es `'2026-12-39'`: pasá por días en UTC.
+
+**Fechas en formato `DD/MM/AAAA` para guardar.** No se pueden comparar como texto. Ese formato es solo para **mostrar**.
+
+### Referencias
+
+- [Date.prototype.toISOString](https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString) (MDN, en castellano).
+- [Elegir la estructura del estado: evitar lo redundante](https://es.react.dev/learn/choosing-the-state-structure#avoid-redundant-state) (en castellano).
+
+### Micro-misión R06-N05-P1 · ¿Quién está atrasado?
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Ohm
+carta: Fechas como texto | '2026-12-01' < '2026-12-07' · vencido: todavía lo tiene y vence < hoy · hoy, como parámetro
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Ohm le muestra a Vex las tres fichas de préstamos que sobrevivieron al café. Quiere saber cuáles están **vencidas**, pero la regla de la biblioteca dice que ninguna.
+
+#### Gheco sugiere
+Un préstamo está vencido si el socio todavía lo tiene y la fecha de vencimiento ya pasó. Las fechas `AAAA-MM-DD` se comparan como texto:
+
+```ts
+const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+```
+
+#### Desafío
+Escribí la regla del vencido.
+
+#### Pasos
+1. Cambiá `const estaVencido = (p: Prestamo, hoy: string) => false;` por la de arriba.
+2. Tocá **Ejecutar**.
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+const HOY = '2026-12-07';
+
+const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+  { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+  { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+];
+
+const SOCIOS: Socio[] = [
+  { id: 's1', nombre: 'Ohm' },
+  { id: 's2', nombre: 'Flux' },
+  { id: 's3', nombre: 'Lía' },
+];
+
+const PRESTAMOS: Prestamo[] = [
+  { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  { id: 'p3', libroId: 'l1', socioId: 's1', desde: '2026-10-01', vence: '2026-10-15', devuelto: '2026-10-10' },
+];
+
+const estaActivo = (p: Prestamo) => p.devuelto === null;
+const estaVencido = (p: Prestamo, hoy: string) => false;
+
+function estado(p: Prestamo): string {
+  if (!estaActivo(p)) return 'devuelto';
+  return estaVencido(p, HOY) ? 'vencido' : 'al día';
+}
+
+export default function Mostrador() {
+  return <ul>{PRESTAMOS.map((p) => <li key={p.id}>{p.id}: {estado(p)}</li>)}</ul>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: p1: vencido
+li: p2: al día
+li: p3: devuelto
+```
+
+#### Solución
+```tsx
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+const HOY = '2026-12-07';
+
+const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+  { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+  { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+];
+
+const SOCIOS: Socio[] = [
+  { id: 's1', nombre: 'Ohm' },
+  { id: 's2', nombre: 'Flux' },
+  { id: 's3', nombre: 'Lía' },
+];
+
+const PRESTAMOS: Prestamo[] = [
+  { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  { id: 'p3', libroId: 'l1', socioId: 's1', desde: '2026-10-01', vence: '2026-10-15', devuelto: '2026-10-10' },
+];
+
+const estaActivo = (p: Prestamo) => p.devuelto === null;
+const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+
+function estado(p: Prestamo): string {
+  if (!estaActivo(p)) return 'devuelto';
+  return estaVencido(p, HOY) ? 'vencido' : 'al día';
+}
+
+export default function Mostrador() {
+  return <ul>{PRESTAMOS.map((p) => <li key={p.id}>{p.id}: {estado(p)}</li>)}</ul>;
+}
+```
+
+#### Al superarla
+La ficha de Flux se pone roja: *vencido*. La de Lía, verde. La de Ohm, gris: ya lo devolvió. —Flux… —suspira Ohm—. Siempre Flux.
+
+#### Imagen
+- El mostrador de la Biblioteca del Gremio con tres fichas de luz: una roja, una verde y una gris; estantes altísimos detrás.
+- Ohm (robot bajito de latón, un ojo ámbar, escoba de luz) suspira.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N05-P2 · El 39 de diciembre
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Ohm
+carta: Sumar días | pasar la fecha a días en UTC, sumar y volver · new Date(ms).toISOString().slice(0, 10)
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Ohm calcula los vencimientos sumando 14 al número del día. Para un préstamo del 25 de diciembre, la ficha dice que vence el **39 de diciembre**.
+
+#### Gheco sugiere
+Pasá la fecha a número de días, sumá, y volvé a texto:
+
+```ts
+function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+```
+
+`aDia` ya está escrita; `toISOString()` da `'2027-01-08T00:00:00.000Z'` y `slice(0, 10)` se queda con la fecha.
+
+#### Desafío
+Arreglá `sumarDias`.
+
+#### Pasos
+1. Tocá **Ejecutar**: aparece `2026-12-39`.
+2. Cambiá el cuerpo de `sumarDias` por el `return` de arriba.
+3. Tocá **Ejecutar**.
+
+#### Estado
+```
+.vence
+```
+
+#### Código inicial
+```tsx
+const HOY = '2026-12-07';
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+function sumarDias(fecha: string, dias: number): string {
+  const [anio, mes, dia] = fecha.split('-');
+  return `${anio}-${mes}-${Number(dia) + dias}`;
+}
+
+export default function Mostrador() {
+  return (
+    <ul>
+      <li className="vence">{sumarDias(HOY, 14)}</li>
+      <li className="vence">{sumarDias('2026-12-25', 14)}</li>
+    </ul>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.vence: 2026-12-21
+.vence: 2027-01-08
+```
+
+#### Solución
+```tsx
+const HOY = '2026-12-07';
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export default function Mostrador() {
+  return (
+    <ul>
+      <li className="vence">{sumarDias(HOY, 14)}</li>
+      <li className="vence">{sumarDias('2026-12-25', 14)}</li>
+    </ul>
+  );
+}
+```
+
+#### Al superarla
+El 39 de diciembre desaparece: el préstamo del 25 vence el 8 de enero, del año que viene. Ohm se rasca la cabeza de latón: —Nunca me había dado cuenta de que diciembre se terminaba.
+
+#### Imagen
+- Una ficha de luz donde *39/12* se tacha y aparece *08/01/2027*; un calendario de vidrio que pasa de año.
+- Ohm (robot bajito de latón, un ojo ámbar) se rasca la cabeza.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N05-P3 · Los días de atraso
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Flux
+carta: El atraso | diasEntre(p.vence, hoy) solo si está vencido · si no, 0
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Flux entra a la biblioteca con el libro bajo el brazo. —¿Cuántos días de atraso tengo? —pregunta. El cartel dice que Flux tiene 6… pero que Lía tiene **menos 11** y Ohm **53**.
+
+#### Gheco sugiere
+El atraso solo existe si el préstamo está vencido. Si no, es cero:
+
+```ts
+const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+```
+
+#### Desafío
+Arreglá `diasDeAtraso`.
+
+#### Pasos
+1. Tocá **Ejecutar**: aparecen `-11` y `53`.
+2. Cambiá `diasDeAtraso` por la de arriba.
+3. Tocá **Ejecutar**.
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+const HOY = '2026-12-07';
+
+const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+  { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+  { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+];
+
+const SOCIOS: Socio[] = [
+  { id: 's1', nombre: 'Ohm' },
+  { id: 's2', nombre: 'Flux' },
+  { id: 's3', nombre: 'Lía' },
+];
+
+const PRESTAMOS: Prestamo[] = [
+  { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  { id: 'p3', libroId: 'l1', socioId: 's1', desde: '2026-10-01', vence: '2026-10-15', devuelto: '2026-10-10' },
+];
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+const estaActivo = (p: Prestamo) => p.devuelto === null;
+const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+const diasDeAtraso = (p: Prestamo, hoy: string) => diasEntre(p.vence, hoy);
+
+const nombre = (id: string) => SOCIOS.find((s) => s.id === id)?.nombre ?? '?';
+
+export default function Mostrador() {
+  return <ul>{PRESTAMOS.map((p) => <li key={p.id}>{nombre(p.socioId)}: {diasDeAtraso(p, HOY)}</li>)}</ul>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Flux: 6
+li: Lía: 0
+li: Ohm: 0
+```
+
+#### Solución
+```tsx
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+const HOY = '2026-12-07';
+
+const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+  { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+  { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+];
+
+const SOCIOS: Socio[] = [
+  { id: 's1', nombre: 'Ohm' },
+  { id: 's2', nombre: 'Flux' },
+  { id: 's3', nombre: 'Lía' },
+];
+
+const PRESTAMOS: Prestamo[] = [
+  { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  { id: 'p3', libroId: 'l1', socioId: 's1', desde: '2026-10-01', vence: '2026-10-15', devuelto: '2026-10-10' },
+];
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+const estaActivo = (p: Prestamo) => p.devuelto === null;
+const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+const nombre = (id: string) => SOCIOS.find((s) => s.id === id)?.nombre ?? '?';
+
+export default function Mostrador() {
+  return <ul>{PRESTAMOS.map((p) => <li key={p.id}>{nombre(p.socioId)}: {diasDeAtraso(p, HOY)}</li>)}</ul>;
+}
+```
+
+#### Al superarla
+El cartel se corrige: Flux, 6 días; Lía y Ohm, nada. Flux deja *Los hilos de Jexa* en el mostrador, avergonzado. —Seis días. Perdón. Estaba arreglando un cartel… o siete.
+
+#### Imagen
+- Flux (muchacho flaco de unos 20 años, mono de trabajo oscuro y cerrado con ribetes de neón naranja, visor levantado) deja un libro en el mostrador, avergonzado.
+- Un cartel de luz: *Flux: 6*.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N05-P4 · El contador que mentía
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Ohm, Zus
+criatura: ogre
+carta: Derivar los disponibles | ejemplares menos los préstamos activos de ese libro · un contador guardado aparte se desactualiza
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+Cada libro tiene anotado cuántos ejemplares están **prestados**. Pero nadie actualizó ese número: dice que *Los hilos de Jexa* tiene uno disponible, y Flux todavía lo tiene. Zus se pone nervioso: —¡Dos verdades! ¡Otra vez dos verdades!
+
+#### Gheco sugiere
+Los disponibles **se calculan** de los préstamos activos:
+
+```ts
+return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+```
+
+El campo `prestados` sobra: después de arreglarlo, podés borrarlo del tipo y de los datos.
+
+#### Desafío
+Calculá los disponibles.
+
+#### Pasos
+1. Tocá **Ejecutar**: dice `2` en *Cartas de neón* y `1` en *Los hilos de Jexa*.
+2. Cambiá el `return` de `disponibles` por el de arriba.
+3. Tocá **Ejecutar**.
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number; prestados: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+const HOY = '2026-12-07';
+
+const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1, prestados: 0 },
+  { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2, prestados: 0 },
+  { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1, prestados: 0 },
+];
+
+const SOCIOS: Socio[] = [
+  { id: 's1', nombre: 'Ohm' },
+  { id: 's2', nombre: 'Flux' },
+  { id: 's3', nombre: 'Lía' },
+];
+
+const PRESTAMOS: Prestamo[] = [
+  { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  { id: 'p3', libroId: 'l1', socioId: 's1', desde: '2026-10-01', vence: '2026-10-15', devuelto: '2026-10-10' },
+];
+
+const estaActivo = (p: Prestamo) => p.devuelto === null;
+
+function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - libro.prestados;
+}
+
+export default function Mostrador() {
+  return <ul>{LIBROS.map((l) => <li key={l.id}>{l.titulo}: {disponibles(l, PRESTAMOS)}</li>)}</ul>;
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Manual del Vidriero: 1
+li: Cartas de neón: 1
+li: Los hilos de Jexa: 0
+```
+
+#### Solución
+```tsx
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number; prestados: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+const HOY = '2026-12-07';
+
+const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1, prestados: 0 },
+  { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2, prestados: 0 },
+  { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1, prestados: 0 },
+];
+
+const SOCIOS: Socio[] = [
+  { id: 's1', nombre: 'Ohm' },
+  { id: 's2', nombre: 'Flux' },
+  { id: 's3', nombre: 'Lía' },
+];
+
+const PRESTAMOS: Prestamo[] = [
+  { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  { id: 'p3', libroId: 'l1', socioId: 's1', desde: '2026-10-01', vence: '2026-10-15', devuelto: '2026-10-10' },
+];
+
+const estaActivo = (p: Prestamo) => p.devuelto === null;
+
+function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export default function Mostrador() {
+  return <ul>{LIBROS.map((l) => <li key={l.id}>{l.titulo}: {disponibles(l, PRESTAMOS)}</li>)}</ul>;
+}
+```
+
+#### Al superarla
+Los números se corrigen solos: *Los hilos de Jexa*, cero; *Cartas de neón*, uno (Lía tiene el otro). Zus anota: *se calcula, no se guarda*, y lo subraya dos veces.
+
+#### Imagen
+- Un estante con etiquetas de luz que cambian de número; un ogro de estática con un contador viejo en la mano.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) subraya en su libreta.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian), Ohm y Gheco.
+
+### Micro-misión R06-N05-P5 · La regla del vencido
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Flux, Ohm
+carta: El motivo | motivoParaNoPrestar devuelve null o el motivo en palabras · quien tiene un vencido no se lleva otro
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Flux, que todavía no devolvió el suyo (en las fichas), ya quiere llevarse *Cartas de neón*. La regla de la biblioteca lo deja: le falta una regla.
+
+#### Gheco sugiere
+Quien tiene un préstamo vencido no se lleva otro. Va después de «ya lo tiene»:
+
+```ts
+if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+```
+
+#### Desafío
+Agregá la regla del vencido.
+
+#### Pasos
+1. Tocá **Ejecutar**: a Flux le dice que se puede prestar.
+2. En `motivoParaNoPrestar`, después de la regla de «ya tiene», agregá la línea de arriba.
+3. Tocá **Ejecutar**.
+
+#### Estado
+```
+li
+```
+
+#### Código inicial
+```tsx
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+const HOY = '2026-12-07';
+
+const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+  { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+  { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+];
+
+const SOCIOS: Socio[] = [
+  { id: 's1', nombre: 'Ohm' },
+  { id: 's2', nombre: 'Flux' },
+  { id: 's3', nombre: 'Lía' },
+];
+
+const PRESTAMOS: Prestamo[] = [
+  { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  { id: 'p3', libroId: 'l1', socioId: 's1', desde: '2026-10-01', vence: '2026-10-15', devuelto: '2026-10-10' },
+];
+
+const estaActivo = (p: Prestamo) => p.devuelto === null;
+const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+
+function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+const MAXIMO_POR_SOCIO = 3;
+
+function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+
+const libro = (id: string) => LIBROS.find((l) => l.id === id)!;
+const socio = (id: string) => SOCIOS.find((s) => s.id === id)!;
+
+function revisar(libroId: string, socioId: string) {
+  return motivoParaNoPrestar(libro(libroId), socio(socioId), PRESTAMOS, HOY) ?? 'Se puede prestar';
+}
+
+export default function Mostrador() {
+  return (
+    <ul>
+      <li>{revisar('l2', 's2')}</li>
+      <li>{revisar('l3', 's1')}</li>
+      <li>{revisar('l1', 's1')}</li>
+    </ul>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Flux tiene un préstamo vencido: primero tiene que devolverlo
+li: No quedan ejemplares de «Los hilos de Jexa»
+li: Se puede prestar
+```
+
+#### Solución
+```tsx
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+const HOY = '2026-12-07';
+
+const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+  { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+  { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+];
+
+const SOCIOS: Socio[] = [
+  { id: 's1', nombre: 'Ohm' },
+  { id: 's2', nombre: 'Flux' },
+  { id: 's3', nombre: 'Lía' },
+];
+
+const PRESTAMOS: Prestamo[] = [
+  { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  { id: 'p3', libroId: 'l1', socioId: 's1', desde: '2026-10-01', vence: '2026-10-15', devuelto: '2026-10-10' },
+];
+
+const estaActivo = (p: Prestamo) => p.devuelto === null;
+const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+
+function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+const MAXIMO_POR_SOCIO = 3;
+
+function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+
+const libro = (id: string) => LIBROS.find((l) => l.id === id)!;
+const socio = (id: string) => SOCIOS.find((s) => s.id === id)!;
+
+function revisar(libroId: string, socioId: string) {
+  return motivoParaNoPrestar(libro(libroId), socio(socioId), PRESTAMOS, HOY) ?? 'Se puede prestar';
+}
+
+export default function Mostrador() {
+  return (
+    <ul>
+      <li>{revisar('l2', 's2')}</li>
+      <li>{revisar('l3', 's1')}</li>
+      <li>{revisar('l1', 's1')}</li>
+    </ul>
+  );
+}
+```
+
+#### Al superarla
+El mostrador le contesta a Flux, sin enojarse: *primero tiene que devolverlo*. Flux suspira y saca el libro de la mochila. —Está bien, está bien. Las reglas son las reglas.
+
+#### Imagen
+- El mostrador con un aviso amable para Flux; Flux (mono de trabajo oscuro con ribetes naranjas, visor levantado) sacando un libro de la mochila.
+- Ohm (robot bajito de latón, un ojo ámbar) con los brazos cruzados.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N05-P6 · El mostrador
+
+```meta
+lugar: La Biblioteca del Gremio
+personajes: Vex, Gheco, Ohm, Lía
+carta: El modelo en la pantalla | la pantalla solo usa las reglas: vencidos, atraso, el motivo o la fecha de vencimiento
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Ohm quiere un mostrador nuevo: arriba, los vencidos con su atraso; abajo, elegir un socio y un libro y que diga si se puede prestar, o por qué no.
+
+#### Gheco sugiere
+La pantalla **solo usa** el modelo:
+- `const vencidos = PRESTAMOS.filter((p) => estaVencido(p, HOY));`
+- en `revisar`, el motivo; si es `null`, la fecha de vencimiento formateada:
+
+```ts
+const motivo = motivoParaNoPrestar(libro(libroId), socio(socioId), PRESTAMOS, HOY);
+setResultado(motivo ?? `Se puede prestar: vence el ${formatearFecha(sumarDias(HOY, DIAS_DE_PRESTAMO))}`);
+```
+
+#### Desafío
+Conectá el mostrador con el modelo.
+
+#### Pasos
+1. Cambiá `const vencidos: Prestamo[] = [];` por el filtro de arriba.
+2. Mové `libro` y `socio` antes de `revisar`, y escribí `revisar` con las dos líneas de arriba.
+3. Tocá **Ejecutar**. Se elige a Ohm y *Cartas de neón*.
+
+#### Eventos
+```
+elegir #socio s1
+elegir #libro l2
+click button "Revisar"
+```
+
+#### Estado
+```
+li
+.resultado
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+const HOY = '2026-12-07';
+
+const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+  { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+  { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+];
+
+const SOCIOS: Socio[] = [
+  { id: 's1', nombre: 'Ohm' },
+  { id: 's2', nombre: 'Flux' },
+  { id: 's3', nombre: 'Lía' },
+];
+
+const PRESTAMOS: Prestamo[] = [
+  { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  { id: 'p3', libroId: 'l1', socioId: 's1', desde: '2026-10-01', vence: '2026-10-15', devuelto: '2026-10-10' },
+];
+
+const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+const estaActivo = (p: Prestamo) => p.devuelto === null;
+const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+const MAXIMO_POR_SOCIO = 3;
+
+function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+
+export default function Mostrador() {
+  const [socioId, setSocioId] = useState('s1');
+  const [libroId, setLibroId] = useState('l1');
+  const [resultado, setResultado] = useState('');
+
+  const vencidos: Prestamo[] = [];
+
+  function revisar() {
+    // El motivo, o «Se puede prestar: vence el …»
+  }
+
+  const libro = (id: string) => LIBROS.find((l) => l.id === id)!;
+  const socio = (id: string) => SOCIOS.find((s) => s.id === id)!;
+
+  return (
+    <main>
+      <h2>Vencidos</h2>
+      <ul>
+        {vencidos.map((p) => (
+          <li key={p.id}>{socio(p.socioId).nombre}: «{libro(p.libroId).titulo}», {diasDeAtraso(p, HOY)} días de atraso</li>
+        ))}
+      </ul>
+      <select id="socio" value={socioId} onChange={(e) => setSocioId(e.target.value)}>
+        {SOCIOS.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+      </select>
+      <select id="libro" value={libroId} onChange={(e) => setLibroId(e.target.value)}>
+        {LIBROS.map((l) => <option key={l.id} value={l.id}>{l.titulo}</option>)}
+      </select>
+      <button onClick={revisar}>Revisar</button>
+      <p className="resultado" role="status">{resultado}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li: Flux: «Los hilos de Jexa», 6 días de atraso
+.resultado: Se puede prestar: vence el 21/12/2026
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+type Socio = { id: string; nombre: string };
+type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+const HOY = '2026-12-07';
+
+const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+  { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+  { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+];
+
+const SOCIOS: Socio[] = [
+  { id: 's1', nombre: 'Ohm' },
+  { id: 's2', nombre: 'Flux' },
+  { id: 's3', nombre: 'Lía' },
+];
+
+const PRESTAMOS: Prestamo[] = [
+  { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+  { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  { id: 'p3', libroId: 'l1', socioId: 's1', desde: '2026-10-01', vence: '2026-10-15', devuelto: '2026-10-10' },
+];
+
+const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+const estaActivo = (p: Prestamo) => p.devuelto === null;
+const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+const MAXIMO_POR_SOCIO = 3;
+
+function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+
+export default function Mostrador() {
+  const [socioId, setSocioId] = useState('s1');
+  const [libroId, setLibroId] = useState('l1');
+  const [resultado, setResultado] = useState('');
+
+  const vencidos = PRESTAMOS.filter((p) => estaVencido(p, HOY));
+
+  const libro = (id: string) => LIBROS.find((l) => l.id === id)!;
+  const socio = (id: string) => SOCIOS.find((s) => s.id === id)!;
+
+  function revisar() {
+    const motivo = motivoParaNoPrestar(libro(libroId), socio(socioId), PRESTAMOS, HOY);
+    setResultado(motivo ?? `Se puede prestar: vence el ${formatearFecha(sumarDias(HOY, DIAS_DE_PRESTAMO))}`);
+  }
+
+  return (
+    <main>
+      <h2>Vencidos</h2>
+      <ul>
+        {vencidos.map((p) => (
+          <li key={p.id}>{socio(p.socioId).nombre}: «{libro(p.libroId).titulo}», {diasDeAtraso(p, HOY)} días de atraso</li>
+        ))}
+      </ul>
+      <select id="socio" value={socioId} onChange={(e) => setSocioId(e.target.value)}>
+        {SOCIOS.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+      </select>
+      <select id="libro" value={libroId} onChange={(e) => setLibroId(e.target.value)}>
+        {LIBROS.map((l) => <option key={l.id} value={l.id}>{l.titulo}</option>)}
+      </select>
+      <button onClick={revisar}>Revisar</button>
+      <p className="resultado" role="status">{resultado}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El mostrador nuevo brilla en la biblioteca: Flux arriba, en rojo; abajo, Ohm puede llevarse *Cartas de neón* hasta el 21. Lía, que pasaba, se asoma: —¿Y *Planos de piezas*? Ese no está en ninguna ficha.
+
+Ohm se queda quieto. —Ese libro lo prestó el Vidriero en persona —dice despacio—. Y el Vidriero nunca anotaba nada en papel. Lo anotaba en la **red** del Gremio.
+
+#### Imagen
+- El mostrador nuevo de la Biblioteca: arriba un vencido en rojo, abajo dos selectores y un aviso verde.
+- Lía (12, campera cerrada violeta y trenza) señalando el hueco del estante de *Planos de piezas*; Ohm quieto.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.

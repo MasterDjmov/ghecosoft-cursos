@@ -10775,3 +10775,1485 @@ La ficha baja a *Disponibles: 0* sola. Jexa enrolla el tentáculo, satisfecha. �
 - La ficha de *Cartas de neón* con un contador que baja de 1 a 0; un libro de luz que se va volando hacia Ohm.
 - Ohm (robot bajito de latón, un ojo ámbar) con el libro; Jexa (medusa gigante de luz violeta con borde cian) mira por la ventana hacia el Puerto.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+## R06-N08 · El Dragón de Neón
+
+```meta
+tipo: jefe
+padre: R06-N07
+precio: 10
+criatura: dragon
+insignia: Escama de Neón
+insignia_descripcion: Venciste al Dragón de Neón: tu biblioteca habla con la red de verdad, revisa cada respuesta y la pantalla no se entera de dónde vienen los datos.
+usa: react.datos, react.context, react.hooks-propios, react.router, web.http
+```
+
+### Crónica
+
+En la cima de la Torre del Vidriero está la antena de la **red** del Gremio. Y enroscado en la antena, un **dragón**: el **Dragón de Neón**, armado con todos los carteles rotos de la ciudad. Letras sueltas, tubos que chisporrotean, flechas que no señalan nada.
+
+—Por eso la red no anda desde que se fue el Vidriero —dice Ohm, escondido detrás de Vex—. El Dragón se come las respuestas y las devuelve cambiadas.
+
+Jexa sube por la escalera de la torre como una ola de luz. —El mostrador está listo —dice—. Conéctenlo a la red, y que el Dragón no los engañe.
+
+### Objetivos
+
+- Escribir la **misma API** (el contrato `Api`) contra la red, con `fetch`.
+- Revisar cada respuesta (`res.ok`), usar el método correcto y cambiar de API sin tocar la pantalla.
+- Juntar libro, préstamos y socios para contar quién tiene cada libro.
+
+### Antes de empezar
+
+- La Biblioteca del Gremio (R06-N05 a R06-N07) y pedir datos (R05-N01).
+
+### Explicación
+
+#### Cómo encarar un jefe
+1. **Leé la consigna entera** y mirá qué tiene que mostrar la pantalla al final.
+2. **Ejecutá el código como está**, y mirá los pedidos del tablero.
+3. **Buscá el truco del Dragón** (la tabla de abajo).
+4. **Arreglalo**, y ejecutá.
+
+#### La red del Gremio
+| Pedido | Hace | Si algo falla |
+|---|---|---|
+| `GET /puerto/biblioteca/libros` | los libros | — |
+| `GET /puerto/biblioteca/libros/l2` | un libro | 404 si no existe |
+| `GET /puerto/biblioteca/socios` | los socios | — |
+| `GET /puerto/biblioteca/prestamos` | los préstamos | — |
+| `POST /puerto/biblioteca/prestamos` con `{ libroId, socioId }` | presta | 400 si falta algo, 404 si no existe, 409 si choca con una regla |
+| `POST /puerto/biblioteca/prestamos/p1/devolver` | devuelve | 404, o 409 si ya se devolvió |
+
+Los errores llegan como `{ "error": "…" }`, con el mismo texto que las reglas del modelo.
+
+#### La API de la red
+```ts
+const BASE = '/puerto/biblioteca';
+
+// La misma API, contra la red del Gremio
+function crearApiHttp(base = BASE): Api {
+  async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(base + ruta, init);
+    const datos = await res.json();
+    if (!res.ok) throw new ErrorApi(datos.error, res.status);
+    return datos as T;
+  }
+  const enviar = <T,>(ruta: string, cuerpo: unknown = {}) =>
+    pedir<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+
+  return {
+    listarLibros: () => pedir<Libro[]>('/libros'),
+    obtenerLibro: (id) => pedir<Libro>(`/libros/${encodeURIComponent(id)}`),
+    listarSocios: () => pedir<Socio[]>('/socios'),
+    listarPrestamos: () => pedir<Prestamo[]>('/prestamos'),
+    prestar: (libroId, socioId) => enviar<Prestamo>('/prestamos', { libroId, socioId }),
+    devolver: (prestamoId) => enviar<Prestamo>(`/prestamos/${encodeURIComponent(prestamoId)}/devolver`),
+  };
+}
+```
+- `pedir` hace el `fetch`, lee el JSON y, si la red contestó un error, **tira un `ErrorApi`**: el mismo que la simulada.
+- `enviar` manda un cuerpo en JSON, con su método y el encabezado `Content-Type`.
+- `encodeURIComponent` protege la dirección si un `id` trae caracteres raros.
+- Cumple el **mismo contrato**: la pantalla no se entera de cuál usa.
+
+#### Los trucos del Dragón
+| El Dragón… | La defensa |
+|---|---|
+| devuelve el error como si fuera un libro | `if (!res.ok) throw new ErrorApi(datos.error, res.status)` |
+| cambia el método del pedido | leer el error (405) y usar `POST` para crear |
+| deja la pantalla con la biblioteca de mentira | cambiar el `value` del proveedor |
+| tapa quién tiene cada libro | juntar libro, préstamos y socios, con las reglas del modelo |
+
+### Micro-misión R06-N08-P1 · El libro que no existe, en la red
+
+```meta
+lugar: La cima de la Torre del Vidriero
+personajes: Vex, Gheco, Ohm, el Dragón de Neón
+criatura: orc
+carta: Truco 1 | la red contesta 404 con { error } · sin res.ok, el error se toma como un libro · ErrorApi con el código de la red
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+El primer truco del Dragón: Ohm pide el libro `l9`. La red contesta que no existe… y la ficha muestra *undefined, de undefined*, como si el error fuera un libro.
+
+#### Gheco sugiere
+`fetch` no falla cuando la red contesta un error (R05-N01): la respuesta llega igual, con `res.ok` en `false` y el código en `res.status`. Revisalo en `pedir`, y tirá el mismo error que la API simulada:
+
+```ts
+if (!res.ok) throw new ErrorApi(datos.error, res.status);
+```
+
+Así, para la pantalla, la red y la simulada fallan igual.
+
+#### Desafío
+Hacé que `pedir` tire un `ErrorApi` cuando la red contesta un error.
+
+#### Pasos
+1. Tocá **Ejecutar**: la ficha dice *undefined*. Mirá los pedidos: `→ 404`.
+2. En `pedir`, donde dice `// acá`, agregá la línea de arriba.
+3. Tocá **Ejecutar**.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import { DIAS_DE_PRESTAMO, estaActivo, motivoParaNoPrestar, sumarDias, type Libro, type Socio, type Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+  listarSocios(): Promise<Socio[]>;
+  listarPrestamos(): Promise<Prestamo[]>;
+  prestar(libroId: string, socioId: string): Promise<Prestamo>;
+  devolver(prestamoId: string): Promise<Prestamo>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const HOY = '2026-12-07';
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, hoy = HOY, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+    listarSocios: () => responder(db.socios),
+    listarPrestamos: () => responder(db.prestamos),
+    prestar: (libroId, socioId) => {
+      const libro = db.libros.find((l) => l.id === libroId);
+      const socio = db.socios.find((s) => s.id === socioId);
+      if (!libro || !socio) return fallar('Falta el libro o el socio', 404);
+      const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+      if (motivo) return fallar(motivo, 409);
+      const prestamo: Prestamo = {
+        id: `p${db.prestamos.length + 1}`, libroId, socioId,
+        desde: hoy, vence: sumarDias(hoy, DIAS_DE_PRESTAMO), devuelto: null,
+      };
+      db.prestamos.push(prestamo);
+      return responder(prestamo);
+    },
+    devolver: (prestamoId) => {
+      const prestamo = db.prestamos.find((p) => p.id === prestamoId);
+      if (!prestamo) return fallar(`No existe el préstamo «${prestamoId}»`, 404);
+      if (!estaActivo(prestamo)) return fallar('Ese préstamo ya se devolvió', 409);
+      prestamo.devuelto = hoy;
+      return responder(prestamo);
+    },
+  };
+}
+```
+datos.tsx
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Api } from './api';
+
+export const ContextoApi = createContext<Api | null>(null);
+
+export function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+export type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+export function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  const api = useApi();
+  const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+    setConsulta({ estado: 'cargando' });
+    pedir(api).then(
+      (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+      (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+    );
+    return () => { vigente = false; };
+  }, [clave, api]);   // la clave decide cuándo volver a pedir
+
+  return consulta;
+}
+```
+
+#### Ruta
+```
+/libros/l9
+```
+
+#### Estado
+```
+.error
+pedidos
+```
+
+#### Código inicial
+```tsx
+import type { ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { ErrorApi, type Api } from './api';
+import { ContextoApi, useConsulta, type Consulta } from './datos';
+import type { Libro, Socio, Prestamo } from './modelo';
+
+const BASE = '/puerto/biblioteca';
+
+// La misma API, contra la red del Gremio
+function crearApiHttp(base = BASE): Api {
+  async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(base + ruta, init);
+    const datos = await res.json();
+    // acá: si la red contestó con un error, tiralo
+    return datos as T;
+  }
+  const enviar = <T,>(ruta: string, cuerpo: unknown = {}) =>
+    pedir<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+
+  return {
+    listarLibros: () => pedir<Libro[]>('/libros'),
+    obtenerLibro: (id) => pedir<Libro>(`/libros/${encodeURIComponent(id)}`),
+    listarSocios: () => pedir<Socio[]>('/socios'),
+    listarPrestamos: () => pedir<Prestamo[]>('/prestamos'),
+    prestar: (libroId, socioId) => enviar<Prestamo>('/prestamos', { libroId, socioId }),
+    devolver: (prestamoId) => enviar<Prestamo>(`/prestamos/${encodeURIComponent(prestamoId)}/devolver`),
+  };
+}
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (api) => api.obtenerLibro(id));
+  return (
+    <Mostrar consulta={consulta}>
+      {(libro) => <h2 className="titulo">{libro.titulo}, de {libro.autor}</h2>}
+    </Mostrar>
+  );
+}
+
+const api = crearApiHttp();
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.error: No existe el libro «l9»
+pedidos: GET /puerto/biblioteca/libros/l9 → 404
+```
+
+#### Solución
+```tsx
+import type { ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { ErrorApi, type Api } from './api';
+import { ContextoApi, useConsulta, type Consulta } from './datos';
+import type { Libro, Socio, Prestamo } from './modelo';
+
+const BASE = '/puerto/biblioteca';
+
+// La misma API, contra la red del Gremio
+function crearApiHttp(base = BASE): Api {
+  async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(base + ruta, init);
+    const datos = await res.json();
+    if (!res.ok) throw new ErrorApi(datos.error, res.status);
+    return datos as T;
+  }
+  const enviar = <T,>(ruta: string, cuerpo: unknown = {}) =>
+    pedir<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+
+  return {
+    listarLibros: () => pedir<Libro[]>('/libros'),
+    obtenerLibro: (id) => pedir<Libro>(`/libros/${encodeURIComponent(id)}`),
+    listarSocios: () => pedir<Socio[]>('/socios'),
+    listarPrestamos: () => pedir<Prestamo[]>('/prestamos'),
+    prestar: (libroId, socioId) => enviar<Prestamo>('/prestamos', { libroId, socioId }),
+    devolver: (prestamoId) => enviar<Prestamo>(`/prestamos/${encodeURIComponent(prestamoId)}/devolver`),
+  };
+}
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (api) => api.obtenerLibro(id));
+  return (
+    <Mostrar consulta={consulta}>
+      {(libro) => <h2 className="titulo">{libro.titulo}, de {libro.autor}</h2>}
+    </Mostrar>
+  );
+}
+
+const api = crearApiHttp();
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Al superarla
+La ficha dice claro que el libro no existe. Un cartel roto se le cae al Dragón de la cola y se apaga en el piso.
+
+#### Imagen
+- La cima de la Torre del Vidriero de noche, con la antena de la red; enroscado en ella, el Dragón de Neón (un dragón enorme armado con carteles de neón rotos de toda la ciudad, letras sueltas y tubos que chisporrotean).
+- Una ficha de luz con un aviso de *404*; un cartel roto que cae de la cola del Dragón; un orco de estática.
+- Ohm (robot bajito de latón, un ojo ámbar), Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N08-P2 · El préstamo que no sale
+
+```meta
+lugar: La cima de la Torre del Vidriero
+personajes: Vex, Gheco, Ohm, Flux, el Dragón de Neón
+carta: Truco 2 | el Dragón cambió el método: PUT en vez de POST · la red contesta 405 · leé el error: dice qué método atiende
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+El segundo truco: Ohm intenta llevarse *Cartas de neón* y la red contesta un error raro. Flux, que debe un libro, recibe el mismo error en vez de su motivo.
+
+#### Gheco sugiere
+Ahora que `pedir` muestra los errores de la red, **leelos**: dicen qué pasó. Cada pedido tiene un **método**: `GET` para leer, `POST` para crear algo nuevo (como un préstamo), `PUT` y `PATCH` para cambiar algo que ya existe y `DELETE` para borrar (los ves en el Puerto de PHP, con las APIs REST). Si se usa uno que la dirección no atiende, la red contesta **405**.
+
+En `enviar`, poné el método que corresponde para crear un préstamo.
+
+#### Desafío
+Hacé que `enviar` use el método correcto.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé el error de los dos.
+2. En `enviar`, cambiá el método.
+3. Tocá **Ejecutar**: Ohm se lleva el libro y Flux recibe su motivo (409).
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import { DIAS_DE_PRESTAMO, estaActivo, motivoParaNoPrestar, sumarDias, type Libro, type Socio, type Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+  listarSocios(): Promise<Socio[]>;
+  listarPrestamos(): Promise<Prestamo[]>;
+  prestar(libroId: string, socioId: string): Promise<Prestamo>;
+  devolver(prestamoId: string): Promise<Prestamo>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const HOY = '2026-12-07';
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, hoy = HOY, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+    listarSocios: () => responder(db.socios),
+    listarPrestamos: () => responder(db.prestamos),
+    prestar: (libroId, socioId) => {
+      const libro = db.libros.find((l) => l.id === libroId);
+      const socio = db.socios.find((s) => s.id === socioId);
+      if (!libro || !socio) return fallar('Falta el libro o el socio', 404);
+      const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+      if (motivo) return fallar(motivo, 409);
+      const prestamo: Prestamo = {
+        id: `p${db.prestamos.length + 1}`, libroId, socioId,
+        desde: hoy, vence: sumarDias(hoy, DIAS_DE_PRESTAMO), devuelto: null,
+      };
+      db.prestamos.push(prestamo);
+      return responder(prestamo);
+    },
+    devolver: (prestamoId) => {
+      const prestamo = db.prestamos.find((p) => p.id === prestamoId);
+      if (!prestamo) return fallar(`No existe el préstamo «${prestamoId}»`, 404);
+      if (!estaActivo(prestamo)) return fallar('Ese préstamo ya se devolvió', 409);
+      prestamo.devuelto = hoy;
+      return responder(prestamo);
+    },
+  };
+}
+```
+datos.tsx
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Api } from './api';
+
+export const ContextoApi = createContext<Api | null>(null);
+
+export function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+export type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+export function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  const api = useApi();
+  const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+    setConsulta({ estado: 'cargando' });
+    pedir(api).then(
+      (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+      (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+    );
+    return () => { vigente = false; };
+  }, [clave, api]);   // la clave decide cuándo volver a pedir
+
+  return consulta;
+}
+```
+
+#### Estado
+```
+.ohm
+.flux
+pedidos
+```
+
+#### Código inicial
+```tsx
+import { Suspense, use } from 'react';
+import { ErrorApi, type Api } from './api';
+import { formatearFecha, type Libro, type Socio, type Prestamo } from './modelo';
+
+const BASE = '/puerto/biblioteca';
+
+// La misma API, contra la red del Gremio
+function crearApiHttp(base = BASE): Api {
+  async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(base + ruta, init);
+    const datos = await res.json();
+    if (!res.ok) throw new ErrorApi(datos.error, res.status);
+    return datos as T;
+  }
+  const enviar = <T,>(ruta: string, cuerpo: unknown = {}) =>
+    pedir<T>(ruta, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+
+  return {
+    listarLibros: () => pedir<Libro[]>('/libros'),
+    obtenerLibro: (id) => pedir<Libro>(`/libros/${encodeURIComponent(id)}`),
+    listarSocios: () => pedir<Socio[]>('/socios'),
+    listarPrestamos: () => pedir<Prestamo[]>('/prestamos'),
+    prestar: (libroId, socioId) => enviar<Prestamo>('/prestamos', { libroId, socioId }),
+    devolver: (prestamoId) => enviar<Prestamo>(`/prestamos/${encodeURIComponent(prestamoId)}/devolver`),
+  };
+}
+
+// La prueba, contra la red: Ohm pide «Cartas de neón»; Flux, que debe un libro, el «Manual del Vidriero»
+const api = crearApiHttp();
+const intentar = (pedido: Promise<Prestamo>) =>
+  pedido.then(
+    (p) => `Prestado hasta el ${formatearFecha(p.vence)}`,
+    (e: unknown) => (e instanceof ErrorApi ? `${e.message} (${e.estado})` : 'Algo falló'),
+  );
+const resultados = Promise.all([intentar(api.prestar('l2', 's1')), intentar(api.prestar('l1', 's2'))]);
+
+function Resultados() {
+  const [ohm, flux] = use(resultados);
+  return (
+    <ul>
+      <li className="ohm">{ohm}</li>
+      <li className="flux">{flux}</li>
+    </ul>
+  );
+}
+
+export default function Prueba() {
+  return (
+    <Suspense fallback={<p>Prestando…</p>}>
+      <Resultados />
+    </Suspense>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.ohm: Prestado hasta el 21/12/2026
+.flux: Flux tiene un préstamo vencido: primero tiene que devolverlo (409)
+pedidos: POST /puerto/biblioteca/prestamos → 201
+pedidos: POST /puerto/biblioteca/prestamos → 409
+```
+
+#### Solución
+```tsx
+import { Suspense, use } from 'react';
+import { ErrorApi, type Api } from './api';
+import { formatearFecha, type Libro, type Socio, type Prestamo } from './modelo';
+
+const BASE = '/puerto/biblioteca';
+
+// La misma API, contra la red del Gremio
+function crearApiHttp(base = BASE): Api {
+  async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(base + ruta, init);
+    const datos = await res.json();
+    if (!res.ok) throw new ErrorApi(datos.error, res.status);
+    return datos as T;
+  }
+  const enviar = <T,>(ruta: string, cuerpo: unknown = {}) =>
+    pedir<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+
+  return {
+    listarLibros: () => pedir<Libro[]>('/libros'),
+    obtenerLibro: (id) => pedir<Libro>(`/libros/${encodeURIComponent(id)}`),
+    listarSocios: () => pedir<Socio[]>('/socios'),
+    listarPrestamos: () => pedir<Prestamo[]>('/prestamos'),
+    prestar: (libroId, socioId) => enviar<Prestamo>('/prestamos', { libroId, socioId }),
+    devolver: (prestamoId) => enviar<Prestamo>(`/prestamos/${encodeURIComponent(prestamoId)}/devolver`),
+  };
+}
+
+// La prueba, contra la red: Ohm pide «Cartas de neón»; Flux, que debe un libro, el «Manual del Vidriero»
+const api = crearApiHttp();
+const intentar = (pedido: Promise<Prestamo>) =>
+  pedido.then(
+    (p) => `Prestado hasta el ${formatearFecha(p.vence)}`,
+    (e: unknown) => (e instanceof ErrorApi ? `${e.message} (${e.estado})` : 'Algo falló'),
+  );
+const resultados = Promise.all([intentar(api.prestar('l2', 's1')), intentar(api.prestar('l1', 's2'))]);
+
+function Resultados() {
+  const [ohm, flux] = use(resultados);
+  return (
+    <ul>
+      <li className="ohm">{ohm}</li>
+      <li className="flux">{flux}</li>
+    </ul>
+  );
+}
+
+export default function Prueba() {
+  return (
+    <Suspense fallback={<p>Prestando…</p>}>
+      <Resultados />
+    </Suspense>
+  );
+}
+```
+
+#### Al superarla
+La red presta a Ohm y le dice que no a Flux, con su motivo: la misma regla del modelo, ahora del otro lado. Otro cartel se apaga en el lomo del Dragón.
+
+#### Imagen
+- el Dragón de Neón (un dragón enorme armado con carteles de neón rotos de toda la ciudad, letras sueltas y tubos que chisporrotean), con una letra *PUT* tachada en el lomo que se apaga.
+- Ohm (robot bajito de latón, un ojo ámbar) con un libro; Flux (muchacho flaco, mono oscuro con ribetes de neón naranja, guantes) leyendo un aviso *409*.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N08-P3 · Una sola línea
+
+```meta
+lugar: La cima de la Torre del Vidriero
+personajes: Vex, Gheco, Jexa, el Dragón de Neón
+carta: Truco 3 | la pantalla sigue con la biblioteca de mentira · cambiar de API es cambiar el value del proveedor · nada más se entera
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+El tercer truco: el Dragón dejó el mostrador conectado a la biblioteca **de mentira**. En la red hay un cuarto libro, y el mostrador no lo ve.
+
+#### Gheco sugiere
+La API de la red ya está en `apiHttp.ts` y cumple el mismo contrato (`Api`). Como la pantalla solo conoce el contrato (con `useApi`), cambiar de API es cambiar **una línea**: la que crea `api`, que va en el `value` del proveedor:
+
+```tsx
+const api = crearApiHttp();
+```
+
+Ni `Libros`, ni `Ficha`, ni `useConsulta` cambian.
+
+#### Desafío
+Conectá el mostrador a la red.
+
+#### Pasos
+1. Tocá **Ejecutar**: tres libros.
+2. Cambiá `crearApiSimulada(DATOS)` por `crearApiHttp()`.
+3. Tocá **Ejecutar**: cuatro libros, pedidos a la red.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import { DIAS_DE_PRESTAMO, estaActivo, motivoParaNoPrestar, sumarDias, type Libro, type Socio, type Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+  listarSocios(): Promise<Socio[]>;
+  listarPrestamos(): Promise<Prestamo[]>;
+  prestar(libroId: string, socioId: string): Promise<Prestamo>;
+  devolver(prestamoId: string): Promise<Prestamo>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const HOY = '2026-12-07';
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, hoy = HOY, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+    listarSocios: () => responder(db.socios),
+    listarPrestamos: () => responder(db.prestamos),
+    prestar: (libroId, socioId) => {
+      const libro = db.libros.find((l) => l.id === libroId);
+      const socio = db.socios.find((s) => s.id === socioId);
+      if (!libro || !socio) return fallar('Falta el libro o el socio', 404);
+      const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+      if (motivo) return fallar(motivo, 409);
+      const prestamo: Prestamo = {
+        id: `p${db.prestamos.length + 1}`, libroId, socioId,
+        desde: hoy, vence: sumarDias(hoy, DIAS_DE_PRESTAMO), devuelto: null,
+      };
+      db.prestamos.push(prestamo);
+      return responder(prestamo);
+    },
+    devolver: (prestamoId) => {
+      const prestamo = db.prestamos.find((p) => p.id === prestamoId);
+      if (!prestamo) return fallar(`No existe el préstamo «${prestamoId}»`, 404);
+      if (!estaActivo(prestamo)) return fallar('Ese préstamo ya se devolvió', 409);
+      prestamo.devuelto = hoy;
+      return responder(prestamo);
+    },
+  };
+}
+```
+datos.tsx
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Api } from './api';
+
+export const ContextoApi = createContext<Api | null>(null);
+
+export function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+export type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+export function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  const api = useApi();
+  const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+    setConsulta({ estado: 'cargando' });
+    pedir(api).then(
+      (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+      (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+    );
+    return () => { vigente = false; };
+  }, [clave, api]);   // la clave decide cuándo volver a pedir
+
+  return consulta;
+}
+```
+apiHttp.ts
+```tsx
+import { ErrorApi, type Api } from './api';
+import type { Libro, Socio, Prestamo } from './modelo';
+
+const BASE = '/puerto/biblioteca';
+
+// La misma API, contra la red del Gremio
+export function crearApiHttp(base = BASE): Api {
+  async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(base + ruta, init);
+    const datos = await res.json();
+    if (!res.ok) throw new ErrorApi(datos.error, res.status);
+    return datos as T;
+  }
+  const enviar = <T,>(ruta: string, cuerpo: unknown = {}) =>
+    pedir<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+
+  return {
+    listarLibros: () => pedir<Libro[]>('/libros'),
+    obtenerLibro: (id) => pedir<Libro>(`/libros/${encodeURIComponent(id)}`),
+    listarSocios: () => pedir<Socio[]>('/socios'),
+    listarPrestamos: () => pedir<Prestamo[]>('/prestamos'),
+    prestar: (libroId, socioId) => enviar<Prestamo>('/prestamos', { libroId, socioId }),
+    devolver: (prestamoId) => enviar<Prestamo>(`/prestamos/${encodeURIComponent(prestamoId)}/devolver`),
+  };
+}
+```
+
+#### Ruta
+```
+/libros
+```
+
+#### Estado
+```
+li #
+pedidos
+```
+
+#### Código inicial
+```tsx
+import type { FormEvent, ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, Link, useParams, useSearchParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { crearApiHttp } from './apiHttp';
+import { ContextoApi, useConsulta, type Consulta } from './datos';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+function Libros() {
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const consulta = useConsulta('libros', (api) => api.listarLibros());
+
+  function buscar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const texto = String(new FormData(e.currentTarget).get('q') ?? '').trim();
+    setParams(texto ? { q: texto } : {});
+  }
+
+  return (
+    <>
+      <form role="search" onSubmit={buscar}>
+        <label htmlFor="q">Buscar</label>
+        <input id="q" name="q" defaultValue={q} />
+        <button>Buscar</button>
+      </form>
+      <Mostrar consulta={consulta}>
+        {(libros) => (
+          <ul>
+            {libros
+              .filter((l) => normalizar(l.titulo).includes(normalizar(q)))
+              .map((l) => <li key={l.id}><Link to={`/libros/${l.id}`}>{l.titulo}</Link></li>)}
+          </ul>
+        )}
+      </Mostrar>
+    </>
+  );
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (api) => api.obtenerLibro(id));
+  return <Mostrar consulta={consulta}>{(libro) => <h2 className="titulo">{libro.titulo}, de {libro.autor}</h2>}</Mostrar>;
+}
+
+const api = crearApiSimulada(DATOS);   // acá: la de la red
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros" element={<Libros />} />
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 4
+pedidos: GET /puerto/biblioteca/libros → 200
+```
+
+#### Solución
+```tsx
+import type { FormEvent, ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, Link, useParams, useSearchParams } from 'react-router';
+import { crearApiSimulada, DATOS } from './api';
+import { crearApiHttp } from './apiHttp';
+import { ContextoApi, useConsulta, type Consulta } from './datos';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+function Libros() {
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const consulta = useConsulta('libros', (api) => api.listarLibros());
+
+  function buscar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const texto = String(new FormData(e.currentTarget).get('q') ?? '').trim();
+    setParams(texto ? { q: texto } : {});
+  }
+
+  return (
+    <>
+      <form role="search" onSubmit={buscar}>
+        <label htmlFor="q">Buscar</label>
+        <input id="q" name="q" defaultValue={q} />
+        <button>Buscar</button>
+      </form>
+      <Mostrar consulta={consulta}>
+        {(libros) => (
+          <ul>
+            {libros
+              .filter((l) => normalizar(l.titulo).includes(normalizar(q)))
+              .map((l) => <li key={l.id}><Link to={`/libros/${l.id}`}>{l.titulo}</Link></li>)}
+          </ul>
+        )}
+      </Mostrar>
+    </>
+  );
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`libro:${id}`, (api) => api.obtenerLibro(id));
+  return <Mostrar consulta={consulta}>{(libro) => <h2 className="titulo">{libro.titulo}, de {libro.autor}</h2>}</Mostrar>;
+}
+
+const api = crearApiHttp();
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros" element={<Libros />} />
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Al superarla
+Aparece un cuarto libro: *Planos de piezas*, del Vidriero. Jexa baja un tentáculo. —Ese es —dice—. Nadie de la ciudad lo vio nunca.
+
+#### Imagen
+- El mostrador conectado por un cable de luz a la antena de la torre; en la lista, un cuarto libro brilla más que los otros.
+- Jexa (medusa gigante de luz violeta con borde cian) señala el libro; el Dragón de Neón (un dragón enorme armado con carteles de neón rotos de toda la ciudad, letras sueltas y tubos que chisporrotean) ruge.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R06-N08-P4 · Quién tiene los Planos
+
+```meta
+lugar: La cima de la Torre del Vidriero
+personajes: Vex, Gheco, Jexa, Ohm, el Dragón de Neón
+criatura: dragon
+carta: El Dragón de Neón | libro, préstamos y socios a la vez · el préstamo activo y su socio · el atraso, con el hoy como parámetro
+recompensa: xp 30, oro 20
+```
+
+#### Escena
+El último truco: la ficha de *Planos de piezas* dice *Disponibles: 0*, pero no dice **quién** lo tiene. El Dragón se enrosca alrededor de la antena y tapa ese dato con todos sus carteles.
+
+#### Gheco sugiere
+La ficha ya pide las tres cosas a la vez con `Promise.all`: el libro, los préstamos y los socios. Buscá el préstamo **activo** de este libro (`find` da el primero que cumple, o `undefined`) y su socio:
+
+```tsx
+const activo = prestamos.find((p) => p.libroId === libro.id && estaActivo(p));
+const socio = socios.find((s) => s.id === activo?.socioId);
+```
+
+Y mostralo solo si hay uno (`activo && …`), con las reglas del modelo: `formatearFecha`, `estaVencido` y `diasDeAtraso`, con el `HOY` como parámetro (R06-N05):
+
+```tsx
+{activo && (
+  <p className="prestado">
+    Lo tiene {socio?.nombre ?? 'alguien'} desde el {formatearFecha(activo.desde)}
+    {estaVencido(activo, HOY) && `: venció hace ${diasDeAtraso(activo, HOY)} días`}
+  </p>
+)}
+```
+
+#### Desafío
+Mostrá en la ficha quién tiene el libro.
+
+#### Pasos
+1. Donde dice `// acá`, agregá las dos líneas que buscan el préstamo y el socio.
+2. Debajo de `Disponibles`, agregá el párrafo `prestado`.
+3. Tocá **Ejecutar**.
+
+#### Archivos
+modelo.ts
+```tsx
+export type Libro = { id: string; titulo: string; autor: string; ejemplares: number };
+export type Socio = { id: string; nombre: string };
+export type Prestamo = { id: string; libroId: string; socioId: string; desde: string; vence: string; devuelto: string | null };
+
+export const DIAS_DE_PRESTAMO = 14;
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const aDia = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`) / MS_POR_DIA;
+
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date((aDia(fecha) + dias) * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+export const diasEntre = (desde: string, hasta: string) => Math.round(aDia(hasta) - aDia(desde));
+
+export const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+
+export const estaActivo = (p: Prestamo) => p.devuelto === null;
+export const estaVencido = (p: Prestamo, hoy: string) => estaActivo(p) && p.vence < hoy;
+export const diasDeAtraso = (p: Prestamo, hoy: string) => (estaVencido(p, hoy) ? diasEntre(p.vence, hoy) : 0);
+
+export function disponibles(libro: Libro, prestamos: readonly Prestamo[]): number {
+  return libro.ejemplares - prestamos.filter((p) => p.libroId === libro.id && estaActivo(p)).length;
+}
+
+export const MAXIMO_POR_SOCIO = 3;
+
+export function motivoParaNoPrestar(libro: Libro, socio: Socio, prestamos: readonly Prestamo[], hoy: string): string | null {
+  const delSocio = prestamos.filter((p) => p.socioId === socio.id && estaActivo(p));
+  if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+  if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+  if (delSocio.length >= MAXIMO_POR_SOCIO) return `${socio.nombre} ya tiene ${MAXIMO_POR_SOCIO} libros prestados`;
+  if (disponibles(libro, prestamos) <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+  return null;
+}
+```
+api.ts
+```tsx
+import { DIAS_DE_PRESTAMO, estaActivo, motivoParaNoPrestar, sumarDias, type Libro, type Socio, type Prestamo } from './modelo';
+
+export interface Api {
+  listarLibros(): Promise<Libro[]>;
+  obtenerLibro(id: string): Promise<Libro>;
+  listarSocios(): Promise<Socio[]>;
+  listarPrestamos(): Promise<Prestamo[]>;
+  prestar(libroId: string, socioId: string): Promise<Prestamo>;
+  devolver(prestamoId: string): Promise<Prestamo>;
+}
+
+export class ErrorApi extends Error {
+  estado: number;
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = 'ErrorApi';
+    this.estado = estado;
+  }
+}
+
+export type Datos = { libros: Libro[]; socios: Socio[]; prestamos: Prestamo[] };
+
+export const HOY = '2026-12-07';
+
+export const DATOS: Datos = {
+  libros: [
+    { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+    { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+    { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+  ],
+  socios: [
+    { id: 's1', nombre: 'Ohm' },
+    { id: 's2', nombre: 'Flux' },
+    { id: 's3', nombre: 'Lía' },
+  ],
+  prestamos: [
+    { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+    { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+  ],
+};
+
+export function crearApiSimulada(datos: Datos, hoy = HOY, demora = 300): Api {
+  const db = structuredClone(datos);
+  const responder = <T,>(valor: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(valor)), demora));
+  const fallar = (mensaje: string, estado: number) =>
+    new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new ErrorApi(mensaje, estado)), demora));
+
+  return {
+    listarLibros: () => responder(db.libros),
+    obtenerLibro: (id) => {
+      const libro = db.libros.find((l) => l.id === id);
+      return libro ? responder(libro) : fallar(`No existe el libro «${id}»`, 404);
+    },
+    listarSocios: () => responder(db.socios),
+    listarPrestamos: () => responder(db.prestamos),
+    prestar: (libroId, socioId) => {
+      const libro = db.libros.find((l) => l.id === libroId);
+      const socio = db.socios.find((s) => s.id === socioId);
+      if (!libro || !socio) return fallar('Falta el libro o el socio', 404);
+      const motivo = motivoParaNoPrestar(libro, socio, db.prestamos, hoy);
+      if (motivo) return fallar(motivo, 409);
+      const prestamo: Prestamo = {
+        id: `p${db.prestamos.length + 1}`, libroId, socioId,
+        desde: hoy, vence: sumarDias(hoy, DIAS_DE_PRESTAMO), devuelto: null,
+      };
+      db.prestamos.push(prestamo);
+      return responder(prestamo);
+    },
+    devolver: (prestamoId) => {
+      const prestamo = db.prestamos.find((p) => p.id === prestamoId);
+      if (!prestamo) return fallar(`No existe el préstamo «${prestamoId}»`, 404);
+      if (!estaActivo(prestamo)) return fallar('Ese préstamo ya se devolvió', 409);
+      prestamo.devuelto = hoy;
+      return responder(prestamo);
+    },
+  };
+}
+```
+datos.tsx
+```tsx
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Api } from './api';
+
+export const ContextoApi = createContext<Api | null>(null);
+
+export function useApi(): Api {
+  const api = useContext(ContextoApi);
+  if (!api) throw new Error('useApi tiene que estar adentro de <ContextoApi value={api}>');
+  return api;
+}
+
+export type Consulta<T> =
+  | { estado: 'cargando' }
+  | { estado: 'error'; mensaje: string }
+  | { estado: 'listo'; datos: T };
+
+export function useConsulta<T>(clave: string, pedir: (api: Api) => Promise<T>): Consulta<T> {
+  const api = useApi();
+  const [consulta, setConsulta] = useState<Consulta<T>>({ estado: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+    setConsulta({ estado: 'cargando' });
+    pedir(api).then(
+      (datos) => { if (vigente) setConsulta({ estado: 'listo', datos }); },
+      (e: unknown) => { if (vigente) setConsulta({ estado: 'error', mensaje: e instanceof Error ? e.message : 'Algo falló' }); },
+    );
+    return () => { vigente = false; };
+  }, [clave, api]);   // la clave decide cuándo volver a pedir
+
+  return consulta;
+}
+```
+apiHttp.ts
+```tsx
+import { ErrorApi, type Api } from './api';
+import type { Libro, Socio, Prestamo } from './modelo';
+
+const BASE = '/puerto/biblioteca';
+
+// La misma API, contra la red del Gremio
+export function crearApiHttp(base = BASE): Api {
+  async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(base + ruta, init);
+    const datos = await res.json();
+    if (!res.ok) throw new ErrorApi(datos.error, res.status);
+    return datos as T;
+  }
+  const enviar = <T,>(ruta: string, cuerpo: unknown = {}) =>
+    pedir<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+
+  return {
+    listarLibros: () => pedir<Libro[]>('/libros'),
+    obtenerLibro: (id) => pedir<Libro>(`/libros/${encodeURIComponent(id)}`),
+    listarSocios: () => pedir<Socio[]>('/socios'),
+    listarPrestamos: () => pedir<Prestamo[]>('/prestamos'),
+    prestar: (libroId, socioId) => enviar<Prestamo>('/prestamos', { libroId, socioId }),
+    devolver: (prestamoId) => enviar<Prestamo>(`/prestamos/${encodeURIComponent(prestamoId)}/devolver`),
+  };
+}
+```
+
+#### Ruta
+```
+/libros/l4
+```
+
+#### Estado
+```
+.titulo
+.disponibles
+.prestado
+```
+
+#### Código inicial
+```tsx
+import type { ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { HOY } from './api';
+import { crearApiHttp } from './apiHttp';
+import { ContextoApi, useConsulta, type Consulta } from './datos';
+import { diasDeAtraso, disponibles, estaActivo, estaVencido, formatearFecha } from './modelo';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`ficha:${id}`, (api) =>
+    Promise.all([api.obtenerLibro(id), api.listarPrestamos(), api.listarSocios()]),
+  );
+
+  return (
+    <Mostrar consulta={consulta}>
+      {([libro, prestamos, socios]) => {
+        // acá: buscá el préstamo activo de este libro y a su socio
+        return (
+          <article>
+            <h2 className="titulo">{libro.titulo}</h2>
+            <p className="disponibles">Disponibles: {disponibles(libro, prestamos)}</p>
+          </article>
+        );
+      }}
+    </Mostrar>
+  );
+}
+
+const api = crearApiHttp();
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+.titulo: Planos de piezas
+.disponibles: Disponibles: 0
+.prestado: Lo tiene Reacta, del Archipiélago desde el 01/06/2026: venció hace 175 días
+```
+
+#### Solución
+```tsx
+import type { ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router';
+import { HOY } from './api';
+import { crearApiHttp } from './apiHttp';
+import { ContextoApi, useConsulta, type Consulta } from './datos';
+import { diasDeAtraso, disponibles, estaActivo, estaVencido, formatearFecha } from './modelo';
+
+function Mostrar<T>({ consulta, children }: { consulta: Consulta<T>; children: (datos: T) => ReactNode }) {
+  if (consulta.estado === 'cargando') return <p>Cargando…</p>;
+  if (consulta.estado === 'error') return <p className="error" role="alert">{consulta.mensaje}</p>;
+  return children(consulta.datos);
+}
+
+function Ficha() {
+  const { id = '' } = useParams();
+  const consulta = useConsulta(`ficha:${id}`, (api) =>
+    Promise.all([api.obtenerLibro(id), api.listarPrestamos(), api.listarSocios()]),
+  );
+
+  return (
+    <Mostrar consulta={consulta}>
+      {([libro, prestamos, socios]) => {
+        const activo = prestamos.find((p) => p.libroId === libro.id && estaActivo(p));
+        const socio = socios.find((s) => s.id === activo?.socioId);
+        return (
+          <article>
+            <h2 className="titulo">{libro.titulo}</h2>
+            <p className="disponibles">Disponibles: {disponibles(libro, prestamos)}</p>
+            {activo && (
+              <p className="prestado">
+                Lo tiene {socio?.nombre ?? 'alguien'} desde el {formatearFecha(activo.desde)}
+                {estaVencido(activo, HOY) && `: venció hace ${diasDeAtraso(activo, HOY)} días`}
+              </p>
+            )}
+          </article>
+        );
+      }}
+    </Mostrar>
+  );
+}
+
+const api = crearApiHttp();
+
+export default function Biblioteca() {
+  return (
+    <ContextoApi value={api}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/libros/:id" element={<Ficha />} />
+        </Routes>
+      </BrowserRouter>
+    </ContextoApi>
+  );
+}
+```
+
+#### Al superarla
+Los carteles del Dragón se apagan de a uno, hasta que no queda más que un montón de vidrio quieto alrededor de la antena. En la ficha, el dato que tapaba: *Lo tiene Reacta, del Archipiélago, desde el 1 de junio*.
+
+Jexa se queda en silencio un rato largo. Después teje, con un tentáculo, una **capa larga de neón** y se la pone a Vex sobre los hombros. —Ahora estás completa —le dice—, salvo eso. —Y le toca el hueco del pecho—. Lo que va ahí no se fabrica en Prismalia. Está en esos planos, y los planos están en las islas.
+
+Abajo, en el Muelle de los Espejos, los espejos del agua se encienden solos.
+
+#### Imagen
+- La cima de la Torre del Vidriero al amanecer: el Dragón de Neón desarmado en un montón de carteles apagados alrededor de la antena.
+- Jexa (medusa gigante de luz violeta con borde cian) le pone a Vex una capa larga de neón tejida con sus hilos; Vex mira el mar, donde se ven islas a lo lejos.
+- Ohm (robot bajito de latón, un ojo ámbar) sostiene la ficha de *Planos de piezas*.
+- Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian y una capa larga de neón) y Gheco.

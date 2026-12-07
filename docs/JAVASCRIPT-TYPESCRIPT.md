@@ -228,6 +228,7 @@ Lo que se agregó a la caja para escribirlas:
 - **El Puerto:**
   - `GET`, `PATCH` y `DELETE` de `/puerto/mensajes/:id`;
   - las **palomas** (`GET` y `POST /puerto/palomas`), que piden la sesión iniciada y solo vuelan a `Valle`, `Forjas`, `Talleres` y `Puerto`.
+  - la **Biblioteca del Gremio** (React, R06-N08, D132): `GET /puerto/biblioteca/libros`, `libros/:id` (404), `socios` y `prestamos`; `POST /puerto/biblioteca/prestamos` con `{ libroId, socioId }` (400, 404, 409 con las mismas reglas y textos que el modelo del curso, y el día fijo en 2026-12-07) y `POST /puerto/biblioteca/prestamos/:id/devolver` (404, 409). Tiene un cuarto libro, *Planos de piezas*, prestado a Reacta.
 - **Los enlaces `#seccion`:** ya no recargan la caja.
 - **El estado del final** espera los pedidos al Puerto que dejó en vuelo el último evento, como haría el navegador.
 

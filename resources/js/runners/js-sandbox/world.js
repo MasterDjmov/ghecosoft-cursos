@@ -648,6 +648,40 @@
     const FICHAS = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, puesto: PUESTOS[i % 4].nombre, valor: (i % 3) + 1 }));
     const json = (status, body, delay = 300, extra = {}) => ({ status, body: JSON.stringify(body), type: 'application/json; charset=utf-8', delay, ...extra });
 
+    // La Biblioteca del Gremio (React, R06): la red del Vidriero, con las mismas reglas que el modelo del curso.
+    // El día está fijo, como el «hoy» que se pasa por parámetro en el curso.
+    const BIBLIOTECA_HOY = '2026-12-07';
+    const biblioteca = {
+        libros: [
+            { id: 'l1', titulo: 'Manual del Vidriero', autor: 'El Vidriero', ejemplares: 1 },
+            { id: 'l2', titulo: 'Cartas de neón', autor: 'Tesela', ejemplares: 2 },
+            { id: 'l3', titulo: 'Los hilos de Jexa', autor: 'Ohm', ejemplares: 1 },
+            { id: 'l4', titulo: 'Planos de piezas', autor: 'El Vidriero', ejemplares: 1 },
+        ],
+        socios: [
+            { id: 's1', nombre: 'Ohm' },
+            { id: 's2', nombre: 'Flux' },
+            { id: 's3', nombre: 'Lía' },
+            { id: 's4', nombre: 'Reacta, del Archipiélago' },
+        ],
+        prestamos: [
+            { id: 'p1', libroId: 'l3', socioId: 's2', desde: '2026-11-17', vence: '2026-12-01', devuelto: null },
+            { id: 'p2', libroId: 'l2', socioId: 's3', desde: '2026-12-04', vence: '2026-12-18', devuelto: null },
+            { id: 'p3', libroId: 'l4', socioId: 's4', desde: '2026-06-01', vence: '2026-06-15', devuelto: null },
+        ],
+        siguiente: 4,
+    };
+    const sumarDias = (fecha, dias) => new real.Date(real.Date.parse(`${fecha}T00:00:00Z`) + dias * 86400000).toISOString().slice(0, 10);
+    function motivoParaNoPrestar(libro, socio) {
+        const activos = biblioteca.prestamos.filter((p) => p.devuelto === null);
+        const delSocio = activos.filter((p) => p.socioId === socio.id);
+        if (delSocio.some((p) => p.libroId === libro.id)) return `${socio.nombre} ya tiene «${libro.titulo}»`;
+        if (delSocio.some((p) => p.vence < BIBLIOTECA_HOY)) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
+        if (delSocio.length >= 3) return `${socio.nombre} ya tiene 3 libros prestados`;
+        if (libro.ejemplares - activos.filter((p) => p.libroId === libro.id).length <= 0) return `No quedan ejemplares de «${libro.titulo}»`;
+        return null;
+    }
+
     const ROUTES = [
         ['GET', '/puerto/hola', () => json(200, { mensaje: '¡Hola, Nima! Te escribe Elefa desde el Puerto.', de: 'Elefa' })],
         ['GET', '/puerto/puestos', () => json(200, PUESTOS, 400)],
@@ -697,6 +731,33 @@
             const paloma = { id: portState.palomas.length + 1, para: body.para, texto: String(body.texto), vuelo: 1000 * (REGIONES.indexOf(body.para) + 1) };
             portState.palomas.push(paloma);
             return json(201, paloma, 500);
+        }],
+        // La Biblioteca del Gremio (React, R06-N08)
+        ['GET', '/puerto/biblioteca/libros', () => json(200, biblioteca.libros)],
+        ['GET', '/puerto/biblioteca/libros/:id', ({ id }) => {
+            const libro = biblioteca.libros.find((l) => l.id === id);
+            return libro ? json(200, libro) : json(404, { error: `No existe el libro «${id}»` });
+        }],
+        ['GET', '/puerto/biblioteca/socios', () => json(200, biblioteca.socios)],
+        ['GET', '/puerto/biblioteca/prestamos', () => json(200, biblioteca.prestamos)],
+        ['POST', '/puerto/biblioteca/prestamos', (params, body) => {
+            if (!body || typeof body !== 'object' || !body.libroId || !body.socioId) return json(400, { error: 'Faltan el libro o el socio' });
+            const libro = biblioteca.libros.find((l) => l.id === String(body.libroId));
+            if (!libro) return json(404, { error: `No existe el libro «${body.libroId}»` });
+            const socio = biblioteca.socios.find((s) => s.id === String(body.socioId));
+            if (!socio) return json(404, { error: `No existe el socio «${body.socioId}»` });
+            const motivo = motivoParaNoPrestar(libro, socio);
+            if (motivo) return json(409, { error: motivo });
+            const prestamo = { id: `p${biblioteca.siguiente++}`, libroId: libro.id, socioId: socio.id, desde: BIBLIOTECA_HOY, vence: sumarDias(BIBLIOTECA_HOY, 14), devuelto: null };
+            biblioteca.prestamos.push(prestamo);
+            return json(201, prestamo);
+        }],
+        ['POST', '/puerto/biblioteca/prestamos/:id/devolver', ({ id }) => {
+            const prestamo = biblioteca.prestamos.find((p) => p.id === id);
+            if (!prestamo) return json(404, { error: `No existe el préstamo «${id}»` });
+            if (prestamo.devuelto !== null) return json(409, { error: 'Ese préstamo ya se devolvió' });
+            prestamo.devuelto = BIBLIOTECA_HOY;
+            return json(200, prestamo);
         }],
         ['GET', '/puerto/lento', () => json(200, { mensaje: 'Perdón la demora: la marea estaba alta.' }, 3000)],
         ['GET', '/puerto/error', () => json(500, { error: 'Se cayó una grúa en el muelle. Probá más tarde.' })],

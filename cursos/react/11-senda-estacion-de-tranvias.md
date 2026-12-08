@@ -1086,3 +1086,1422 @@ El tablero se ordena por destino, y el cartel de arriba sigue diciendo la verdad
 - El cartel de próxima salida de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo), encima del tablero; un ogro de estática intenta darlo vuelta.
 - Zus (dron redondo de vidrio y latón, un ojo ámbar) anota en una libretita de luz.
 - Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+## S04-N02 · Las páginas
+
+```meta
+tipo: tema
+padre: S04-N01
+precio: 10
+moneda: comodin
+criatura: goblin
+usa: react.listas, react.estado, react.eventos, react.accesibilidad
+```
+
+### Crónica
+
+El tablero ya se entiende, pero es **largo**. —El de verdad, el que cuelga del techo, tiene lugar para cinco salidas —explica Carmela—, y cada tanto pasa de página, con un ruidito de fichas. Los pasajeros están acostumbrados.
+
+Zus, que vino a tomarse el tranvía al Núcleo, se queda a ayudar: contar es lo suyo.
+
+### Objetivos
+
+- Mostrar la lista **de a páginas**, con `slice` y `Math.ceil`.
+- Apagar *Anterior* y *Siguiente* en los bordes.
+- Volver a la página 1 al cambiar el filtro, **en el evento**.
+- Un botón por página, con `aria-current`.
+- Contar bien la última página.
+
+### Antes de empezar
+
+- S04-N01.
+
+### Explicación
+
+#### Qué se guarda
+Solo el **número de página**. Todo lo demás se calcula:
+
+```tsx
+const POR_PAGINA = 5;
+const [pagina, setPagina] = useState(1);
+
+const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));   // cuántas hay
+const enPagina = ordenadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+const desde = (pagina - 1) * POR_PAGINA + 1;
+const hasta = Math.min(pagina * POR_PAGINA, ordenadas.length);
+```
+
+#### Los botones
+```tsx
+<nav aria-label="Páginas">
+  <button disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+  {Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (
+    <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => setPagina(n)}>{n}</button>
+  ))}
+  <button disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+</nav>
+```
+
+#### Cuando cambia el filtro
+La página tiene sentido **para una lista**: si la lista cambia (otra línea, otra búsqueda), se vuelve a la 1. En el mismo evento:
+
+```tsx
+function elegirLinea(nueva: string) {
+  setLinea(nueva);
+  setPagina(1);
+}
+```
+
+### Código de ejemplo
+
+```tsx
+import { useState } from 'react';
+
+const NUMEROS = Array.from({ length: 12 }, (_, i) => `Salida ${i + 1}`);
+const POR_PAGINA = 5;
+
+export default function Paginas() {
+  const [pagina, setPagina] = useState(1);
+  const paginas = Math.ceil(NUMEROS.length / POR_PAGINA);
+  const enPagina = NUMEROS.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+
+  return (
+    <>
+      <ul>
+        {enPagina.map((n) => <li key={n}>{n}</li>)}
+      </ul>
+      <button disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+      <span> {pagina} de {paginas} </span>
+      <button disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+    </>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+Toda lista larga se pagina: los resultados de un buscador, los pedidos de un negocio, las fichas de una escuela. Y casi todos los errores de las páginas están en los bordes: la primera, la última y la que deja de existir cuando se filtra.
+
+### Errores habituales
+
+- **`slice(pagina * 5, …)`** sin el `- 1`: la página 1 arranca en la fila 6.
+- **No volver a la 1** al filtrar: *Página 4 de 1*, vacía.
+- **Volver a la 1 con un efecto** que mira el filtro: anda, pero dibuja una vez de más y es más difícil de seguir.
+- **El «hasta» de la última página** sin `Math.min`.
+
+### Referencias
+
+- [MDN: Array.prototype.slice](https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/Array/slice) (en castellano).
+- [MDN: aria-current](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-current) (en inglés).
+- [React: quizás no necesitás un efecto](https://es.react.dev/learn/you-might-not-need-an-effect) (en castellano).
+
+### Micro-misión S04-N02-P1 · De a cinco
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el tablero
+personajes: Vex, Gheco, Carmela
+criatura: slime
+carta: Páginas | se guarda el número de página · las filas de esa página se calculan con slice · Math.ceil da cuántas páginas hay
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El tablero de la Estación es enorme: 18 filas de golpe, y en el celular hay que bajar y bajar. Carmela quiere mostrarlas **de a cinco**, como el tablero de verdad, que pasa de página cada tanto.
+
+#### Gheco sugiere
+Se **guarda** el número de página; las filas que se ven se **calculan** con `slice`, que corta un pedazo de la lista (desde, hasta sin incluirlo):
+
+```tsx
+const POR_PAGINA = 5;
+const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
+const enPagina = ordenadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+```
+
+En la página 1, `slice(0, 5)`; en la 2, `slice(5, 10)`. `Math.ceil` redondea para arriba: 18 / 5 = 3,6 → **4** páginas. Con `Math.max(1, …)`, aunque no haya nada, hay una página.
+
+#### Desafío
+Mostrá solo las filas de la página.
+
+#### Pasos
+1. Tocá **Ejecutar**: se ven las 18.
+2. Cambiá `const enPagina = ordenadas;` por el `slice` de la sugerencia.
+3. Tocá **Ejecutar**: cinco filas, página 1 de 4.
+
+#### Archivos
+horarios.ts
+```ts
+// Las salidas de la mañana (las mismas que tiene el Puerto en /puerto/tranvias)
+export type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+
+export const SALIDAS: Salida[] = [
+  { id: 1, linea: 'Azul', destino: 'Arcade de Luz', hora: '08:05', anden: 1 },
+  { id: 2, linea: 'Roja', destino: 'Aduana', hora: '08:10', anden: 2 },
+  { id: 3, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '08:20', anden: 3 },
+  { id: 4, linea: 'Azul', destino: 'Talleres de Piezas', hora: '08:25', anden: 1 },
+  { id: 5, linea: 'Roja', destino: 'Borde', hora: '08:40', anden: 2 },
+  { id: 6, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '08:45', anden: 4 },
+  { id: 7, linea: 'Azul', destino: 'Núcleo Prisma', hora: '09:00', anden: 1 },
+  { id: 8, linea: 'Roja', destino: 'Gran Antena', hora: '09:15', anden: 2 },
+  { id: 9, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '09:20', anden: 4 },
+  { id: 10, linea: 'Azul', destino: 'Avenidas de Carteles', hora: '09:30', anden: 1 },
+  { id: 11, linea: 'Roja', destino: 'Borde', hora: '09:45', anden: 2 },
+  { id: 12, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '10:00', anden: 3 },
+  { id: 13, linea: 'Azul', destino: 'Arcade de Luz', hora: '10:05', anden: 1 },
+  { id: 14, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '10:30', anden: 4 },
+  { id: 15, linea: 'Roja', destino: 'Aduana', hora: '10:40', anden: 2 },
+  { id: 16, linea: 'Azul', destino: 'Talleres de Piezas', hora: '11:00', anden: 1 },
+  { id: 17, linea: 'Roja', destino: 'Gran Antena', hora: '11:20', anden: 2 },
+  { id: 18, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '11:45', anden: 4 },
+];
+
+// Para buscar sin que importen las tildes ni las mayúsculas: «Núcleo» → «nucleo»
+export const comparable = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+```
+
+#### Estado
+```
+tbody tr #
+#paginas
+tbody tr:last-child td:first-child
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { SALIDAS, comparable } from './horarios';
+
+const POR_PAGINA = 5;
+
+export default function Tablero() {
+  const [linea, setLinea] = useState('todas');
+  const [q, setQ] = useState('');
+  const [orden, setOrden] = useState<'hora' | 'destino'>('hora');
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = SALIDAS.filter(
+    (s) => (linea === 'todas' || s.linea === linea) && comparable(s.destino).includes(comparable(q)),
+  );
+  const ordenadas = [...visibles].sort((a, b) => a[orden].localeCompare(b[orden], 'es'));
+  const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
+  const enPagina = ordenadas   // acá: solo las de esta página;
+  const desde = (pagina - 1) * POR_PAGINA + 1;
+  const hasta = Math.min(pagina * POR_PAGINA, ordenadas.length);
+
+  function elegirLinea(nueva: string) {
+    setLinea(nueva);
+    setPagina(1);
+  }
+
+  function buscar(texto: string) {
+    setQ(texto);
+    setPagina(1);
+  }
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => buscar(e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="mostrando">Mostrando {desde}–{hasta} de {ordenadas.length}</p>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+        {Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => setPagina(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+tbody tr #: 5
+#paginas: Página 1 de 4
+tbody tr:last-child td:first-child: 08:40
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { SALIDAS, comparable } from './horarios';
+
+const POR_PAGINA = 5;
+
+export default function Tablero() {
+  const [linea, setLinea] = useState('todas');
+  const [q, setQ] = useState('');
+  const [orden, setOrden] = useState<'hora' | 'destino'>('hora');
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = SALIDAS.filter(
+    (s) => (linea === 'todas' || s.linea === linea) && comparable(s.destino).includes(comparable(q)),
+  );
+  const ordenadas = [...visibles].sort((a, b) => a[orden].localeCompare(b[orden], 'es'));
+  const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
+  const enPagina = ordenadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const desde = (pagina - 1) * POR_PAGINA + 1;
+  const hasta = Math.min(pagina * POR_PAGINA, ordenadas.length);
+
+  function elegirLinea(nueva: string) {
+    setLinea(nueva);
+    setPagina(1);
+  }
+
+  function buscar(texto: string) {
+    setQ(texto);
+    setPagina(1);
+  }
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => buscar(e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="mostrando">Mostrando {desde}–{hasta} de {ordenadas.length}</p>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+        {Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => setPagina(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Cinco filas de luz, y abajo, *Página 1 de 4*. Carmela respira: —Así se lee de un vistazo.
+
+#### Imagen
+- El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo), con cinco filas y un indicador de páginas.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello) con un dedo en el mentón.
+- Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco; un slime de estática se resbala de la fila seis.
+
+### Micro-misión S04-N02-P2 · La página cinco de cuatro
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el tablero
+personajes: Vex, Gheco, Carmela, Bru
+criatura: goblin
+carta: Los bordes | Anterior se apaga en la primera · Siguiente, en la última · disabled={pagina === paginas}
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Bru toca *Siguiente* una y otra vez, por diversión: página 2, 3, 4… y **5 de 4**, con la tabla vacía.
+
+#### Gheco sugiere
+Los botones tienen que **apagarse en los bordes**: *Anterior* en la primera página y *Siguiente* en la última.
+
+```tsx
+<button disabled={pagina === 1} …>Anterior</button>
+<button disabled={pagina === paginas} …>Siguiente</button>
+```
+
+Un botón apagado no se puede tocar, y el lector dice que está deshabilitado.
+
+#### Desafío
+Apagá los botones en los bordes.
+
+#### Pasos
+1. Tocá **Ejecutar**: con cuatro toques, *Página 5 de 4*.
+2. Agregá `disabled` a los dos botones, como en la sugerencia.
+3. Tocá **Ejecutar**: se queda en la 4, con *Siguiente* apagado.
+
+#### Archivos
+horarios.ts
+```ts
+// Las salidas de la mañana (las mismas que tiene el Puerto en /puerto/tranvias)
+export type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+
+export const SALIDAS: Salida[] = [
+  { id: 1, linea: 'Azul', destino: 'Arcade de Luz', hora: '08:05', anden: 1 },
+  { id: 2, linea: 'Roja', destino: 'Aduana', hora: '08:10', anden: 2 },
+  { id: 3, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '08:20', anden: 3 },
+  { id: 4, linea: 'Azul', destino: 'Talleres de Piezas', hora: '08:25', anden: 1 },
+  { id: 5, linea: 'Roja', destino: 'Borde', hora: '08:40', anden: 2 },
+  { id: 6, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '08:45', anden: 4 },
+  { id: 7, linea: 'Azul', destino: 'Núcleo Prisma', hora: '09:00', anden: 1 },
+  { id: 8, linea: 'Roja', destino: 'Gran Antena', hora: '09:15', anden: 2 },
+  { id: 9, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '09:20', anden: 4 },
+  { id: 10, linea: 'Azul', destino: 'Avenidas de Carteles', hora: '09:30', anden: 1 },
+  { id: 11, linea: 'Roja', destino: 'Borde', hora: '09:45', anden: 2 },
+  { id: 12, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '10:00', anden: 3 },
+  { id: 13, linea: 'Azul', destino: 'Arcade de Luz', hora: '10:05', anden: 1 },
+  { id: 14, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '10:30', anden: 4 },
+  { id: 15, linea: 'Roja', destino: 'Aduana', hora: '10:40', anden: 2 },
+  { id: 16, linea: 'Azul', destino: 'Talleres de Piezas', hora: '11:00', anden: 1 },
+  { id: 17, linea: 'Roja', destino: 'Gran Antena', hora: '11:20', anden: 2 },
+  { id: 18, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '11:45', anden: 4 },
+];
+
+// Para buscar sin que importen las tildes ni las mayúsculas: «Núcleo» → «nucleo»
+export const comparable = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+```
+
+#### Eventos
+```
+click button "Siguiente"
+click button "Siguiente"
+click button "Siguiente"
+click button "Siguiente"
+```
+
+#### Estado
+```
+#paginas
+tbody tr #
+nav button:last-child @disabled
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { SALIDAS, comparable } from './horarios';
+
+const POR_PAGINA = 5;
+
+export default function Tablero() {
+  const [linea, setLinea] = useState('todas');
+  const [q, setQ] = useState('');
+  const [orden, setOrden] = useState<'hora' | 'destino'>('hora');
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = SALIDAS.filter(
+    (s) => (linea === 'todas' || s.linea === linea) && comparable(s.destino).includes(comparable(q)),
+  );
+  const ordenadas = [...visibles].sort((a, b) => a[orden].localeCompare(b[orden], 'es'));
+  const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
+  const enPagina = ordenadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const desde = (pagina - 1) * POR_PAGINA + 1;
+  const hasta = Math.min(pagina * POR_PAGINA, ordenadas.length);
+
+  function elegirLinea(nueva: string) {
+    setLinea(nueva);
+    setPagina(1);
+  }
+
+  function buscar(texto: string) {
+    setQ(texto);
+    setPagina(1);
+  }
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => buscar(e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="mostrando">Mostrando {desde}–{hasta} de {ordenadas.length}</p>
+      <nav aria-label="Páginas">
+        <button onClick={() => setPagina(pagina - 1)}>Anterior</button>
+        {Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => setPagina(n)}>
+            {n}
+          </button>
+        ))}
+        <button onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+#paginas: Página 4 de 4
+tbody tr #: 3
+nav button:last-child @disabled: sí
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { SALIDAS, comparable } from './horarios';
+
+const POR_PAGINA = 5;
+
+export default function Tablero() {
+  const [linea, setLinea] = useState('todas');
+  const [q, setQ] = useState('');
+  const [orden, setOrden] = useState<'hora' | 'destino'>('hora');
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = SALIDAS.filter(
+    (s) => (linea === 'todas' || s.linea === linea) && comparable(s.destino).includes(comparable(q)),
+  );
+  const ordenadas = [...visibles].sort((a, b) => a[orden].localeCompare(b[orden], 'es'));
+  const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
+  const enPagina = ordenadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const desde = (pagina - 1) * POR_PAGINA + 1;
+  const hasta = Math.min(pagina * POR_PAGINA, ordenadas.length);
+
+  function elegirLinea(nueva: string) {
+    setLinea(nueva);
+    setPagina(1);
+  }
+
+  function buscar(texto: string) {
+    setQ(texto);
+    setPagina(1);
+  }
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => buscar(e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="mostrando">Mostrando {desde}–{hasta} de {ordenadas.length}</p>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+        {Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => setPagina(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Bru toca *Siguiente* en la página 4… y no pasa nada. Lo intenta de nuevo, por las dudas. Nada. Se va a jugar con el silbato de Carmela.
+
+#### Imagen
+- El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo) en la última página; el botón *Siguiente* apagado.
+- Bru (chico de 8, campera amarilla y una linterna de juguete) aprieta el botón apagado.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco; un goblin de estática que agregaba páginas vacías.
+
+### Micro-misión S04-N02-P3 · La página que no existe
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el andén 3
+personajes: Vex, Gheco, Carmela, Brizna
+carta: Volver a la 1 | al cambiar el filtro o la búsqueda, la página vuelve a 1 · en el mismo evento, no en un efecto
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Brizna, que va al Invernadero, está en la página 4 del tablero y elige la línea *Verde*. El tablero queda **vacío**: *Página 4 de 1*.
+
+#### Gheco sugiere
+La línea verde tiene una sola página, pero `pagina` quedó en 4. Cada vez que cambia **lo que se muestra** (la línea o la búsqueda), la página tiene que volver a 1. Se hace **en el mismo evento** que cambia el filtro:
+
+```tsx
+function elegirLinea(nueva: string) {
+  setLinea(nueva);
+  setPagina(1);
+}
+```
+
+No hace falta un efecto: cuando sabés **qué evento** cambió algo, el cambio va ahí (R03, «quizás no necesitás un efecto»).
+
+#### Desafío
+Volvé a la página 1 al filtrar o al buscar.
+
+#### Pasos
+1. Tocá **Ejecutar**: con *Verde*, la tabla queda vacía.
+2. En `elegirLinea` y en `buscar`, agregá `setPagina(1);`.
+3. Tocá **Ejecutar**.
+
+#### Archivos
+horarios.ts
+```ts
+// Las salidas de la mañana (las mismas que tiene el Puerto en /puerto/tranvias)
+export type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+
+export const SALIDAS: Salida[] = [
+  { id: 1, linea: 'Azul', destino: 'Arcade de Luz', hora: '08:05', anden: 1 },
+  { id: 2, linea: 'Roja', destino: 'Aduana', hora: '08:10', anden: 2 },
+  { id: 3, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '08:20', anden: 3 },
+  { id: 4, linea: 'Azul', destino: 'Talleres de Piezas', hora: '08:25', anden: 1 },
+  { id: 5, linea: 'Roja', destino: 'Borde', hora: '08:40', anden: 2 },
+  { id: 6, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '08:45', anden: 4 },
+  { id: 7, linea: 'Azul', destino: 'Núcleo Prisma', hora: '09:00', anden: 1 },
+  { id: 8, linea: 'Roja', destino: 'Gran Antena', hora: '09:15', anden: 2 },
+  { id: 9, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '09:20', anden: 4 },
+  { id: 10, linea: 'Azul', destino: 'Avenidas de Carteles', hora: '09:30', anden: 1 },
+  { id: 11, linea: 'Roja', destino: 'Borde', hora: '09:45', anden: 2 },
+  { id: 12, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '10:00', anden: 3 },
+  { id: 13, linea: 'Azul', destino: 'Arcade de Luz', hora: '10:05', anden: 1 },
+  { id: 14, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '10:30', anden: 4 },
+  { id: 15, linea: 'Roja', destino: 'Aduana', hora: '10:40', anden: 2 },
+  { id: 16, linea: 'Azul', destino: 'Talleres de Piezas', hora: '11:00', anden: 1 },
+  { id: 17, linea: 'Roja', destino: 'Gran Antena', hora: '11:20', anden: 2 },
+  { id: 18, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '11:45', anden: 4 },
+];
+
+// Para buscar sin que importen las tildes ni las mayúsculas: «Núcleo» → «nucleo»
+export const comparable = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+```
+
+#### Eventos
+```
+click button "Siguiente"
+click button "Siguiente"
+click button "Siguiente"
+elegir #linea Verde
+```
+
+#### Estado
+```
+#paginas
+tbody tr #
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { SALIDAS, comparable } from './horarios';
+
+const POR_PAGINA = 5;
+
+export default function Tablero() {
+  const [linea, setLinea] = useState('todas');
+  const [q, setQ] = useState('');
+  const [orden, setOrden] = useState<'hora' | 'destino'>('hora');
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = SALIDAS.filter(
+    (s) => (linea === 'todas' || s.linea === linea) && comparable(s.destino).includes(comparable(q)),
+  );
+  const ordenadas = [...visibles].sort((a, b) => a[orden].localeCompare(b[orden], 'es'));
+  const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
+  const enPagina = ordenadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const desde = (pagina - 1) * POR_PAGINA + 1;
+  const hasta = Math.min(pagina * POR_PAGINA, ordenadas.length);
+
+  function elegirLinea(nueva: string) {
+    setLinea(nueva);
+  }
+
+  function buscar(texto: string) {
+    setQ(texto);
+  }
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => buscar(e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="mostrando">Mostrando {desde}–{hasta} de {ordenadas.length}</p>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+        {Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => setPagina(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+#paginas: Página 1 de 1
+tbody tr #: 2
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { SALIDAS, comparable } from './horarios';
+
+const POR_PAGINA = 5;
+
+export default function Tablero() {
+  const [linea, setLinea] = useState('todas');
+  const [q, setQ] = useState('');
+  const [orden, setOrden] = useState<'hora' | 'destino'>('hora');
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = SALIDAS.filter(
+    (s) => (linea === 'todas' || s.linea === linea) && comparable(s.destino).includes(comparable(q)),
+  );
+  const ordenadas = [...visibles].sort((a, b) => a[orden].localeCompare(b[orden], 'es'));
+  const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
+  const enPagina = ordenadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const desde = (pagina - 1) * POR_PAGINA + 1;
+  const hasta = Math.min(pagina * POR_PAGINA, ordenadas.length);
+
+  function elegirLinea(nueva: string) {
+    setLinea(nueva);
+    setPagina(1);
+  }
+
+  function buscar(texto: string) {
+    setQ(texto);
+    setPagina(1);
+  }
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => buscar(e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="mostrando">Mostrando {desde}–{hasta} de {ordenadas.length}</p>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+        {Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => setPagina(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Dos salidas verdes al Invernadero, a las 08:20 y a las 10:00. Brizna se acomoda la ramita de vidrio en el pelo y sube al tranvía de las 10.
+
+#### Imagen
+- El andén 3 de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo); un tranvía verde con macetas de vidrio en las ventanas.
+- Brizna (jardinera de unos 40 años, pelo canoso corto con una ramita de vidrio, delantal cerrado verde oscuro) sube con una maceta en brazos.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S04-N02-P4 · Saltar a la tres
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el tablero
+personajes: Vex, Gheco, Carmela, Lucio
+carta: Un botón por página | Array.from({ length: paginas }) · aria-current="page" en la actual · adentro de un <nav> con nombre
+recompensa: xp 15, monedas 5
+```
+
+#### Escena
+Lucio quiere ir directo a las salidas de las 10. Con solo *Anterior* y *Siguiente*, tiene que pasar página por página, y su lector no le dice en cuál está.
+
+#### Gheco sugiere
+Un botón **por página**. Para hacer una lista de números del 1 a `paginas`:
+
+```tsx
+Array.from({ length: paginas }, (_, i) => i + 1)   // [1, 2, 3, 4]
+```
+
+Y en el botón de la página actual, `aria-current="page"`: el lector dice *«página actual»*.
+
+```tsx
+{Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (
+  <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => setPagina(n)}>
+    {n}
+  </button>
+))}
+```
+
+Todo va adentro de `<nav aria-label="Páginas">` (que ya está).
+
+#### Desafío
+Poné un botón por página.
+
+#### Pasos
+1. Tocá **Ejecutar**: no hay botones con número.
+2. En lugar del comentario del `<nav>`, escribí el `map` de la sugerencia.
+3. Tocá **Ejecutar**: se toca el **3**.
+
+#### Archivos
+horarios.ts
+```ts
+// Las salidas de la mañana (las mismas que tiene el Puerto en /puerto/tranvias)
+export type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+
+export const SALIDAS: Salida[] = [
+  { id: 1, linea: 'Azul', destino: 'Arcade de Luz', hora: '08:05', anden: 1 },
+  { id: 2, linea: 'Roja', destino: 'Aduana', hora: '08:10', anden: 2 },
+  { id: 3, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '08:20', anden: 3 },
+  { id: 4, linea: 'Azul', destino: 'Talleres de Piezas', hora: '08:25', anden: 1 },
+  { id: 5, linea: 'Roja', destino: 'Borde', hora: '08:40', anden: 2 },
+  { id: 6, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '08:45', anden: 4 },
+  { id: 7, linea: 'Azul', destino: 'Núcleo Prisma', hora: '09:00', anden: 1 },
+  { id: 8, linea: 'Roja', destino: 'Gran Antena', hora: '09:15', anden: 2 },
+  { id: 9, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '09:20', anden: 4 },
+  { id: 10, linea: 'Azul', destino: 'Avenidas de Carteles', hora: '09:30', anden: 1 },
+  { id: 11, linea: 'Roja', destino: 'Borde', hora: '09:45', anden: 2 },
+  { id: 12, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '10:00', anden: 3 },
+  { id: 13, linea: 'Azul', destino: 'Arcade de Luz', hora: '10:05', anden: 1 },
+  { id: 14, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '10:30', anden: 4 },
+  { id: 15, linea: 'Roja', destino: 'Aduana', hora: '10:40', anden: 2 },
+  { id: 16, linea: 'Azul', destino: 'Talleres de Piezas', hora: '11:00', anden: 1 },
+  { id: 17, linea: 'Roja', destino: 'Gran Antena', hora: '11:20', anden: 2 },
+  { id: 18, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '11:45', anden: 4 },
+];
+
+// Para buscar sin que importen las tildes ni las mayúsculas: «Núcleo» → «nucleo»
+export const comparable = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+```
+
+#### Eventos
+```
+click nav button:nth-child(4)
+```
+
+#### Estado
+```
+nav button #
+[aria-current=page]
+#paginas
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { SALIDAS, comparable } from './horarios';
+
+const POR_PAGINA = 5;
+
+export default function Tablero() {
+  const [linea, setLinea] = useState('todas');
+  const [q, setQ] = useState('');
+  const [orden, setOrden] = useState<'hora' | 'destino'>('hora');
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = SALIDAS.filter(
+    (s) => (linea === 'todas' || s.linea === linea) && comparable(s.destino).includes(comparable(q)),
+  );
+  const ordenadas = [...visibles].sort((a, b) => a[orden].localeCompare(b[orden], 'es'));
+  const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
+  const enPagina = ordenadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const desde = (pagina - 1) * POR_PAGINA + 1;
+  const hasta = Math.min(pagina * POR_PAGINA, ordenadas.length);
+
+  function elegirLinea(nueva: string) {
+    setLinea(nueva);
+    setPagina(1);
+  }
+
+  function buscar(texto: string) {
+    setQ(texto);
+    setPagina(1);
+  }
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => buscar(e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="mostrando">Mostrando {desde}–{hasta} de {ordenadas.length}</p>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+        {/* acá: un botón por página */}
+        <button disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+nav button #: 6
+[aria-current=page]: 3
+#paginas: Página 3 de 4
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { SALIDAS, comparable } from './horarios';
+
+const POR_PAGINA = 5;
+
+export default function Tablero() {
+  const [linea, setLinea] = useState('todas');
+  const [q, setQ] = useState('');
+  const [orden, setOrden] = useState<'hora' | 'destino'>('hora');
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = SALIDAS.filter(
+    (s) => (linea === 'todas' || s.linea === linea) && comparable(s.destino).includes(comparable(q)),
+  );
+  const ordenadas = [...visibles].sort((a, b) => a[orden].localeCompare(b[orden], 'es'));
+  const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
+  const enPagina = ordenadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const desde = (pagina - 1) * POR_PAGINA + 1;
+  const hasta = Math.min(pagina * POR_PAGINA, ordenadas.length);
+
+  function elegirLinea(nueva: string) {
+    setLinea(nueva);
+    setPagina(1);
+  }
+
+  function buscar(texto: string) {
+    setQ(texto);
+    setPagina(1);
+  }
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => buscar(e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="mostrando">Mostrando {desde}–{hasta} de {ordenadas.length}</p>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+        {Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => setPagina(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El lector de Lucio dice: *«3, botón, página actual»*. Lucio sonríe: —Ahora sé dónde estoy parado. En la Estación, eso es todo.
+
+#### Imagen
+- El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo) con botones numerados de luz; el 3 encendido.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S04-N02-P5 · Mostrando 16 a 18
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el tablero
+personajes: Vex, Gheco, Carmela, Zus
+criatura: orc
+carta: Cuentas de borde | la última página puede tener menos · Math.min(pagina * 5, total) · revisar siempre la última
+recompensa: xp 15, monedas 5
+```
+
+#### Escena
+Zus revisa el tablero con su ojo ámbar. En la última página dice *Mostrando 16–20 de 18*. —¿Veinte de dieciocho? —se ofende Zus, que es muy ordenado.
+
+#### Gheco sugiere
+En la última página, `pagina * POR_PAGINA` se pasa del total: la última página puede tener **menos** filas. El «hasta» es el **menor** entre los dos:
+
+```tsx
+const hasta = Math.min(pagina * POR_PAGINA, ordenadas.length);
+```
+
+Con las páginas, **revisá siempre la primera y la última**: ahí se esconden los errores de cuentas.
+
+#### Desafío
+Corregí el «hasta» de la última página.
+
+#### Pasos
+1. Tocá **Ejecutar**: en la página 4 dice *16–20*.
+2. Cambiá `const hasta = pagina * POR_PAGINA;` por el `Math.min` de la sugerencia.
+3. Tocá **Ejecutar**.
+
+#### Archivos
+horarios.ts
+```ts
+// Las salidas de la mañana (las mismas que tiene el Puerto en /puerto/tranvias)
+export type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+
+export const SALIDAS: Salida[] = [
+  { id: 1, linea: 'Azul', destino: 'Arcade de Luz', hora: '08:05', anden: 1 },
+  { id: 2, linea: 'Roja', destino: 'Aduana', hora: '08:10', anden: 2 },
+  { id: 3, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '08:20', anden: 3 },
+  { id: 4, linea: 'Azul', destino: 'Talleres de Piezas', hora: '08:25', anden: 1 },
+  { id: 5, linea: 'Roja', destino: 'Borde', hora: '08:40', anden: 2 },
+  { id: 6, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '08:45', anden: 4 },
+  { id: 7, linea: 'Azul', destino: 'Núcleo Prisma', hora: '09:00', anden: 1 },
+  { id: 8, linea: 'Roja', destino: 'Gran Antena', hora: '09:15', anden: 2 },
+  { id: 9, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '09:20', anden: 4 },
+  { id: 10, linea: 'Azul', destino: 'Avenidas de Carteles', hora: '09:30', anden: 1 },
+  { id: 11, linea: 'Roja', destino: 'Borde', hora: '09:45', anden: 2 },
+  { id: 12, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '10:00', anden: 3 },
+  { id: 13, linea: 'Azul', destino: 'Arcade de Luz', hora: '10:05', anden: 1 },
+  { id: 14, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '10:30', anden: 4 },
+  { id: 15, linea: 'Roja', destino: 'Aduana', hora: '10:40', anden: 2 },
+  { id: 16, linea: 'Azul', destino: 'Talleres de Piezas', hora: '11:00', anden: 1 },
+  { id: 17, linea: 'Roja', destino: 'Gran Antena', hora: '11:20', anden: 2 },
+  { id: 18, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '11:45', anden: 4 },
+];
+
+// Para buscar sin que importen las tildes ni las mayúsculas: «Núcleo» → «nucleo»
+export const comparable = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+```
+
+#### Eventos
+```
+click button "Siguiente"
+click button "Siguiente"
+click button "Siguiente"
+```
+
+#### Estado
+```
+#mostrando
+#paginas
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { SALIDAS, comparable } from './horarios';
+
+const POR_PAGINA = 5;
+
+export default function Tablero() {
+  const [linea, setLinea] = useState('todas');
+  const [q, setQ] = useState('');
+  const [orden, setOrden] = useState<'hora' | 'destino'>('hora');
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = SALIDAS.filter(
+    (s) => (linea === 'todas' || s.linea === linea) && comparable(s.destino).includes(comparable(q)),
+  );
+  const ordenadas = [...visibles].sort((a, b) => a[orden].localeCompare(b[orden], 'es'));
+  const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
+  const enPagina = ordenadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const desde = (pagina - 1) * POR_PAGINA + 1;
+  const hasta = pagina * POR_PAGINA;
+
+  function elegirLinea(nueva: string) {
+    setLinea(nueva);
+    setPagina(1);
+  }
+
+  function buscar(texto: string) {
+    setQ(texto);
+    setPagina(1);
+  }
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => buscar(e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="mostrando">Mostrando {desde}–{hasta} de {ordenadas.length}</p>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+        {Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => setPagina(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+#mostrando: Mostrando 16–18 de 18
+#paginas: Página 4 de 4
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { SALIDAS, comparable } from './horarios';
+
+const POR_PAGINA = 5;
+
+export default function Tablero() {
+  const [linea, setLinea] = useState('todas');
+  const [q, setQ] = useState('');
+  const [orden, setOrden] = useState<'hora' | 'destino'>('hora');
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = SALIDAS.filter(
+    (s) => (linea === 'todas' || s.linea === linea) && comparable(s.destino).includes(comparable(q)),
+  );
+  const ordenadas = [...visibles].sort((a, b) => a[orden].localeCompare(b[orden], 'es'));
+  const paginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
+  const enPagina = ordenadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const desde = (pagina - 1) * POR_PAGINA + 1;
+  const hasta = Math.min(pagina * POR_PAGINA, ordenadas.length);
+
+  function elegirLinea(nueva: string) {
+    setLinea(nueva);
+    setPagina(1);
+  }
+
+  function buscar(texto: string) {
+    setQ(texto);
+    setPagina(1);
+  }
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => buscar(e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => setOrden('destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="mostrando">Mostrando {desde}–{hasta} de {ordenadas.length}</p>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+        {Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => setPagina(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+*Mostrando 16–18 de 18*. Zus asiente, satisfecho, y le pega una estrellita de luz al tablero.
+
+#### Imagen
+- El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo), en la última página, con tres filas.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) pega una estrellita de luz en una esquina.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco; un orco de estática que contaba de más.

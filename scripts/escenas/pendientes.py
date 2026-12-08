@@ -437,6 +437,65 @@ REFS = {
             (r'(?<!Gran )Fuga de Texturas', 'la Fuga de Texturas', ['3fc790eaa72749f19625c488f35503b4'], ''),
         ],
     },
+    'react': {
+        # Prismalia, la Ciudad de Neón (D132, docs/historias/react.md). Vex cambia por rama: cada rama la muestra con el
+        # aspecto ganado al final de la anterior (R02 todavía es solo la cabeza), como dicen los #### Imagen; las Sendas,
+        # como las describen (S01-S02 con el traje, S03-S04 con la capa). Cada hoja vale solo en sus archivos (5.º elemento).
+        'project': '3341349858880405501',
+        'region': 'Prismalia',
+        'cierre': 'Imagen solo de dibujo, sin escritura; carteles de neón, pantallas y papeles con figuras geométricas, sin letras, números ni símbolos.',
+        'ambiente': 'en Prismalia, una ciudad flotante de noche más alta que las nubes, con torres de vidrio de vitral atravesadas por tubos de neón celeste y violeta, pasarelas de luz y carteles de neón con figuras geométricas',
+        'ambientes': {
+            '00-curso.md': 'en el taller de un vidriero en lo alto de una torre de vidrio, de noche, con mesas de trabajo, piezas de vitral de colores, herramientas y tubos de neón celeste y violeta',
+            '01-la-aduana-de-los-contratos.md': 'en un galpón de vidrio de noche con cintas que llevan cajas de luz de un lado al otro, compuertas de cristal y tubos de neón celeste y violeta',
+            '02-los-talleres-de-piezas.md': 'en unos talleres de vidrio de noche, con hornos de vidrio encendidos, mesas llenas de piezas de vitral de colores que encastran unas en otras y vitrinas',
+            '03-las-avenidas-de-carteles.md': 'en una avenida de noche entre torres de vitral, llena de carteles de neón con figuras geométricas, pasarelas de luz y tranvías de luz',
+            '04-el-nucleo-prisma.md': 'en una plaza de noche junto a una gran esfera de luz dentro de una cúpula de cristal, de la que salen hilos de neón hacia toda la ciudad',
+            '05-las-antenas-del-borde.md': 'en el borde de una ciudad flotante, de noche, lleno de antenas de vidrio y platos de luz, con un mar de nubes y una aurora celeste y violeta detrás',
+            '06-la-torre-del-vidriero.md': 'en una torre de vitral altísima, de noche, con salones de vidrio, escaleras de luz y carteles de neón rotos amontonados',
+            '07-el-muelle-de-los-espejos.md': 'en un muelle de espejos al borde de una ciudad flotante, de noche, con escaleras de espejo que bajan hacia un mar de nubes y, a lo lejos, islas',
+            '08-senda-tablero-de-arcadia.md': 'en un salón de juegos de vidrio de noche, con máquinas de luz, mesas de juego y carteles de neón con figuras geométricas, entre torres de vitral',
+            '09-senda-arcade-de-luz.md': 'en un salón de juegos de vidrio de noche, con máquinas de luz, pantallas con figuras de colores y carteles de neón con figuras geométricas',
+            '10-senda-invernadero-de-cristal.md': 'en un invernadero de domo de vidrio en la terraza más alta de una ciudad de cristal, de noche, con plantas de vidrio que brillan (un helecho de prisma, una rosa de vitral, una orquídea de neón, un cactus de cuarzo)',
+            '11-senda-estacion-de-tranvias.md': 'en una estación de tranvías de luz de noche: un andén largo de vidrio con tranvías rojos, azules, verdes y violetas y un tablero enorme de salidas colgado del techo, con figuras de colores en vez de letras',
+        },
+        'chars': [
+            (r'\bVex\b|androide', 'Vex 1 (cabeza)', ['365a8a59eb75427098312d1b84c5e4eb'], 'Vex es una androide adolescente de vitral (cara de paneles de vidrio celeste y violeta, pelo corto de fibras de luz violeta, ojos cian): en esta parte de la historia es SOLO UNA CABEZA, sin cuello largo ni cuerpo, que se apoya en una base redonda de vidrio o en un carrito. Nunca le dibujes cuerpo.', ('00-curso.md', '01-la-aduana-de-los-contratos.md', '02-los-talleres-de-piezas.md')),
+            (r'\bVex\b|androide', 'Vex 2 (torso)', ['aa2d9ab6409b4f4c993298af2b894fbe'], 'Vex es una androide adolescente de vitral (cara de paneles de vidrio celeste y violeta, pelo corto de fibras de luz violeta, ojos cian), con la chaqueta negra cerrada de cuello alto y el hueco rectangular VACÍO en el pecho. En esta parte tiene cabeza, torso y brazos (de vidrio), y de la cintura para abajo una columna de vidrio sobre una base redonda: SIN piernas.', ('03-las-avenidas-de-carteles.md',)),
+            (r'\bVex\b|androide', 'Vex 3 (piernas)', ['3faaca72e7dc48eda7c10070b4fa16b9'], 'Vex es una androide adolescente de vitral (cara de paneles de vidrio celeste y violeta, pelo corto de fibras de luz violeta, ojos cian), con la chaqueta negra cerrada de cuello alto y el hueco rectangular VACÍO en el pecho. En esta parte ya tiene piernas (pantalón negro y botas) y camina; SIN luz en el estómago.', ('04-el-nucleo-prisma.md',)),
+            (r'\bVex\b|androide', 'Vex 4 (núcleo)', ['7ab5cc53b01f4975845e2ff8c3bb8a2e'], 'Vex es una androide adolescente de vitral (cara de paneles de vidrio celeste y violeta, pelo corto de fibras de luz violeta, ojos cian), con la chaqueta negra cerrada de cuello alto y el hueco rectangular VACÍO en el pecho. En esta parte tiene cuerpo entero y, en el estómago, el Núcleo: un ovillo de luz blanca y dorada.', ('05-las-antenas-del-borde.md',)),
+            (r'\bVex\b|androide', 'Vex 5 (traje)', ['0abd3e4534134c639f06321fef6e3ab1'], 'Vex es una androide adolescente de vitral (cara de paneles de vidrio celeste y violeta, pelo corto de fibras de luz violeta, ojos cian), con la chaqueta negra cerrada de cuello alto y el hueco rectangular VACÍO en el pecho. En esta parte tiene el traje entero con todas las líneas de neón celeste encendidas y el Núcleo de luz en el estómago.', ('06-la-torre-del-vidriero.md', '08-senda-tablero-de-arcadia.md', '09-senda-arcade-de-luz.md')),
+            (r'\bVex\b|androide', 'Vex 6 (capa)', ['0a0aca7541074b898710384227fb986b'], 'Vex es una androide adolescente de vitral (cara de paneles de vidrio celeste y violeta, pelo corto de fibras de luz violeta, ojos cian), con la chaqueta negra cerrada de cuello alto y el hueco rectangular VACÍO en el pecho. En esta parte tiene el traje encendido, el Núcleo de luz en el estómago y una capa larga de hilos de neón celeste y violeta.', ('07-el-muelle-de-los-espejos.md', '10-senda-invernadero-de-cristal.md', '11-senda-estacion-de-tranvias.md')),
+            (r'\bJexa\b|[Mm]edusa', 'Jexa', ['bab24eea537c4ddb807ef90349192b5d'], 'Jexa es una medusa ENORME de cristal violeta translúcido con borde cian, del tamaño de una casa, que flota en el cielo; sus tentáculos son hilos de neón.'),
+            (r'\bZus\b', 'Zus', ['df8b48887f9149b28565757b6b3529dc'], 'Zus es un dron redondo chiquito, del tamaño de una pelota, con UNA hélice arriba y UN ojo ámbar: es una máquina, no una persona.'),
+            (r'\bVatio\b', 'Vatio', ['7c1c43440b6e4733b1b9962ae35b524c'], 'Vatio es un lince de vidrio con vetas de neón celeste, del tamaño de un perro mediano.'),
+            (r'\bChispa\b', 'Chispa', ['c2812a7fe8bd45cfa84b7932f6b25ba5'], 'Chispa es un lince de vidrio cachorro, más chico que Vatio, con vetas naranjas.'),
+            (r'\bOhm\b', 'Ohm', ['2aab838f89884b139cbbf60f2b2b54ee'], 'Ohm es un robot viejo de latón, bajito (más o menos del alto de una mesa), con UN SOLO ojo redondo ámbar como una cámara, ruedas en vez de pies y una escoba de luz.'),
+            (r'\bFlux\b', 'Flux', ['d7366b55101841b79d7af6851de992ea'], 'Flux es un muchacho flaco de unos 20 años, más alto que Vex.'),
+            (r'\bOnda\b', 'Onda', ['dee2312f74ed4421a17a68f9b3b4173d'], 'Onda es una chica humana de unos 16 años, de la altura de Vex, con manos de persona (no de vidrio).'),
+            (r'\bLía\b', 'Lía', ['ba61f8ca51034719b51c2e89d5aa1bf0'], 'Lía es una chica de 12 años, más baja que Vex.'),
+            (r'\bTomi\b', 'Tomi', ['12e263d465b94f92a0d844cf71b5d5c6'], 'Tomi es un chico de 11 años, más bajo que Vex.'),
+            (r'\bBru\b', 'Bru', ['6c940974a4cd4de7a5d6968775e7ffcd'], 'Bru es un nene de 8 años, el más chico, le llega a Vex al pecho.'),
+            (r'Lumen', 'la señora Lumen', ['0b4f949f455c4f2b9c48ff2ab487f6aa'], 'La señora Lumen es una señora mayor, un poco más baja que Vex.'),
+            (r'\bLucio\b|perro guía', 'Lucio', ['797ee554d5584388873c0046d3544499'], 'Lucio es un señor mayor robusto, de bigote canoso, con boina, anteojos oscuros redondos y bastón blanco, y a su lado su perro guía de cristal con arnés.'),
+            (r'\bBrizna\b', 'Brizna', ['7430d9fb50de460e9dd77b8f628b0f38'], 'Brizna es una mujer de unos 40 años, más alta que Vex.'),
+            (r'\bCarmela\b', 'Carmela', ['5750c6e8d96c4e86995a68d4250fcb35'], 'Carmela es una señora de unos 60 años, de la altura de Vex, con su gorra de jefa con una franja de luz.'),
+            (r'\bTesela\b', 'Tesela', ['17601211273450681676'], 'Tesela es una mujer de unos 40 años, más alta que Vex.'),
+            (r'\bArcadia\b', 'Arcadia', ['17601211273450682874'], 'Arcadia es una mujer adulta, más alta que Vex, con el mono mostaza de MANGAS LARGAS y el chaleco negro cerrados.'),
+            (r'\bElefa\b', 'Elefa', ['17601211273450683376'], ''),
+            (r'Gheco|gecko', 'Gheco', ['17601211273450684072'], 'Gheco es un gecko DIMINUTO, del largo de una mano (UN SOLO gecko en la escena), exactamente como en su referencia: mascota de caricatura FLACA y ALARGADA (cuello largo, torso angosto, patas finas, cola larga y fina; nunca gordito ni chibi), aguamarina claro translúcido y liso con brillo cian, finas líneas de circuito, antiparras de aviador con UN SOLO lente redondo y un visor holográfico chico al costado, sin manchas.'),
+            (r'[Ee]spectro', 'el Espectro del any', ['205466494af84b6ebf1b09b54cb5ce8f'], 'El Espectro es un fantasma de vidrio empañado sin forma fija, un poco más alto que Vex; nada de miedo.'),
+            (r'Ladrón de Vidrios', 'el Ladrón de Vidrios', ['c974f3c679d6428fa3d26b65650745b7'], 'El Ladrón de Vidrios es una sombra flaca sin cara, más alta que Vex, con capucha de humo y guantes de neón violeta (DOS manos, un guante en cada una).'),
+            (r'Bestia del Parpadeo', 'la Bestia del Parpadeo', ['9aca00753ec74dfeb0c22b4b39115551'], 'La Bestia del Parpadeo es un cartel enorme y vivo, el triple de alto que Vex, con ojos de estática y una boca de vidrio rajado; sin ningún vehículo.'),
+            (r'Gemelo de Espejo', 'el Gemelo de Espejo', ['97072af7d3c040c68194c48f40fd619b'], 'El Gemelo de Espejo es idéntico a Vex pero con un brillo plateado de espejo.'),
+            (r'Drones Sin Señal|enjambre', 'los Drones Sin Señal', ['39f8577b7532447cbcf04c3142b73ad4'], 'Los Drones Sin Señal son cientos de drones chiquitos de vidrio que juntos forman un enjambre con forma de pájaro, mucho más grande que Vex.'),
+            (r'Dragón de Neón', 'el Dragón de Neón', ['db9c6f0d4f9b425e81caf5b8970df456'], 'El Dragón de Neón es enorme, armado con carteles de neón rotos; apto para chicos, sin sangre.'),
+            (r'Fundido', 'el Fundido', ['5497b8cad0504421b4e2250f1965e509'], ''),
+            (r'Escarcha', 'la Escarcha', ['1c58370e423041e19f1d22f3c1ff46b4'], 'La Escarcha es un espíritu de hielo con forma de mujer alta, más alta que Vex, con la ropa cerrada.'),
+            (r'Tranvía Fantasma', 'el Tranvía Fantasma', ['eadd32354d064927a337e5c329ce73e8'], 'El Tranvía Fantasma es un tranvía antiguo de UN solo vagón hecho de niebla plateada: es un VEHÍCULO, sin cara ni ojos.'),
+            (r'[Gg]litch', 'el Glitch', ['17601211273450680478'], 'El Glitch es chiquito, como un gato.'),
+        ],
+    },
 }
 
 # Hojas de personaje (8 ángulos, docs/ESCENAS.md): una hoja aprobada reemplaza a las referencias sueltas de ese personaje.
@@ -480,18 +539,23 @@ def done(folder: Path, sid: str) -> bool:
     return any((folder / 'escenas' / f'{sid}.{ext}').exists() for ext in ('webp', 'jpg', 'jpeg', 'png'))
 
 
+def applies(char: tuple, scene: dict) -> bool:
+    """Un personaje con 5.º elemento solo vale en esos archivos (Vex de React: un aspecto por rama)."""
+    return len(char) < 5 or scene['file'] in char[4]
+
+
 def missing_refs(course: str, scene: dict) -> list:
     """Personajes de la escena que todavía no tienen sus imágenes en Stitch."""
-    return [c[1] for c in REFS[course]['chars'] if not c[2] and re.search(c[0], scene['imagen'])]
+    return [c[1] for c in REFS[course]['chars'] if not c[2] and applies(c, scene) and re.search(c[0], scene['imagen'])]
 
 
 def prompt(course: str, scene: dict) -> dict:
     cfg = REFS[course]
-    found = [c for c in cfg['chars'] if re.search(c[0], scene['imagen'])]
+    found = [c for c in cfg['chars'] if applies(c, scene) and re.search(c[0], scene['imagen'])]
     screens, notes = [], []
     has_kira = any(c[1] in ('Kira', 'Kira de Arcadia') for c in found)
     has_iris = any(c[1] == 'Iris' for c in found)
-    for _, name, ids, note in found:
+    for _, name, ids, note, *_ in found:
         screens += ids
         if note and not has_kira and ' (al lado de Kira' in note:  # sin Kira, sin la comparación (la haría aparecer)
             note = note.split(' (al lado de Kira')[0] + '.'
@@ -508,7 +572,7 @@ def prompt(course: str, scene: dict) -> dict:
     for name, sid in extra.items():
         if name in [c[1] for c in found] and sid not in screens:
             screens.insert(screens.index(next(c[2][0] for c in found if c[1] == name)) + 1, sid)
-    names = [c[1] for c in found]
+    names = [re.sub(r' \d \(.*\)$', '', c[1]) for c in found]  # «Vex 3 (piernas)» → «Vex»
     who = ', '.join(names[:-1]) + (' y ' if len(names) > 1 else '') + names[-1] if names else ''
     text = (
         'Generá una IMAGEN NUEVA de escena (no modifiques las imágenes seleccionadas: son referencias de cómo se ven los personajes). '

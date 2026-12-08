@@ -136,7 +136,7 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 |---|---|---|---|
 | **El Tablero de Arcadia** | juego | Videojuegos | un juego por turnos en React (el tres en línea de los carteles, con historial y «volver atrás») |
 | **El Arcade de Luz** | juego | — (los chicos del Arcade) | un juego de reflejos: los carteles se prenden con el reloj y hay que apagarlos a tiempo (`useEffect`, temporizadores, récord con `persist`) |
-| **El Correo de Prismalia** | gestión | PHP (el Puerto de Elefa) | la Biblioteca contra el Puerto: iniciar sesión, listar, crear y borrar, los errores |
+| **El Invernadero de Cristal** (antes «el Correo de Prismalia») | gestión | — (un mundo propio de Prismalia) | la app de Brizna contra el Puerto: entrar con sesión, la puerta cerrada, listar, plantar, regar y sacar, los errores y `useOptimistic` |
 | **Las Fichas de Sila** | gestión | Python (el Valle) | tabla con filtros, orden y paginación sobre el Archivo de Sila |
 
 ## 7. La historia (aprobada en la charla, 2026-12-07; el detalle en [historias/react.md](historias/react.md))
@@ -250,7 +250,9 @@ Después, *La Biblioteca del Gremio* en tres nodos y el jefe:
 
 Al final, una figura celeste de espaldas (Reacta, todavía sin forma decidida) contesta que tiene los planos, y Vex descubre que el hueco de su pecho tiene la forma del espejo.
 
-Faltan dos Sendas (el Correo de Prismalia y las Fichas de Sila, que tienen que ser mundos distintos de otros cursos) y la simulación.
+**Senda S03, el Invernadero de Cristal (hecha, 2026-12-07; `cursos/react/10-senda-invernadero-de-cristal.md`):** en lugar del Correo de Prismalia (para no repetir el Palomar de JavaScript), un mundo propio: el domo de vidrio de **Brizna**, la jardinera de las plantas de vidrio. Sale de las acciones de React 19 (R05-N04). Una app de gestión con sesión contra rutas nuevas del Puerto (`/puerto/invernadero/…`: entrar, salir, yo, plantas, regar y sacar, con 401, 404, 409 y 422 con su campo; usuario *brizna*, clave *semilla*). N01 la puerta (`POST` en JSON, el 401, la sesión en un Núcleo, la ruta protegida con `Navigate`, salir de verdad); N02 las plantas (`<meter>`, la sesión vencida con `salir(aviso)` y `persist`, crear con 201, el 422 en su campo con `aria-invalid`, un solo envío); N03 regar y sacar (`map` con la respuesta, el 409, `DELETE` y `filter`, `useOptimistic` con `startTransition`, actualizar con función); N04 jefe **la Escarcha** (insignia «Jardinera de Cristal»): la puerta entornada, la sesión congelada, la siembra doble, la regada pisada y la orquídea que se esfuma.
+
+Faltan la Senda S04 (en lugar de las Fichas de Sila, un mundo propio: la Estación de los Tranvías de Luz, con la tabla de horarios, filtros, orden y páginas) y la simulación.
 
 La gente nueva de la historia (Ohm, Flux, Lía, Tomi y Bru, la señora Lumen, Tesela, Chispa, el Espectro del `any` y el Ladrón de Vidrios) está descrita en [historias/react.md](historias/react.md), para las escenas.
 

@@ -3519,3 +3519,1703 @@ El cactus en 40, el helecho en 85. Zus y Brizna chocan las regaderas. —Entre d
 #### Imagen
 - el Invernadero de Cristal (un domo de vidrio en la terraza más alta de Prismalia, con plantas de vidrio que brillan cuando reciben luz, mesas de macetas y regaderas que echan luz líquida); Brizna (jardinera de unos 40 años, pelo canoso corto con una ramita de vidrio, delantal de trabajo cerrado verde oscuro, guantes de vidrio) y Zus (dron redondo de vidrio y latón, un ojo ámbar) riegan dos macetas al mismo tiempo, con dos chorros de luz que no se cruzan.
 - Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+## S03-N04 · Jefe: la Escarcha
+
+```meta
+tipo: jefe
+padre: S03-N03
+precio: 10
+criatura: dragon
+insignia: Jardinera de Cristal
+insignia_descripcion: Derretiste a la Escarcha: tu app de gestión tiene puerta, se da cuenta cuando vence la sesión, no siembra dos veces, no pisa lo que llega y no pierde lo que el servidor no dejó sacar.
+usa: react.acciones, react.datos, react.store, react.router, react.estado
+```
+
+### Crónica
+
+Una mañana, el domo del Invernadero amanece blanco. Las plantas de vidrio tiritan, con flores de hielo pegadas a las hojas. Entre las mesas camina una figura alta, hecha de cristales blancos, con un manto que congela todo lo que roza: **la Escarcha**.
+
+—Viene todos los inviernos —dice Brizna, abrigada hasta la nariz—. Pero este año no congeló las plantas. Congeló **la app**: cambió cositas, una por una. Si la dejamos, el Invernadero entero se rompe.
+
+### Objetivos
+
+- Integrar todo lo de la Senda: la sesión, la puerta cerrada, plantar, regar y sacar.
+- Encontrar y arreglar cada **truco** de la Escarcha.
+
+### Antes de empezar
+
+- Los nodos de la Senda (S03-N01 a S03-N03).
+
+### Explicación
+
+#### Cómo encarar un jefe
+1. **Leé la consigna entera** y mirá qué tiene que quedar al final (la ruta, los pedidos, la lista).
+2. **Ejecutá el código como está** y buscá qué cambió la Escarcha.
+3. **Arreglá** ese truco (la tabla de abajo), y ejecutá.
+
+#### Los trucos de la Escarcha
+| La Escarcha… | La defensa |
+|---|---|
+| deja la puerta entornada | `if (!nombre) return <Navigate to="/entrar" replace />` |
+| congela la sesión: el 401 queda adentro | `if (res.status === 401) return salir(respuesta.error)` |
+| le saca el apagado al botón | `disabled={plantando}` |
+| cambia la función por la lista del momento | `setPlantas((ps) => …)` |
+| saca de la lista de verdad antes de preguntar | `quitarDeLaVista(id)`, y `setPlantas` solo si salió bien |
+
+En todas las micro-misiones, la app es **la misma**: el Invernadero entero, con un solo truco cada vez.
+
+### Código de ejemplo
+
+```tsx
+import { useEffect, useState } from 'react';
+
+// Revisar la sesión al abrir la app: ¿la cookie sigue viva?
+export default function Estado() {
+  const [quien, setQuien] = useState('Mirando…');
+
+  useEffect(() => {
+    fetch('/puerto/invernadero/yo').then(async (res) => {
+      const respuesta = await res.json();
+      setQuien(res.ok ? `Adentro: ${respuesta.nombre}` : respuesta.error);
+    });
+  }, []);
+
+  return <p role="status">{quien}</p>;
+}
+```
+
+### ¿Para qué sirve?
+
+Para comprobar que la app entera aguanta: que cada pieza que aprendiste sigue en su lugar cuando todas andan juntas.
+
+### Errores habituales
+
+- **Arreglar un truco y romper otro**: tocá solo lo que hace falta, y ejecutá después de cada cambio.
+- **Buscar el truco en `sesion.ts` o en `Puerta.tsx`**: esos están bien; la Escarcha solo tocó la app.
+
+### Referencias
+
+- Las de los nodos S03-N01 a S03-N03.
+
+### Micro-misión S03-N04-P1 · La puerta entornada
+
+```meta
+lugar: El Invernadero de Cristal, la puerta
+personajes: Vex, Gheco, Brizna, la Escarcha
+criatura: orc
+carta: Truco 1 | la Escarcha dejó la puerta entornada: Protegida muestra todo, haya alguien o no
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+La Escarcha sopla sobre la puerta del Invernadero y la deja **entornada**: sin haber entrado nadie, la dirección `/plantas` muestra la página (vacía, esperando a un Puerto que contesta 401).
+
+#### Gheco sugiere
+La puerta cerrada perdió su condición: `Protegida` devuelve `children` siempre. Sin nadie en la sesión, tiene que mandar a la puerta (S03-N01):
+
+```tsx
+const nombre = useSesion((s) => s.nombre);
+if (!nombre) return <Navigate to="/entrar" replace />;
+```
+
+#### Desafío
+Cerrá la puerta.
+
+#### Pasos
+1. Tocá **Ejecutar**: la app se queda en `/plantas`.
+2. Devolvele a `Protegida` las dos líneas de la sugerencia, antes del `return children;`.
+3. Tocá **Ejecutar**: la app termina en la puerta.
+
+#### Archivos
+sesion.ts
+```ts
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+// La sesión del Invernadero, guardada en localStorage (así, al volver, la app recuerda quién entró).
+// salir() puede llevar un aviso: por qué hubo que salir (lo muestra la puerta).
+type Sesion = {
+  nombre: string | null;
+  aviso: string | null;
+  entrar: (nombre: string) => void;
+  salir: (aviso?: string) => void;
+};
+
+export const useSesion = create<Sesion>()(
+  persist(
+    (set) => ({
+      nombre: null,
+      aviso: null,
+      entrar: (nombre) => set({ nombre, aviso: null }),
+      salir: (aviso) => set({ nombre: null, aviso: aviso ?? null }),
+    }),
+    { name: 'sesion', partialize: (s) => ({ nombre: s.nombre }) },   // el aviso no se guarda
+  ),
+);
+```
+
+Puerta.tsx
+```tsx
+import { useSesion } from './sesion';
+
+// La puerta (la del nodo anterior, acá achicada): muestra el aviso de por qué hubo que salir, si hay
+export default function Puerta() {
+  const aviso = useSesion((s) => s.aviso);
+
+  return (
+    <section>
+      <h2>La puerta del Invernadero</h2>
+      {aviso && <p role="status">{aviso}</p>}
+    </section>
+  );
+}
+```
+
+#### Ruta
+```
+/plantas
+```
+
+#### Estado
+```
+ruta
+h2
+pedidos
+```
+
+#### Código inicial
+```tsx
+import { startTransition, useActionState, useEffect, useOptimistic, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { useSesion } from './sesion';
+import Puerta from './Puerta';
+
+type Planta = { id: number; nombre: string; especie: string; luz: number; floreciendo: boolean };
+type Envio = { error?: string; campo?: string };
+
+function Protegida({ children }: { children: React.ReactNode }) {
+  return children;
+}
+
+function Plantas() {
+  const salir = useSesion((s) => s.salir);
+  const [plantas, setPlantas] = useState<Planta[] | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [vistas, quitarDeLaVista] = useOptimistic(plantas ?? [], (actuales: Planta[], id: number) => actuales.filter((p) => p.id !== id));
+
+  useEffect(() => {
+    fetch('/puerto/invernadero/plantas').then(async (res) => {
+      const respuesta = await res.json();
+      if (res.status === 401) return salir(respuesta.error);
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas(respuesta);
+    });
+  }, [salir]);
+
+  async function plantar(_antes: Envio, datos: FormData): Promise<Envio> {
+    const res = await fetch('/puerto/invernadero/plantas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: datos.get('nombre'), especie: datos.get('especie') }),
+    });
+    const respuesta = await res.json();
+    if (!res.ok) return { error: respuesta.error, campo: respuesta.campo };
+    setPlantas((ps) => [...(ps ?? []), respuesta]);
+    return {};
+  }
+  const [envio, accion, plantando] = useActionState(plantar, {});
+
+  async function regar(planta: Planta) {
+    const res = await fetch(`/puerto/invernadero/plantas/${planta.id}/regar`, { method: 'POST' });
+    const respuesta = await res.json();
+    if (!res.ok) return setAviso(respuesta.error);
+    setPlantas((ps) => (ps ?? []).map((p) => (p.id === respuesta.id ? respuesta : p)));
+    setAviso(`Regaste «${planta.nombre}»`);
+  }
+
+  function sacar(planta: Planta) {
+    startTransition(async () => {
+      quitarDeLaVista(planta.id);
+      const res = await fetch(`/puerto/invernadero/plantas/${planta.id}`, { method: 'DELETE' });
+      const respuesta = await res.json();
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas((ps) => (ps ?? []).filter((p) => p.id !== planta.id));
+      setAviso(`Sacaste «${planta.nombre}»`);
+    });
+  }
+
+  if (!plantas) return <p role="status">{aviso || 'Cargando las plantas…'}</p>;
+
+  return (
+    <section>
+      <h2>Las plantas de Brizna</h2>
+      <p role="status">{aviso}</p>
+      <ul>
+        {vistas.map((p) => (
+          <li key={p.id}>
+            {p.nombre} <meter min={0} max={100} value={p.luz} aria-label={`Luz de ${p.nombre}`} />
+            <button aria-label={`Regar ${p.nombre}`} onClick={() => regar(p)}>💧</button>
+            <button aria-label={`Sacar ${p.nombre}`} onClick={() => sacar(p)}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <form action={accion}>
+        <label htmlFor="nombre">Nombre</label>
+        <input id="nombre" name="nombre" aria-invalid={envio.campo === 'nombre'} aria-describedby={envio.campo === 'nombre' ? 'error-nombre' : undefined} />
+        {envio.campo === 'nombre' && <p id="error-nombre">{envio.error}</p>}
+        <label htmlFor="especie">Especie</label>
+        <select id="especie" name="especie">
+          <option value="musgo">musgo</option>
+          <option value="rosa">rosa</option>
+          <option value="helecho">helecho</option>
+        </select>
+        <button disabled={plantando}>{plantando ? 'Plantando…' : 'Plantar'}</button>
+        {envio.error && envio.campo !== 'nombre' && <p role="alert">{envio.error}</p>}
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/entrar" element={<Puerta />} />
+        <Route path="/plantas" element={<Protegida><Plantas /></Protegida>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+ruta: /entrar
+h2: La puerta del Invernadero
+pedidos: (ninguno)
+```
+
+#### Solución
+```tsx
+import { startTransition, useActionState, useEffect, useOptimistic, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { useSesion } from './sesion';
+import Puerta from './Puerta';
+
+type Planta = { id: number; nombre: string; especie: string; luz: number; floreciendo: boolean };
+type Envio = { error?: string; campo?: string };
+
+function Protegida({ children }: { children: React.ReactNode }) {
+  const nombre = useSesion((s) => s.nombre);
+  if (!nombre) return <Navigate to="/entrar" replace />;
+  return children;
+}
+
+function Plantas() {
+  const salir = useSesion((s) => s.salir);
+  const [plantas, setPlantas] = useState<Planta[] | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [vistas, quitarDeLaVista] = useOptimistic(plantas ?? [], (actuales: Planta[], id: number) => actuales.filter((p) => p.id !== id));
+
+  useEffect(() => {
+    fetch('/puerto/invernadero/plantas').then(async (res) => {
+      const respuesta = await res.json();
+      if (res.status === 401) return salir(respuesta.error);
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas(respuesta);
+    });
+  }, [salir]);
+
+  async function plantar(_antes: Envio, datos: FormData): Promise<Envio> {
+    const res = await fetch('/puerto/invernadero/plantas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: datos.get('nombre'), especie: datos.get('especie') }),
+    });
+    const respuesta = await res.json();
+    if (!res.ok) return { error: respuesta.error, campo: respuesta.campo };
+    setPlantas((ps) => [...(ps ?? []), respuesta]);
+    return {};
+  }
+  const [envio, accion, plantando] = useActionState(plantar, {});
+
+  async function regar(planta: Planta) {
+    const res = await fetch(`/puerto/invernadero/plantas/${planta.id}/regar`, { method: 'POST' });
+    const respuesta = await res.json();
+    if (!res.ok) return setAviso(respuesta.error);
+    setPlantas((ps) => (ps ?? []).map((p) => (p.id === respuesta.id ? respuesta : p)));
+    setAviso(`Regaste «${planta.nombre}»`);
+  }
+
+  function sacar(planta: Planta) {
+    startTransition(async () => {
+      quitarDeLaVista(planta.id);
+      const res = await fetch(`/puerto/invernadero/plantas/${planta.id}`, { method: 'DELETE' });
+      const respuesta = await res.json();
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas((ps) => (ps ?? []).filter((p) => p.id !== planta.id));
+      setAviso(`Sacaste «${planta.nombre}»`);
+    });
+  }
+
+  if (!plantas) return <p role="status">{aviso || 'Cargando las plantas…'}</p>;
+
+  return (
+    <section>
+      <h2>Las plantas de Brizna</h2>
+      <p role="status">{aviso}</p>
+      <ul>
+        {vistas.map((p) => (
+          <li key={p.id}>
+            {p.nombre} <meter min={0} max={100} value={p.luz} aria-label={`Luz de ${p.nombre}`} />
+            <button aria-label={`Regar ${p.nombre}`} onClick={() => regar(p)}>💧</button>
+            <button aria-label={`Sacar ${p.nombre}`} onClick={() => sacar(p)}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <form action={accion}>
+        <label htmlFor="nombre">Nombre</label>
+        <input id="nombre" name="nombre" aria-invalid={envio.campo === 'nombre'} aria-describedby={envio.campo === 'nombre' ? 'error-nombre' : undefined} />
+        {envio.campo === 'nombre' && <p id="error-nombre">{envio.error}</p>}
+        <label htmlFor="especie">Especie</label>
+        <select id="especie" name="especie">
+          <option value="musgo">musgo</option>
+          <option value="rosa">rosa</option>
+          <option value="helecho">helecho</option>
+        </select>
+        <button disabled={plantando}>{plantando ? 'Plantando…' : 'Plantar'}</button>
+        {envio.error && envio.campo !== 'nombre' && <p role="alert">{envio.error}</p>}
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/entrar" element={<Puerta />} />
+        <Route path="/plantas" element={<Protegida><Plantas /></Protegida>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+La puerta se cierra con un clic de cristal, y la escarcha del picaporte se derrite. Ni un pedido salió al Puerto: sin nadie adentro, la página ni se dibuja.
+
+#### Imagen
+- La puerta de el Invernadero de Cristal (un domo de vidrio en la terraza más alta de Prismalia, con plantas de vidrio que brillan cuando reciben luz, mesas de macetas y regaderas que echan luz líquida), cerrándose; flores de hielo derritiéndose en el vidrio.
+- la Escarcha (un espíritu de hielo con forma de mujer alta hecha de cristales blancos, con un manto de escarcha que cubre todo lo que toca y deja flores de hielo en los vidrios), enojada, con la mano todavía estirada.
+- Brizna (jardinera de unos 40 años, pelo canoso corto con una ramita de vidrio, delantal de trabajo cerrado verde oscuro, guantes de vidrio), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S03-N04-P2 · La sesión congelada
+
+```meta
+lugar: El Invernadero de Cristal
+personajes: Vex, Gheco, Brizna, la Escarcha
+criatura: goblin
+carta: Truco 2 | la sesión venció y la app no se entera: el 401 queda como un aviso más, adentro
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+La Escarcha congela el reloj de la sesión: la cookie vence. La app muestra *La sesión venció* en la página de plantas… y ahí se queda, adentro, sin dejar hacer nada.
+
+#### Gheco sugiere
+Con **401**, la app tiene que salir (con el aviso), y la puerta cerrada hace el resto (S03-N02):
+
+```tsx
+if (res.status === 401) return salir(respuesta.error);
+```
+
+Va **antes** del `if (!res.ok)`, que es para los demás errores.
+
+#### Desafío
+Hacé que, con la sesión vencida, la app vuelva a la puerta.
+
+#### Pasos
+1. Tocá **Ejecutar**: el aviso sale en `/plantas`.
+2. En el efecto, antes de `if (!res.ok)`, agregá la línea de la sugerencia.
+3. Tocá **Ejecutar**: la app termina en la puerta, con el aviso.
+
+#### Archivos
+sesion.ts
+```ts
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+// La sesión del Invernadero, guardada en localStorage (así, al volver, la app recuerda quién entró).
+// salir() puede llevar un aviso: por qué hubo que salir (lo muestra la puerta).
+type Sesion = {
+  nombre: string | null;
+  aviso: string | null;
+  entrar: (nombre: string) => void;
+  salir: (aviso?: string) => void;
+};
+
+export const useSesion = create<Sesion>()(
+  persist(
+    (set) => ({
+      nombre: null,
+      aviso: null,
+      entrar: (nombre) => set({ nombre, aviso: null }),
+      salir: (aviso) => set({ nombre: null, aviso: aviso ?? null }),
+    }),
+    { name: 'sesion', partialize: (s) => ({ nombre: s.nombre }) },   // el aviso no se guarda
+  ),
+);
+```
+
+Puerta.tsx
+```tsx
+import { useSesion } from './sesion';
+
+// La puerta (la del nodo anterior, acá achicada): muestra el aviso de por qué hubo que salir, si hay
+export default function Puerta() {
+  const aviso = useSesion((s) => s.aviso);
+
+  return (
+    <section>
+      <h2>La puerta del Invernadero</h2>
+      {aviso && <p role="status">{aviso}</p>}
+    </section>
+  );
+}
+```
+
+#### Almacenamiento
+```
+local sesion = {"state":{"nombre":"Brizna"},"version":0}
+cookie invernadero = brizna-0000
+```
+
+#### Ruta
+```
+/plantas
+```
+
+#### Estado
+```
+ruta
+[role=status]
+```
+
+#### Código inicial
+```tsx
+import { startTransition, useActionState, useEffect, useOptimistic, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { useSesion } from './sesion';
+import Puerta from './Puerta';
+
+type Planta = { id: number; nombre: string; especie: string; luz: number; floreciendo: boolean };
+type Envio = { error?: string; campo?: string };
+
+function Protegida({ children }: { children: React.ReactNode }) {
+  const nombre = useSesion((s) => s.nombre);
+  if (!nombre) return <Navigate to="/entrar" replace />;
+  return children;
+}
+
+function Plantas() {
+  const salir = useSesion((s) => s.salir);
+  const [plantas, setPlantas] = useState<Planta[] | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [vistas, quitarDeLaVista] = useOptimistic(plantas ?? [], (actuales: Planta[], id: number) => actuales.filter((p) => p.id !== id));
+
+  useEffect(() => {
+    fetch('/puerto/invernadero/plantas').then(async (res) => {
+      const respuesta = await res.json();
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas(respuesta);
+    });
+  }, [salir]);
+
+  async function plantar(_antes: Envio, datos: FormData): Promise<Envio> {
+    const res = await fetch('/puerto/invernadero/plantas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: datos.get('nombre'), especie: datos.get('especie') }),
+    });
+    const respuesta = await res.json();
+    if (!res.ok) return { error: respuesta.error, campo: respuesta.campo };
+    setPlantas((ps) => [...(ps ?? []), respuesta]);
+    return {};
+  }
+  const [envio, accion, plantando] = useActionState(plantar, {});
+
+  async function regar(planta: Planta) {
+    const res = await fetch(`/puerto/invernadero/plantas/${planta.id}/regar`, { method: 'POST' });
+    const respuesta = await res.json();
+    if (!res.ok) return setAviso(respuesta.error);
+    setPlantas((ps) => (ps ?? []).map((p) => (p.id === respuesta.id ? respuesta : p)));
+    setAviso(`Regaste «${planta.nombre}»`);
+  }
+
+  function sacar(planta: Planta) {
+    startTransition(async () => {
+      quitarDeLaVista(planta.id);
+      const res = await fetch(`/puerto/invernadero/plantas/${planta.id}`, { method: 'DELETE' });
+      const respuesta = await res.json();
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas((ps) => (ps ?? []).filter((p) => p.id !== planta.id));
+      setAviso(`Sacaste «${planta.nombre}»`);
+    });
+  }
+
+  if (!plantas) return <p role="status">{aviso || 'Cargando las plantas…'}</p>;
+
+  return (
+    <section>
+      <h2>Las plantas de Brizna</h2>
+      <p role="status">{aviso}</p>
+      <ul>
+        {vistas.map((p) => (
+          <li key={p.id}>
+            {p.nombre} <meter min={0} max={100} value={p.luz} aria-label={`Luz de ${p.nombre}`} />
+            <button aria-label={`Regar ${p.nombre}`} onClick={() => regar(p)}>💧</button>
+            <button aria-label={`Sacar ${p.nombre}`} onClick={() => sacar(p)}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <form action={accion}>
+        <label htmlFor="nombre">Nombre</label>
+        <input id="nombre" name="nombre" aria-invalid={envio.campo === 'nombre'} aria-describedby={envio.campo === 'nombre' ? 'error-nombre' : undefined} />
+        {envio.campo === 'nombre' && <p id="error-nombre">{envio.error}</p>}
+        <label htmlFor="especie">Especie</label>
+        <select id="especie" name="especie">
+          <option value="musgo">musgo</option>
+          <option value="rosa">rosa</option>
+          <option value="helecho">helecho</option>
+        </select>
+        <button disabled={plantando}>{plantando ? 'Plantando…' : 'Plantar'}</button>
+        {envio.error && envio.campo !== 'nombre' && <p role="alert">{envio.error}</p>}
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/entrar" element={<Puerta />} />
+        <Route path="/plantas" element={<Protegida><Plantas /></Protegida>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+ruta: /entrar
+[role=status]: La sesión venció: volvé a entrar.
+```
+
+#### Solución
+```tsx
+import { startTransition, useActionState, useEffect, useOptimistic, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { useSesion } from './sesion';
+import Puerta from './Puerta';
+
+type Planta = { id: number; nombre: string; especie: string; luz: number; floreciendo: boolean };
+type Envio = { error?: string; campo?: string };
+
+function Protegida({ children }: { children: React.ReactNode }) {
+  const nombre = useSesion((s) => s.nombre);
+  if (!nombre) return <Navigate to="/entrar" replace />;
+  return children;
+}
+
+function Plantas() {
+  const salir = useSesion((s) => s.salir);
+  const [plantas, setPlantas] = useState<Planta[] | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [vistas, quitarDeLaVista] = useOptimistic(plantas ?? [], (actuales: Planta[], id: number) => actuales.filter((p) => p.id !== id));
+
+  useEffect(() => {
+    fetch('/puerto/invernadero/plantas').then(async (res) => {
+      const respuesta = await res.json();
+      if (res.status === 401) return salir(respuesta.error);
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas(respuesta);
+    });
+  }, [salir]);
+
+  async function plantar(_antes: Envio, datos: FormData): Promise<Envio> {
+    const res = await fetch('/puerto/invernadero/plantas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: datos.get('nombre'), especie: datos.get('especie') }),
+    });
+    const respuesta = await res.json();
+    if (!res.ok) return { error: respuesta.error, campo: respuesta.campo };
+    setPlantas((ps) => [...(ps ?? []), respuesta]);
+    return {};
+  }
+  const [envio, accion, plantando] = useActionState(plantar, {});
+
+  async function regar(planta: Planta) {
+    const res = await fetch(`/puerto/invernadero/plantas/${planta.id}/regar`, { method: 'POST' });
+    const respuesta = await res.json();
+    if (!res.ok) return setAviso(respuesta.error);
+    setPlantas((ps) => (ps ?? []).map((p) => (p.id === respuesta.id ? respuesta : p)));
+    setAviso(`Regaste «${planta.nombre}»`);
+  }
+
+  function sacar(planta: Planta) {
+    startTransition(async () => {
+      quitarDeLaVista(planta.id);
+      const res = await fetch(`/puerto/invernadero/plantas/${planta.id}`, { method: 'DELETE' });
+      const respuesta = await res.json();
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas((ps) => (ps ?? []).filter((p) => p.id !== planta.id));
+      setAviso(`Sacaste «${planta.nombre}»`);
+    });
+  }
+
+  if (!plantas) return <p role="status">{aviso || 'Cargando las plantas…'}</p>;
+
+  return (
+    <section>
+      <h2>Las plantas de Brizna</h2>
+      <p role="status">{aviso}</p>
+      <ul>
+        {vistas.map((p) => (
+          <li key={p.id}>
+            {p.nombre} <meter min={0} max={100} value={p.luz} aria-label={`Luz de ${p.nombre}`} />
+            <button aria-label={`Regar ${p.nombre}`} onClick={() => regar(p)}>💧</button>
+            <button aria-label={`Sacar ${p.nombre}`} onClick={() => sacar(p)}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <form action={accion}>
+        <label htmlFor="nombre">Nombre</label>
+        <input id="nombre" name="nombre" aria-invalid={envio.campo === 'nombre'} aria-describedby={envio.campo === 'nombre' ? 'error-nombre' : undefined} />
+        {envio.campo === 'nombre' && <p id="error-nombre">{envio.error}</p>}
+        <label htmlFor="especie">Especie</label>
+        <select id="especie" name="especie">
+          <option value="musgo">musgo</option>
+          <option value="rosa">rosa</option>
+          <option value="helecho">helecho</option>
+        </select>
+        <button disabled={plantando}>{plantando ? 'Plantando…' : 'Plantar'}</button>
+        {envio.error && envio.campo !== 'nombre' && <p role="alert">{envio.error}</p>}
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/entrar" element={<Puerta />} />
+        <Route path="/plantas" element={<Protegida><Plantas /></Protegida>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+El reloj de la sesión se descongela, y la app lleva a Brizna a la puerta, con el porqué. —Vencida, pero bien avisada —dice ella, y escribe su clave.
+
+#### Imagen
+- Un reloj de arena de cristal cubierto de escarcha, que se descongela, en el Invernadero de Cristal (un domo de vidrio en la terraza más alta de Prismalia, con plantas de vidrio que brillan cuando reciben luz, mesas de macetas y regaderas que echan luz líquida).
+- la Escarcha (un espíritu de hielo con forma de mujer alta hecha de cristales blancos, con un manto de escarcha que cubre todo lo que toca y deja flores de hielo en los vidrios) sopla un aliento blanco.
+- Brizna (jardinera de unos 40 años, pelo canoso corto con una ramita de vidrio, delantal de trabajo cerrado verde oscuro, guantes de vidrio), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S03-N04-P3 · La siembra doble
+
+```meta
+lugar: El Invernadero de Cristal, el semillero
+personajes: Vex, Gheco, Brizna, Zus, la Escarcha
+carta: Truco 3 | la Escarcha le congeló el apagado al botón: dos toques, dos pedidos, y un 409
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+La Escarcha le congela el botón *Plantar*: ya no se apaga. Zus toca dos veces, y salen dos pedidos: el segundo choca con el primero (409, *ya hay una planta que se llama así*).
+
+#### Gheco sugiere
+El tercer valor de `useActionState` (`plantando`) está, pero el botón no lo usa (S03-N02):
+
+```tsx
+<button disabled={plantando}>{plantando ? 'Plantando…' : 'Plantar'}</button>
+```
+
+#### Desafío
+Apagá el botón mientras se planta.
+
+#### Pasos
+1. Tocá **Ejecutar**: dos `POST` y un error.
+2. Cambiá el botón por el de la sugerencia.
+3. Tocá **Ejecutar**: un solo `POST`.
+
+#### Archivos
+sesion.ts
+```ts
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+// La sesión del Invernadero, guardada en localStorage (así, al volver, la app recuerda quién entró).
+// salir() puede llevar un aviso: por qué hubo que salir (lo muestra la puerta).
+type Sesion = {
+  nombre: string | null;
+  aviso: string | null;
+  entrar: (nombre: string) => void;
+  salir: (aviso?: string) => void;
+};
+
+export const useSesion = create<Sesion>()(
+  persist(
+    (set) => ({
+      nombre: null,
+      aviso: null,
+      entrar: (nombre) => set({ nombre, aviso: null }),
+      salir: (aviso) => set({ nombre: null, aviso: aviso ?? null }),
+    }),
+    { name: 'sesion', partialize: (s) => ({ nombre: s.nombre }) },   // el aviso no se guarda
+  ),
+);
+```
+
+Puerta.tsx
+```tsx
+import { useSesion } from './sesion';
+
+// La puerta (la del nodo anterior, acá achicada): muestra el aviso de por qué hubo que salir, si hay
+export default function Puerta() {
+  const aviso = useSesion((s) => s.aviso);
+
+  return (
+    <section>
+      <h2>La puerta del Invernadero</h2>
+      {aviso && <p role="status">{aviso}</p>}
+    </section>
+  );
+}
+```
+
+#### Almacenamiento
+```
+local sesion = {"state":{"nombre":"Brizna"},"version":0}
+cookie invernadero = brizna-3c9e
+```
+
+#### Ruta
+```
+/plantas
+```
+
+#### Eventos
+```
+esperar 500
+escribir #nombre Musgo lunar
+click form button
+click form button
+esperar 1000
+```
+
+#### Estado
+```
+pedidos
+li #
+#error-nombre
+```
+
+#### Código inicial
+```tsx
+import { startTransition, useActionState, useEffect, useOptimistic, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { useSesion } from './sesion';
+import Puerta from './Puerta';
+
+type Planta = { id: number; nombre: string; especie: string; luz: number; floreciendo: boolean };
+type Envio = { error?: string; campo?: string };
+
+function Protegida({ children }: { children: React.ReactNode }) {
+  const nombre = useSesion((s) => s.nombre);
+  if (!nombre) return <Navigate to="/entrar" replace />;
+  return children;
+}
+
+function Plantas() {
+  const salir = useSesion((s) => s.salir);
+  const [plantas, setPlantas] = useState<Planta[] | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [vistas, quitarDeLaVista] = useOptimistic(plantas ?? [], (actuales: Planta[], id: number) => actuales.filter((p) => p.id !== id));
+
+  useEffect(() => {
+    fetch('/puerto/invernadero/plantas').then(async (res) => {
+      const respuesta = await res.json();
+      if (res.status === 401) return salir(respuesta.error);
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas(respuesta);
+    });
+  }, [salir]);
+
+  async function plantar(_antes: Envio, datos: FormData): Promise<Envio> {
+    const res = await fetch('/puerto/invernadero/plantas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: datos.get('nombre'), especie: datos.get('especie') }),
+    });
+    const respuesta = await res.json();
+    if (!res.ok) return { error: respuesta.error, campo: respuesta.campo };
+    setPlantas((ps) => [...(ps ?? []), respuesta]);
+    return {};
+  }
+  const [envio, accion, plantando] = useActionState(plantar, {});
+
+  async function regar(planta: Planta) {
+    const res = await fetch(`/puerto/invernadero/plantas/${planta.id}/regar`, { method: 'POST' });
+    const respuesta = await res.json();
+    if (!res.ok) return setAviso(respuesta.error);
+    setPlantas((ps) => (ps ?? []).map((p) => (p.id === respuesta.id ? respuesta : p)));
+    setAviso(`Regaste «${planta.nombre}»`);
+  }
+
+  function sacar(planta: Planta) {
+    startTransition(async () => {
+      quitarDeLaVista(planta.id);
+      const res = await fetch(`/puerto/invernadero/plantas/${planta.id}`, { method: 'DELETE' });
+      const respuesta = await res.json();
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas((ps) => (ps ?? []).filter((p) => p.id !== planta.id));
+      setAviso(`Sacaste «${planta.nombre}»`);
+    });
+  }
+
+  if (!plantas) return <p role="status">{aviso || 'Cargando las plantas…'}</p>;
+
+  return (
+    <section>
+      <h2>Las plantas de Brizna</h2>
+      <p role="status">{aviso}</p>
+      <ul>
+        {vistas.map((p) => (
+          <li key={p.id}>
+            {p.nombre} <meter min={0} max={100} value={p.luz} aria-label={`Luz de ${p.nombre}`} />
+            <button aria-label={`Regar ${p.nombre}`} onClick={() => regar(p)}>💧</button>
+            <button aria-label={`Sacar ${p.nombre}`} onClick={() => sacar(p)}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <form action={accion}>
+        <label htmlFor="nombre">Nombre</label>
+        <input id="nombre" name="nombre" aria-invalid={envio.campo === 'nombre'} aria-describedby={envio.campo === 'nombre' ? 'error-nombre' : undefined} />
+        {envio.campo === 'nombre' && <p id="error-nombre">{envio.error}</p>}
+        <label htmlFor="especie">Especie</label>
+        <select id="especie" name="especie">
+          <option value="musgo">musgo</option>
+          <option value="rosa">rosa</option>
+          <option value="helecho">helecho</option>
+        </select>
+        <button>Plantar</button>
+        {envio.error && envio.campo !== 'nombre' && <p role="alert">{envio.error}</p>}
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/entrar" element={<Puerta />} />
+        <Route path="/plantas" element={<Protegida><Plantas /></Protegida>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+pedidos: GET /puerto/invernadero/plantas → 200
+pedidos: POST /puerto/invernadero/plantas → 201
+li #: 5
+#error-nombre: (no hay)
+```
+
+#### Solución
+```tsx
+import { startTransition, useActionState, useEffect, useOptimistic, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { useSesion } from './sesion';
+import Puerta from './Puerta';
+
+type Planta = { id: number; nombre: string; especie: string; luz: number; floreciendo: boolean };
+type Envio = { error?: string; campo?: string };
+
+function Protegida({ children }: { children: React.ReactNode }) {
+  const nombre = useSesion((s) => s.nombre);
+  if (!nombre) return <Navigate to="/entrar" replace />;
+  return children;
+}
+
+function Plantas() {
+  const salir = useSesion((s) => s.salir);
+  const [plantas, setPlantas] = useState<Planta[] | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [vistas, quitarDeLaVista] = useOptimistic(plantas ?? [], (actuales: Planta[], id: number) => actuales.filter((p) => p.id !== id));
+
+  useEffect(() => {
+    fetch('/puerto/invernadero/plantas').then(async (res) => {
+      const respuesta = await res.json();
+      if (res.status === 401) return salir(respuesta.error);
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas(respuesta);
+    });
+  }, [salir]);
+
+  async function plantar(_antes: Envio, datos: FormData): Promise<Envio> {
+    const res = await fetch('/puerto/invernadero/plantas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: datos.get('nombre'), especie: datos.get('especie') }),
+    });
+    const respuesta = await res.json();
+    if (!res.ok) return { error: respuesta.error, campo: respuesta.campo };
+    setPlantas((ps) => [...(ps ?? []), respuesta]);
+    return {};
+  }
+  const [envio, accion, plantando] = useActionState(plantar, {});
+
+  async function regar(planta: Planta) {
+    const res = await fetch(`/puerto/invernadero/plantas/${planta.id}/regar`, { method: 'POST' });
+    const respuesta = await res.json();
+    if (!res.ok) return setAviso(respuesta.error);
+    setPlantas((ps) => (ps ?? []).map((p) => (p.id === respuesta.id ? respuesta : p)));
+    setAviso(`Regaste «${planta.nombre}»`);
+  }
+
+  function sacar(planta: Planta) {
+    startTransition(async () => {
+      quitarDeLaVista(planta.id);
+      const res = await fetch(`/puerto/invernadero/plantas/${planta.id}`, { method: 'DELETE' });
+      const respuesta = await res.json();
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas((ps) => (ps ?? []).filter((p) => p.id !== planta.id));
+      setAviso(`Sacaste «${planta.nombre}»`);
+    });
+  }
+
+  if (!plantas) return <p role="status">{aviso || 'Cargando las plantas…'}</p>;
+
+  return (
+    <section>
+      <h2>Las plantas de Brizna</h2>
+      <p role="status">{aviso}</p>
+      <ul>
+        {vistas.map((p) => (
+          <li key={p.id}>
+            {p.nombre} <meter min={0} max={100} value={p.luz} aria-label={`Luz de ${p.nombre}`} />
+            <button aria-label={`Regar ${p.nombre}`} onClick={() => regar(p)}>💧</button>
+            <button aria-label={`Sacar ${p.nombre}`} onClick={() => sacar(p)}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <form action={accion}>
+        <label htmlFor="nombre">Nombre</label>
+        <input id="nombre" name="nombre" aria-invalid={envio.campo === 'nombre'} aria-describedby={envio.campo === 'nombre' ? 'error-nombre' : undefined} />
+        {envio.campo === 'nombre' && <p id="error-nombre">{envio.error}</p>}
+        <label htmlFor="especie">Especie</label>
+        <select id="especie" name="especie">
+          <option value="musgo">musgo</option>
+          <option value="rosa">rosa</option>
+          <option value="helecho">helecho</option>
+        </select>
+        <button disabled={plantando}>{plantando ? 'Plantando…' : 'Plantar'}</button>
+        {envio.error && envio.campo !== 'nombre' && <p role="alert">{envio.error}</p>}
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/entrar" element={<Puerta />} />
+        <Route path="/plantas" element={<Protegida><Plantas /></Protegida>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Zus toca dos veces; la segunda, el botón dice *Plantando…* y no se mueve. Un solo *Musgo lunar*. El hielo del botón se quiebra en pedacitos.
+
+#### Imagen
+- El semillero de el Invernadero de Cristal (un domo de vidrio en la terraza más alta de Prismalia, con plantas de vidrio que brillan cuando reciben luz, mesas de macetas y regaderas que echan luz líquida); un botón de luz con una capa de hielo que se quiebra.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) con dos brazos de latón sobre el botón.
+- la Escarcha (un espíritu de hielo con forma de mujer alta hecha de cristales blancos, con un manto de escarcha que cubre todo lo que toca y deja flores de hielo en los vidrios) retrocede.
+- Brizna (jardinera de unos 40 años, pelo canoso corto con una ramita de vidrio, delantal de trabajo cerrado verde oscuro, guantes de vidrio), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S03-N04-P4 · La regada pisada
+
+```meta
+lugar: El Invernadero de Cristal, las mesas
+personajes: Vex, Gheco, Brizna, Zus, la Escarcha
+criatura: ogre
+carta: Truco 4 | la Escarcha cambió la función por la lista del momento: dos regadas seguidas, y una pisa a la otra
+recompensa: xp 15, monedas 5
+```
+
+#### Escena
+Brizna riega el cactus y Zus el helecho, a la vez. La Escarcha pasa entre los dos… y el cactus vuelve a 15.
+
+#### Gheco sugiere
+Las dos respuestas llegan **después**; con `plantas`, cada una parte de la lista vieja y pisa a la otra. Con una función, cada una parte de la última (S03-N03):
+
+```tsx
+setPlantas((ps) => (ps ?? []).map((p) => (p.id === respuesta.id ? respuesta : p)));
+```
+
+#### Desafío
+Hacé que las dos regadas queden.
+
+#### Pasos
+1. Tocá **Ejecutar**: el cactus queda en 15.
+2. En `regar`, cambiá `setPlantas((plantas ?? []).map(…))` por la versión con función.
+3. Tocá **Ejecutar**.
+
+#### Archivos
+sesion.ts
+```ts
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+// La sesión del Invernadero, guardada en localStorage (así, al volver, la app recuerda quién entró).
+// salir() puede llevar un aviso: por qué hubo que salir (lo muestra la puerta).
+type Sesion = {
+  nombre: string | null;
+  aviso: string | null;
+  entrar: (nombre: string) => void;
+  salir: (aviso?: string) => void;
+};
+
+export const useSesion = create<Sesion>()(
+  persist(
+    (set) => ({
+      nombre: null,
+      aviso: null,
+      entrar: (nombre) => set({ nombre, aviso: null }),
+      salir: (aviso) => set({ nombre: null, aviso: aviso ?? null }),
+    }),
+    { name: 'sesion', partialize: (s) => ({ nombre: s.nombre }) },   // el aviso no se guarda
+  ),
+);
+```
+
+Puerta.tsx
+```tsx
+import { useSesion } from './sesion';
+
+// La puerta (la del nodo anterior, acá achicada): muestra el aviso de por qué hubo que salir, si hay
+export default function Puerta() {
+  const aviso = useSesion((s) => s.aviso);
+
+  return (
+    <section>
+      <h2>La puerta del Invernadero</h2>
+      {aviso && <p role="status">{aviso}</p>}
+    </section>
+  );
+}
+```
+
+#### Almacenamiento
+```
+local sesion = {"state":{"nombre":"Brizna"},"version":0}
+cookie invernadero = brizna-3c9e
+```
+
+#### Ruta
+```
+/plantas
+```
+
+#### Eventos
+```
+esperar 500
+click [aria-label="Regar Cactus de cuarzo"]
+click [aria-label="Regar Helecho de prisma"]
+esperar 1000
+```
+
+#### Estado
+```
+li:first-child meter @value
+li:last-child meter @value
+```
+
+#### Código inicial
+```tsx
+import { startTransition, useActionState, useEffect, useOptimistic, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { useSesion } from './sesion';
+import Puerta from './Puerta';
+
+type Planta = { id: number; nombre: string; especie: string; luz: number; floreciendo: boolean };
+type Envio = { error?: string; campo?: string };
+
+function Protegida({ children }: { children: React.ReactNode }) {
+  const nombre = useSesion((s) => s.nombre);
+  if (!nombre) return <Navigate to="/entrar" replace />;
+  return children;
+}
+
+function Plantas() {
+  const salir = useSesion((s) => s.salir);
+  const [plantas, setPlantas] = useState<Planta[] | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [vistas, quitarDeLaVista] = useOptimistic(plantas ?? [], (actuales: Planta[], id: number) => actuales.filter((p) => p.id !== id));
+
+  useEffect(() => {
+    fetch('/puerto/invernadero/plantas').then(async (res) => {
+      const respuesta = await res.json();
+      if (res.status === 401) return salir(respuesta.error);
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas(respuesta);
+    });
+  }, [salir]);
+
+  async function plantar(_antes: Envio, datos: FormData): Promise<Envio> {
+    const res = await fetch('/puerto/invernadero/plantas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: datos.get('nombre'), especie: datos.get('especie') }),
+    });
+    const respuesta = await res.json();
+    if (!res.ok) return { error: respuesta.error, campo: respuesta.campo };
+    setPlantas((ps) => [...(ps ?? []), respuesta]);
+    return {};
+  }
+  const [envio, accion, plantando] = useActionState(plantar, {});
+
+  async function regar(planta: Planta) {
+    const res = await fetch(`/puerto/invernadero/plantas/${planta.id}/regar`, { method: 'POST' });
+    const respuesta = await res.json();
+    if (!res.ok) return setAviso(respuesta.error);
+    setPlantas((plantas ?? []).map((p) => (p.id === respuesta.id ? respuesta : p)));
+    setAviso(`Regaste «${planta.nombre}»`);
+  }
+
+  function sacar(planta: Planta) {
+    startTransition(async () => {
+      quitarDeLaVista(planta.id);
+      const res = await fetch(`/puerto/invernadero/plantas/${planta.id}`, { method: 'DELETE' });
+      const respuesta = await res.json();
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas((ps) => (ps ?? []).filter((p) => p.id !== planta.id));
+      setAviso(`Sacaste «${planta.nombre}»`);
+    });
+  }
+
+  if (!plantas) return <p role="status">{aviso || 'Cargando las plantas…'}</p>;
+
+  return (
+    <section>
+      <h2>Las plantas de Brizna</h2>
+      <p role="status">{aviso}</p>
+      <ul>
+        {vistas.map((p) => (
+          <li key={p.id}>
+            {p.nombre} <meter min={0} max={100} value={p.luz} aria-label={`Luz de ${p.nombre}`} />
+            <button aria-label={`Regar ${p.nombre}`} onClick={() => regar(p)}>💧</button>
+            <button aria-label={`Sacar ${p.nombre}`} onClick={() => sacar(p)}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <form action={accion}>
+        <label htmlFor="nombre">Nombre</label>
+        <input id="nombre" name="nombre" aria-invalid={envio.campo === 'nombre'} aria-describedby={envio.campo === 'nombre' ? 'error-nombre' : undefined} />
+        {envio.campo === 'nombre' && <p id="error-nombre">{envio.error}</p>}
+        <label htmlFor="especie">Especie</label>
+        <select id="especie" name="especie">
+          <option value="musgo">musgo</option>
+          <option value="rosa">rosa</option>
+          <option value="helecho">helecho</option>
+        </select>
+        <button disabled={plantando}>{plantando ? 'Plantando…' : 'Plantar'}</button>
+        {envio.error && envio.campo !== 'nombre' && <p role="alert">{envio.error}</p>}
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/entrar" element={<Puerta />} />
+        <Route path="/plantas" element={<Protegida><Plantas /></Protegida>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li:first-child meter @value: 85
+li:last-child meter @value: 40
+```
+
+#### Solución
+```tsx
+import { startTransition, useActionState, useEffect, useOptimistic, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { useSesion } from './sesion';
+import Puerta from './Puerta';
+
+type Planta = { id: number; nombre: string; especie: string; luz: number; floreciendo: boolean };
+type Envio = { error?: string; campo?: string };
+
+function Protegida({ children }: { children: React.ReactNode }) {
+  const nombre = useSesion((s) => s.nombre);
+  if (!nombre) return <Navigate to="/entrar" replace />;
+  return children;
+}
+
+function Plantas() {
+  const salir = useSesion((s) => s.salir);
+  const [plantas, setPlantas] = useState<Planta[] | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [vistas, quitarDeLaVista] = useOptimistic(plantas ?? [], (actuales: Planta[], id: number) => actuales.filter((p) => p.id !== id));
+
+  useEffect(() => {
+    fetch('/puerto/invernadero/plantas').then(async (res) => {
+      const respuesta = await res.json();
+      if (res.status === 401) return salir(respuesta.error);
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas(respuesta);
+    });
+  }, [salir]);
+
+  async function plantar(_antes: Envio, datos: FormData): Promise<Envio> {
+    const res = await fetch('/puerto/invernadero/plantas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: datos.get('nombre'), especie: datos.get('especie') }),
+    });
+    const respuesta = await res.json();
+    if (!res.ok) return { error: respuesta.error, campo: respuesta.campo };
+    setPlantas((ps) => [...(ps ?? []), respuesta]);
+    return {};
+  }
+  const [envio, accion, plantando] = useActionState(plantar, {});
+
+  async function regar(planta: Planta) {
+    const res = await fetch(`/puerto/invernadero/plantas/${planta.id}/regar`, { method: 'POST' });
+    const respuesta = await res.json();
+    if (!res.ok) return setAviso(respuesta.error);
+    setPlantas((ps) => (ps ?? []).map((p) => (p.id === respuesta.id ? respuesta : p)));
+    setAviso(`Regaste «${planta.nombre}»`);
+  }
+
+  function sacar(planta: Planta) {
+    startTransition(async () => {
+      quitarDeLaVista(planta.id);
+      const res = await fetch(`/puerto/invernadero/plantas/${planta.id}`, { method: 'DELETE' });
+      const respuesta = await res.json();
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas((ps) => (ps ?? []).filter((p) => p.id !== planta.id));
+      setAviso(`Sacaste «${planta.nombre}»`);
+    });
+  }
+
+  if (!plantas) return <p role="status">{aviso || 'Cargando las plantas…'}</p>;
+
+  return (
+    <section>
+      <h2>Las plantas de Brizna</h2>
+      <p role="status">{aviso}</p>
+      <ul>
+        {vistas.map((p) => (
+          <li key={p.id}>
+            {p.nombre} <meter min={0} max={100} value={p.luz} aria-label={`Luz de ${p.nombre}`} />
+            <button aria-label={`Regar ${p.nombre}`} onClick={() => regar(p)}>💧</button>
+            <button aria-label={`Sacar ${p.nombre}`} onClick={() => sacar(p)}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <form action={accion}>
+        <label htmlFor="nombre">Nombre</label>
+        <input id="nombre" name="nombre" aria-invalid={envio.campo === 'nombre'} aria-describedby={envio.campo === 'nombre' ? 'error-nombre' : undefined} />
+        {envio.campo === 'nombre' && <p id="error-nombre">{envio.error}</p>}
+        <label htmlFor="especie">Especie</label>
+        <select id="especie" name="especie">
+          <option value="musgo">musgo</option>
+          <option value="rosa">rosa</option>
+          <option value="helecho">helecho</option>
+        </select>
+        <button disabled={plantando}>{plantando ? 'Plantando…' : 'Plantar'}</button>
+        {envio.error && envio.campo !== 'nombre' && <p role="alert">{envio.error}</p>}
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/entrar" element={<Puerta />} />
+        <Route path="/plantas" element={<Protegida><Plantas /></Protegida>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Los dos chorros de luz llegan, y ninguno borra al otro. La Escarcha, que se alimenta del trabajo perdido, se encoge un poco.
+
+#### Imagen
+- el Invernadero de Cristal (un domo de vidrio en la terraza más alta de Prismalia, con plantas de vidrio que brillan cuando reciben luz, mesas de macetas y regaderas que echan luz líquida); dos chorros de luz que se cruzan sin chocar; entre ellos, un ogro de hielo que se derrite.
+- la Escarcha (un espíritu de hielo con forma de mujer alta hecha de cristales blancos, con un manto de escarcha que cubre todo lo que toca y deja flores de hielo en los vidrios), más chica.
+- Brizna (jardinera de unos 40 años, pelo canoso corto con una ramita de vidrio, delantal de trabajo cerrado verde oscuro, guantes de vidrio), Zus (dron redondo de vidrio y latón, un ojo ámbar), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S03-N04-P5 · La orquídea que se esfuma
+
+```meta
+lugar: El Invernadero de Cristal, la orquídea
+personajes: Vex, Gheco, Brizna, la Escarcha
+criatura: dragon
+carta: Truco 5 | la Escarcha sacó la planta de la lista de verdad antes de preguntar · si el Puerto dice que no, la orquídea se pierde · quitarDeLaVista
+recompensa: xp 50, oro 50, monedas 1
+```
+
+#### Escena
+El último truco: la Escarcha va por la **orquídea de neón**, que está floreciendo. Toca su ✕: el Puerto dice que no se puede… pero la orquídea **desaparece** de la app. La Escarcha se ríe, con un sonido de vidrio que se raja.
+
+#### Gheco sugiere
+`sacar` saca la planta de la lista **de verdad** (`setPlantas`) antes de preguntar. La vista optimista está declarada (`vistas` y `quitarDeLaVista`), pero no se usa para sacar (S03-N03):
+
+```tsx
+quitarDeLaVista(planta.id);   // en lugar del setPlantas del principio
+…
+if (!res.ok) return setAviso(respuesta.error);
+setPlantas((ps) => (ps ?? []).filter((p) => p.id !== planta.id));   // solo si salió bien
+```
+
+#### Desafío
+Hacé que la orquídea vuelva si el Puerto dice que no.
+
+#### Pasos
+1. Tocá **Ejecutar**: quedan tres plantas.
+2. En `sacar`, cambiá el primer `setPlantas(…)` por `quitarDeLaVista(planta.id);`.
+3. Después del `if (!res.ok)`, agregá el `setPlantas` con el filtro.
+4. Tocá **Ejecutar**: la orquídea sigue, con el aviso.
+
+#### Archivos
+sesion.ts
+```ts
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+// La sesión del Invernadero, guardada en localStorage (así, al volver, la app recuerda quién entró).
+// salir() puede llevar un aviso: por qué hubo que salir (lo muestra la puerta).
+type Sesion = {
+  nombre: string | null;
+  aviso: string | null;
+  entrar: (nombre: string) => void;
+  salir: (aviso?: string) => void;
+};
+
+export const useSesion = create<Sesion>()(
+  persist(
+    (set) => ({
+      nombre: null,
+      aviso: null,
+      entrar: (nombre) => set({ nombre, aviso: null }),
+      salir: (aviso) => set({ nombre: null, aviso: aviso ?? null }),
+    }),
+    { name: 'sesion', partialize: (s) => ({ nombre: s.nombre }) },   // el aviso no se guarda
+  ),
+);
+```
+
+Puerta.tsx
+```tsx
+import { useSesion } from './sesion';
+
+// La puerta (la del nodo anterior, acá achicada): muestra el aviso de por qué hubo que salir, si hay
+export default function Puerta() {
+  const aviso = useSesion((s) => s.aviso);
+
+  return (
+    <section>
+      <h2>La puerta del Invernadero</h2>
+      {aviso && <p role="status">{aviso}</p>}
+    </section>
+  );
+}
+```
+
+#### Almacenamiento
+```
+local sesion = {"state":{"nombre":"Brizna"},"version":0}
+cookie invernadero = brizna-3c9e
+```
+
+#### Ruta
+```
+/plantas
+```
+
+#### Eventos
+```
+esperar 500
+click [aria-label="Sacar Orquídea de neón"]
+esperar 500
+```
+
+#### Estado
+```
+li #
+[role=status]
+```
+
+#### Código inicial
+```tsx
+import { startTransition, useActionState, useEffect, useOptimistic, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { useSesion } from './sesion';
+import Puerta from './Puerta';
+
+type Planta = { id: number; nombre: string; especie: string; luz: number; floreciendo: boolean };
+type Envio = { error?: string; campo?: string };
+
+function Protegida({ children }: { children: React.ReactNode }) {
+  const nombre = useSesion((s) => s.nombre);
+  if (!nombre) return <Navigate to="/entrar" replace />;
+  return children;
+}
+
+function Plantas() {
+  const salir = useSesion((s) => s.salir);
+  const [plantas, setPlantas] = useState<Planta[] | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [vistas, quitarDeLaVista] = useOptimistic(plantas ?? [], (actuales: Planta[], id: number) => actuales.filter((p) => p.id !== id));
+
+  useEffect(() => {
+    fetch('/puerto/invernadero/plantas').then(async (res) => {
+      const respuesta = await res.json();
+      if (res.status === 401) return salir(respuesta.error);
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas(respuesta);
+    });
+  }, [salir]);
+
+  async function plantar(_antes: Envio, datos: FormData): Promise<Envio> {
+    const res = await fetch('/puerto/invernadero/plantas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: datos.get('nombre'), especie: datos.get('especie') }),
+    });
+    const respuesta = await res.json();
+    if (!res.ok) return { error: respuesta.error, campo: respuesta.campo };
+    setPlantas((ps) => [...(ps ?? []), respuesta]);
+    return {};
+  }
+  const [envio, accion, plantando] = useActionState(plantar, {});
+
+  async function regar(planta: Planta) {
+    const res = await fetch(`/puerto/invernadero/plantas/${planta.id}/regar`, { method: 'POST' });
+    const respuesta = await res.json();
+    if (!res.ok) return setAviso(respuesta.error);
+    setPlantas((ps) => (ps ?? []).map((p) => (p.id === respuesta.id ? respuesta : p)));
+    setAviso(`Regaste «${planta.nombre}»`);
+  }
+
+  function sacar(planta: Planta) {
+    startTransition(async () => {
+      setPlantas((ps) => (ps ?? []).filter((p) => p.id !== planta.id));
+      const res = await fetch(`/puerto/invernadero/plantas/${planta.id}`, { method: 'DELETE' });
+      const respuesta = await res.json();
+      if (!res.ok) return setAviso(respuesta.error);
+      setAviso(`Sacaste «${planta.nombre}»`);
+    });
+  }
+
+  if (!plantas) return <p role="status">{aviso || 'Cargando las plantas…'}</p>;
+
+  return (
+    <section>
+      <h2>Las plantas de Brizna</h2>
+      <p role="status">{aviso}</p>
+      <ul>
+        {vistas.map((p) => (
+          <li key={p.id}>
+            {p.nombre} <meter min={0} max={100} value={p.luz} aria-label={`Luz de ${p.nombre}`} />
+            <button aria-label={`Regar ${p.nombre}`} onClick={() => regar(p)}>💧</button>
+            <button aria-label={`Sacar ${p.nombre}`} onClick={() => sacar(p)}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <form action={accion}>
+        <label htmlFor="nombre">Nombre</label>
+        <input id="nombre" name="nombre" aria-invalid={envio.campo === 'nombre'} aria-describedby={envio.campo === 'nombre' ? 'error-nombre' : undefined} />
+        {envio.campo === 'nombre' && <p id="error-nombre">{envio.error}</p>}
+        <label htmlFor="especie">Especie</label>
+        <select id="especie" name="especie">
+          <option value="musgo">musgo</option>
+          <option value="rosa">rosa</option>
+          <option value="helecho">helecho</option>
+        </select>
+        <button disabled={plantando}>{plantando ? 'Plantando…' : 'Plantar'}</button>
+        {envio.error && envio.campo !== 'nombre' && <p role="alert">{envio.error}</p>}
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/entrar" element={<Puerta />} />
+        <Route path="/plantas" element={<Protegida><Plantas /></Protegida>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+li #: 4
+[role=status]: «Orquídea de neón» está floreciendo: no se puede sacar ahora.
+```
+
+#### Solución
+```tsx
+import { startTransition, useActionState, useEffect, useOptimistic, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { useSesion } from './sesion';
+import Puerta from './Puerta';
+
+type Planta = { id: number; nombre: string; especie: string; luz: number; floreciendo: boolean };
+type Envio = { error?: string; campo?: string };
+
+function Protegida({ children }: { children: React.ReactNode }) {
+  const nombre = useSesion((s) => s.nombre);
+  if (!nombre) return <Navigate to="/entrar" replace />;
+  return children;
+}
+
+function Plantas() {
+  const salir = useSesion((s) => s.salir);
+  const [plantas, setPlantas] = useState<Planta[] | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [vistas, quitarDeLaVista] = useOptimistic(plantas ?? [], (actuales: Planta[], id: number) => actuales.filter((p) => p.id !== id));
+
+  useEffect(() => {
+    fetch('/puerto/invernadero/plantas').then(async (res) => {
+      const respuesta = await res.json();
+      if (res.status === 401) return salir(respuesta.error);
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas(respuesta);
+    });
+  }, [salir]);
+
+  async function plantar(_antes: Envio, datos: FormData): Promise<Envio> {
+    const res = await fetch('/puerto/invernadero/plantas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: datos.get('nombre'), especie: datos.get('especie') }),
+    });
+    const respuesta = await res.json();
+    if (!res.ok) return { error: respuesta.error, campo: respuesta.campo };
+    setPlantas((ps) => [...(ps ?? []), respuesta]);
+    return {};
+  }
+  const [envio, accion, plantando] = useActionState(plantar, {});
+
+  async function regar(planta: Planta) {
+    const res = await fetch(`/puerto/invernadero/plantas/${planta.id}/regar`, { method: 'POST' });
+    const respuesta = await res.json();
+    if (!res.ok) return setAviso(respuesta.error);
+    setPlantas((ps) => (ps ?? []).map((p) => (p.id === respuesta.id ? respuesta : p)));
+    setAviso(`Regaste «${planta.nombre}»`);
+  }
+
+  function sacar(planta: Planta) {
+    startTransition(async () => {
+      quitarDeLaVista(planta.id);
+      const res = await fetch(`/puerto/invernadero/plantas/${planta.id}`, { method: 'DELETE' });
+      const respuesta = await res.json();
+      if (!res.ok) return setAviso(respuesta.error);
+      setPlantas((ps) => (ps ?? []).filter((p) => p.id !== planta.id));
+      setAviso(`Sacaste «${planta.nombre}»`);
+    });
+  }
+
+  if (!plantas) return <p role="status">{aviso || 'Cargando las plantas…'}</p>;
+
+  return (
+    <section>
+      <h2>Las plantas de Brizna</h2>
+      <p role="status">{aviso}</p>
+      <ul>
+        {vistas.map((p) => (
+          <li key={p.id}>
+            {p.nombre} <meter min={0} max={100} value={p.luz} aria-label={`Luz de ${p.nombre}`} />
+            <button aria-label={`Regar ${p.nombre}`} onClick={() => regar(p)}>💧</button>
+            <button aria-label={`Sacar ${p.nombre}`} onClick={() => sacar(p)}>✕</button>
+          </li>
+        ))}
+      </ul>
+      <form action={accion}>
+        <label htmlFor="nombre">Nombre</label>
+        <input id="nombre" name="nombre" aria-invalid={envio.campo === 'nombre'} aria-describedby={envio.campo === 'nombre' ? 'error-nombre' : undefined} />
+        {envio.campo === 'nombre' && <p id="error-nombre">{envio.error}</p>}
+        <label htmlFor="especie">Especie</label>
+        <select id="especie" name="especie">
+          <option value="musgo">musgo</option>
+          <option value="rosa">rosa</option>
+          <option value="helecho">helecho</option>
+        </select>
+        <button disabled={plantando}>{plantando ? 'Plantando…' : 'Plantar'}</button>
+        {envio.error && envio.campo !== 'nombre' && <p role="alert">{envio.error}</p>}
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/entrar" element={<Puerta />} />
+        <Route path="/plantas" element={<Protegida><Plantas /></Protegida>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+La orquídea se apaga un instante y **vuelve**, más brillante que nunca. La luz de sus pétalos llena el domo, y la Escarcha, que no soporta el calor de una flor abierta, se derrite en un charco que Brizna junta con la regadera. —Agua de escarcha —dice—: la mejor para los helechos.
+
+Brizna se saca un guante de vidrio y se lo da a Vex. —Para que vuelvas cuando quieras. La puerta te conoce.
+
+#### Imagen
+- el Invernadero de Cristal (un domo de vidrio en la terraza más alta de Prismalia, con plantas de vidrio que brillan cuando reciben luz, mesas de macetas y regaderas que echan luz líquida) lleno de luz: la orquídea de neón florecida en el centro; en el piso, un charco de escarcha derretida.
+- Brizna (jardinera de unos 40 años, pelo canoso corto con una ramita de vidrio, delantal de trabajo cerrado verde oscuro, guantes de vidrio) junta el agua con una regadera y le da un guante de vidrio a Vex.
+- Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian), Gheco y Zus.

@@ -1,0 +1,49 @@
+{titulo}
+========
+
+Tu app de Prismalia, armada como un proyecto de React de verdad: Vite, el mismo React y las mismas
+bibliotecas que en la página. Es el mismo código que escribiste ahí.
+
+Qué trae esta carpeta
+- src/: tu código ({archivos}). Lo cambiás con tu editor de siempre (VS Code, por ejemplo).
+- src/{main}: {sobre_main}
+- index.html: la página donde React dibuja tu app (en el <div id="root">).
+- package.json: qué bibliotecas usa el proyecto y sus comandos (npm run …).
+- vite.config.ts: la configuración de Vite.
+{extras}- Abrir.bat (Windows) y abrir.sh (Linux): instalan lo que falta (la primera vez) y abren la app.
+
+Antes: hace falta Node.js 22 o más nuevo (trae npm)
+- Windows: bajá la versión LTS de https://nodejs.org (el instalador .msi) e instalala con lo que viene marcado.
+- Linux: con nvm, en una terminal:
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+    (cerrá y abrí la terminal)
+    nvm install --lts
+  (el nodejs de apt suele ser viejo para Vite).
+
+Cómo se abre
+1. Descomprimí el .zip (botón derecho → Extraer todo). Desde adentro del .zip no anda.
+2. Windows: doble clic en Abrir.bat.
+   Linux: abrí una terminal en esta carpeta y escribí  ./abrir.sh
+   (o doble clic en abrir.sh → «Ejecutar en una terminal»).
+   La primera vez instala React, Vite y lo demás en node_modules/ (un par de minutos, con internet).
+3. {abrir}
+4. Cambiá el código y guardá: la página se actualiza sola. Para cerrarlo: Ctrl+C en la terminal.
+
+Lo mismo, a mano (en una terminal abierta en esta carpeta)
+- npm install       instala las bibliotecas (una vez)
+- npm run dev       abre la app con Vite, en http://localhost:5173
+- npm run build     la arma para publicar, en la carpeta dist/ (lo de la Gran Antena)
+- npm run preview   abre lo que quedó en dist/, como quedaría publicado
+{comandos}
+Qué cambia con la página
+- En la página, la caja comprueba la micro-misión (Comprobar) y muestra el Tablero. Acá no hay
+  comprobación: es tu proyecto, para seguir agrandándolo. Las herramientas de tu navegador (F12)
+  muestran lo mismo que el Tablero: la consola, los pedidos (Red) y las cookies (Aplicación).
+- El reloj es el de verdad: un setTimeout de 3 segundos tarda 3 segundos.
+{diferencias}
+Si algo no anda
+- «Falta Node.js» o «muy viejo»: instalalo como dice arriba y volvé a abrir.
+- «npm install» falla: hace falta internet la primera vez. Si quedó a medias, borrá la carpeta
+  node_modules/ y probá de nuevo.
+- El puerto 5173 está ocupado (otra app abierta): Vite usa el siguiente (5174…); mirá en la terminal
+  qué dirección dice «Local:».

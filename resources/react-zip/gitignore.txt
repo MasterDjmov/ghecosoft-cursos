@@ -1,0 +1,3 @@
+# Lo que se arma solo: no hace falta guardarlo (npm install y npm run build lo vuelven a crear).
+node_modules
+dist

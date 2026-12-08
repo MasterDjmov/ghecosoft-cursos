@@ -14,7 +14,8 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <script type="importmap">{"imports": {"acorn": "/node_modules/acorn/dist/acorn.mjs"}}</script>
 <script type="module">
 import { execute } from '/resources/js/runners/js-caja.js';
-const world = await (await fetch('/resources/js/runners/js-sandbox/world.js')).text();
+const puerto = await (await fetch('/resources/js/runners/js-sandbox/puerto.js')).text();
+const world = (await (await fetch('/resources/js/runners/js-sandbox/world.js')).text()).replace('/* @puerto */', () => puerto);
 window.correr = (code, options = {}) => {
     let live = '';
     const container = options.live ? document.getElementById('vivo') : null;

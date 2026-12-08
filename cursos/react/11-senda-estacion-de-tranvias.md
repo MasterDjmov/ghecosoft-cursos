@@ -2505,3 +2505,1408 @@ export default function Tablero() {
 - El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo), en la última página, con tres filas.
 - Zus (dron redondo de vidrio y latón, un ojo ámbar) pega una estrellita de luz en una esquina.
 - Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco; un orco de estática que contaba de más.
+## S04-N03 · La dirección manda
+
+```meta
+tipo: tema
+padre: S04-N02
+precio: 10
+moneda: comodin
+criatura: goblin
+usa: react.router, react.datos, react.efectos
+```
+
+### Crónica
+
+—El tablero anda —dice Carmela—, pero cada pasajero lo ve a su manera, y no lo puede **compartir**. Lía quiere mandarle a su hermano el tablero de la línea violeta, y no hay forma.
+
+Y hay otra cosa: el tablero de verdad no lo arma la Estación. Lo arma el **Puerto**, que sabe qué tranvía salió, cuál viene atrasado y cuál cambió de andén. Onda, la antenista del Borde, viene a conectarlos.
+
+### Objetivos
+
+- Guardar los filtros y la página **en la dirección**, con `useSearchParams`.
+- Cambiar una clave de la dirección **sin borrar las otras**.
+- Pedirle al Puerto la página filtrada, y volver a pedir cuando cambia la consulta.
+- **Cancelar** los pedidos viejos con `AbortController`.
+- Mostrar lo que dice el servidor, no lo que dice la dirección.
+
+### Antes de empezar
+
+- S04-N02, R05-N03 (`useSearchParams`) y R05-N01 (la carrera y `AbortController`).
+
+### Explicación
+
+#### El estado que se comparte: en la dirección
+Lo que el usuario elige y **puede querer compartir** (el filtro, la búsqueda, la página) va en la dirección: `/salidas?linea=Azul&pagina=2`. Sobrevive a recargar, se manda por mensaje y anda con «atrás».
+
+```tsx
+const [params, setParams] = useSearchParams();
+const linea = params.get('linea') ?? 'todas';
+const pagina = Number(params.get('pagina') ?? '1');
+
+setParams({ linea: 'Azul' });                              // reemplaza toda la dirección
+setParams((p) => { p.set('pagina', '2'); return p; });      // cambia una clave y deja las otras
+```
+
+#### El servidor hace el trabajo
+Con muchas filas (miles de salidas, de alumnos, de productos), no se bajan todas: el **servidor** filtra, ordena y pagina, y manda solo la página pedida:
+
+```
+GET /puerto/tranvias?linea=Azul&pagina=2
+→ { "pagina": 2, "paginas": 2, "total": 6, "datos": [ … ] }
+```
+La app manda la consulta (`params.toString()`) y dibuja lo que vuelve.
+
+#### Un pedido por consulta, y el viejo se cancela
+```tsx
+const consulta = params.toString();
+
+useEffect(() => {
+  const control = new AbortController();
+  fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+    .then((res) => res.json())
+    .then(setResultado)
+    .catch(() => {});
+  return () => control.abort();
+}, [consulta]);
+```
+
+En la caja, el Puerto tarda más cuando la búsqueda es más corta (trae más resultados): así se ve la carrera.
+
+### Código de ejemplo
+
+```tsx
+import { useEffect, useState } from 'react';
+
+type Pagina = { pagina: number; paginas: number; total: number; datos: { id: number; destino: string; hora: string }[] };
+
+export default function Consulta() {
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch('/puerto/tranvias?linea=Roja&pagina=2', { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});
+    return () => control.abort();
+  }, []);
+
+  if (!resultado) return <p>Cargando…</p>;
+  return (
+    <>
+      <p>Página {resultado.pagina} de {resultado.paginas} ({resultado.total} salidas)</p>
+      <ul>
+        {resultado.datos.map((s) => <li key={s.id}>{s.hora}, a {s.destino}</li>)}
+      </ul>
+    </>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+Así andan los listados de las apps grandes: el buscador de una tienda, la lista de alumnos de una escuela. La dirección dice qué se está mirando, el servidor manda solo eso, y la app nunca muestra una respuesta vieja.
+
+### Errores habituales
+
+- **El filtro en `useState`** cuando se quiere compartir: el enlace no lo lleva.
+- **`setParams({ … })`** para cambiar una sola clave: borra las demás.
+- **El efecto con `[]`**: pide una sola vez.
+- **Sin `AbortController`**: el pedido viejo, si llega último, pisa al nuevo.
+- **Confiar en la dirección**: `?pagina=9` puede no existir.
+
+### Referencias
+
+- [React Router: useSearchParams](https://reactrouter.com/api/hooks/useSearchParams)
+- [MDN: URLSearchParams](https://developer.mozilla.org/es/docs/Web/API/URLSearchParams) (en castellano).
+- [MDN: AbortController](https://developer.mozilla.org/es/docs/Web/API/AbortController) (en castellano).
+
+### Micro-misión S04-N03-P1 · Un enlace al tablero violeta
+
+```meta
+lugar: La Estación de los Tranvías de Luz, la boletería
+personajes: Vex, Gheco, Carmela, Lía
+criatura: slime
+carta: useSearchParams | el filtro vive en la dirección (?linea=Violeta) · params.get('linea') lo lee · setParams({ linea }) lo cambia · se puede compartir
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Lía le manda a Tomi el enlace del tablero, para que vea los tranvías violetas al Muelle. Pero Tomi lo abre y ve **todas** las salidas: el filtro no viaja en el enlace.
+
+#### Gheco sugiere
+El filtro está en un `useState`: vive en la pantalla de Lía y se pierde al compartir. Si vive en la **dirección** (`/salidas?linea=Violeta`), viaja con el enlace, sobrevive a recargar y anda con «atrás» (R05-N03):
+
+```tsx
+const [params, setParams] = useSearchParams();
+const linea = params.get('linea') ?? 'todas';
+
+function elegirLinea(nueva: string) {
+  setParams({ linea: nueva });
+  setPagina(1);
+}
+```
+
+#### Desafío
+Hacé que la línea viva en la dirección.
+
+#### Pasos
+1. Tocá **Ejecutar**: la app arranca en `/salidas?linea=Violeta`, pero no filtra, y al elegir *Verde* la dirección no cambia.
+2. Cambiá el `useState` de `linea` por `params.get('linea') ?? 'todas'`.
+3. En `elegirLinea`, cambiá `setLinea(nueva)` por `setParams({ linea: nueva })`.
+4. Tocá **Ejecutar**.
+
+#### Archivos
+horarios.ts
+```ts
+// Las salidas de la mañana (las mismas que tiene el Puerto en /puerto/tranvias)
+export type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+
+export const SALIDAS: Salida[] = [
+  { id: 1, linea: 'Azul', destino: 'Arcade de Luz', hora: '08:05', anden: 1 },
+  { id: 2, linea: 'Roja', destino: 'Aduana', hora: '08:10', anden: 2 },
+  { id: 3, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '08:20', anden: 3 },
+  { id: 4, linea: 'Azul', destino: 'Talleres de Piezas', hora: '08:25', anden: 1 },
+  { id: 5, linea: 'Roja', destino: 'Borde', hora: '08:40', anden: 2 },
+  { id: 6, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '08:45', anden: 4 },
+  { id: 7, linea: 'Azul', destino: 'Núcleo Prisma', hora: '09:00', anden: 1 },
+  { id: 8, linea: 'Roja', destino: 'Gran Antena', hora: '09:15', anden: 2 },
+  { id: 9, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '09:20', anden: 4 },
+  { id: 10, linea: 'Azul', destino: 'Avenidas de Carteles', hora: '09:30', anden: 1 },
+  { id: 11, linea: 'Roja', destino: 'Borde', hora: '09:45', anden: 2 },
+  { id: 12, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '10:00', anden: 3 },
+  { id: 13, linea: 'Azul', destino: 'Arcade de Luz', hora: '10:05', anden: 1 },
+  { id: 14, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '10:30', anden: 4 },
+  { id: 15, linea: 'Roja', destino: 'Aduana', hora: '10:40', anden: 2 },
+  { id: 16, linea: 'Azul', destino: 'Talleres de Piezas', hora: '11:00', anden: 1 },
+  { id: 17, linea: 'Roja', destino: 'Gran Antena', hora: '11:20', anden: 2 },
+  { id: 18, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '11:45', anden: 4 },
+];
+
+// Para buscar sin que importen las tildes ni las mayúsculas: «Núcleo» → «nucleo»
+export const comparable = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+```
+
+#### Ruta
+```
+/salidas?linea=Violeta
+```
+
+#### Eventos
+```
+elegir #linea Verde
+```
+
+#### Estado
+```
+ruta
+tbody tr #
+tbody tr:first-child td:nth-child(3)
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+import { SALIDAS } from './horarios';
+
+const POR_PAGINA = 5;
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();   // la dirección: ?linea=Violeta
+  const [linea, setLinea] = useState('todas');   // acá: de la dirección
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = linea === 'todas' ? SALIDAS : SALIDAS.filter((s) => s.linea === linea);
+  const paginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA));
+  const enPagina = visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+
+  function elegirLinea(nueva: string) {
+    setLinea(nueva);   // acá: a la dirección
+    setPagina(1);
+  }
+
+  function irA(n: number) {
+    setPagina(n);
+  }
+
+  return (
+    <main>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Línea</th>
+            <th scope="col">Destino</th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        <button disabled={pagina === paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+ruta: /salidas?linea=Verde
+tbody tr #: 2
+tbody tr:first-child td:nth-child(3): Invernadero de Cristal
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+import { SALIDAS } from './horarios';
+
+const POR_PAGINA = 5;
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const linea = params.get('linea') ?? 'todas';
+  const [pagina, setPagina] = useState(1);
+
+  const visibles = linea === 'todas' ? SALIDAS : SALIDAS.filter((s) => s.linea === linea);
+  const paginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA));
+  const enPagina = visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+
+  function elegirLinea(nueva: string) {
+    setParams({ linea: nueva });
+    setPagina(1);
+  }
+
+  function irA(n: number) {
+    setPagina(n);
+  }
+
+  return (
+    <main>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Línea</th>
+            <th scope="col">Destino</th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        <button disabled={pagina === paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Al elegir una línea, la dirección cambia: `/salidas?linea=Verde`. Lía le manda el enlace violeta a Tomi, y esta vez él ve las cuatro salidas al Muelle.
+
+#### Imagen
+- La boletería de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo); un enlace de luz viaja de un celular a otro.
+- Lía (chica de 12, campera cerrada violeta) y Tomi (chico de 11, gorra al revés, buzo cerrado azul) con sus celulares.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S04-N03-P2 · La página que borra la línea
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el tablero
+personajes: Vex, Gheco, Carmela
+criatura: goblin
+carta: setParams con función | setParams({ pagina }) reemplaza toda la dirección · con (p) => { p.set(…); return p; }, se cambia una y quedan las otras
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Ahora la página también va en la dirección. Pero en la línea *Azul*, al tocar *Siguiente*, la dirección queda `/salidas?pagina=2`: la línea **se borró**, y el tablero muestra todas.
+
+#### Gheco sugiere
+`setParams({ pagina: '2' })` **reemplaza** la dirección entera por esa. Para cambiar **una** clave y dejar las otras, con una función (como `setState`): React Router le pasa los parámetros de ahora, se cambia lo que hace falta y se devuelven:
+
+```tsx
+function irA(n: number) {
+  setParams((p) => {
+    p.set('pagina', String(n));
+    return p;
+  });
+}
+```
+
+#### Desafío
+Hacé que cambiar de página no borre la línea.
+
+#### Pasos
+1. Tocá **Ejecutar**: después de *Siguiente*, la dirección pierde `linea=Azul`.
+2. Cambiá `irA` por la versión con función de la sugerencia.
+3. Tocá **Ejecutar**.
+
+#### Archivos
+horarios.ts
+```ts
+// Las salidas de la mañana (las mismas que tiene el Puerto en /puerto/tranvias)
+export type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+
+export const SALIDAS: Salida[] = [
+  { id: 1, linea: 'Azul', destino: 'Arcade de Luz', hora: '08:05', anden: 1 },
+  { id: 2, linea: 'Roja', destino: 'Aduana', hora: '08:10', anden: 2 },
+  { id: 3, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '08:20', anden: 3 },
+  { id: 4, linea: 'Azul', destino: 'Talleres de Piezas', hora: '08:25', anden: 1 },
+  { id: 5, linea: 'Roja', destino: 'Borde', hora: '08:40', anden: 2 },
+  { id: 6, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '08:45', anden: 4 },
+  { id: 7, linea: 'Azul', destino: 'Núcleo Prisma', hora: '09:00', anden: 1 },
+  { id: 8, linea: 'Roja', destino: 'Gran Antena', hora: '09:15', anden: 2 },
+  { id: 9, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '09:20', anden: 4 },
+  { id: 10, linea: 'Azul', destino: 'Avenidas de Carteles', hora: '09:30', anden: 1 },
+  { id: 11, linea: 'Roja', destino: 'Borde', hora: '09:45', anden: 2 },
+  { id: 12, linea: 'Verde', destino: 'Invernadero de Cristal', hora: '10:00', anden: 3 },
+  { id: 13, linea: 'Azul', destino: 'Arcade de Luz', hora: '10:05', anden: 1 },
+  { id: 14, linea: 'Violeta', destino: 'Muelle de los Espejos', hora: '10:30', anden: 4 },
+  { id: 15, linea: 'Roja', destino: 'Aduana', hora: '10:40', anden: 2 },
+  { id: 16, linea: 'Azul', destino: 'Talleres de Piezas', hora: '11:00', anden: 1 },
+  { id: 17, linea: 'Roja', destino: 'Gran Antena', hora: '11:20', anden: 2 },
+  { id: 18, linea: 'Violeta', destino: 'Torre del Vidriero', hora: '11:45', anden: 4 },
+];
+
+// Para buscar sin que importen las tildes ni las mayúsculas: «Núcleo» → «nucleo»
+export const comparable = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+```
+
+#### Ruta
+```
+/salidas?linea=Azul
+```
+
+#### Eventos
+```
+click button "Siguiente"
+```
+
+#### Estado
+```
+ruta
+tbody tr #
+#paginas
+```
+
+#### Código inicial
+```tsx
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+import { SALIDAS } from './horarios';
+
+const POR_PAGINA = 5;
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const linea = params.get('linea') ?? 'todas';
+  const pagina = Number(params.get('pagina') ?? '1');
+
+  const visibles = linea === 'todas' ? SALIDAS : SALIDAS.filter((s) => s.linea === linea);
+  const paginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA));
+  const enPagina = visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+
+  function elegirLinea(nueva: string) {
+    setParams({ linea: nueva });   // sin «pagina»: vuelve a la 1
+  }
+
+  function irA(n: number) {
+    setParams({ pagina: String(n) });
+  }
+
+  return (
+    <main>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Línea</th>
+            <th scope="col">Destino</th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        <button disabled={pagina === paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+ruta: /salidas?linea=Azul&pagina=2
+tbody tr #: 1
+#paginas: Página 2 de 2
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+import { SALIDAS } from './horarios';
+
+const POR_PAGINA = 5;
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const linea = params.get('linea') ?? 'todas';
+  const pagina = Number(params.get('pagina') ?? '1');
+
+  const visibles = linea === 'todas' ? SALIDAS : SALIDAS.filter((s) => s.linea === linea);
+  const paginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA));
+  const enPagina = visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+
+  function elegirLinea(nueva: string) {
+    setParams({ linea: nueva });   // sin «pagina»: vuelve a la 1
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  return (
+    <main>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => elegirLinea(e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Línea</th>
+            <th scope="col">Destino</th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {enPagina.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        <button disabled={pagina === paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {paginas}</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+`/salidas?linea=Azul&pagina=2`: la línea se queda, y la página también. Carmela imprime el enlace en un cartel para el andén 1.
+
+#### Imagen
+- El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo); una dirección de luz con dos piezas encastradas (*linea=Azul* y *pagina=2*).
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello) cuelga un cartel en el andén 1.
+- Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco; un goblin de estática que arrancaba piezas de la dirección.
+
+### Micro-misión S04-N03-P3 · El tablero del Puerto
+
+```meta
+lugar: La Estación de los Tranvías de Luz, la cabina de Carmela
+personajes: Vex, Gheco, Carmela, Onda
+carta: La consulta al Puerto | el Puerto filtra, ordena y pagina · la dirección es la consulta · el efecto depende de ella
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Onda, la antenista, conectó la Estación con el Puerto: ahora las salidas llegan de allá, ya filtradas y de a cinco. Pero al elegir *Verde*, la tabla no cambia: el tablero pidió los datos **una sola vez**.
+
+#### Gheco sugiere
+Ahora el **Puerto** filtra, ordena y pagina: la app le manda los mismos parámetros de la dirección (`/puerto/tranvias?linea=Verde`) y recibe `{ pagina, paginas, total, datos }`.
+
+El efecto tiene `[]`: corre una vez. Tiene que volver a correr cada vez que cambia la consulta, así que la consulta va en sus dependencias (R03-N02):
+
+```tsx
+const consulta = params.toString();   // «linea=Verde»
+
+useEffect(() => {
+  fetch(`/puerto/tranvias?${consulta}`)…
+}, [consulta]);
+```
+
+(`params.toString()` es un texto: dos textos iguales son iguales para React, y el efecto no corre de más.)
+
+#### Desafío
+Hacé que el tablero vuelva a pedir cuando cambia la consulta.
+
+#### Pasos
+1. Tocá **Ejecutar**: con *Verde* sale un solo pedido.
+2. En las dependencias del efecto, cambiá `[]` por `[consulta]`.
+3. Tocá **Ejecutar**: dos pedidos, y dos salidas verdes.
+
+#### Ruta
+```
+/salidas
+```
+
+#### Eventos
+```
+esperar 500
+elegir #linea Verde
+esperar 500
+```
+
+#### Estado
+```
+pedidos
+tbody tr #
+ruta
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();   // «linea=Azul&pagina=2»
+
+  useEffect(() => {
+    fetch(`/puerto/tranvias?${consulta}`)
+      .then((res) => res.json())
+      .then(setResultado);
+  }, []);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+
+  // Cambiar un filtro: se guarda en la dirección y la página vuelve a la 1
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;   // la que dice el Puerto
+
+  return (
+    <main>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Línea</th>
+            <th scope="col">Destino</th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas}</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+pedidos: GET /puerto/tranvias → 200
+pedidos: GET /puerto/tranvias?linea=Verde → 200
+tbody tr #: 2
+ruta: /salidas?linea=Verde
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();   // «linea=Azul&pagina=2»
+
+  useEffect(() => {
+    fetch(`/puerto/tranvias?${consulta}`)
+      .then((res) => res.json())
+      .then(setResultado);
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+
+  // Cambiar un filtro: se guarda en la dirección y la página vuelve a la 1
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;   // la que dice el Puerto
+
+  return (
+    <main>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Línea</th>
+            <th scope="col">Destino</th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas}</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Cada vez que alguien elige una línea, el tablero le pregunta al Puerto. Onda asiente, con un auricular puesto: —Así, el tablero dice lo que el Puerto sabe.
+
+#### Imagen
+- La cabina de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo), con un cable de luz que sale hacia el Puerto.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris) conecta el cable.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S04-N03-P4 · Escribir rápido
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el tablero
+personajes: Vex, Gheco, Carmela, Bru
+criatura: orc
+carta: Cancelar lo viejo | cada letra es un pedido · el viejo puede llegar último y pisar al nuevo · AbortController en la limpieza
+recompensa: xp 15, monedas 5
+```
+
+#### Escena
+Bru escribe *Tor* rapidísimo, para ir a la Torre del Vidriero. Salen tres pedidos (*T*, *To*, *Tor*). El de *T* es el más lento (trae más resultados) y llega **último**: el tablero muestra lo de *T*, aunque dice *Tor* en el campo.
+
+#### Gheco sugiere
+Es **la carrera** de R05-N01: varios pedidos en vuelo, y el último en llegar no es el último que se pidió. La defensa: **cancelar** el viejo cuando cambia la consulta, con un `AbortController` en la limpieza del efecto:
+
+```tsx
+useEffect(() => {
+  const control = new AbortController();
+  fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+    .then((res) => res.json())
+    .then(setResultado)
+    .catch(() => {});   // el cancelado termina con un error: se ignora
+  return () => control.abort();
+}, [consulta]);
+```
+
+Cuando cambia la consulta, React limpia el efecto anterior: el pedido viejo se corta y su respuesta nunca llega a `setResultado`.
+
+#### Desafío
+Cancelá los pedidos viejos.
+
+#### Pasos
+1. Tocá **Ejecutar**: en el campo dice *Tor*, pero la tabla tiene cinco destinos con *t*.
+2. Agregá el `AbortController`, el `signal`, el `.catch` y la limpieza, como en la sugerencia.
+3. Tocá **Ejecutar**: dos salidas a la Torre.
+
+#### Ruta
+```
+/salidas
+```
+
+#### Eventos
+```
+esperar 500
+escribir #buscar T
+escribir #buscar To
+escribir #buscar Tor
+esperar 1500
+```
+
+#### Estado
+```
+tbody tr #
+tbody tr:first-child td:nth-child(3)
+#buscar @value
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();   // «linea=Azul&pagina=2»
+
+  useEffect(() => {
+    fetch(`/puerto/tranvias?${consulta}`)
+      .then((res) => res.json())
+      .then(setResultado);
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+
+  // Cambiar un filtro: se guarda en la dirección y la página vuelve a la 1
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;   // la que dice el Puerto
+
+  return (
+    <main>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Línea</th>
+            <th scope="col">Destino</th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas}</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+tbody tr #: 2
+tbody tr:first-child td:nth-child(3): Torre del Vidriero
+#buscar @value: Tor
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();   // «linea=Azul&pagina=2»
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});   // un pedido cancelado termina con un error: no es un problema
+    return () => control.abort();
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+
+  // Cambiar un filtro: se guarda en la dirección y la página vuelve a la 1
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;   // la que dice el Puerto
+
+  return (
+    <main>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Línea</th>
+            <th scope="col">Destino</th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas}</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+El tablero muestra solo la Torre del Vidriero, 09:20 y 11:45. Los pedidos viejos se cortaron en el camino. Bru sube al tranvía violeta, todavía escribiendo en el aire con el dedo.
+
+#### Imagen
+- El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo); tres mensajeros de luz corren por un cable, y dos se desvanecen en el camino.
+- Bru (chico de 8, campera amarilla) escribe en un teclado de luz.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco; un orco de estática que soltaba mensajeros viejos.
+
+### Micro-misión S04-N03-P5 · La página nueve
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el tablero
+personajes: Vex, Gheco, Carmela, Zus
+carta: Lo que dice el servidor | la dirección puede traer cualquier cosa (?pagina=9) · el Puerto la corrige · la app muestra la del Puerto
+recompensa: xp 15, monedas 5
+```
+
+#### Escena
+Zus escribe a mano `/salidas?pagina=9`. El Puerto, que es sensato, le devuelve la **última** página (la 4). Pero el tablero dice *Página 9 de 4*, y *Siguiente* sigue prendido.
+
+#### Gheco sugiere
+La dirección la puede escribir **cualquiera**, con cualquier cosa. El Puerto la corrige (`pagina` nunca pasa de `paginas`) y dice en la respuesta qué página mandó de verdad. La app tiene que mostrar **esa**:
+
+```tsx
+const pagina = resultado.pagina;   // la que dice el Puerto
+```
+
+Regla general: lo que viene de afuera (la dirección, un formulario) se **revisa**; y si el servidor ya lo revisó, se usa lo que él contesta.
+
+#### Desafío
+Mostrá la página que dice el Puerto.
+
+#### Pasos
+1. Tocá **Ejecutar**: *Página 9 de 4*.
+2. Cambiá `const pagina = Number(params.get('pagina') ?? '1');` por `const pagina = resultado.pagina;`.
+3. Tocá **Ejecutar**: *Página 4 de 4*, con *Siguiente* apagado.
+
+#### Ruta
+```
+/salidas?pagina=9
+```
+
+#### Eventos
+```
+esperar 500
+```
+
+#### Estado
+```
+#paginas
+nav button:last-child @disabled
+tbody tr #
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();   // «linea=Azul&pagina=2»
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});   // un pedido cancelado termina con un error: no es un problema
+    return () => control.abort();
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+
+  // Cambiar un filtro: se guarda en la dirección y la página vuelve a la 1
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = Number(params.get('pagina') ?? '1');
+
+  return (
+    <main>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Línea</th>
+            <th scope="col">Destino</th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas}</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+#paginas: Página 4 de 4
+nav button:last-child @disabled: sí
+tbody tr #: 3
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();   // «linea=Azul&pagina=2»
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});   // un pedido cancelado termina con un error: no es un problema
+    return () => control.abort();
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+
+  // Cambiar un filtro: se guarda en la dirección y la página vuelve a la 1
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;   // la que dice el Puerto
+
+  return (
+    <main>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Línea</th>
+            <th scope="col">Destino</th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas}</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+*Página 4 de 4*. Zus prueba con `?pagina=-3`, por las dudas: *Página 1 de 4*. Anota en su libreta: *lo de afuera, se revisa*.
+
+#### Imagen
+- El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo); un 9 de luz que se encoge hasta ser un 4.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) con su libretita.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.

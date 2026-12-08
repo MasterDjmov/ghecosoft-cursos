@@ -669,6 +669,17 @@
         if (m[1] !== 'brizna-3c9e') return json(401, { error: 'La sesión venció: volvé a entrar.' });
         return null;
     };
+    // La Estación de los Tranvías de Luz (Senda S04 de React): las salidas de la mañana, con filtros, orden y páginas.
+    // Buscar con menos letras tarda más (más resultados), así las respuestas pueden llegar desordenadas.
+    const SALIDAS = [
+        ['Azul', 'Arcade de Luz', '08:05', 1], ['Roja', 'Aduana', '08:10', 2], ['Verde', 'Invernadero de Cristal', '08:20', 3],
+        ['Azul', 'Talleres de Piezas', '08:25', 1], ['Roja', 'Borde', '08:40', 2], ['Violeta', 'Muelle de los Espejos', '08:45', 4],
+        ['Azul', 'Núcleo Prisma', '09:00', 1], ['Roja', 'Gran Antena', '09:15', 2], ['Violeta', 'Torre del Vidriero', '09:20', 4],
+        ['Azul', 'Avenidas de Carteles', '09:30', 1], ['Roja', 'Borde', '09:45', 2], ['Verde', 'Invernadero de Cristal', '10:00', 3],
+        ['Azul', 'Arcade de Luz', '10:05', 1], ['Violeta', 'Muelle de los Espejos', '10:30', 4], ['Roja', 'Aduana', '10:40', 2],
+        ['Azul', 'Talleres de Piezas', '11:00', 1], ['Roja', 'Gran Antena', '11:20', 2], ['Violeta', 'Torre del Vidriero', '11:45', 4],
+    ].map(([linea, destino, hora, anden], i) => ({ id: i + 1, linea, destino, hora, anden }));
+    const sinTildes = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const REGIONES = ['Valle', 'Forjas', 'Talleres', 'Puerto'];
     const PUESTOS = [
         { id: 1, nombre: 'Tiro al blanco', precio: 2, abierto: true },
@@ -828,6 +839,18 @@
             if (planta.floreciendo) return json(409, { error: `«${planta.nombre}» está floreciendo: no se puede sacar ahora.` });
             invernadero.plantas = invernadero.plantas.filter((p) => p !== planta);
             return json(200, planta);
+        }],
+        ['GET', '/puerto/tranvias', (params, body, method, cookies, query) => {
+            const linea = query.get('linea') ?? '';
+            const q = (query.get('q') ?? '').trim();
+            const orden = query.get('orden') === 'destino' ? 'destino' : 'hora';
+            const porPagina = 5;
+            let lista = SALIDAS.filter((s) => (!linea || linea === 'todas' || s.linea === linea) && sinTildes(s.destino).includes(sinTildes(q)));
+            lista = [...lista].sort((a, b) => a[orden].localeCompare(b[orden], 'es') || a.hora.localeCompare(b.hora));
+            const paginas = Math.max(1, Math.ceil(lista.length / porPagina));
+            const pagina = Math.min(Math.max(1, Number(query.get('pagina')) || 1), paginas);
+            const demora = q ? Math.max(200, 900 - 200 * q.length) : 300;
+            return json(200, { pagina, paginas, total: lista.length, datos: lista.slice((pagina - 1) * porPagina, pagina * porPagina) }, demora);
         }],
         ['GET', '/puerto/lento', () => json(200, { mensaje: 'Perdón la demora: la marea estaba alta.' }, 3000)],
         ['GET', '/puerto/error', () => json(500, { error: 'Se cayó una grúa en el muelle. Probá más tarde.' })],

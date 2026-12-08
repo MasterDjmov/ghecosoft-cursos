@@ -158,7 +158,7 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 | Seeder y deploy | el seeder local; `deploy.sh --cursos`; el paquete de React en `deploy.sh` |
 | Landing, universo, enciclopedia, monedas | logo y prisma, el color celeste neón en `UniverseGraph`, Prismalia en `WORLDS`, el prisma en `EncyclopediaItems` |
 | Juego | Vex en `protagonists` (6 aspectos: su cuerpo, cada vez más completo; tienda, expediciones, mapa), Vatio en `mounts.species`, ítems con imagen, recetas |
-| Personajes | fichas en PERSONAJES.md (Vex, Jexa, Zus, Vatio, la gente de Prismalia, los jefes); la región en NOVELA-GRAFICA.md; la evolución de Vex en [historias/LINEA-DE-TIEMPO.md](historias/LINEA-DE-TIEMPO.md) |
+| Personajes | fichas en PERSONAJES.md (Vex, Jexa, Zus, Vatio, la gente de Prismalia —con Onda, Lucio, Brizna y Carmela—, los jefes —con la Escarcha y el Tranvía Fantasma de las Sendas—; pendiente para la fase 5); la región en NOVELA-GRAFICA.md; la evolución de Vex en [historias/LINEA-DE-TIEMPO.md](historias/LINEA-DE-TIEMPO.md) |
 | Imágenes (Stitch) | proyecto nuevo de Prismalia, con las hojas de Gheco (el oficial), Nova, Nima, Rigel, Elefa y Tesela; cuerpos, hojas de 8 ángulos, retratos, jefes, ítems, mapa, fondo y una escena por micro-misión y por nodo (unas 270) |
 | Mis Crónicas | una crónica por nodo y la pieza del portal |
 | Referencias | `### Referencias` en cada nodo (react.dev en español, la documentación de Zustand, Vite, React Router) |
@@ -173,7 +173,7 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 |---|---|---|
 | 1 ✓ (2026-12-07, probada) | **React en la caja**: el paquete (React, `react-dom`, React Router, Zustand), los `.tsx` con el TypeScript del navegador, varios archivos y CSS Modules, el árbol de componentes y los dibujos en el tablero, las micro-misiones de página y de pruebas, el Taller de Vex, y sus pruebas en Chrome | escribir una app en *Herramientas → El Taller de Vex* |
 | 2 ✓ (2026-12-07, probada) | La historia aprobada y el curso: Clase 0, R01 y R02, con `probar.mjs`; Próximamente en la portada | la Clase 0 y los Talleres de Piezas |
-| 3 (en curso: R03, R04, R06 y R07; R05 sin N07–N08; Sendas S01 y S02) | R03 a R07 (con Zustand y el puente a React Native) y las Sendas; la simulación | todo el curso |
+| 3 ✓ (2026-12-07, a probar) | R03 a R07 (con Zustand, las pruebas, publicar y React Native en la caja) y las cuatro Sendas (el Tablero de Arcadia, el Arcade de Luz, el Invernadero de Cristal y la Estación de los Tranvías de Luz); la simulación | todo el curso |
 | 4 | «Llevalo a tu compu» (el `.zip` de Vite) | correrlo con `npm run dev` |
 | 5 | Imágenes: proyecto de Stitch, logo, prisma, Vex y sus aspectos, Vatio, Jexa, Zus, la gente, los jefes, los ítems, el mapa y las escenas; juego, enciclopedia, landing y propaganda | publicarlo |
 | 6 | La temporada de inglés de Prismalia | — |

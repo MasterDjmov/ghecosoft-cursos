@@ -47,7 +47,22 @@ El código del alumno nunca corre en el servidor. Para React **no hace falta nad
 
 Las soluciones y sus pruebas de FullCursos sirven para escribir y comprobar cada micro-misión: `scripts/react-micro/probar.mjs cursos/react` las corre en Chrome antes de reimportar.
 
-**«Llevalo a tu compu»**: un `.zip` con el proyecto de Vite armado (`package.json`, `index.html`, `main.tsx` y los archivos del alumno) y cómo correrlo en Windows y en Linux (`npm install`, `npm run dev`), como el de Videojuegos.
+**«Llevalo a tu compu»** (fase 4, hecha): el botón *Para la compu*, arriba de la página de cada micro-misión y del Taller de Vex, baja un `.zip` con la app armada como un proyecto de Vite de verdad (`resources/js/runners/react-zip.js`). Se arma en el navegador, como el de Videojuegos, y trae:
+- `package.json` con el mismo React, `react-dom`, React Router y Zustand que la caja, y Vite 8;
+- `index.html`, `vite.config.ts`, el `tsconfig.json` estricto de la caja y `src/` con lo del editor y los archivos de la consigna; el `main.tsx` lo arma solo, como la caja;
+- **el Puerto de Elefa como servidor de `npm run dev`** (`puerto/`). Es el mismo `js-sandbox/puerto.js` de la caja, que pasó a su propio archivo para que haya uno solo; contesta los `fetch('/puerto/…')` con sus cookies y anota cada pedido en la terminal;
+- según lo que use el código:
+  - los `.env`;
+  - Tailwind con `@tailwindcss/vite`;
+  - las pruebas con vitest de verdad, jsdom y jest-dom (`npm test`);
+  - React Native con `react-native-web` y el mismo celular de mentira;
+  - `basename` con su `base` (como enseña R05-N08);
+- `Abrir.bat` y `abrir.sh`, que revisan Node (22 o más nuevo), corren `npm install` la primera vez y abren el navegador en la ruta de la micro-misión;
+- un `LEEME.txt` con todo eso para Windows y para Linux.
+
+Pruebas:
+- `scripts/react-micro/probar-zip.mjs` (con Node 22) hace lo del alumno en seis micro-misiones: instala, corre `tsc`, `build` y `vitest`, abre `abrir.sh`, le pide la sesión al Puerto y mira en Chrome que la app se dibuje. Con `--todas` revisa todo el curso con una sola instalación.
+- `scripts/react-micro/probar-boton.mjs` toca el botón en la plataforma.
 
 ## 3. Las micro-misiones y el editor
 
@@ -174,8 +189,8 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 | 1 ✓ (2026-12-07, probada) | **React en la caja**: el paquete (React, `react-dom`, React Router, Zustand), los `.tsx` con el TypeScript del navegador, varios archivos y CSS Modules, el árbol de componentes y los dibujos en el tablero, las micro-misiones de página y de pruebas, el Taller de Vex, y sus pruebas en Chrome | escribir una app en *Herramientas → El Taller de Vex* |
 | 2 ✓ (2026-12-07, probada) | La historia aprobada y el curso: Clase 0, R01 y R02, con `probar.mjs`; Próximamente en la portada | la Clase 0 y los Talleres de Piezas |
 | 3 ✓ (2026-12-07, a probar) | R03 a R07 (con Zustand, las pruebas, publicar y React Native en la caja) y las cuatro Sendas (el Tablero de Arcadia, el Arcade de Luz, el Invernadero de Cristal y la Estación de los Tranvías de Luz); la simulación | todo el curso |
-| 4 | «Llevalo a tu compu» (el `.zip` de Vite) | correrlo con `npm run dev` |
-| 5 | Imágenes: proyecto de Stitch, logo, prisma, Vex y sus aspectos, Vatio, Jexa, Zus, la gente, los jefes, los ítems, el mapa y las escenas; juego, enciclopedia, landing y propaganda | publicarlo |
+| 4 ✓ (2026-12-08, a probar) | «Llevalo a tu compu» (el `.zip` de Vite, con el Puerto adentro) | bajarlo de una micro-misión y abrirlo con `Abrir.bat` o `./abrir.sh` |
+| 5 | Imágenes: proyecto de Stitch, logo, prisma, Vex y sus aspectos, Vatio, Jexa, Zus, la gente, los jefes, los ítems, el mapa y las escenas; juego, enciclopedia, landing y propaganda (los afiches de React y React Native ya están, 2026-12-08) | publicarlo |
 | 6 | La temporada de inglés de Prismalia | — |
 
 Después, el curso de React Native ([REACT-NATIVE.md](REACT-NATIVE.md)), ya más corto: el celular de mentira se apoya en lo de la fase 1.

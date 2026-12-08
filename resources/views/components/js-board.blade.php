@@ -1,4 +1,4 @@
-@props(['fill' => false])
+@props(['fill' => false, 'name' => 'App'])
 
 {{-- La consola de JavaScript (D115): vive dentro de un x-data="codeRunner(...)". Arriba, la página del programa (si tiene),
      en la caja sandbox="allow-scripts" sin mismo origen ni red (resources/js/runners/js-caja.js); abajo, Salida, Tablero
@@ -11,7 +11,13 @@
             <flux:icon name="window" variant="micro" class="text-ink-muted" />
             <span class="tech-label">La página</span>
             <span class="text-[11px] text-ink-muted" x-show="jsLive" x-cloak>· en vivo: tocala</span>
-            <button type="button" x-show="jsLive" x-cloak x-on:click="jsStop()" class="ms-auto flex items-center gap-1 rounded px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-high hover:text-ink">
+            {{-- React (D132, fase 4): la app como un proyecto de Vite en un .zip, para abrirla en la compu con npm run dev. --}}
+            <button type="button" x-show="jsReact" x-cloak x-on:click="reactDownload(@js($name))" x-bind:disabled="reactZipping" data-test="react-zip"
+                title="Un .zip con tu app como un proyecto de React de verdad (Vite): en tu compu, doble clic en Abrir.bat (Windows) o ./abrir.sh (Linux). Hace falta Node.js."
+                class="ms-auto flex items-center gap-1 rounded px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-high hover:text-ink disabled:opacity-50">
+                <flux:icon name="computer-desktop" variant="micro" /> <span x-text="reactZipping ? 'Armando el .zip…' : 'Para la compu'">Para la compu</span>
+            </button>
+            <button type="button" x-show="jsLive" x-cloak x-on:click="jsStop()" x-bind:class="jsReact ? '' : 'ms-auto'" class="flex items-center gap-1 rounded px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-high hover:text-ink">
                 <flux:icon name="stop" variant="micro" /> Detener
             </button>
         </div>

@@ -290,6 +290,9 @@ document.addEventListener('alpine:init', () => {
         jsPhone: config.language === 'react' && /from\s+['"]react-native['"]/.test(String(config.code ?? '') + Object.values(config.jsMission?.files ?? {}).join('\n')),
         jsLive: false,
         jsFiles: config.jsMission?.files ?? {},
+        // React (D132, fase 4): «Para la compu», el proyecto de Vite en un .zip.
+        jsReact: config.language === 'react',
+        reactZipping: false,
         // TypeScript: las «compilerOptions» propias de la micro-misión (`#### tsconfig`), para mostrarlas en el tablero.
         jsTsconfig: config.jsMission?.tsconfig ? JSON.stringify({ compilerOptions: config.jsMission.tsconfig }, null, 2) : null,
 
@@ -669,6 +672,31 @@ document.addEventListener('alpine:init', () => {
             else this.editor?.markLine(null);
 
             return result;
+        },
+
+        // «Llevalo a tu compu» (D132, fase 4): lo que hay en el editor y los archivos de la consigna, como un proyecto de
+        // Vite en un .zip armado en este navegador (runners/react-zip.js).
+        async reactDownload(name) {
+            if (this.reactZipping) return;
+            this.reactZipping = true;
+            const mission = config.jsMission ?? {};
+            const code = this.runSource ?? this.code;
+            const files = { ...(mission.files ?? {}) };
+            // Un ejemplo en solapas: además del archivo que se ejecuta, los otros, con su nombre.
+            this.fileEditors.forEach((editor, i) => {
+                const file = this.files?.[i]?.split('/').pop();
+                const text = editor.state.doc.toString();
+                if (file && text !== code) files[file] = text;
+            });
+            try {
+                const { downloadReactZip } = await import('./runners/react-zip.js');
+                const fileName = await downloadReactZip({ code, files, title: name, route: mission.route, jsx: mission.jsx, tsconfig: mission.tsconfig });
+                this.status = `Listo: ${fileName}. Descomprimilo y abrí Abrir.bat (Windows) o abrir.sh (Linux): el LEEME explica todo.`;
+            } catch (e) {
+                this.status = e.message;
+            } finally {
+                this.reactZipping = false;
+            }
         },
 
         async jsStop() {

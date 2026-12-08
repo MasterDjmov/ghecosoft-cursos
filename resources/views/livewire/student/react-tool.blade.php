@@ -52,6 +52,7 @@
             <li><strong class="text-ink">El Tablero</strong> muestra las piezas (los componentes) con sus props y su estado, cuántas veces se dibujó cada una, la ruta, lo guardado y los pedidos al Puerto.</li>
             <li><strong class="text-ink">Los avisos de React</strong> (una lista sin <code>key</code>, un campo sin <code>onChange</code>) aparecen debajo de la salida, con lo que quieren decir.</li>
             <li><strong class="text-ink">El reloj de la caja:</strong> los temporizadores de un <code>useEffect</code> avanzan con el reloj de la caja; el Puerto de Elefa contesta <code>fetch('/puerto/…')</code> sin internet.</li>
+            <li><strong class="text-ink">Para la compu</strong> (arriba de la página) te da un <code>.zip</code> con tu app como un proyecto de Vite de verdad, con el Puerto adentro: en Windows, doble clic en <code>Abrir.bat</code>; en Linux, <code>./abrir.sh</code>. Hace falta Node.js 22 o más nuevo (la versión LTS de nodejs.org).</li>
         </ul>
         @if ($course && ! $inWindow)
             <p class="text-xs text-ink-muted">Las explicaciones están en el curso <a href="{{ route('student.course', $course) }}" wire:navigate class="text-primary-bright hover:underline">{{ $course->title }}</a>.</p>

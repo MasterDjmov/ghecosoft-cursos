@@ -141,7 +141,7 @@
                 <x-html-inspector class="border-t border-outline" :expected="$expected" />
             @endif
         @elseif ($canRun && $isJs)
-            <x-js-board class="border-t border-outline" />
+            <x-js-board class="border-t border-outline" :name="$name" />
         @elseif ($canRun && $game)
             <x-game-board class="border-t border-outline" :name="$name.'.c'" />
         @elseif ($canRun && $language === 'asm')

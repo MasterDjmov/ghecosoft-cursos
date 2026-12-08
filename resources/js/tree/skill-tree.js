@@ -30,6 +30,83 @@ const LEAF_LABEL_ZOOM = 2.2;
 
 const pathCache = new Map();
 
+// La corriente del avance: un rayo finito que sale del centro por las ramas que el
+// alumno ya recorrió (en el admin, por todo lo publicado). Con «reducir movimiento»
+// queda quieta.
+const REDUCED_MOTION = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const CURRENT_STATES = ['unlocked', 'completed', 'admin'];
+const BOLT_STEP = 9; // largo de cada tramo del zigzag (unidades del árbol)
+const BOLT_FLICKER_MS = 110; // cada cuánto cambia la forma del rayo
+const PULSE_SPEED = 260; // unidades por segundo con que la ola sale del centro
+
+/** Número pseudoaleatorio estable entre -1 y 1 (mismo rayo dentro de un mismo cuadro de parpadeo). */
+function jitter(seed) {
+    const x = Math.sin(seed * 12.9898) * 43758.5453;
+    return (x - Math.floor(x)) * 2 - 1;
+}
+
+function drawCurrent(link, ctx, scale, index) {
+    const from = link.source;
+    const to = link.target;
+    if (typeof from !== 'object' || typeof to !== 'object') return;
+
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 1) return;
+
+    const strong = link.state !== 'unlocked'; // terminado (o admin): un poco más de brillo
+    const now = Date.now();
+    const nx = -dy / length;
+    const ny = dx / length;
+    const steps = Math.max(2, Math.round(length / BOLT_STEP));
+    const amplitude = Math.min(3.2, length * 0.05);
+    const tick = REDUCED_MOTION ? 0 : Math.floor(now / BOLT_FLICKER_MS);
+
+    const points = [];
+    for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        // Los extremos quedan pegados a los nodos; el medio se sacude.
+        const offset = i === 0 || i === steps ? 0 : jitter(index * 97 + i * 13 + tick * 7) * amplitude * Math.sin(Math.PI * t);
+        points.push([from.x + dx * t + nx * offset, from.y + dy * t + ny * offset]);
+    }
+
+    const stroke = (width, color) => {
+        ctx.beginPath();
+        points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.lineWidth = width;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+    };
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    stroke(3.2, `rgba(34,211,238,${strong ? 0.1 : 0.06})`); // halo
+    stroke(0.7, `rgba(165,243,252,${strong ? 0.45 : 0.28})`); // hilo del rayo
+
+    // La ola: un tramo más brillante que viaja del centro hacia afuera, en fase
+    // con la distancia al centro, así parece una sola corriente que se reparte.
+    if (!REDUCED_MOTION) {
+        const startDistance = Math.hypot(from.x, from.y);
+        const travelled = ((now / 1000) * PULSE_SPEED - startDistance) % (PULSE_SPEED * 2.4);
+        const head = travelled < 0 ? travelled + PULSE_SPEED * 2.4 : travelled;
+        if (head <= length + 24) {
+            const tail = Math.max(0, head - 24);
+            const a = Math.min(steps, Math.floor((tail / length) * steps));
+            const b = Math.min(steps, Math.ceil((head / length) * steps));
+            if (b > a) {
+                ctx.beginPath();
+                for (let i = a; i <= b; i++) (i === a ? ctx.moveTo : ctx.lineTo).call(ctx, points[i][0], points[i][1]);
+                ctx.lineWidth = 1.8;
+                ctx.strokeStyle = `rgba(207,250,254,${strong ? 0.8 : 0.55})`;
+                ctx.stroke();
+            }
+        }
+    }
+    ctx.restore();
+}
+
 function drawIcon(ctx, name, x, y, size, color = '#ffffff') {
     const icon = ICONS[name];
     if (!icon) return;
@@ -198,11 +275,9 @@ export function mountSkillTree(element, data, options = {}) {
             if (link.kind === 'trunk') return link.state === 'available' ? [4, 3] : null;
             return link.status === 'approved' ? null : [2, 2];
         })
-        // "Flujo activo": el camino por el que ya avanzó el alumno (en el admin, todo lo publicado).
-        .linkDirectionalParticles((link) => (link.kind === 'trunk' && ['unlocked', 'completed', 'admin'].includes(link.state) ? 2 : 0))
-        .linkDirectionalParticleWidth(2.4)
-        .linkDirectionalParticleSpeed(0.006)
-        .linkDirectionalParticleColor(() => '#a5f3fc')
+        // "Flujo activo": la corriente por el camino que ya recorrió el alumno (en el admin, todo lo publicado).
+        .linkCanvasObjectMode((link) => (link.kind === 'trunk' && CURRENT_STATES.includes(link.state) ? 'after' : undefined))
+        .linkCanvasObject((link, ctx, scale) => drawCurrent(link, ctx, scale, (link.seed ??= Math.floor(Math.random() * 1000))))
         .onRenderFramePre(() => (takenLabels = []))
         .nodeCanvasObjectMode(() => 'replace')
         .nodeCanvasObject((node, ctx, scale) => {

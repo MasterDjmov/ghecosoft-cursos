@@ -3910,3 +3910,1482 @@ export default function App() {
 - El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo); un 9 de luz que se encoge hasta ser un 4.
 - Zus (dron redondo de vidrio y latón, un ojo ámbar) con su libretita.
 - Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+## S04-N04 · Jefe: el Tranvía Fantasma
+
+```meta
+tipo: jefe
+padre: S04-N03
+precio: 10
+criatura: dragon
+insignia: Boleto de Luz
+insignia_descripcion: Frenaste al Tranvía Fantasma: tu tablero se despierta con cada consulta, no borra la dirección, le cree al servidor, dice dónde estás y nunca muestra una respuesta vieja.
+usa: react.router, react.datos, react.efectos, react.accesibilidad, react.listas
+```
+
+### Crónica
+
+Una mañana, entre la salida de las 08:40 y la de las 08:45, llega un tranvía que **no está en el tablero**. Es de niebla plateada, con ventanas que titilan y un farol que parpadea. Pasa entre los andenes sin hacer ruido, y por donde pasa, el tablero se revuelve.
+
+—Es el **Tranvía Fantasma** —murmura Carmela, sujetando la gorra—. Aparece cuando un tablero miente. Y hoy el nuestro miente en cinco cosas.
+
+### Objetivos
+
+- Integrar todo lo de la Senda: la tabla, las páginas, la dirección y el Puerto.
+- Encontrar y arreglar cada **truco** del Tranvía Fantasma.
+
+### Antes de empezar
+
+- Los nodos de la Senda (S04-N01 a S04-N03).
+
+### Explicación
+
+#### Cómo encarar un jefe
+1. **Leé la consigna entera** y mirá qué tiene que quedar al final (la ruta, los pedidos, la tabla).
+2. **Ejecutá el código como está** y buscá qué cambió el Tranvía Fantasma.
+3. **Arreglá** ese truco (la tabla de abajo), y ejecutá.
+
+#### Los trucos del Tranvía Fantasma
+| El Tranvía Fantasma… | La defensa |
+|---|---|
+| duerme al efecto (`[]`) | `[consulta]` en las dependencias |
+| cambia el paso de página por `setParams({ pagina })` | `setParams((p) => { p.set(…); return p; })` |
+| escribe `?pagina=9` | `const pagina = resultado.pagina` |
+| le borra la voz a la página actual | `aria-current="page"` |
+| suelta los pedidos viejos | `AbortController` en la limpieza |
+
+En todas las micro-misiones, la app es **la misma**: el tablero entero, con un solo truco cada vez. El tablero ahora también ordena por destino en el Puerto (`?orden=destino`).
+
+### Código de ejemplo
+
+```tsx
+import { useEffect, useState } from 'react';
+
+// Un cartel con el total de salidas de cada línea, pidiéndole al Puerto las cuatro a la vez
+const LINEAS = ['Azul', 'Roja', 'Verde', 'Violeta'];
+
+export default function Totales() {
+  const [totales, setTotales] = useState<number[] | null>(null);
+
+  useEffect(() => {
+    const control = new AbortController();
+    Promise.all(
+      LINEAS.map((l) => fetch(`/puerto/tranvias?linea=${l}`, { signal: control.signal }).then((r) => r.json())),
+    )
+      .then((respuestas) => setTotales(respuestas.map((r) => r.total)))
+      .catch(() => {});
+    return () => control.abort();
+  }, []);
+
+  if (!totales) return <p>Contando…</p>;
+  return (
+    <ul>
+      {LINEAS.map((l, i) => <li key={l}>{l}: {totales[i]} salidas</li>)}
+    </ul>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+Para comprobar que el tablero entero aguanta: que cada pieza que aprendiste sigue en su lugar cuando todas andan juntas.
+
+### Errores habituales
+
+- **Arreglar un truco y romper otro**: tocá solo lo que hace falta, y ejecutá después de cada cambio.
+- **Buscar el truco en el Puerto**: el Puerto está bien; el Tranvía Fantasma solo tocó la app.
+
+### Referencias
+
+- Las de los nodos S04-N01 a S04-N03.
+
+### Micro-misión S04-N04-P1 · El tablero dormido
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el tablero
+personajes: Vex, Gheco, Carmela, el Tranvía Fantasma
+criatura: orc
+carta: Truco 1 | el Tranvía Fantasma durmió al efecto: pide una vez y nunca más
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El Tranvía Fantasma pasa entre los andenes, y el tablero se **duerme**: un pasajero elige *Roja* y la tabla no cambia. Sale un solo pedido al Puerto.
+
+#### Gheco sugiere
+El efecto perdió su dependencia: con `[]` corre una vez. Tiene que volver a correr cuando cambia la consulta (S04-N03):
+
+```tsx
+}, [consulta]);
+```
+
+#### Desafío
+Despertá el tablero.
+
+#### Pasos
+1. Tocá **Ejecutar**: con *Roja*, un solo pedido.
+2. Poné `consulta` en las dependencias del efecto.
+3. Tocá **Ejecutar**.
+
+#### Ruta
+```
+/salidas
+```
+
+#### Eventos
+```
+esperar 500
+elegir #linea Roja
+esperar 500
+```
+
+#### Estado
+```
+pedidos
+#paginas
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});
+    return () => control.abort();
+  }, []);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+  const orden = params.get('orden') ?? 'hora';
+
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        {Array.from({ length: resultado.paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => irA(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas} ({resultado.total} salidas)</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+pedidos: GET /puerto/tranvias → 200
+pedidos: GET /puerto/tranvias?linea=Roja → 200
+#paginas: Página 1 de 2 (6 salidas)
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});
+    return () => control.abort();
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+  const orden = params.get('orden') ?? 'hora';
+
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        {Array.from({ length: resultado.paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => irA(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas} ({resultado.total} salidas)</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+El tablero parpadea y despierta: seis salidas rojas. El Tranvía Fantasma frena en seco, sorprendido.
+
+#### Imagen
+- El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo), que se despierta con un parpadeo de luz.
+- el Tranvía Fantasma (un tranvía hecho de niebla plateada, con ventanas que titilan y un farol frontal que parpadea, que pasa entre los andenes sin hacer ruido y deja el tablero revuelto), frenando.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S04-N04-P2 · La dirección que se borra
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el tablero
+personajes: Vex, Gheco, Carmela, el Tranvía Fantasma
+criatura: goblin
+carta: Truco 2 | el Tranvía Fantasma cambió el paso de página: setParams({ pagina }) borra la línea
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Un pasajero en la línea *Azul* toca *Siguiente*, y el Tranvía Fantasma se lleva la línea: la dirección queda `/salidas?pagina=2`, con todas las salidas mezcladas.
+
+#### Gheco sugiere
+`setParams({ … })` reemplaza la dirección entera. Para cambiar solo la página, con una función (S04-N03):
+
+```tsx
+setParams((p) => {
+  p.set('pagina', String(n));
+  return p;
+});
+```
+
+#### Desafío
+Que pasar de página no borre la línea.
+
+#### Pasos
+1. Tocá **Ejecutar**: después de *Siguiente*, la línea desaparece de la dirección.
+2. Cambiá `irA` por la versión con función.
+3. Tocá **Ejecutar**.
+
+#### Ruta
+```
+/salidas?linea=Azul
+```
+
+#### Eventos
+```
+esperar 500
+click button "Siguiente"
+esperar 500
+```
+
+#### Estado
+```
+ruta
+#paginas
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});
+    return () => control.abort();
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+  const orden = params.get('orden') ?? 'hora';
+
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams({ pagina: String(n) });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        {Array.from({ length: resultado.paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => irA(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas} ({resultado.total} salidas)</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+ruta: /salidas?linea=Azul&pagina=2
+#paginas: Página 2 de 2 (6 salidas)
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});
+    return () => control.abort();
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+  const orden = params.get('orden') ?? 'hora';
+
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        {Array.from({ length: resultado.paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => irA(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas} ({resultado.total} salidas)</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+La línea se queda en la dirección. El Tranvía Fantasma pierde un vagón de niebla.
+
+#### Imagen
+- la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo); una dirección de luz que se arma pieza por pieza.
+- el Tranvía Fantasma (un tranvía hecho de niebla plateada, con ventanas que titilan y un farol frontal que parpadea, que pasa entre los andenes sin hacer ruido y deja el tablero revuelto), con un vagón menos.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S04-N04-P3 · La página fantasma
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el tablero
+personajes: Vex, Gheco, Carmela, el Tranvía Fantasma
+carta: Truco 3 | el Tranvía Fantasma escribe ?pagina=9 y la app le cree a la dirección
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El Tranvía Fantasma deja en la dirección una página que no existe, `?pagina=9`. El Puerto manda la última, pero el tablero dice *Página 9 de 4*.
+
+#### Gheco sugiere
+La página que vale es la que **contesta el Puerto** (S04-N03):
+
+```tsx
+const pagina = resultado.pagina;
+```
+
+#### Desafío
+Mostrá la página del Puerto.
+
+#### Pasos
+1. Tocá **Ejecutar**: *Página 9 de 4*.
+2. Cambiá la línea de `pagina` por la de la sugerencia.
+3. Tocá **Ejecutar**.
+
+#### Ruta
+```
+/salidas?pagina=9
+```
+
+#### Eventos
+```
+esperar 500
+```
+
+#### Estado
+```
+#paginas
+nav button:last-child @disabled
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});
+    return () => control.abort();
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+  const orden = params.get('orden') ?? 'hora';
+
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = Number(params.get('pagina') ?? '1');
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        {Array.from({ length: resultado.paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => irA(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas} ({resultado.total} salidas)</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+#paginas: Página 4 de 4 (18 salidas)
+nav button:last-child @disabled: sí
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});
+    return () => control.abort();
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+  const orden = params.get('orden') ?? 'hora';
+
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        {Array.from({ length: resultado.paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => irA(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas} ({resultado.total} salidas)</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+*Página 4 de 4*. El 9 de niebla se deshace. El Tranvía Fantasma se pone pálido (más pálido).
+
+#### Imagen
+- El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo); un 9 de niebla que se deshace en el aire.
+- el Tranvía Fantasma (un tranvía hecho de niebla plateada, con ventanas que titilan y un farol frontal que parpadea, que pasa entre los andenes sin hacer ruido y deja el tablero revuelto), más transparente.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S04-N04-P4 · Los números mudos
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el tablero
+personajes: Vex, Gheco, Carmela, Lucio, el Tranvía Fantasma
+criatura: ogre
+carta: Truco 4 | el Tranvía Fantasma le borró la voz a la página actual: falta aria-current
+recompensa: xp 15, monedas 5
+```
+
+#### Escena
+Lucio pasa a la página 3, y su lector no le dice dónde está: el Tranvía Fantasma le borró la voz a los botones de las páginas.
+
+#### Gheco sugiere
+El botón de la página actual lleva `aria-current="page"` (S04-N02):
+
+```tsx
+<button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => irA(n)}>
+```
+
+#### Desafío
+Devolvele la voz a la página actual.
+
+#### Pasos
+1. Tocá **Ejecutar**: ningún botón tiene `aria-current`.
+2. Agregalo a los botones con número.
+3. Tocá **Ejecutar**.
+
+#### Ruta
+```
+/salidas
+```
+
+#### Eventos
+```
+esperar 500
+click nav button:nth-child(4)
+esperar 500
+```
+
+#### Estado
+```
+[aria-current=page]
+ruta
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});
+    return () => control.abort();
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+  const orden = params.get('orden') ?? 'hora';
+
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        {Array.from({ length: resultado.paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} onClick={() => irA(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas} ({resultado.total} salidas)</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+[aria-current=page]: 3
+ruta: /salidas?pagina=3
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});
+    return () => control.abort();
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+  const orden = params.get('orden') ?? 'hora';
+
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        {Array.from({ length: resultado.paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => irA(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas} ({resultado.total} salidas)</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+El lector de Lucio dice: *«3, botón, página actual»*. —Ahí está —dice Lucio—. Ese fantasma no me va a dejar perdido.
+
+#### Imagen
+- El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo), con el botón 3 encendido y una onda de sonido que sale de él.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal.
+- el Tranvía Fantasma (un tranvía hecho de niebla plateada, con ventanas que titilan y un farol frontal que parpadea, que pasa entre los andenes sin hacer ruido y deja el tablero revuelto), casi invisible; un ogro de niebla que se deshace.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión S04-N04-P5 · La carrera de las letras
+
+```meta
+lugar: La Estación de los Tranvías de Luz, el andén 4
+personajes: Vex, Gheco, Carmela, Bru, el Tranvía Fantasma
+criatura: dragon
+carta: Truco 5 | el Tranvía Fantasma suelta los pedidos viejos: el más lento llega último y pisa al nuevo · AbortController
+recompensa: xp 50, oro 50, monedas 1
+```
+
+#### Escena
+El último truco: el Tranvía Fantasma corre junto a cada pedido y **suelta** los viejos. Bru escribe *Tor*, y el pedido de *T* (el más lento) llega último: el tablero muestra cualquier cosa.
+
+#### Gheco sugiere
+Cada consulta nueva cancela la anterior, con un `AbortController` en la limpieza del efecto (S04-N03):
+
+```tsx
+const control = new AbortController();
+fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+  …
+  .catch(() => {});
+return () => control.abort();
+```
+
+#### Desafío
+Cancelá los pedidos viejos.
+
+#### Pasos
+1. Tocá **Ejecutar**: con *Tor*, el tablero muestra los destinos de *T*.
+2. Agregá el `AbortController`, el `signal`, el `.catch` y la limpieza.
+3. Tocá **Ejecutar**: las dos salidas a la Torre.
+
+#### Ruta
+```
+/salidas
+```
+
+#### Eventos
+```
+esperar 500
+escribir #buscar T
+escribir #buscar To
+escribir #buscar Tor
+esperar 1500
+```
+
+#### Estado
+```
+tbody tr #
+tbody tr:first-child td:nth-child(3)
+#paginas
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();
+
+  useEffect(() => {
+    fetch(`/puerto/tranvias?${consulta}`)
+      .then((res) => res.json())
+      .then(setResultado);
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+  const orden = params.get('orden') ?? 'hora';
+
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        {Array.from({ length: resultado.paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => irA(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas} ({resultado.total} salidas)</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+tbody tr #: 2
+tbody tr:first-child td:nth-child(3): Torre del Vidriero
+#paginas: Página 1 de 1 (2 salidas)
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router';
+
+type Salida = { id: number; linea: string; destino: string; hora: string; anden: number };
+type Pagina = { pagina: number; paginas: number; total: number; datos: Salida[] };
+
+function Tablero() {
+  const [params, setParams] = useSearchParams();
+  const [resultado, setResultado] = useState<Pagina | null>(null);
+  const consulta = params.toString();
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(`/puerto/tranvias?${consulta}`, { signal: control.signal })
+      .then((res) => res.json())
+      .then(setResultado)
+      .catch(() => {});
+    return () => control.abort();
+  }, [consulta]);
+
+  const linea = params.get('linea') ?? 'todas';
+  const q = params.get('q') ?? '';
+  const orden = params.get('orden') ?? 'hora';
+
+  function cambiar(clave: string, valor: string) {
+    setParams((p) => {
+      if (valor && valor !== 'todas') p.set(clave, valor);
+      else p.delete(clave);
+      p.delete('pagina');
+      return p;
+    });
+  }
+
+  function irA(n: number) {
+    setParams((p) => {
+      p.set('pagina', String(n));
+      return p;
+    });
+  }
+
+  if (!resultado) return <p>Cargando el tablero…</p>;
+  const pagina = resultado.pagina;
+
+  return (
+    <main>
+      <h1>Estación de los Tranvías de Luz</h1>
+      <label htmlFor="linea">Línea</label>
+      <select id="linea" value={linea} onChange={(e) => cambiar('linea', e.target.value)}>
+        <option value="todas">Todas</option>
+        <option value="Azul">Azul</option>
+        <option value="Roja">Roja</option>
+        <option value="Verde">Verde</option>
+        <option value="Violeta">Violeta</option>
+      </select>
+      <label htmlFor="buscar">Destino</label>
+      <input id="buscar" type="search" value={q} onChange={(e) => cambiar('q', e.target.value)} />
+      <table>
+        <caption>Salidas de la mañana</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={orden === 'hora' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'hora')}>Hora</button>
+            </th>
+            <th scope="col">Línea</th>
+            <th scope="col" aria-sort={orden === 'destino' ? 'ascending' : 'none'}>
+              <button onClick={() => cambiar('orden', 'destino')}>Destino</button>
+            </th>
+            <th scope="col">Andén</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.datos.map((s) => (
+            <tr key={s.id}>
+              <td>{s.hora}</td>
+              <td>{s.linea}</td>
+              <td>{s.destino}</td>
+              <td>{s.anden}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <nav aria-label="Páginas">
+        <button disabled={pagina === 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+        {Array.from({ length: resultado.paginas }, (_, i) => i + 1).map((n) => (
+          <button key={n} aria-current={n === pagina ? 'page' : undefined} onClick={() => irA(n)}>
+            {n}
+          </button>
+        ))}
+        <button disabled={pagina === resultado.paginas} onClick={() => irA(pagina + 1)}>Siguiente</button>
+      </nav>
+      <p id="paginas">Página {pagina} de {resultado.paginas} ({resultado.total} salidas)</p>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/salidas" element={<Tablero />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Los pedidos viejos se cortan en el aire, y el tablero dice la verdad: *Torre del Vidriero, 09:20 y 11:45*. El Tranvía Fantasma frena en el andén 4, y la niebla se le va: es un tranvía **plateado**, de verdad, que se había perdido sin horario.
+
+Carmela le hace un lugar en el tablero: *línea Plateada, salida nocturna*. Y a Vex le da un boleto de luz que no se gasta. —Para que vuelvas cuando quieras —dice, y toca el silbato.
+
+#### Imagen
+- El andén 4 de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo); un tranvía plateado de verdad, recién salido de la niebla, con las luces encendidas.
+- Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello) le da a Vex un boleto de luz.
+- Bru (chico de 8, campera amarilla) saluda desde la ventana del tranvía violeta.
+- Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian), Gheco y Zus.

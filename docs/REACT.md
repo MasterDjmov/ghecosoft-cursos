@@ -173,8 +173,8 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 | Seeder y deploy | el seeder local; `deploy.sh --cursos`; el paquete de React en `deploy.sh` |
 | Landing, universo, enciclopedia, monedas | logo y prisma, el color celeste neón en `UniverseGraph`, Prismalia en `WORLDS`, el prisma en `EncyclopediaItems` |
 | Juego | Vex en `protagonists` (6 aspectos: su cuerpo, cada vez más completo; tienda, expediciones, mapa), Vatio en `mounts.species`, ítems con imagen, recetas |
-| Personajes | fichas en PERSONAJES.md (Vex, Jexa, Zus, Vatio, la gente de Prismalia —con Onda, Lucio, Brizna y Carmela—, los jefes —con la Escarcha y el Tranvía Fantasma de las Sendas—; pendiente para la fase 5); la región en NOVELA-GRAFICA.md; la evolución de Vex en [historias/LINEA-DE-TIEMPO.md](historias/LINEA-DE-TIEMPO.md) |
-| Imágenes (Stitch) | proyecto nuevo de Prismalia, con las hojas de Gheco (el oficial), Nova, Nima, Rigel, Elefa y Tesela; cuerpos, hojas de 8 ángulos, retratos, jefes, ítems, mapa, fondo y una escena por micro-misión y por nodo (unas 270) |
+| Personajes | fichas en PERSONAJES.md, § Prismalia (hechas, 2026-12-08: Vex, Jexa, Zus, Vatio, Chispa, la gente —con Onda, Lucio, Brizna y Carmela— y los jefes —con el Fundido, la Escarcha y el Tranvía Fantasma—; Reacta, cuando se decida su figura); React en los mundos de la Enciclopedia; la región en NOVELA-GRAFICA.md; la evolución de Vex en [historias/LINEA-DE-TIEMPO.md](historias/LINEA-DE-TIEMPO.md) |
+| Imágenes (Stitch) | proyecto «Prismalia (React)» `3341349858880405501` (con los afiches; Vex: cuerpo entero y hoja de 8 ángulos hechos, a aprobar, 2026-12-08); faltan subir a mano con las hojas de Gheco (el oficial), Nova, Nima, Rigel, Elefa y Tesela; cuerpos, hojas de 8 ángulos, retratos, jefes, ítems, mapa, fondo y una escena por micro-misión y por nodo (unas 270) |
 | Mis Crónicas | una crónica por nodo y la pieza del portal |
 | Referencias | `### Referencias` en cada nodo (react.dev en español, la documentación de Zustand, Vite, React Router) |
 | Herramientas | el Taller de Vex y sus sugerencias |

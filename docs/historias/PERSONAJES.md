@@ -1772,6 +1772,232 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Imágenes:** cuerpo entero `617b52c7975145fd9e29b72bfc752b65` y hoja de 8 ángulos `5128c7e30375403c9363bcd22dd4fe21` (proyecto de Stitch de Ciudad Arcadia).
 - **Primera aparición:** Videojuegos, R11-N06.
 
+## Prismalia, la Ciudad de Neón (React)
+
+Historia en [react.md](react.md) y [../REACT.md](../REACT.md). Una ciudad de torres de vidrio de vitral y carteles de neón que levantó el Vidriero antes de desaparecer; cada cartel es una pieza (un componente) y la energía baja desde Jexa por hilos de luz. **Estética:** vitral celeste, violeta y dorado, neón cian sobre azul de noche. Imágenes en el proyecto de Stitch «Prismalia (React)» `3341349858880405501`.
+
+### Vex
+- **Curso y rol:** React, Prismalia. La protagonista: una androide que construyó el Vidriero y dejó sin terminar. Despierta con solo la cabeza encendida y cada rama le completa una parte del cuerpo.
+- **Edad y sexo:** aparenta unos 15, mujer (androide).
+- **Altura y contextura:** 1,60 m, esbelta, proporciones normales (nunca chibi).
+- **Rasgos:**
+  - **cara y manos de paneles de vidrio de vitral** celeste, violeta y un toque dorado, unidos por **líneas finas de neón**;
+  - **pelo corto de fibras de luz violeta**;
+  - **ojos cian que brillan**;
+  - en el pecho, a la vista, un **hueco rectangular con las esquinas redondeadas**, vacío.
+- **Ropa:**
+  - **chaqueta técnica corta, cerrada y opaca**, color obsidiana, de cuello alto, con ribetes de neón cian;
+  - pantalón oscuro opaco y botas negras;
+  - **Ropa opaca y cerrada** (la usan alumnos chicos).
+- **Color:** celeste y violeta sobre obsidiana, con neón cian.
+- **Personalidad:** curiosa, rápida y un poco engreída cuando algo le sale. Habla corto: «Encendido.», «Eso no lo tenía.».
+- **Le gusta:** que una pieza encienda a la primera, correr con Vatio por las cornisas, los carteles bien ordenados.
+- **Defecto o miedo:** apagarse de nuevo; no saber qué va en el hueco de su pecho.
+- **Frase:** «No me reparo: me vuelvo a encender.»
+- **Relaciones:** la construyó el Vidriero; Jexa la guía; Gheco la acompaña; Nova le manda mensajes desde las Forjas; en React Native sigue con Reacta.
+- **Avatares:** sus 6 aspectos de héroe (la cabeza; el torso y los brazos; las piernas; el Núcleo; el traje entero; Vex completa con la capa de Jexa), pendientes.
+- **Imágenes:** cuerpo entero `8ca5511ec99f459e9ef2826bd76b269c` y hoja de 8 ángulos `951e35c6d9e9404ca0eb878e4afa2193` (a aprobar), copias en `scripts/escenas/referencias/3341349858880405501/`.
+- **Primera aparición:** React, Clase 0.
+
+### Jexa
+- **Rol:** la líder de Prismalia, **la Medusa de Neón**: una medusa gigante de luz que flota sobre la ciudad. Sus tentáculos son hilos de neón que llegan a cada cartel: la energía baja de ella a las piezas y los avisos suben por los mismos hilos.
+- **Altura y contextura:** del tamaño de una casa.
+- **Rasgos:** campana de **cristal translúcido violeta con el borde cian**; adentro, **un núcleo que late**; cientos de tentáculos de neón violeta y cian.
+- **Objeto:** **un tentáculo con una lucecita en la punta**, que agacha para hablarle a Vex.
+- **Color:** violeta y cian.
+- **Personalidad:** habla despacio, con eco, y explica con paciencia.
+- **Le gusta:** que la luz llegue a cada cartel; los avisos que suben a tiempo.
+- **Defecto o miedo:** que se corte un hilo y una pieza quede a oscuras sin que nadie se entere.
+- **Frase:** «La luz baja; los avisos suben.»
+- **Relaciones:** guía de Vex; cuidó la ciudad cuando se fue el Vidriero; le teje a Vex la capa de neón (aspecto 6).
+- **Moneda de la región:** los **prismas**.
+- **Primera aparición:** React, Clase 0.
+
+### Zus
+- **Rol:** el dron que cuida el **Núcleo Prisma** (Zustand).
+- **Altura y contextura:** del tamaño de una pelota.
+- **Rasgos:** dron **redondo de vidrio y latón oscuro**, con **una sola hélice arriba** y **un ojo de neón ámbar**.
+- **Color:** latón oscuro y ámbar.
+- **Personalidad:** chiquito, nervioso y muy ordenado: anota todo lo que entra y sale del Núcleo. Cuando se pone nervioso, la hélice zumba más fuerte.
+- **Le gusta:** un solo lugar para cada dato; las listas en orden.
+- **Defecto o miedo:** se ofende si alguien guarda una copia «por las dudas».
+- **Frase:** «Una sola verdad, y está acá.»
+- **Relaciones:** cuida el Núcleo que dejó el Vidriero; le enseña a Vex a compartir la energía de toda la ciudad.
+- **Primera aparición:** React, R04-N01.
+
+### Vatio
+- **Rol:** la montura de Vex: un lince de cristal que ella encuentra apagado en una vitrina de los Talleres de Piezas.
+- **Rasgos:** **lince de vidrio con vetas de neón celeste** y **orejas con mechones de luz**.
+- **Etapas:** cachorro (n1) → joven → adulto con armadura de vidrio → con estela de luz al correr → gran lince alado con paneles de vitral (n5).
+- **Color:** vidrio y celeste.
+- **Personalidad:** se enciende con la energía de Vex y la sigue a todas partes; corre por las cornisas y salta entre torres.
+- **Le gusta:** las cornisas altas; dormir al lado de un cartel tibio.
+- **Defecto o miedo:** las vitrinas cerradas (ahí estuvo apagado mucho tiempo).
+- **Primera aparición:** React, R02-N05.
+
+### Chispa
+- **Rol:** un segundo lince de cristal, más chico, que aparece con `useState` para mostrar que cada pieza tiene su propia memoria.
+- **Rasgos:** como Vatio cachorro, más chiquito y **con vetas naranjas**.
+- **Personalidad:** juguetón; no se acuerda de lo que hizo Vatio, porque cada uno tiene su memoria.
+- **Primera aparición:** React, R02-N05.
+
+### Ohm
+- **Curso y rol:** React, Prismalia. Robot viejo de mantenimiento: barre las chispas de la Aduana y conoce cada contrato de memoria.
+- **Altura y contextura:** bajito.
+- **Rasgos:** de **latón gastado**, con **un solo ojo ámbar** y **ruedas en vez de pies**.
+- **Objeto:** **una escoba de luz**.
+- **Personalidad:** lento y amable.
+- **Le gusta:** que cada pieza reciba lo que dice su contrato; los libros de la Biblioteca del Gremio.
+- **Defecto o miedo:** se esconde detrás de Vex cuando aparece un jefe.
+- **Frase:** «Lo que dice el contrato, eso entra.»
+- **Primera aparición:** React, R01-N01.
+
+### Flux
+- **Curso y rol:** React, Prismalia. El cartelero: arregla carteles con prisa y los rompe; es el que más necesita las piezas bien hechas.
+- **Edad y sexo:** unos 20, varón.
+- **Altura y contextura:** flaco.
+- **Ropa:** **mono de trabajo oscuro y cerrado con ribetes de neón naranja**, guantes y **un visor levantado en la frente**. Ropa opaca y cerrada.
+- **Personalidad:** apurado y entusiasta.
+- **Le gusta:** subir a las torres; los carteles que se mueven.
+- **Defecto o miedo:** se olvida de copiar antes de cambiar (y el Ladrón de Vidrios lo aprovecha).
+- **Primera aparición:** React, R02-N01.
+
+### Lía
+- **Curso y rol:** React, Prismalia. La más grande de los chicos del Arcade de Luz: pide contadores, puntajes y listas para sus juegos.
+- **Edad y sexo:** 12, mujer.
+- **Ropa:** **campera cerrada violeta** y pantalón; **trenza**. Ropa opaca y cerrada.
+- **Personalidad:** mandona y competitiva; anota todos los puntajes.
+- **Primera aparición:** React, R02-N03.
+
+### Tomi
+- **Curso y rol:** React, Prismalia. Uno de los chicos del Arcade de Luz; la máquina de reflejos de la Senda S02 es suya.
+- **Edad y sexo:** 11, varón.
+- **Ropa:** **buzo celeste con capucha** y **auriculares**. Ropa opaca y cerrada.
+- **Personalidad:** callado y rapidísimo con los botones.
+- **Primera aparición:** React, R02-N03.
+
+### Bru
+- **Curso y rol:** React, Prismalia. El más chico de los chicos del Arcade de Luz.
+- **Edad y sexo:** 8, varón.
+- **Ropa:** **campera amarilla** cerrada. Ropa opaca y cerrada.
+- **Objeto:** **una linterna de juguete**.
+- **Personalidad:** preguntón; quiere jugar a todo.
+- **Primera aparición:** React, R02-N03.
+
+### La señora Lumen
+- **Curso y rol:** React, Prismalia. Vende prismas en un puesto de la pasarela y **atiende la tienda del juego**.
+- **Edad y sexo:** mayor, mujer.
+- **Rasgos:** **anteojos de prisma**.
+- **Ropa:** **chal violeta** y **un delantal lleno de prismas de colores**. Ropa opaca y cerrada.
+- **Personalidad:** amable y desconfiada de las máquinas que hacen ruidos raros.
+- **Frase:** «Cada prisma tiene su luz, y cada luz su precio.»
+- **Primera aparición:** React, R02-N04.
+
+### Onda
+- **Curso y rol:** React, Prismalia. La antenista del Borde: atiende las antenas que hablan con el Puerto de Elefa y con el resto del mundo.
+- **Edad y sexo:** unos 16, mujer.
+- **Rasgos:** **auriculares enormes** (habla sin sacarse uno).
+- **Ropa:** **campera técnica cerrada gris con ribetes verdes**, pantalón de trabajo y **una antena plegable en la mochila**. Ropa opaca y cerrada.
+- **Personalidad:** práctica y de pocas palabras.
+- **Le gusta:** una señal limpia; los drones que vuelven a casa.
+- **Frase:** «Si no contesta, preguntá de nuevo… pero no mil veces.»
+- **Relaciones:** enciende de verde a un dron perdido después de los Drones Sin Señal.
+- **Primera aparición:** React, R05-N01.
+
+### Lucio
+- **Curso y rol:** React, Prismalia. Un señor ciego que llega del Puerto y usa lector de pantalla; con él, Vex aprende a encender la ciudad para todos (accesibilidad).
+- **Edad y sexo:** mayor, varón.
+- **Rasgos:** **anteojos oscuros** y **bastón blanco**.
+- **Ropa:** **saco cerrado gris**. Ropa opaca y cerrada.
+- **Objeto:** su **perro guía de cristal con arnés**.
+- **Personalidad:** cálido y con humor.
+- **Frase:** «Un cartel que no se puede leer en voz alta, para mí está apagado.»
+- **Primera aparición:** React, R05-N06.
+
+### Brizna
+- **Curso y rol:** React, Senda S03. La jardinera del **Invernadero de Cristal**, un domo de vidrio en la terraza más alta de Prismalia donde crecen plantas de vidrio que brillan con la luz.
+- **Edad y sexo:** unos 40, mujer.
+- **Rasgos:** **pelo canoso corto con una ramita de vidrio**.
+- **Ropa:** **delantal de trabajo cerrado verde oscuro** y **guantes de vidrio**. Ropa opaca y cerrada.
+- **Personalidad:** paciente, cariñosa con las plantas, seca con los apurados.
+- **Le gusta:** la orquídea de neón cuando florece; que nadie entre sin la llave.
+- **Defecto o miedo:** anotaba todo en tarjetas que el viento se volaba; teme a la Escarcha de cada invierno.
+- **Relaciones:** le da a Vex un guante de vidrio al vencer a la Escarcha.
+- **Primera aparición:** React, S03-N01.
+
+### Carmela
+- **Curso y rol:** React, Senda S04. La jefa de la **Estación de los Tranvías de Luz**, al pie de las Avenidas de Carteles.
+- **Edad y sexo:** unos 60, mujer.
+- **Ropa:** **gorra de jefa con una franja de luz** y **chaleco cerrado azul noche**. Ropa opaca y cerrada.
+- **Objeto:** **un silbato de luz** colgado del cuello.
+- **Personalidad:** organizada, de silbato fácil y buen humor.
+- **Le gusta:** que cada tranvía salga a horario; el tablero ordenado.
+- **Relaciones:** le da al Tranvía Fantasma un lugar en el tablero y a Vex un boleto de luz que no se gasta.
+- **Primera aparición:** React, S04-N01.
+
+### El Espectro del any
+- **Rol:** el jefe de la Aduana de los Contratos (R01) de React.
+- **Qué error representa:** el tipo `any`, que deja pasar cualquier cosa y esconde los errores hasta que estallan.
+- **Cómo se lo vence:** escribiendo el tipo de verdad de cada cosa, para que TypeScript avise antes.
+- **Qué es:** un **fantasma de vidrio sin forma fija**, que toma la forma de lo que tiene adelante y **deja ver a través los errores escondidos**. Apto para chicos.
+- **Primera aparición:** React, R01-N04.
+
+### El Ladrón de Vidrios
+- **Rol:** el jefe de los Talleres de Piezas (R02) de React.
+- **Qué error representa:** modificar el estado en vez de copiarlo: la ciudad no se entera y la pantalla no cambia.
+- **Cómo se lo vence:** cambiando el estado con una copia nueva (spread, `map`, `filter`).
+- **Qué es:** una **sombra flaca sin cara**, con **capucha de humo** y **guantes de neón violeta**, que cambia los vidrios de los carteles a escondidas. Al vencerlo, a Vex se le encienden el torso y los brazos.
+- **Primera aparición:** React, R02-N11.
+
+### La Bestia del Parpadeo
+- **Rol:** el jefe de las Avenidas de Carteles (R03) de React.
+- **Qué error representa:** los renderizados de más y los efectos sin limpiar.
+- **Cómo se la vence:** con las dependencias justas, limpiando cada efecto y sin crear estado de lo que se puede calcular.
+- **Qué es:** **un cartel enorme y vivo**, con **ojos de estática** y **una boca de vidrio rajado**, que titila sin parar y contagia el parpadeo a los carteles de alrededor; con cada truco vencido se le apaga un ojo. Al vencerla, Vex camina.
+- **Primera aparición:** React, R03-N09.
+
+### El Gemelo de Espejo
+- **Rol:** el jefe del Núcleo Prisma (R04) de React.
+- **Qué error representa:** el estado duplicado: una copia de los datos del Núcleo que se desfasa y lo contradice.
+- **Cómo se lo vence:** con una sola verdad en el Núcleo y lo demás calculado con selectores.
+- **Qué es:** **idéntico a Vex pero con un brillo plateado de espejo**, y su sonrisa llega un instante tarde; con cada truco se le raja más la chaqueta, hasta que se parte en pedacitos de espejo.
+- **Primera aparición:** React, R04-N08.
+
+### Los Drones Sin Señal
+- **Rol:** el jefe de las Antenas del Borde (R05) de React.
+- **Qué error representa:** los pedidos que fallan, se cuelgan o llegan tarde y desordenados.
+- **Cómo se los vence:** mostrando el cargando y el error, cancelando lo viejo y probando antes de publicar.
+- **Qué es:** **cientos de drones chiquitos de vidrio**, cada uno con una antenita, que se juntan en **un enjambre con forma de pájaro** y zumban y titilan; con cada truco pierde una pluma, un ala, la otra ala, y al final se desarma en una lluvia mansa de cristales. No eran malos: estaban perdidos.
+- **Primera aparición:** React, R05-N09.
+
+### El Dragón de Neón
+- **Rol:** el jefe de la Torre del Vidriero (R06) de React.
+- **Qué error representa:** la red que contesta cambiado: métodos equivocados, la biblioteca de mentira conectada en lugar de la real, datos que no se cruzan.
+- **Cómo se lo vence:** leyendo cada respuesta de la red con su código y su motivo, y armando la pantalla con los datos que se cruzan de verdad.
+- **Qué es:** **un dragón enorme armado con todos los carteles de neón rotos de la ciudad**: letras sueltas, tubos que chisporrotean y flechas que no señalan nada, **enroscado en la antena de la torre**. Al final queda un montón de carteles apagados.
+- **Primera aparición:** React, R06-N08.
+
+### El Fundido
+- **Rol:** el jefe del Arcade de Luz (Senda S02) de React.
+- **Qué error representa:** el reloj que no se limpia, las rondas que no empiezan de cero y el récord que se pierde.
+- **Cómo se lo vence:** con un `setInterval` que se limpia, el estado que vuelve a empezar y el récord guardado con `persist`.
+- **Qué es:** **un foco quemado gigante**, con el **vidrio negro** y **un filamento roto que chisporrotea**; todo lo que toca se apaga… o se enciende cuando no debe.
+- **Primera aparición:** React, S02-N04.
+
+### La Escarcha
+- **Rol:** el jefe del Invernadero de Cristal (Senda S03) de React.
+- **Qué error representa:** la sesión que vence, los pedidos dobles y los cambios optimistas que no vuelven atrás.
+- **Cómo se la vence:** cuidando la puerta, la sesión y cada pedido al Puerto.
+- **Qué es:** **un espíritu de hielo con forma de mujer alta**, hecha de **cristales blancos**, con **un manto que congela lo que roza** y deja flores de hielo en los vidrios. Se derrite con la luz de la orquídea florecida. Apta para chicos.
+- **Primera aparición:** React, S03-N04.
+
+### El Tranvía Fantasma
+- **Rol:** el jefe de la Estación de los Tranvías de Luz (Senda S04) de React.
+- **Qué error representa:** la dirección que se borra, la página fantasma y la carrera de las respuestas.
+- **Cómo se lo vence:** con la dirección como fuente de la verdad, las páginas bien contadas y `AbortController` contra la carrera.
+- **Qué es:** **un tranvía de niebla plateada**, con **ventanas que titilan** y **un farol que parpadea**, que pasa entre los andenes sin hacer ruido. Sin la niebla, era un tranvía plateado de verdad, perdido sin horario.
+- **Primera aparición:** React, S04-N04.
+
 ## Las Crónicas en Inglés (Primaria y Secundaria)
 
 La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágenes generadas en Stitch el 2026-10-13, en el proyecto de los Talleres (`9229721314509917104`); los archivos, en `publicidad/logos cursos/personajes/Crónicas en Inglés/`.
@@ -1825,6 +2051,7 @@ La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágen
 | **Tesela** | Talleres (HTML y CSS) | la Vitralista, monóculo de cristal |
 | **Lumina** | Feria de las Luces (JavaScript y TypeScript) | la Reina de las Luciérnagas, farolito que nunca se apaga; ficha completa arriba |
 | **Arcadia** | Ciudad Arcadia (Videojuegos) | la maquinista, rodete rojizo, mono mostaza y el cubo que brilla; ficha completa arriba |
+| **Jexa** | Prismalia (React) | la Medusa de Neón, campana violeta de borde cian; ficha completa arriba |
 
 ## 5. Para el alumno: la Gran Enciclopedia
 

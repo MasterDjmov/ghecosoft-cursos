@@ -651,6 +651,24 @@
         palomas: [],
         siguiente: 3,
     };
+    // El Invernadero de Cristal (Senda S03 de React): las plantas de vidrio de Brizna, con sesión (la cookie
+    // «invernadero»), y los errores de una API de gestión: 401 sin sesión o vencida, 404, 409 y 422 con su campo.
+    const invernadero = {
+        plantas: [
+            { id: 1, nombre: 'Helecho de prisma', especie: 'helecho', luz: 60, floreciendo: false },
+            { id: 2, nombre: 'Rosa de vitral', especie: 'rosa', luz: 35, floreciendo: false },
+            { id: 3, nombre: 'Orquídea de neón', especie: 'orquídea', luz: 90, floreciendo: true },
+            { id: 4, nombre: 'Cactus de cuarzo', especie: 'cactus', luz: 15, floreciendo: false },
+        ],
+        siguiente: 5,
+    };
+    const ESPECIES = ['helecho', 'rosa', 'orquídea', 'cactus', 'musgo'];
+    const sesionInvernadero = (cookies) => {
+        const m = String(cookies ?? '').match(/(?:^|; )invernadero=([^;]*)/);
+        if (!m) return json(401, { error: 'Primero entrá al Invernadero.' });
+        if (m[1] !== 'brizna-3c9e') return json(401, { error: 'La sesión venció: volvé a entrar.' });
+        return null;
+    };
     const REGIONES = ['Valle', 'Forjas', 'Talleres', 'Puerto'];
     const PUESTOS = [
         { id: 1, nombre: 'Tiro al blanco', precio: 2, abierto: true },
@@ -771,6 +789,45 @@
             if (prestamo.devuelto !== null) return json(409, { error: 'Ese préstamo ya se devolvió' });
             prestamo.devuelto = BIBLIOTECA_HOY;
             return json(200, prestamo);
+        }],
+        ['POST', '/puerto/invernadero/entrar', (params, body) => {
+            if (body && body.usuario === 'brizna' && body.clave === 'semilla') {
+                return json(200, { usuario: 'brizna', nombre: 'Brizna' }, 400, { cookies: ['invernadero=brizna-3c9e; Max-Age=3600; HttpOnly'] });
+            }
+            return json(401, { error: 'Usuario o clave incorrectos.' }, 400);
+        }],
+        ['POST', '/puerto/invernadero/salir', () => json(200, { ok: true }, 200, { cookies: ['invernadero=; Max-Age=0'] })],
+        ['GET', '/puerto/invernadero/yo', (params, body, method, cookies) => sesionInvernadero(cookies) ?? json(200, { usuario: 'brizna', nombre: 'Brizna' })],
+        ['GET', '/puerto/invernadero/plantas', (params, body, method, cookies) => sesionInvernadero(cookies) ?? json(200, invernadero.plantas)],
+        ['POST', '/puerto/invernadero/plantas', (params, body, method, cookies) => {
+            const sin = sesionInvernadero(cookies);
+            if (sin) return sin;
+            const nombre = String(body?.nombre ?? '').trim();
+            const especie = String(body?.especie ?? '').trim();
+            if (nombre.length < 3) return json(422, { error: 'El nombre tiene que tener 3 letras o más.', campo: 'nombre' });
+            if (!ESPECIES.includes(especie)) return json(422, { error: `No hay semillas de «${especie || '(nada)'}»: elegí ${ESPECIES.join(', ')}.`, campo: 'especie' });
+            if (invernadero.plantas.some((p) => p.nombre.toLowerCase() === nombre.toLowerCase())) return json(409, { error: `Ya hay una planta que se llama «${nombre}».`, campo: 'nombre' });
+            const planta = { id: invernadero.siguiente++, nombre, especie, luz: 10, floreciendo: false };
+            invernadero.plantas.push(planta);
+            return json(201, planta);
+        }],
+        ['POST', '/puerto/invernadero/plantas/:id/regar', ({ id }, body, method, cookies) => {
+            const sin = sesionInvernadero(cookies);
+            if (sin) return sin;
+            const planta = invernadero.plantas.find((p) => String(p.id) === id);
+            if (!planta) return json(404, { error: `No hay ninguna planta con el número ${id}.` });
+            if (planta.luz >= 100) return json(409, { error: `«${planta.nombre}» ya tiene toda la luz: si la regás, se quiebra.` });
+            planta.luz = Math.min(100, planta.luz + 25);
+            return json(200, planta);
+        }],
+        ['DELETE', '/puerto/invernadero/plantas/:id', ({ id }, body, method, cookies) => {
+            const sin = sesionInvernadero(cookies);
+            if (sin) return sin;
+            const planta = invernadero.plantas.find((p) => String(p.id) === id);
+            if (!planta) return json(404, { error: `No hay ninguna planta con el número ${id}.` });
+            if (planta.floreciendo) return json(409, { error: `«${planta.nombre}» está floreciendo: no se puede sacar ahora.` });
+            invernadero.plantas = invernadero.plantas.filter((p) => p !== planta);
+            return json(200, planta);
         }],
         ['GET', '/puerto/lento', () => json(200, { mensaje: 'Perdón la demora: la marea estaba alta.' }, 3000)],
         ['GET', '/puerto/error', () => json(500, { error: 'Se cayó una grúa en el muelle. Probá más tarde.' })],

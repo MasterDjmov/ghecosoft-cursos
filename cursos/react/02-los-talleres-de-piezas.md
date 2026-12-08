@@ -7070,6 +7070,7 @@ personajes: Vex, Gheco, Flux, Jexa, el Ladrón de Vidrios
 criatura: dragon
 carta: Todo junto | el formulario avisa con onAgregar · cada fila con key · lo que falta se calcula · siempre copias
 recompensa: xp 30, oro 20
+item: Guante del Ladrón
 ```
 
 #### Escena

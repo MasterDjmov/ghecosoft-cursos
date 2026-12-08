@@ -11901,6 +11901,7 @@ personajes: Vex, Gheco, Jexa, Ohm, el Dragón de Neón
 criatura: dragon
 carta: El Dragón de Neón | libro, préstamos y socios a la vez · el préstamo activo y su socio · el atraso, con el hoy como parámetro
 recompensa: xp 30, oro 20
+item: Escama de Neón
 ```
 
 #### Escena

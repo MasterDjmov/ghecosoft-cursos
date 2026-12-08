@@ -2002,6 +2002,7 @@ personajes: Vex, Gheco, Ohm, Jexa, el Espectro del any
 criatura: dragon
 carta: Todo junto | ni un any · type, unión y funciones tipadas · filter, map y spread
 recompensa: xp 30, oro 20
+item: Velo del Espectro
 ```
 
 #### Escena

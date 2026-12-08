@@ -558,6 +558,57 @@ return [
                 ],
             ],
         ],
+        // React (docs/historias/react.md, D132): Vex, la androide sin terminar, recorre Prismalia, la Ciudad de Neón.
+        // Sus 6 aspectos cuentan cómo se le enciende el cuerpo, una parte por rama.
+        'react' => [
+            'name' => 'Vex',
+            'slug' => 'vex',
+            'title' => 'La androide sin terminar',
+            'looks' => [
+                1 => 'Cabeza Encendida',
+                2 => 'Manos de Vidrio',
+                3 => 'Primeros Pasos',
+                4 => 'Núcleo Prisma',
+                5 => 'Traje de Neón',
+                6 => 'Capa de Jexa',
+            ],
+            // El puesto de prismas de la señora Lumen, en la pasarela (R03-N05).
+            'shop' => ['name' => 'El puesto de prismas de la señora Lumen', 'keeper' => 'La señora Lumen', 'portrait' => 'img/personajes/lumen.webp', 'figure' => 'img/personajes/lumen-cuerpo.webp',
+                'greeting' => '—Pasá, nena, pasá. Mirá a contraluz antes de elegir: un prisma bueno se conoce por los colores que esconde.'],
+            // Prismalia: los lugares siguen el recorrido de Vex, del Taller del Vidriero al Muelle de los Espejos.
+            'expeditions' => [
+                'opens_after' => 'R01-N04',
+                'map' => 'img/mundos/prismalia/mapa.webp',
+                'places' => [
+                    ['code' => 'taller-del-vidriero-prismalia', 'name' => 'El Taller del Vidriero', 'node' => 'R00-N01', 'level' => 1, 'creatures' => ['slime'], 'x' => 20, 'y' => 82,
+                        'text' => 'Donde Vex despertó con solo la cabeza. Sobre la mesa quedan piezas de vidrio que nadie terminó.'],
+                    ['code' => 'aduana-de-los-contratos', 'name' => 'La Aduana de los Contratos', 'node' => 'R01-N01', 'level' => 2, 'creatures' => ['slime', 'goblin'], 'x' => 49, 'y' => 82,
+                        'text' => 'Cintas que llevan cajas de luz con su etiqueta. Los goblins les despegan las etiquetas cuando nadie mira.'],
+                    ['code' => 'talleres-de-piezas', 'name' => 'Los Talleres de Piezas', 'node' => 'R02-N01', 'level' => 3, 'creatures' => ['goblin'], 'x' => 80, 'y' => 78,
+                        'text' => 'Hornos de vidrio y mesas llenas de piezas de colores. Cada una sabe encastrar en otra.'],
+                    ['code' => 'avenidas-de-carteles', 'name' => 'Las Avenidas de Carteles', 'node' => 'R03-N01', 'level' => 4, 'creatures' => ['goblin', 'esqueleto'], 'x' => 28, 'y' => 52,
+                        'text' => 'Carteles que se encienden solos. Si uno titila de más, algo anda suelto por la avenida.'],
+                    ['code' => 'puesto-de-lumen', 'name' => 'El Puesto de Lumen', 'node' => 'R03-N05', 'level' => 5, 'creatures' => ['esqueleto'], 'x' => 49, 'y' => 57,
+                        'text' => 'Prismas colgados que tiran colores sobre la pasarela. La señora Lumen sabe el precio de cada uno de memoria.'],
+                    ['code' => 'central-del-tranvia', 'name' => 'La Central del Tranvía', 'node' => 'R03-N06', 'level' => 6, 'creatures' => ['esqueleto', 'orco'], 'x' => 60, 'y' => 61,
+                        'text' => 'Un solo tablero decide adónde va cada tranvía. Los orcos tiran de las palancas por diversión.'],
+                    ['code' => 'nucleo-prisma', 'name' => 'El Núcleo Prisma', 'node' => 'R04-N01', 'level' => 7, 'creatures' => ['orco', 'ogro'], 'x' => 59, 'y' => 40,
+                        'text' => 'La esfera de luz que guarda la energía de toda la ciudad. Zus anota todo lo que entra y sale.'],
+                    ['code' => 'antenas-del-borde', 'name' => 'Las Antenas del Borde', 'node' => 'R05-N01', 'level' => 8, 'creatures' => ['ogro', 'esqueleto'], 'x' => 73, 'y' => 38,
+                        'text' => 'Antenas de vidrio que hablan con el Puerto. Algunos pedidos tardan, y otros no vuelven nunca.'],
+                    ['code' => 'banco-de-ensayos', 'name' => 'El Banco de Ensayos', 'node' => 'R05-N07', 'level' => 9, 'creatures' => ['ogro', 'troll'], 'x' => 82, 'y' => 52,
+                        'text' => 'Un galpón de mesas con una luz sobre cada una: verde si la pieza anda, roja si no.'],
+                    ['code' => 'gran-antena-del-borde', 'name' => 'La Gran Antena del Borde', 'node' => 'R05-N08', 'level' => 10, 'creatures' => ['troll', 'ogro'], 'x' => 79, 'y' => 20,
+                        'text' => 'La torre con platos de luz que mira a las cuarenta antenas del horizonte. Desde acá se publica.'],
+                    ['code' => 'torre-del-vidriero-prismalia', 'name' => 'La Torre del Vidriero', 'node' => 'R06-N01', 'level' => 11, 'creatures' => ['troll', 'ogro'], 'x' => 50, 'y' => 20,
+                        'text' => 'La torre de vitral más alta de Prismalia. Arriba, los carteles rotos de la ciudad se juntan solos.'],
+                    ['code' => 'biblioteca-del-gremio', 'name' => 'La Biblioteca del Gremio', 'node' => 'R06-N05', 'level' => 12, 'creatures' => ['ogro', 'dragon'], 'x' => 32, 'y' => 22,
+                        'text' => 'Estantes de vidrio con libros que se prestan y se devuelven. Algunos nunca volvieron.'],
+                    ['code' => 'muelle-de-los-espejos', 'name' => 'El Muelle de los Espejos', 'node' => 'R07-N01', 'level' => 13, 'creatures' => ['dragon', 'ogro'], 'x' => 12, 'y' => 50,
+                        'text' => 'Una escalera de espejos que baja hacia las nubes. Del otro lado, las islas del Archipiélago.'],
+                ],
+            ],
+        ],
         'asm' => [
             'name' => 'Nova',
             'slug' => 'nova',
@@ -720,6 +771,11 @@ return [
         ['code' => 'paleta-dentada', 'gives' => ['paleta-dentada' => 1], 'needs' => ['paleta-de-la-cancha' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],
         ['code' => 'buzo-forrado', 'gives' => ['buzo-forrado' => 1], 'needs' => ['buzo-de-jugadora' => 1, 'musgo-de-troll' => 3, 'baba-de-slime' => 4], 'minutes' => 15, 'min_level' => 6],
         ['code' => 'lanzafichas-de-la-garra', 'gives' => ['lanzafichas-de-la-garra' => 1], 'needs' => ['lanzafichas' => 1, 'garra-de-ogro' => 4, 'escama-de-dragon' => 2], 'minutes' => 30, 'min_level' => 10],
+        // Prismalia (React): los mismos materiales, con los ítems del puesto de la señora Lumen.
+        ['code' => 'licuado-doble', 'gives' => ['licuado-de-aurora' => 2], 'needs' => ['baba-de-slime' => 3], 'minutes' => 5, 'min_level' => 1],
+        ['code' => 'vara-dentada', 'gives' => ['vara-dentada' => 1], 'needs' => ['vara-de-luz' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],
+        ['code' => 'campera-forrada', 'gives' => ['campera-forrada' => 1], 'needs' => ['campera-de-neon' => 1, 'musgo-de-troll' => 3, 'baba-de-slime' => 4], 'minutes' => 15, 'min_level' => 6],
+        ['code' => 'arco-de-garras', 'gives' => ['arco-de-garras' => 1], 'needs' => ['arco-de-neon' => 1, 'garra-de-ogro' => 4, 'escama-de-dragon' => 2], 'minutes' => 30, 'min_level' => 10],
         // El Corazón del Gólem (Ensamblador): los mismos materiales, con los ítems de la taberna del pie.
         ['code' => 'aceite-doble', 'gives' => ['aceite-de-rodilla' => 2], 'needs' => ['baba-de-slime' => 3], 'minutes' => 5, 'min_level' => 1],
         ['code' => 'llave-dentada', 'gives' => ['llave-dentada' => 1], 'needs' => ['llave-de-palanca' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],
@@ -761,10 +817,11 @@ return [
     'mounts' => [
         'species' => ['algoritmia' => 'Algoritmia', 'archivald' => 'Archivald', 'auragryph' => 'AuraGryph', 'copperpug' => 'CopperPug',
             'cristal' => 'Cristal', 'destello' => 'Destello', 'draco-bit' => 'Draco-Bit', 'folio' => 'Folio', 'gran-apex' => 'Gran Apex', 'pixelshell' => 'PixelShell', 'serphira' => 'Serphira',
-            'titan' => 'Titán', 'trino' => 'Trino', 'vitral' => 'Vitral', 'vitrox' => 'Vitrox', 'voltcat' => 'VoltCat', 'voltio' => 'Voltio', 'fuelle' => 'Fuelle'],
+            'titan' => 'Titán', 'trino' => 'Trino', 'vitral' => 'Vitral', 'vitrox' => 'Vitrox', 'voltcat' => 'VoltCat', 'voltio' => 'Voltio', 'fuelle' => 'Fuelle', 'vatio' => 'Vatio'],
         // Lo que cuenta la Enciclopedia de cada especie (D104, etapa 3). La especie es cosmética; el nivel es el efecto.
         'about' => [
             'destello' => 'Una chispa de luz con alas chiquitas, que nació de un farol de la Feria. Nunca se queda quieto y llega antes de que lo llames; al crecer, deja una estela de fuegos artificiales.',
+            'vatio' => 'Un lince de vidrio con vetas de neón celeste, de Prismalia. Vex lo encontró apagado en una vitrina de los Talleres de Piezas y lo encendió con su propia energía; desde entonces la sigue a todas partes y salta entre las torres. Al crecer se pone una armadura de vidrio, deja una estela de luz al correr y le salen alas de vitral.',
             'fuelle' => 'Un zorro mecánico de latón, del Mirador, con una caldera chiquita en el lomo que silba cuando está contento. Rigel lo armó con un autómata roto; al crecer, su cola se abre como un abanico de cobre y deja una estela de vapor con chispas doradas.',
             'algoritmia' => 'Una coneja de luz verde, con anteojos, que viaja sobre una tabla con ruedas. Nunca toma dos veces el mismo camino si hay uno más corto; cuando crece, le salen alas y pantallas que flotan a su alrededor.',
             'archivald' => 'Un búho plateado con antiparras y rollos de pergamino bajo las alas. Recuerda cada sendero que recorrió; con los años, sus alas se vuelven de luz y carga su propia biblioteca.',

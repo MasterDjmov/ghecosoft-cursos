@@ -5142,6 +5142,7 @@ personajes: Vex, Gheco, la señora Lumen, Tomi, Bru, Lía, el Fundido
 criatura: dragon
 carta: El Fundido | compara con el récord de ahora, que ya se anotó · el de antes se guarda al empezar · useState(() => getState())
 recompensa: xp 50, oro 50, monedas 1
+item: Filamento del Fundido
 ```
 
 #### Escena

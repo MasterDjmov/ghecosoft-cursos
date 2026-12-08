@@ -424,6 +424,30 @@ class GameItems extends Command
             // Pociones
             ['code' => 'te-de-ambar', 'name' => 'Té de Ámbar', 'kind' => 'potion', 'rarity' => 'common', 'heal' => 40, 'price' => 30, 'min_level' => 1, 'description' => 'Ámbar lo sirve en un vaso de vidrio casi sin burbujas. En las expediciones se toma solo si la vida baja mucho.'],
         ],
+        // Prismalia, la Ciudad de Neón (React, D132, docs/historias/react.md): el puesto de prismas de la señora Lumen.
+        'react' => [
+            // Armas
+            ['code' => 'vara-de-luz', 'name' => 'Vara de Luz', 'kind' => 'weapon', 'rarity' => 'common', 'attack' => 2, 'price' => 120, 'min_level' => 1, 'droppable' => true, 'description' => 'Un tubo de neón celeste con mango de vidrio, primo de la escoba de Ohm. Ilumina el camino y espanta la estática.'],
+            ['code' => 'cortavidrios', 'name' => 'Cortavidrios', 'kind' => 'weapon', 'rarity' => 'common', 'attack' => 3, 'strength' => 1, 'price' => 300, 'min_level' => 3, 'droppable' => true, 'description' => 'La herramienta de los Talleres de Piezas: una ruedita de diamante que corta el vidrio derecho, si la mano no tiembla.'],
+            ['code' => 'arco-de-neon', 'name' => 'Arco de Neón', 'kind' => 'weapon', 'rarity' => 'rare', 'attack' => 5, 'intelligence' => 2, 'price' => 900, 'min_level' => 6, 'droppable' => true, 'description' => 'De vidrio violeta, con una cuerda de luz. Las flechas son haces que salen de la cuerda y vuelven solos.'],
+            ['code' => 'espada-de-vitral', 'name' => 'Espada de Vitral', 'kind' => 'weapon', 'rarity' => 'rare', 'attack' => 6, 'dexterity' => 2, 'price' => 1200, 'min_level' => 8, 'droppable' => true, 'description' => 'Una hoja de vidrios de colores unidos con plomo. Cuando corta, deja en el aire una estela de colores.'],
+            ['code' => 'baculo-del-nucleo', 'name' => 'Báculo del Núcleo', 'kind' => 'weapon', 'rarity' => 'epic', 'attack' => 9, 'intelligence' => 4, 'droppable' => true, 'description' => 'Un bastón de cristal con una esfera de luz en la punta que late como el Núcleo Prisma. Zus no lo deja tocar.'],
+            // Ropa
+            ['code' => 'overol-de-pasarela', 'name' => 'Overol de Pasarela', 'kind' => 'armor', 'rarity' => 'common', 'defense' => 2, 'price' => 100, 'min_level' => 1, 'droppable' => true, 'description' => 'Gris y cerrado, con cintas celestes que brillan de noche: el de los que arreglan los carteles allá arriba.'],
+            ['code' => 'campera-de-neon', 'name' => 'Campera de Neón', 'kind' => 'armor', 'rarity' => 'common', 'defense' => 3, 'dexterity' => 1, 'price' => 280, 'min_level' => 3, 'droppable' => true, 'description' => 'Violeta, con capucha y ribetes de luz celeste que se encienden solos cuando oscurece.'],
+            ['code' => 'gaban-de-cristal', 'name' => 'Gabán de Cristal', 'kind' => 'armor', 'rarity' => 'rare', 'defense' => 5, 'strength' => 1, 'price' => 850, 'min_level' => 6, 'droppable' => true, 'description' => 'Largo, azul noche y cerrado, con placas de vidrio cosidas en los hombros. Abriga en las torres más altas.'],
+            ['code' => 'coraza-de-prisma', 'name' => 'Coraza de Prisma', 'kind' => 'armor', 'rarity' => 'epic', 'defense' => 9, 'intelligence' => 3, 'luck' => 1, 'droppable' => true, 'description' => 'Placas facetadas de cristal que descomponen la luz. Los golpes se desvían como rayos de colores.'],
+            // Accesorios
+            ['code' => 'gafas-de-prisma', 'name' => 'Gafas de Prisma', 'kind' => 'accessory', 'rarity' => 'common', 'intelligence' => 1, 'luck' => 1, 'price' => 150, 'min_level' => 2, 'droppable' => true, 'description' => 'Como las de la señora Lumen: cada lente ve un color distinto, y juntas ven lo que se esconde.'],
+            ['code' => 'brujula-de-senal', 'name' => 'Brújula de Señal', 'kind' => 'accessory', 'rarity' => 'rare', 'intelligence' => 2, 'price' => 900, 'min_level' => 7, 'droppable' => true, 'description' => 'Su aguja de luz no marca el norte: marca la antena más cercana. Se agita cuando un pedido tarda.'],
+            ['code' => 'pieza-maestra', 'name' => 'Pieza Maestra', 'kind' => 'accessory', 'rarity' => 'epic', 'intelligence' => 2, 'luck' => 3, 'droppable' => true, 'description' => 'Una pieza de vidrio que encastra en cualquier cartel de Prismalia. Dicen que la talló el Vidriero.'],
+            // Pociones
+            ['code' => 'licuado-de-aurora', 'name' => 'Licuado de Aurora', 'kind' => 'potion', 'rarity' => 'common', 'heal' => 40, 'price' => 30, 'min_level' => 1, 'description' => 'Violeta abajo y celeste arriba, como la aurora quieta. La señora Lumen lo sirve en un vaso de vidrio tallado.'],
+            // Solo se fabrican en el taller (D93)
+            ['code' => 'vara-dentada', 'name' => 'Vara Dentada', 'kind' => 'weapon', 'rarity' => 'rare', 'attack' => 5, 'intelligence' => 2, 'description' => 'La Vara de Luz con dientes de goblin en la punta y huesos atados en el mango. Ya no solo ilumina.'],
+            ['code' => 'campera-forrada', 'name' => 'Campera Forrada', 'kind' => 'armor', 'rarity' => 'rare', 'defense' => 5, 'dexterity' => 2, 'description' => 'La Campera de Neón forrada con musgo de troll: ni el viento de las torres la atraviesa.'],
+            ['code' => 'arco-de-garras', 'name' => 'Arco de Garras', 'kind' => 'weapon', 'rarity' => 'epic', 'attack' => 10, 'intelligence' => 4, 'description' => 'El Arco de Neón con garras de ogro en las puntas y escamas de dragón en el puño: sus haces arden.'],
+        ],
         null => [
             ['code' => 'pocion-grande', 'name' => 'Poción Grande', 'kind' => 'potion', 'rarity' => 'rare', 'heal' => 90, 'price' => 80, 'min_level' => 6, 'description' => 'Sirve en cualquier mundo.'],
             ['code' => Item::RESPEC, 'name' => 'Pergamino del Reinicio', 'kind' => 'special', 'rarity' => 'epic', 'price' => 1500, 'min_level' => 5, 'description' => 'Al usarlo sobre un héroe, deja reacomodar sus puntos del principio una vez.'],
@@ -770,6 +794,33 @@ class GameItems extends Command
         'csharp-partitura-del-coro' => 'Una partitura enrollada de papel dorado brillante, con pentagramas de luz sin notas ni letras, atada con una cinta bordó.',
         'csharp-escama-de-do-sostenido' => 'Una escama de bronce brillante con forma de signo de sostenido (dos rayas verticales cruzadas por dos inclinadas), con bordes dorados y un resplandor tibio naranja, sobre un trozo de papel quemado en los bordes, sin letras ni notas escritas.',
         'csharp-diapason-verde' => 'Un diapasón de cristal verde translúcido, con una gotita verde brillante en la punta.',
+        // React: Prismalia, la Ciudad de Neón (vidrio de vitral, neón celeste y violeta)
+        'vara-de-luz' => 'Un tubo de neón celeste recto y brillante, con un mango de vidrio esmerilado y una virola plateada.',
+        'cortavidrios' => 'Una herramienta de cortar vidrio: mango de plata y una ruedita de diamante en la punta, sobre un trozo de vidrio celeste con un corte recto.',
+        'arco-de-neon' => 'Un arco de vidrio violeta translúcido con una cuerda de luz celeste brillante y una flecha de luz apoyada.',
+        'espada-de-vitral' => 'Una espada con la hoja de vidrios de colores (celeste, violeta, rosa, ámbar) unidos con plomo, y empuñadura plateada.',
+        'baculo-del-nucleo' => 'Un bastón de cristal largo con una esfera de luz celeste en la punta que late, rodeada de anillos de neón violeta.',
+        'overol-de-pasarela' => 'Un overol gris cerrado de trabajo, con cintas reflectantes celestes brillantes en el pecho y las piernas, de frente.',
+        'campera-de-neon' => 'Una campera violeta cerrada con capucha y ribetes de luz celeste en los bordes, de frente.',
+        'gaban-de-cristal' => 'Un gabán largo azul noche, cerrado, con placas de vidrio facetado cosidas en los hombros, de frente.',
+        'coraza-de-prisma' => 'Una coraza de placas de cristal facetado que descomponen la luz en reflejos de arcoíris, de frente.',
+        'gafas-de-prisma' => 'Unas gafas redondas de montura plateada con lentes de prisma, cada una de un color distinto (celeste y violeta).',
+        'brujula-de-senal' => 'Una brújula de vidrio con una aguja de luz celeste que apunta a una antenita grabada en el borde, sin letras.',
+        'pieza-maestra' => 'Una pieza de vidrio de colores con forma de rompecabezas, con bordes de plomo, que brilla desde adentro y flota con chispas.',
+        'licuado-de-aurora' => 'Un vaso de vidrio tallado con un licuado violeta abajo y celeste arriba, con un sorbete de vidrio.',
+        'vara-dentada' => 'Un tubo de neón celeste con dientes blancos de goblin en la punta y huesos atados con alambre en el mango.',
+        'campera-forrada' => 'Una campera violeta cerrada con capucha, acolchada, con musgo verde asomando en el cuello y los puños.',
+        'arco-de-garras' => 'Un arco de vidrio violeta con garras curvas de ogro en las puntas y escamas rojas de dragón en el puño, con cuerda de luz.',
+        'react-velo-del-espectro' => 'Un velo de vidrio finísimo, empañado y translúcido, que flota doblado con brillos plateados, sin cara.',
+        'react-guante-del-ladron' => 'Un guante negro de ladrón, de cuero fino, con las puntas de los dedos de vidrio celeste.',
+        'react-ojo-de-la-bestia' => 'Un foco redondo de cartel viejo, de vidrio ámbar, que todavía da una luz suave y tranquila.',
+        'react-espejo-partido' => 'Un espejo de mano redondo con marco plateado, rajado en varios pedazos que todavía reflejan luz violeta.',
+        'react-antena-del-enjambre' => 'Una antenita de dron de vidrio con una lucecita verde en la punta, sobre un puñado de cristales apagados.',
+        'react-escama-de-neon' => 'Una escama grande de vidrio de vitral con el borde de neón magenta y celeste, todavía tibia y brillante.',
+        'react-pixel-del-glitch' => 'Un cubito de luz de colores, como un píxel gigante, que titila suave y deja caer chispitas cuadradas.',
+        'react-filamento-del-fundido' => 'Un filamento de foco viejo enroscado en espiral, de cobre, que vuelve a brillar ámbar dentro de una burbuja de vidrio.',
+        'react-agua-de-escarcha' => 'Una regadera chiquita de vidrio con agua celeste helada que brilla, con escarcha en el pico.',
+        'react-boleto-de-luz' => 'Un boleto de tranvía hecho de luz plateada y celeste, con el borde troquelado y un tranvía dibujado, sin letras ni números.',
         // Comunes (sirven en cualquier mundo)
         'pocion-grande' => 'Un frasco grande de vidrio facetado con líquido rojo y dorado luminoso, tapón lacrado.',
         Item::RESPEC => 'Un pergamino enrollado con sello de cera dorado, del que salen flechas de luz que vuelven al centro.',

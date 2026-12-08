@@ -5113,6 +5113,7 @@ personajes: Vex, Gheco, Carmela, Bru, el Tranvía Fantasma
 criatura: dragon
 carta: Truco 5 | el Tranvía Fantasma suelta los pedidos viejos: el más lento llega último y pisa al nuevo · AbortController
 recompensa: xp 50, oro 50, monedas 1
+item: Boleto de Luz
 ```
 
 #### Escena

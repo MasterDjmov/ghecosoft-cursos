@@ -7527,6 +7527,7 @@ lugar: El Borde, bajo el enjambre
 personajes: Vex, Gheco, Onda, Lucio, Ohm, los Drones Sin Señal
 carta: Los Drones, vencidos | marco con NavLink y Outlet · el pedido por parámetro con res.ok, AbortController y finally · un límite de error · role="status"
 recompensa: xp 30, oro 20
+item: Antena del Enjambre
 ```
 
 #### Escena

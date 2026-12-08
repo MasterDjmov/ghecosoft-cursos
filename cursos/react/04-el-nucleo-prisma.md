@@ -6142,6 +6142,7 @@ lugar: La plaza del Núcleo
 personajes: Vex, Gheco, Zus, Jexa, Vatio, el Gemelo de Espejo
 carta: El Gemelo, vencido | un dato, un lugar · se lee del almacén · se cambia con sus acciones · lo que se calcula no se guarda
 recompensa: xp 30, oro 20
+item: Espejo Partido
 ```
 
 #### Escena

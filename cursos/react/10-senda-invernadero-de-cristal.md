@@ -4897,6 +4897,7 @@ personajes: Vex, Gheco, Brizna, la Escarcha
 criatura: dragon
 carta: Truco 5 | la Escarcha sacó la planta de la lista de verdad antes de preguntar · si el Puerto dice que no, la orquídea se pierde · quitarDeLaVista
 recompensa: xp 50, oro 50, monedas 1
+item: Agua de Escarcha
 ```
 
 #### Escena

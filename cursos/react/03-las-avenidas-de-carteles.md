@@ -6591,6 +6591,7 @@ lugar: El final de la avenida
 personajes: Vex, Gheco, Ohm, Jexa, Vatio, la Bestia del Parpadeo
 carta: La Bestia, vencida | dependencias con datos simples · relojes con limpieza · key estable · lo que se calcula no es estado
 recompensa: xp 30, oro 20
+item: Ojo de la Bestia
 ```
 
 #### Escena

@@ -4606,6 +4606,7 @@ personajes: Vex, Gheco, Arcadia, Tomi, Bru, Lía, el Glitch
 criatura: dragon
 carta: El Glitch | contar en un efecto cuenta cada vez que se vuelve a ver · se cuenta en el evento, al ganar · si se puede, sin efecto
 recompensa: xp 50, oro 50, monedas 1
+item: Píxel del Glitch
 ```
 
 #### Escena

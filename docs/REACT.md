@@ -199,17 +199,22 @@ Lo que se arregló en la caja mientras tanto:
 - Los dibujos cuentan solo las piezas que React de verdad volvió a dibujar (antes, una pieza que solo leía un contexto contaba de más).
 - Hay explicación en español para «cambió el orden de los ganchos» y para el selector que devuelve un objeto nuevo (`getSnapshot should be cached`).
 
-- `05-las-antenas-del-borde.md` (R05: 6 nodos y el jefe, faltan 2). Pedir datos desde una pieza (cargando, error, `res.ok`, la carrera y `AbortController`), rutas (`Routes`, `Link`, `NavLink`, la 404, `useNavigate`), parámetros y rutas anidadas (`useParams`, `Outlet`, `useSearchParams`), las acciones de React 19 (`form action`, `useActionState`, `useFormStatus`), límites de error con `use` y `Suspense` (y el troll de la promesa creada al dibujar), y accesibilidad (`button`, `alt`, `htmlFor`, `aria-label`, `role="status"`, mover el foco). El jefe es el enjambre de los **Drones Sin Señal**, con la insignia «Antena del Enjambre». Vex enciende el traje entero (aspecto 5). Gente nueva: **Onda**, la antenista, y **Lucio**, el señor ciego con su perro guía de cristal.
+- `05-las-antenas-del-borde.md` (R05: 8 nodos y el jefe; N07 y N08, más abajo). Pedir datos desde una pieza (cargando, error, `res.ok`, la carrera y `AbortController`), rutas (`Routes`, `Link`, `NavLink`, la 404, `useNavigate`), parámetros y rutas anidadas (`useParams`, `Outlet`, `useSearchParams`), las acciones de React 19 (`form action`, `useActionState`, `useFormStatus`), límites de error con `use` y `Suspense` (y el troll de la promesa creada al dibujar), y accesibilidad (`button`, `alt`, `htmlFor`, `aria-label`, `role="status"`, mover el foco). El jefe es el enjambre de los **Drones Sin Señal**, con la insignia «Antena del Enjambre». Vex enciende el traje entero (aspecto 5). Gente nueva: **Onda**, la antenista, y **Lucio**, el señor ciego con su perro guía de cristal.
 
 Lo que se sumó a la caja para R05:
 - el pedido de estado `foco` (dónde quedó el foco);
 - el error que atrapa un límite de error ya no se repite en la salida (lo muestra el límite).
 
-**Para decidir con el docente: los dos nodos que faltan de R05.** El jefe (`R05-N09`) cuelga por ahora de `R05-N06`; cuando estén los dos nodos, pasa a colgar de `R05-N08`.
-- **R05-N07, Pruebas.** Lo más útil es que el alumno escriba las pruebas **igual que en un proyecto de verdad** (`import { test, expect } from 'vitest'`, `render` y `screen` de `@testing-library/react`, `userEvent`), así las copia tal cual en la fase 4. Para eso hay que sumar al paquete de la caja Testing Library (`@testing-library/dom` y `user-event` ya están en `node_modules`; `@testing-library/react` es un envoltorio chico que se puede escribir) y un `vitest` de mentira para el navegador (`test`, `describe`, `expect` con los comparadores más comunes), y que la caja muestre cada prueba con ✓ o ✗. La otra opción, más rápida pero menos real, es un archivo de pruebas propio en `#### Archivos`.
-- **R05-N08, Publicar.** `npm run build`, la carpeta `dist/`, las variables `import.meta.env.VITE_…` y subirlo a un hosting. En la caja se puede practicar poco: queda casi todo como explicación, con micro-misiones de `import.meta.env` (habría que simularlo en la caja). Se puede juntar con la fase 4 («Llevalo a tu compu»).
+**R05-N07 y R05-N08 (hechos, 2026-12-07, después de la decisión 2 de § 10).** El jefe (`R05-N09`) cuelga ahora de `R05-N08`.
+- **N07, el Banco de Ensayos (pruebas):** el alumno escribe las pruebas **como en un proyecto de verdad** (`import { describe, it, expect, vi } from 'vitest'`, `render` y `screen` de `@testing-library/react`, `userEvent`). La función que mide mal (leer el ✗ y arreglar el código), la prueba del caso que faltaba, buscar por rol como el lector de Lucio, el `await` de `userEvent`, las espías con `vi.fn` y, al final, la cabina de R05-N06 cuidada por sus pruebas (`role="status"` y `aria-label` que se habían perdido). La pieza que se prueba va en `#### Archivos`, o en el mismo archivo.
+- **N08, la Gran Antena (publicar):** `npm run build` y `dist`, `npm run preview`, `lazy` para una pieza y por página, `base` y `basename` para una carpeta, `.env` y `.env.production` con `VITE_`, `DEV`/`PROD`, nunca claves en el navegador, y el `.htaccess` (cPanel) o `_redirects` (Netlify) para que las rutas anden al recargar (lo del hosting, enlazado a PHP R05-N06).
 
-Faltan además R07 (el Muelle de los Espejos), las cuatro Sendas y la simulación.
+Lo que se sumó a la caja para N07 y N08:
+- **Pruebas:** un paquete aparte (`pruebas-<versión>.js.gz`, unos 60 KB) con Testing Library (la versión ESM, «pure»), `user-event` y un `vitest` propio (`resources/react-caja/vitest.js`): `describe`, `it`/`test`, `beforeEach`/`afterEach`, `vi.fn` y `expect` con los comparadores comunes y los de jest-dom, en español. Se baja solo si el código importa `vitest` o `@testing-library/…`; un archivo que importa `vitest` no se monta: corre las pruebas y escribe ✓/✗ y el resumen. Los errores de Testing Library salen en español y cortos, con lo que sí hay en la página. Con pruebas, la caja simula el foco entero (`document.activeElement` y los eventos de foco), porque corre sin el foco del navegador.
+- **`import()`:** la caja espera lo que baja un `React.lazy` antes de tomar el Estado, y mueve el reloj un segundo (lo que tarda React en cambiar el «Cargando…»).
+- **`basename`:** la app arranca en su carpeta, y la ruta y los enlaces se muestran completos (`/borde/antenas`).
+- **`.env`:** «Archivos» acepta `.env` y `.env.production`; Ejecutar es como la versión publicada (`MODE` `production`, `DEV` `false`) y solo llegan las `VITE_`.
+
 
 **Propuesta para R06, la Torre del Vidriero (a revisar).** Los dos proyectos de FullCursos (25 y 26) son grandes: cada uno se parte en nodos que **arman el proyecto por capas**, y cada nodo deja algo andando.
 - *Las Runas Gemelas* (el juego de memoria que cierra la puerta de la torre):
@@ -245,7 +250,7 @@ Después, *La Biblioteca del Gremio* en tres nodos y el jefe:
 
 Al final, una figura celeste de espaldas (Reacta, todavía sin forma decidida) contesta que tiene los planos, y Vex descubre que el hueco de su pecho tiene la forma del espejo.
 
-Faltan dos Sendas (el Correo de Prismalia y las Fichas de Sila, que tienen que ser mundos distintos de otros cursos), R05-N07 (las pruebas, con Testing Library en la caja), R05-N08 (publicar) y la simulación; y las pruebas (R05-N07) y publicar (R05-N08), que esperan la decisión del docente.
+Faltan dos Sendas (el Correo de Prismalia y las Fichas de Sila, que tienen que ser mundos distintos de otros cursos) y la simulación.
 
 La gente nueva de la historia (Ohm, Flux, Lía, Tomi y Bru, la señora Lumen, Tesela, Chispa, el Espectro del `any` y el Ladrón de Vidrios) está descrita en [historias/react.md](historias/react.md), para las escenas.
 

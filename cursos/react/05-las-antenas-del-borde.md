@@ -6148,11 +6148,926 @@ Onda se pone los auriculares: arriba, el enjambre de drones zumba más fuerte. �
 - Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) mira hacia arriba; en el cielo, el enjambre de drones de vidrio.
 - Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco.
 
+## R05-N08 · Encender el Borde: publicar la app
+
+```meta
+tipo: tema
+padre: R05-N07
+precio: 10
+criatura: ogre
+temas: react.publicar
+usa: web.despliegue, react.router, react.acciones
+```
+
+### Crónica
+
+Con el Banco de Ensayos en verde, Onda los lleva a la **Gran Antena del Borde**: una torre de vidrio altísima, con platos de luz que apuntan a las cuarenta antenas del horizonte. Arriba, en la sala de emisión, hay una consola enorme con un solo botón grande.
+
+—Hasta ahora, la app vivía en mi galpón —dice Onda—. Andaba en mi compu, con mi Puerto de prueba, con mi panelcito para ver qué pasaba. Pero allá afuera —señala el horizonte— no hay galpón. Hay antenas lejanas con poca señal, una carpeta prestada en la Gran Antena y el Puerto de verdad.
+
+Vex mira la consola. —Entonces no alcanza con que ande —dice—. Tiene que estar **lista para viajar**.
+
+### Objetivos
+
+- Entender la diferencia entre la app **en desarrollo** (`npm run dev`) y la **publicada** (`npm run build`), y qué hay en la carpeta `dist`.
+- Hacer que las piezas grandes y las páginas se bajen **cuando se usan**, con `lazy` y `Suspense`.
+- Publicar en una **carpeta** con `basename` (y `base` en Vite).
+- Usar **variables de entorno** (`.env`, `VITE_…`) para lo que cambia de un lugar a otro, y `import.meta.env.DEV` para lo que es solo para probar.
+- Saber qué hace falta en el **hosting** para que las rutas anden al recargar.
+
+### Antes de empezar
+
+- R05-N02 y R05-N03 (rutas) y R05-N05 (`Suspense`).
+- La Clase 0 (crear el proyecto con Vite).
+- Subir archivos a un hosting (dominio, carpetas, HTTPS) se explica en el curso de PHP, R05-N06 (*Subir a un hosting*); acá se ve lo que cambia con una app de React.
+
+### Explicación
+
+#### En desarrollo y publicada
+Mientras programás, `npm run dev` levanta un **servidor de Vite**: recarga al guardar, muestra los errores con detalle y sirve cada archivo por separado. Es cómodo, pero **solo anda en tu compu**.
+
+Para publicar, en la terminal (igual en Linux y en Windows):
+
+```
+npm run build
+```
+Vite revisa los tipos, junta todos los archivos, los **achica** y deja el resultado en la carpeta **`dist`**:
+
+```
+dist/
+  index.html
+  assets/
+    index-4f9a2c1b.js     ← tu app, achicada
+    index-8d21e0aa.css
+    Mapa-1b7c93d2.js      ← una pieza con lazy, aparte
+```
+Los números raros cambian con cada versión: así el navegador nunca usa una copia vieja. Para ver la versión publicada en tu compu antes de subirla: `npm run preview`.
+
+Lo que se sube al hosting es **el contenido de `dist`**, nada más: ni `src`, ni `node_modules`.
+
+#### Que viaje solo lo que se usa: `lazy`
+```tsx
+import { lazy, Suspense } from 'react';
+
+const Mapa = lazy(() => import('./Mapa'));   // se baja la primera vez que se dibuja
+
+<Suspense fallback={<p>Cargando…</p>}>
+  <Mapa />
+</Suspense>
+```
+Al publicar, cada `lazy` queda en un archivo aparte. Lo mejor es usarlo con las **páginas** de las rutas (un `Suspense` alrededor de `<Routes>`) y con las piezas grandes que casi nadie abre.
+
+#### En una carpeta: `base` y `basename`
+Si la app no vive en la raíz del sitio sino en una carpeta (`https://antena.prismalia/borde/`), hay que decírselo a los dos:
+
+```ts
+// vite.config.ts: dónde buscar los archivos de dist
+export default defineConfig({
+  plugins: [react()],
+  base: '/borde/',
+});
+```
+```tsx
+// React Router: los caminos empiezan en la carpeta
+<BrowserRouter basename="/borde">
+```
+
+#### Variables de entorno
+Lo que cambia de un lugar a otro (la dirección del Puerto, por ejemplo) no se escribe en el código: va en archivos **`.env`**, al lado de `package.json`:
+
+```
+# .env: para todos los modos
+VITE_PUERTO=http://localhost:8000
+
+# .env.production: solo al publicar (pisa a la de .env)
+VITE_PUERTO=/puerto
+```
+```tsx
+const PUERTO = import.meta.env.VITE_PUERTO;
+```
+- Solo llegan al navegador las que empiezan con **`VITE_`**.
+- Vite también da `import.meta.env.DEV` (en `npm run dev`), `PROD` (al publicar) y `MODE`.
+- **Nunca pongas una clave secreta** en una variable `VITE_`: todo lo que viaja al navegador, cualquiera lo puede leer. Las claves van en el servidor (en el curso de PHP, en su `.env`).
+
+#### El hosting y las rutas
+Con `BrowserRouter`, la dirección `/borde/antenas` **no es un archivo**: la arma React. Si alguien recarga en esa página, el hosting busca un archivo `antenas` y contesta *404*. Hay que decirle que, si no encuentra el archivo, mande el `index.html`.
+
+En un hosting con Apache (cPanel), con un archivo **`.htaccess`** en la carpeta de la app (podés dejarlo en `public/`, y Vite lo copia a `dist`):
+
+```
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /borde/
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /borde/index.html [L]
+</IfModule>
+```
+En Netlify, un archivo `public/_redirects` con `/* /index.html 200`. En GitHub Pages, que no permite eso, se usa `HashRouter` (las direcciones quedan como `/#/antenas`).
+
+#### En la caja
+- **Ejecutar es como la versión publicada**: lee `.env` y, encima, `.env.production`; `DEV` es `false`.
+- Con `basename`, la app arranca en su carpeta.
+- Lo que baja un `lazy` aparece en la salida con su `console.log`, en el momento en que se baja.
+
+### Código de ejemplo
+
+```tsx
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
+
+// Lo que cambia de un lugar a otro, del .env (sin un .env, llega undefined)
+const PUERTO = import.meta.env.VITE_PUERTO ?? '(sin configurar)';
+
+function Antenas() {
+  return <h2>Las cuarenta antenas</h2>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter basename="/borde">
+      <nav>
+        <Link to="/">Inicio</Link> <Link to="/antenas">Antenas</Link>
+      </nav>
+      <p>Puerto: {PUERTO}</p>
+      {import.meta.env.DEV && <p>Estás en tu compu</p>}
+      <Routes>
+        <Route path="/" element={<h2>Bienvenida al Borde</h2>} />
+        <Route path="/antenas" element={<Antenas />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+### ¿Para qué sirve?
+
+Para que lo que hiciste lo pueda usar **cualquiera**, desde cualquier lado: liviano en los celulares con poca señal, en la carpeta que te tocó, hablando con el servidor correcto y sin mostrar lo que era solo para vos.
+
+### Errores habituales
+
+- **Subir la carpeta del proyecto** en lugar del contenido de `dist`.
+- **Olvidar `base`** en una carpeta: la página queda en blanco, porque busca los archivos en la raíz.
+- **Rutas que dan 404 al recargar**: falta el `.htaccess` (o el `_redirects`).
+- **Una variable sin `VITE_`**: llega `undefined`, sin ningún error.
+- **Una clave secreta en `VITE_…`**: queda a la vista de todos, en el JavaScript publicado.
+- **Cambiar el `.env` y no volver a publicar**: las variables se escriben en el JavaScript al hacer el `build`.
+
+### Referencias
+
+- [Vite: publicar un sitio estático](https://vite.dev/guide/static-deploy) — Netlify, GitHub Pages, Vercel y más.
+- [Vite: variables de entorno y modos](https://vite.dev/guide/env-and-mode)
+- [React: lazy](https://es.react.dev/reference/react/lazy) (en castellano).
+- [React Router: basename](https://reactrouter.com/api/declarative-routers/BrowserRouter)
+
+### Micro-misión R05-N08-P1 · La pieza que pesa
+
+```meta
+lugar: La Gran Antena del Borde
+personajes: Vex, Gheco, Onda
+criatura: ogre
+carta: lazy y Suspense | const Mapa = lazy(() => import('./Mapa')) · se baja recién cuando se usa · <Suspense fallback={…}> muestra algo mientras
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Las antenas del horizonte tienen poca señal, y la app tarda en llegarles: trae el **mapa** entero (pesadísimo) aunque casi nadie lo abre. Onda quiere que el mapa viaje **solo cuando alguien lo pide**.
+
+#### Gheco sugiere
+Con un `import` arriba, la pieza viaja **con la app**, aunque nadie la use. Con `lazy`, viaja recién cuando se dibuja por primera vez (en R05-N05 lo viste de pasada):
+
+```tsx
+import { lazy, Suspense } from 'react';
+
+const Mapa = lazy(() => import('./Mapa'));
+
+<Suspense fallback={<p>Cargando el mapa…</p>}>
+  <Mapa />
+</Suspense>
+```
+
+`import('./Mapa')` (con paréntesis) **pide** el archivo en ese momento. Al publicar, Vite lo separa en un archivo aparte. Mientras llega, `Suspense` muestra el `fallback`.
+
+Mirá la salida: el `console.log` de `Mapa.tsx` dice **cuándo** se bajó.
+
+#### Desafío
+Hacé que el mapa se baje recién al tocar *Ver mapa*.
+
+#### Pasos
+1. Tocá **Ejecutar**: el mapa se baja **antes** de que arranque la app.
+2. Borrá `import Mapa from './Mapa';` y escribí `const Mapa = lazy(() => import('./Mapa'));` (debajo de los `import`).
+3. Importá `lazy` y `Suspense` de `'react'`.
+4. Envolvé `<Mapa />` en `<Suspense fallback={<p>Cargando el mapa…</p>}>`.
+5. Tocá **Ejecutar**: primero arranca la app, y el mapa llega después del clic.
+
+#### Archivos
+Mapa.tsx
+```tsx
+console.log('Se bajó el mapa (pesa mucho)');
+
+export default function Mapa() {
+  return <p id="mapa">El mapa del Borde, con sus cuarenta antenas</p>;
+}
+```
+
+#### Eventos
+```
+click button "Ver mapa"
+```
+
+#### Estado
+```
+#mapa
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+import Mapa from './Mapa';
+
+console.log('Arranca la app del Borde');
+
+export default function App() {
+  const [verMapa, setVerMapa] = useState(false);
+
+  return (
+    <main>
+      <h1>Antenas del Borde</h1>
+      <button onClick={() => setVerMapa(true)}>Ver mapa</button>
+      {verMapa && <Mapa />}
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+Arranca la app del Borde
+Se bajó el mapa (pesa mucho)
+── Estado ──
+#mapa: El mapa del Borde, con sus cuarenta antenas
+```
+
+#### Solución
+```tsx
+import { lazy, Suspense, useState } from 'react';
+
+const Mapa = lazy(() => import('./Mapa'));
+
+console.log('Arranca la app del Borde');
+
+export default function App() {
+  const [verMapa, setVerMapa] = useState(false);
+
+  return (
+    <main>
+      <h1>Antenas del Borde</h1>
+      <button onClick={() => setVerMapa(true)}>Ver mapa</button>
+      {verMapa && (
+        <Suspense fallback={<p>Cargando el mapa…</p>}>
+          <Mapa />
+        </Suspense>
+      )}
+    </main>
+  );
+}
+```
+
+#### Al superarla
+La app llega a las antenas lejanas en un suspiro. Quien toca *Ver mapa* ve *Cargando el mapa…* un instante, y después el mapa. —Cada cosa viaja cuando hace falta —dice Onda—. Como los paquetes del Correo.
+
+#### Imagen
+- La sala de emisión de la Gran Antena del Borde (una torre de vidrio altísima al borde de la nube, con platos de luz que apuntan a las antenas chicas del horizonte; arriba, una sala de emisión con una consola grande); un rayo de luz delgado sale hacia el horizonte y, aparte, una caja pesada (el mapa) espera en un estante.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) en la consola.
+- Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco; un ogro de estática que carga todo junto se cae de espaldas.
+
+### Micro-misión R05-N08-P2 · Un camino, un paquete
+
+```meta
+lugar: La Gran Antena del Borde
+personajes: Vex, Gheco, Onda, Zus
+carta: lazy por ruta | cada página, su propio paquete · un <Suspense> alrededor de <Routes> · se baja la página que se visita
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+La app del Borde tiene tres caminos (R05-N02): *Inicio*, *Antenas* y *Mapa*. Hoy, quien entra se baja **las tres páginas**, aunque visite una sola. Zus propone repartirlas: un paquete por camino.
+
+#### Gheco sugiere
+Las **páginas** de las rutas son las mejores candidatas para `lazy`: cada una se baja cuando alguien va a ese camino. Un solo `Suspense` alrededor de `<Routes>` alcanza para todas:
+
+```tsx
+const Antenas = lazy(() => import('./Antenas'));
+const Mapa = lazy(() => import('./Mapa'));
+
+<Suspense fallback={<p>Cargando…</p>}>
+  <Routes>
+    …
+    <Route path="/antenas" element={<Antenas />} />
+  </Routes>
+</Suspense>
+```
+
+#### Desafío
+Hacé que cada página se baje recién cuando se visita.
+
+#### Pasos
+1. Tocá **Ejecutar**: se bajan las dos páginas, aunque solo se visita *Antenas*.
+2. Cambiá los dos `import` de las páginas por `lazy(() => import('./…'))`, e importá `lazy` y `Suspense` de `'react'`.
+3. Envolvé `<Routes>` en `<Suspense fallback={<p>Cargando…</p>}>`.
+4. Tocá **Ejecutar**: solo se baja la página de antenas.
+
+#### Archivos
+Antenas.tsx
+```tsx
+console.log('Se bajó la página de antenas');
+
+export default function Antenas() {
+  return <h2>Las cuarenta antenas</h2>;
+}
+```
+
+Mapa.tsx
+```tsx
+console.log('Se bajó la página del mapa');
+
+export default function Mapa() {
+  return <h2>El mapa del Borde</h2>;
+}
+```
+
+#### Eventos
+```
+click a "Antenas"
+```
+
+#### Estado
+```
+h2
+ruta
+```
+
+#### Código inicial
+```tsx
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
+import Antenas from './Antenas';
+import Mapa from './Mapa';
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <nav>
+        <Link to="/">Inicio</Link> <Link to="/antenas">Antenas</Link> <Link to="/mapa">Mapa</Link>
+      </nav>
+      <Routes>
+        <Route path="/" element={<h2>Bienvenida al Borde</h2>} />
+        <Route path="/antenas" element={<Antenas />} />
+        <Route path="/mapa" element={<Mapa />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+Se bajó la página de antenas
+── Estado ──
+h2: Las cuarenta antenas
+ruta: /antenas
+```
+
+#### Solución
+```tsx
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
+
+const Antenas = lazy(() => import('./Antenas'));
+const Mapa = lazy(() => import('./Mapa'));
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <nav>
+        <Link to="/">Inicio</Link> <Link to="/antenas">Antenas</Link> <Link to="/mapa">Mapa</Link>
+      </nav>
+      <Suspense fallback={<p>Cargando…</p>}>
+        <Routes>
+          <Route path="/" element={<h2>Bienvenida al Borde</h2>} />
+          <Route path="/antenas" element={<Antenas />} />
+          <Route path="/mapa" element={<Mapa />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Quien va a *Antenas* se baja solo *Antenas*. Zus hace la cuenta con su ojo ámbar: un tercio del peso. —Y el mapa, solo para quien lo quiere —dice, orgulloso.
+
+#### Imagen
+- la Gran Antena del Borde (una torre de vidrio altísima al borde de la nube, con platos de luz que apuntan a las antenas chicas del horizonte; arriba, una sala de emisión con una consola grande); tres caminos de luz salen de la consola y solo uno se enciende, con un paquete chico viajando.
+- Zus (dron redondo de vidrio y latón, un ojo ámbar) reparte paquetes con sus brazos de latón.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes), Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N08-P3 · La carpeta del Borde
+
+```meta
+lugar: La Gran Antena del Borde
+personajes: Vex, Gheco, Onda
+criatura: goblin
+carta: basename | la app vive en una carpeta (/borde/) · <BrowserRouter basename="/borde"> · los enlaces llevan la carpeta adelante
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+La Gran Antena no le da a la app todo el sitio: le da una **carpeta**, `/borde/`. Pero los enlaces del menú llevan a `/antenas`, fuera de la carpeta, y allá no hay nada.
+
+#### Gheco sugiere
+Cuando la app vive en una carpeta, React Router tiene que saberlo, con `basename`:
+
+```tsx
+<BrowserRouter basename="/borde">
+```
+
+Con eso, `<Link to="/antenas">` lleva a `/borde/antenas`, y las rutas se siguen escribiendo **sin** la carpeta (`path="/antenas"`). (En `vite.config.ts` va lo mismo, `base: '/borde/'`, para que los archivos de la app se busquen ahí: está en la explicación.)
+
+En la caja, la app publicada arranca en su carpeta.
+
+#### Desafío
+Decile a React Router que la app vive en `/borde`.
+
+#### Pasos
+1. Tocá **Ejecutar**: el enlace lleva a `/antenas`.
+2. Agregale `basename="/borde"` a `<BrowserRouter>`.
+3. Tocá **Ejecutar**: el enlace y la ruta tienen que ser `/borde/antenas`.
+
+#### Eventos
+```
+click a "Antenas"
+```
+
+#### Estado
+```
+nav a:last-child @href
+ruta
+h2
+```
+
+#### Código inicial
+```tsx
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
+
+// La app se publica en una carpeta de la Gran Antena: https://antena.prismalia/borde/
+export default function App() {
+  return (
+    <BrowserRouter>
+      <nav>
+        <Link to="/">Inicio</Link> <Link to="/antenas">Antenas</Link>
+      </nav>
+      <Routes>
+        <Route path="/" element={<h2>Bienvenida al Borde</h2>} />
+        <Route path="/antenas" element={<h2>Las cuarenta antenas</h2>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+nav a:last-child @href: /borde/antenas
+ruta: /borde/antenas
+h2: Las cuarenta antenas
+```
+
+#### Solución
+```tsx
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
+
+// La app se publica en una carpeta de la Gran Antena: https://antena.prismalia/borde/
+export default function App() {
+  return (
+    <BrowserRouter basename="/borde">
+      <nav>
+        <Link to="/">Inicio</Link> <Link to="/antenas">Antenas</Link>
+      </nav>
+      <Routes>
+        <Route path="/" element={<h2>Bienvenida al Borde</h2>} />
+        <Route path="/antenas" element={<h2>Las cuarenta antenas</h2>} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+El enlace dice `/borde/antenas`, y la página aparece en su carpeta. —Cada uno en su casa —dice Onda—. La Gran Antena tiene lugar para muchas apps.
+
+#### Imagen
+- la Gran Antena del Borde (una torre de vidrio altísima al borde de la nube, con platos de luz que apuntan a las antenas chicas del horizonte; arriba, una sala de emisión con una consola grande); la consola muestra carpetas de luz y una que dice */borde/*; un camino de luz entra en ella.
+- Un goblin de estática que cambia los carteles de lugar.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes), Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N08-P4 · Funciona en mi compu
+
+```meta
+lugar: La Gran Antena del Borde
+personajes: Vex, Gheco, Onda
+criatura: orc
+carta: Variables de entorno | .env y .env.production · import.meta.env.VITE_PUERTO · cada lugar, su dirección, sin tocar el código
+recompensa: xp 15, monedas 3
+```
+
+#### Escena
+En el galpón de Onda, la app pide los puestos a `http://localhost:8000`, su compu. Publicada en la Gran Antena, esa dirección no existe: el Puerto está en `/puerto`. —¿Y tengo que cambiar el código cada vez que publico? —pregunta Onda.
+
+#### Gheco sugiere
+No: lo que cambia de un lugar a otro va en **variables de entorno**, en archivos `.env` al lado del proyecto. Vite las pone en `import.meta.env`, pero **solo** las que empiezan con `VITE_`:
+
+```
+# .env (en tu compu)
+VITE_PUERTO=http://localhost:8000
+
+# .env.production (al publicar, pisa a la de arriba)
+VITE_PUERTO=/puerto
+```
+
+```tsx
+const PUERTO = import.meta.env.VITE_PUERTO;
+```
+
+`npm run dev` usa `.env`; `npm run build` usa `.env` y, encima, `.env.production`. En la caja, **Ejecutar es como la versión publicada**. Los dos archivos están en las solapas.
+
+#### Desafío
+Usá la variable `VITE_PUERTO` en lugar de la dirección escrita a mano.
+
+#### Pasos
+1. Tocá **Ejecutar**: el pedido a `localhost` no llega (*sin red*).
+2. Cambiá `'http://localhost:8000'` por `import.meta.env.VITE_PUERTO`.
+3. Tocá **Ejecutar**: el pedido va a `/puerto/puestos` y aparecen los cuatro puestos.
+
+#### Archivos
+.env
+```env
+VITE_PUERTO=http://localhost:8000
+```
+
+.env.production
+```production
+VITE_PUERTO=/puerto
+```
+
+#### Estado
+```
+pedidos
+li #
+.error
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+
+const PUERTO = 'http://localhost:8000';
+
+type Puesto = { id: number; nombre: string };
+
+export default function Puestos() {
+  const [puestos, setPuestos] = useState<Puesto[]>([]);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetch(`${PUERTO}/puestos`)
+      .then((res) => res.json())
+      .then(setPuestos)
+      .catch(() => setError('No hay conexión con el Puerto'));
+  }, []);
+
+  return (
+    <main>
+      <h2>Puestos conectados</h2>
+      {error && <p className="error">{error}</p>}
+      <ul>
+        {puestos.map((p) => <li key={p.id}>{p.nombre}</li>)}
+      </ul>
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+pedidos: GET /puerto/puestos → 200
+li #: 4
+.error: (no hay)
+```
+
+#### Solución
+```tsx
+import { useEffect, useState } from 'react';
+
+const PUERTO = import.meta.env.VITE_PUERTO;
+
+type Puesto = { id: number; nombre: string };
+
+export default function Puestos() {
+  const [puestos, setPuestos] = useState<Puesto[]>([]);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetch(`${PUERTO}/puestos`)
+      .then((res) => res.json())
+      .then(setPuestos)
+      .catch(() => setError('No hay conexión con el Puerto'));
+  }, []);
+
+  return (
+    <main>
+      <h2>Puestos conectados</h2>
+      {error && <p className="error">{error}</p>}
+      <ul>
+        {puestos.map((p) => <li key={p.id}>{p.nombre}</li>)}
+      </ul>
+    </main>
+  );
+}
+```
+
+#### Al superarla
+Los cuatro puestos aparecen en la app publicada, y en la compu de Onda siguen andando contra su `localhost`. El mismo código, en los dos lugares. —Ahora sí —dice Onda—: el código no sabe dónde vive, y no le importa.
+
+#### Imagen
+- la Gran Antena del Borde (una torre de vidrio altísima al borde de la nube, con platos de luz que apuntan a las antenas chicas del horizonte; arriba, una sala de emisión con una consola grande); en la consola, dos tarjetas de luz: *.env* (con una casita) y *.env.production* (con la antena).
+- Un orco de estática que grita direcciones viejas.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes), Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N08-P5 · El panel que se coló
+
+```meta
+lugar: La Gran Antena del Borde
+personajes: Vex, Gheco, Onda, Lucio
+carta: DEV y PROD | import.meta.env.DEV es true en tu compu (npm run dev) · al publicar, false · lo de probar, solo mientras probás
+recompensa: xp 15, monedas 4
+```
+
+#### Escena
+Lucio abre la app publicada, y su lector le lee un renglón rarísimo: *«señal igual tres, modo igual production»*. Es el panel de pruebas de Onda… que se publicó junto con la app.
+
+#### Gheco sugiere
+Vite también da `import.meta.env.DEV` (verdadero en tu compu, con `npm run dev`), `import.meta.env.PROD` (verdadero en la versión publicada) y `import.meta.env.MODE` (`'development'` o `'production'`). Lo que solo sirve para probar se muestra solo en desarrollo:
+
+```tsx
+{import.meta.env.DEV && <PanelDePruebas señal={señal} />}
+```
+
+Al publicar, Vite sabe que `DEV` es `false` y **ni siquiera manda** el código del panel.
+
+#### Desafío
+Mostrá el panel de pruebas solo en desarrollo.
+
+#### Pasos
+1. Tocá **Ejecutar**: en la versión publicada se ve el panel.
+2. Antes de `<PanelDePruebas …/>`, agregá `import.meta.env.DEV &&`.
+3. Tocá **Ejecutar**: el panel no tiene que estar.
+
+#### Eventos
+```
+click button "Apuntar mejor"
+```
+
+#### Estado
+```
+#barras
+#panel
+```
+
+#### Código inicial
+```tsx
+import { useState } from 'react';
+
+// Un panel para Onda: muestra el estado por dentro mientras prueba en su compu
+function PanelDePruebas({ señal }: { señal: number }) {
+  return <pre id="panel">señal = {señal} · modo = {import.meta.env.MODE}</pre>;
+}
+
+export default function App() {
+  const [señal, setSeñal] = useState(3);
+
+  return (
+    <main>
+      <h1>Antena Norte</h1>
+      <p id="barras">{señal} de 4 barras</p>
+      <button onClick={() => setSeñal(Math.min(4, señal + 1))}>Apuntar mejor</button>
+      {<PanelDePruebas señal={señal} />}
+    </main>
+  );
+}
+```
+
+#### Salida esperada
+```
+── Estado ──
+#barras: 4 de 4 barras
+#panel: (no hay)
+```
+
+#### Solución
+```tsx
+import { useState } from 'react';
+
+// Un panel para Onda: muestra el estado por dentro mientras prueba en su compu
+function PanelDePruebas({ señal }: { señal: number }) {
+  return <pre id="panel">señal = {señal} · modo = {import.meta.env.MODE}</pre>;
+}
+
+export default function App() {
+  const [señal, setSeñal] = useState(3);
+
+  return (
+    <main>
+      <h1>Antena Norte</h1>
+      <p id="barras">{señal} de 4 barras</p>
+      <button onClick={() => setSeñal(Math.min(4, señal + 1))}>Apuntar mejor</button>
+      {import.meta.env.DEV && <PanelDePruebas señal={señal} />}
+    </main>
+  );
+}
+```
+
+#### Al superarla
+El renglón raro desaparece de la app publicada, y en la compu de Onda el panel sigue ahí, para cuando lo necesite. Lucio asiente: —Ahora la antena me dice lo que me importa.
+
+#### Imagen
+- la Gran Antena del Borde (una torre de vidrio altísima al borde de la nube, con platos de luz que apuntan a las antenas chicas del horizonte; arriba, una sala de emisión con una consola grande); un panel de pruebas desordenado (números y flechas) que se apaga y queda solo en una pantalla chica de la consola de Onda.
+- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal escucha su lector, tranquilo.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes), Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco.
+
+### Micro-misión R05-N08-P6 · El Borde, encendido
+
+```meta
+lugar: La Gran Antena del Borde
+personajes: Vex, Gheco, Onda, Zus, Lucio
+carta: Lista para publicar | lazy por página · basename de la carpeta · VITE_ para lo que cambia · DEV para lo de probar
+recompensa: xp 20, oro 15
+```
+
+#### Escena
+Es la hora: la app del Borde entera sube a la Gran Antena. Onda repasa la lista de lo que aprendieron, y la app tiene **todos** los descuidos juntos.
+
+#### Gheco sugiere
+Repasá los cuatro:
+- la página de antenas, con `lazy` y un `Suspense` alrededor de `<Routes>`;
+- `basename="/borde"`, porque la app vive en esa carpeta;
+- la dirección del Puerto, con `import.meta.env.VITE_PUERTO`;
+- el panel, solo con `import.meta.env.DEV`.
+
+#### Desafío
+Dejá la app lista para publicar.
+
+#### Pasos
+1. Tocá **Ejecutar** y mirá la salida, la ruta, los pedidos y el panel.
+2. Pasá `Antenas` a `lazy` y envolvé `<Routes>` en `<Suspense fallback={<p>Cargando…</p>}>`.
+3. Agregale `basename="/borde"` al `<BrowserRouter>`.
+4. Usá `import.meta.env.VITE_PUERTO` para `PUERTO`.
+5. Mostrá el `<pre id="panel">` solo con `import.meta.env.DEV &&`.
+6. Tocá **Ejecutar**.
+
+#### Archivos
+Antenas.tsx
+```tsx
+console.log('Se bajó la página de antenas');
+
+export default function Antenas({ puestos }: { puestos: string[] }) {
+  return (
+    <section>
+      <h2>Antenas conectadas a {puestos.length} puestos</h2>
+      <ul>
+        {puestos.map((p) => <li key={p}>{p}</li>)}
+      </ul>
+    </section>
+  );
+}
+```
+
+.env
+```env
+VITE_PUERTO=http://localhost:8000
+```
+
+.env.production
+```production
+VITE_PUERTO=/puerto
+```
+
+#### Eventos
+```
+click a "Antenas"
+```
+
+#### Estado
+```
+ruta
+pedidos
+h2
+#panel
+```
+
+#### Código inicial
+```tsx
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
+import Antenas from './Antenas';
+
+const PUERTO = 'http://localhost:8000';
+
+export default function App() {
+  const [puestos, setPuestos] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetch(`${PUERTO}/puestos`)
+      .then((res) => res.json())
+      .then((datos: { nombre: string }[]) => setPuestos(datos.map((p) => p.nombre)))
+      .catch(() => setPuestos([]));
+  }, []);
+
+  return (
+    <BrowserRouter>
+      <nav>
+        <Link to="/">Inicio</Link> <Link to="/antenas">Antenas</Link>
+      </nav>
+      <Routes>
+        <Route path="/" element={<h2>Bienvenida al Borde</h2>} />
+        <Route path="/antenas" element={<Antenas puestos={puestos} />} />
+      </Routes>
+      <pre id="panel">{puestos.length} puestos · {PUERTO}</pre>
+    </BrowserRouter>
+  );
+}
+```
+
+#### Salida esperada
+```
+Se bajó la página de antenas
+── Estado ──
+ruta: /borde/antenas
+pedidos: GET /puerto/puestos → 200
+h2: Antenas conectadas a 4 puestos
+#panel: (no hay)
+```
+
+#### Solución
+```tsx
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
+
+const Antenas = lazy(() => import('./Antenas'));
+const PUERTO = import.meta.env.VITE_PUERTO;
+
+export default function App() {
+  const [puestos, setPuestos] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetch(`${PUERTO}/puestos`)
+      .then((res) => res.json())
+      .then((datos: { nombre: string }[]) => setPuestos(datos.map((p) => p.nombre)))
+      .catch(() => setPuestos([]));
+  }, []);
+
+  return (
+    <BrowserRouter basename="/borde">
+      <nav>
+        <Link to="/">Inicio</Link> <Link to="/antenas">Antenas</Link>
+      </nav>
+      <Suspense fallback={<p>Cargando…</p>}>
+        <Routes>
+          <Route path="/" element={<h2>Bienvenida al Borde</h2>} />
+          <Route path="/antenas" element={<Antenas puestos={puestos} />} />
+        </Routes>
+      </Suspense>
+      {import.meta.env.DEV && <pre id="panel">{puestos.length} puestos · {PUERTO}</pre>}
+    </BrowserRouter>
+  );
+}
+```
+
+#### Al superarla
+Onda aprieta el botón grande de la consola. La Gran Antena zumba, y cuarenta rayos de luz salen hacia el horizonte: en cada antena chica se enciende la app del Borde, liviana, en su carpeta, hablando con el Puerto. Lucio escucha su lector leer los cuatro puestos, uno por uno.
+
+Arriba, el enjambre de drones se detiene en el aire. Por primera vez, no zumba: **escucha**. Y después se lanza hacia la Gran Antena.
+
+#### Imagen
+- la Gran Antena del Borde (una torre de vidrio altísima al borde de la nube, con platos de luz que apuntan a las antenas chicas del horizonte; arriba, una sala de emisión con una consola grande) encendida: cuarenta rayos de luz hacia las antenas del horizonte.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) con la mano en el botón grande; Zus (dron redondo de vidrio y latón, un ojo ámbar) y Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal a su lado.
+- Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco miran hacia arriba: el enjambre de drones de vidrio con forma de pájaro se lanza hacia la torre.
+
 ## R05-N09 · Jefe: los Drones Sin Señal
 
 ```meta
 tipo: jefe
-padre: R05-N06
+padre: R05-N08
 precio: 10
 criatura: dragon
 insignia: Antena del Enjambre
@@ -6175,7 +7090,7 @@ Lucio, desde la cabina, levanta el bastón hacia el ruido. —Y las que no avisa
 
 ### Antes de empezar
 
-- Los nodos de las Antenas del Borde (R05-N01 a R05-N06).
+- Los nodos de las Antenas del Borde (R05-N01 a R05-N08).
 
 ### Explicación
 

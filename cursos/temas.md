@@ -234,6 +234,7 @@ alcance: compartido
 - react.acciones · Acciones y Suspense · formularios de React 19, límites de error
 - react.accesibilidad · Accesibilidad en React · botones de verdad, alt, htmlFor, aria-label, avisos que se leen, mover el foco
 - react.pruebas · Pruebas de componentes · Testing Library, buscar por rol
+- react.publicar · Publicar la app · npm run build y la carpeta dist, lazy por página, base y basename, variables VITE_, el hosting y las rutas
 - react.native · React Native · View, Text, StyleSheet, Expo
 
 ## web · Desarrollo web del lado del servidor

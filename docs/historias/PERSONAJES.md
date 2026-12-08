@@ -1907,9 +1907,9 @@ Historia en [react.md](react.md) y [../REACT.md](../REACT.md). Una ciudad de tor
 ### Lucio
 - **Curso y rol:** React, Prismalia. Un señor ciego que llega del Puerto y usa lector de pantalla; con él, Vex aprende a encender la ciudad para todos (accesibilidad).
 - **Edad y sexo:** mayor, varón.
-- **Rasgos:** **anteojos oscuros** y **bastón blanco**.
-- **Ropa:** **saco cerrado gris**. Ropa opaca y cerrada.
-- **Objeto:** su **perro guía de cristal con arnés**.
+- **Rasgos:** robusto, **cara redonda**, **bigote canoso tupido** (sin barba), **anteojos oscuros redondos** y **bastón blanco** con la punta roja.
+- **Ropa:** **boina gris oscura**, **bufanda bordó**, **saco cerrado gris**. Ropa opaca y cerrada.
+- **Objeto:** su **perro guía de cristal con arnés**: un labrador de vidrio celeste con arnés de cuero marrón.
 - **Personalidad:** cálido y con humor.
 - **Frase:** «Un cartel que no se puede leer en voz alta, para mí está apagado.»
 - **Primera aparición:** React, R05-N06.

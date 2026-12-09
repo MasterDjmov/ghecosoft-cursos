@@ -45,7 +45,7 @@ test('el administrador puede renovar por 6 meses: arranca cuando vence el abono 
     Livewire::actingAs(User::factory()->admin()->create())->test(StudentsIndex::class)
         ->call('toggle', $student->id)
         ->set('enrollCourseId', (string) $course->id)
-        ->set('enrollMonths', '6')
+        ->set('enrollDuration', '6m')
         ->call('enroll');
 
     $last = $student->subscriptions()->latest('ends_at')->first();
@@ -61,7 +61,7 @@ test('una duración que no está en la lista no se acepta', function () {
     Livewire::actingAs(User::factory()->admin()->create())->test(StudentsIndex::class)
         ->call('toggle', $student->id)
         ->set('enrollCourseId', (string) $course->id)
-        ->set('enrollMonths', '60')
+        ->set('enrollDuration', '60m')
         ->call('enroll');
 
     expect($student->subscriptions()->count())->toBe($count);
@@ -74,9 +74,25 @@ test('al aprobar una solicitud se puede elegir un año de abono', function () {
 
     Livewire::actingAs(User::factory()->admin()->create())->test(Requests::class)
         ->call('review', $request->id, 'approve')
-        ->set('months', '12')
+        ->set('duration', '12m')
         ->call('confirm');
 
     $subscription = $student->subscriptions()->first();
     expect((int) round($subscription->starts_at->diffInMonths($subscription->ends_at)))->toBe(12);
+});
+
+test('se puede matricular por 5 días: alguien que rinde y solo necesita un empujón', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-09 12:00'));
+    ['course' => $course] = makeCourse();
+    $student = User::factory()->create();
+
+    Livewire::actingAs(User::factory()->admin()->create())->test(StudentsIndex::class)
+        ->call('toggle', $student->id)
+        ->set('enrollCourseId', (string) $course->id)
+        ->set('enrollDuration', '5d')
+        ->call('enroll');
+
+    $subscription = $student->subscriptions()->first();
+    expect($subscription->starts_at->toDateString())->toBe('2026-12-09')
+        ->and($subscription->ends_at->toDateString())->toBe('2026-12-14');
 });

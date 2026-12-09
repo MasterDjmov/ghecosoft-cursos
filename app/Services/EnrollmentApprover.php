@@ -10,29 +10,41 @@ use App\Models\Currency;
 use App\Models\EnrollmentRequest;
 use App\Models\User;
 use App\Notifications\PlatformNotification;
+use Carbon\CarbonInterface;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class EnrollmentApprover
 {
-    /** Duraciones largas que se pueden dar al aprobar (en meses); sin elegir, vale el abono del curso. */
-    public const MONTHS = [2, 3, 6, 12];
+    /**
+     * Duraciones que se pueden dar al aprobar, en vez del abono del curso: unos días (alguien que rinde
+     * y solo necesita un empujón) o varios meses pagados juntos. Clave: número + d (días) o m (meses).
+     */
+    public const DURATIONS = [
+        '5d' => '5 días',
+        '7d' => '1 semana',
+        '15d' => '15 días',
+        '2m' => '2 meses',
+        '3m' => '3 meses',
+        '6m' => '6 meses',
+        '12m' => '1 año',
+    ];
 
     public function __construct(private readonly Ledger $ledger) {}
 
     /**
      * Inscripción nueva: acredita las monedas del curso (precio del raíz) y abre el abono.
      * Renovación: solo extiende el abono; arranca cuando vence el actual (o hoy).
-     * Con $months, el abono dura esos meses en vez de los días del curso (un pago de varios meses juntos).
+     * Con $duration (una clave de DURATIONS), el abono dura eso en vez de los días del curso.
      */
-    public function approve(EnrollmentRequest $request, User $admin, ?string $note = null, ?int $months = null): CourseSubscription
+    public function approve(EnrollmentRequest $request, User $admin, ?string $note = null, ?string $duration = null): CourseSubscription
     {
-        if ($months !== null && ! in_array($months, self::MONTHS, true)) {
+        if ($duration !== null && ! array_key_exists($duration, self::DURATIONS)) {
             throw new DomainException('Esa duración no está entre las que se ofrecen.');
         }
 
-        $subscription = DB::transaction(function () use ($request, $admin, $note, $months) {
+        $subscription = DB::transaction(function () use ($request, $admin, $note, $duration) {
             $request = EnrollmentRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
 
             if ($request->status !== RequestStatus::Pending) {
@@ -78,7 +90,7 @@ class EnrollmentApprover
                 'course_id' => $course->id,
                 'cohort_id' => $cohortId,
                 'starts_at' => $startsAt,
-                'ends_at' => $months ? $startsAt->copy()->addMonthsNoOverflow($months) : $startsAt->copy()->addDays($course->subscription_days),
+                'ends_at' => self::endsAt($startsAt, $duration, $course->subscription_days),
                 'enrollment_request_id' => $request->id,
                 'granted_by' => $admin->id,
             ]);
@@ -97,6 +109,18 @@ class EnrollmentApprover
         ));
 
         return $subscription;
+    }
+
+    /** Cuándo vence un abono que arranca en $start: con la duración elegida o con los días del curso. */
+    public static function endsAt(CarbonInterface $start, ?string $duration, int $courseDays): CarbonInterface
+    {
+        if ($duration === null) {
+            return $start->copy()->addDays($courseDays);
+        }
+
+        $amount = (int) $duration;
+
+        return str_ends_with($duration, 'm') ? $start->copy()->addMonthsNoOverflow($amount) : $start->copy()->addDays($amount);
     }
 
     public function reject(EnrollmentRequest $request, User $admin, ?string $note = null): void

@@ -75,10 +75,10 @@
                             Se suman {{ $reviewing->course->subscription_days }} días al abono de {{ $reviewing->course->title }} (sin monedas).
                         @endif
                     </flux:text>
-                    <flux:select wire:model="months" label="Duración del abono" data-test="approve-months">
+                    <flux:select wire:model="duration" label="Duración del abono" data-test="approve-duration">
                         <flux:select.option value="">{{ $reviewing->course->subscription_days }} días (el abono del curso)</flux:select.option>
-                        @foreach (\App\Services\EnrollmentApprover::MONTHS as $option)
-                            <flux:select.option :value="(string) $option">{{ $option === 12 ? '1 año' : $option.' meses' }}</flux:select.option>
+                        @foreach (\App\Services\EnrollmentApprover::DURATIONS as $key => $label)
+                            <flux:select.option :value="$key">{{ $label }}</flux:select.option>
                         @endforeach
                     </flux:select>
                 @endif

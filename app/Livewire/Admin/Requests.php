@@ -31,8 +31,8 @@ class Requests extends Component
 
     public string $note = '';
 
-    /** '' = el abono del curso; si no, meses (EnrollmentApprover::MONTHS). */
-    public string $months = '';
+    /** '' = el abono del curso; si no, una clave de EnrollmentApprover::DURATIONS. */
+    public string $duration = '';
 
     public function updated(string $property): void
     {
@@ -46,7 +46,7 @@ class Requests extends Component
         $this->reviewingId = EnrollmentRequest::where('status', RequestStatus::Pending)->findOrFail($requestId)->id;
         $this->decision = $decision === 'reject' ? 'reject' : 'approve';
         $this->note = '';
-        $this->months = '';
+        $this->duration = '';
         $this->resetValidation();
 
         Flux::modal('review')->show();
@@ -56,7 +56,7 @@ class Requests extends Component
     {
         $this->validate(
             ['note' => [$this->decision === 'reject' ? 'required' : 'nullable', 'string', 'max:1000'],
-                'months' => ['nullable', 'in:'.implode(',', EnrollmentApprover::MONTHS)]],
+                'duration' => ['nullable', 'in:'.implode(',', array_keys(EnrollmentApprover::DURATIONS))]],
             ['note.required' => 'Contale al alumno por qué (lo va a ver en la ficha del curso).'],
             ['note' => 'nota'],
         );
@@ -65,7 +65,7 @@ class Requests extends Component
 
         try {
             if ($this->decision === 'approve') {
-                $subscription = $approver->approve($request, auth()->user(), $this->note ?: null, $this->months === '' ? null : (int) $this->months);
+                $subscription = $approver->approve($request, auth()->user(), $this->note ?: null, $this->duration === '' ? null : $this->duration);
                 $text = 'Aprobada: abono hasta el '.$subscription->ends_at->format('d/m/Y').'.';
             } else {
                 $approver->reject($request, auth()->user(), $this->note);

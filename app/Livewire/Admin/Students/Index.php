@@ -53,8 +53,8 @@ class Index extends Component
 
     public string $enrollCohortId = '';
 
-    /** '' = el abono del curso; si no, meses (EnrollmentApprover::MONTHS). */
-    public string $enrollMonths = '';
+    /** '' = el abono del curso; si no, una clave de EnrollmentApprover::DURATIONS. */
+    public string $enrollDuration = '';
 
     /** El mensaje al alumno desplegado (se propone uno y se puede cambiar). */
     public string $contactBody = '';
@@ -97,14 +97,14 @@ class Index extends Component
         }
 
         $renewal = $student->subscriptions()->where('course_id', $course->id)->exists();
-        $months = $this->enrollMonths === '' ? null : (int) $this->enrollMonths;
-        if ($months !== null && ! in_array($months, EnrollmentApprover::MONTHS, true)) {
+        $duration = $this->enrollDuration === '' ? null : $this->enrollDuration;
+        if ($duration !== null && ! array_key_exists($duration, EnrollmentApprover::DURATIONS)) {
             Flux::toast(variant: 'danger', text: 'Elegí una duración de la lista.');
 
             return;
         }
-        $subscription = $accounts->enroll($student, $course, auth()->user(), $this->enrollCohortId === '' ? null : (int) $this->enrollCohortId, $months);
-        $this->reset('enrollCourseId', 'enrollCohortId', 'enrollMonths');
+        $subscription = $accounts->enroll($student, $course, auth()->user(), $this->enrollCohortId === '' ? null : (int) $this->enrollCohortId, $duration);
+        $this->reset('enrollCourseId', 'enrollCohortId', 'enrollDuration');
 
         Flux::toast(variant: 'success', text: $renewal
             ? 'Abono de «'.$course->title.'» renovado hasta el '.$subscription->ends_at->format('d/m/Y').'.'

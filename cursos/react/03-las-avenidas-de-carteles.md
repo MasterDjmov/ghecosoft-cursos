@@ -5435,7 +5435,7 @@ Un solo cambio en el selector y todos los carteles de la entrada hablan inglés.
 
 #### Imagen
 - La entrada de las Avenidas con carteles que dicen *Welcome to Prismalia*; un grupo de visitantes con capas cerradas del Imperio los lee.
-- Tesela (unos 40 años, pelo recogido en un pañuelo, delantal cerrado manchado de pintura, anillos de colores) guiña un ojo.
+- Tesela (mujer joven, pelo corto tornasolado, monóculo de cristal, sobretodo largo negro con líneas de luz) guiña un ojo.
 - Vex (androide de vitral con torso y brazos, chaqueta obsidiana con ribetes cian) con un selector de idioma en la mano; Gheco con una banderita.
 
 ## R03-N08 · Rendimiento: carteles que no se cansan

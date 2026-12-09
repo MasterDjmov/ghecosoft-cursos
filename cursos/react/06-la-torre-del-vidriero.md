@@ -5342,7 +5342,7 @@ Las dos ᚠ se encuentran y brillan con un destello, como un vitral al sol. Tese
 
 #### Imagen
 - Dos runas ᚠ con un destello de luz, como un vitral al sol.
-- Tesela (unos 40 años, pañuelo en el pelo, delantal cerrado manchado de pintura, anillos de colores) asiente con orgullo.
+- Tesela (mujer joven, pelo corto tornasolado, monóculo de cristal, sobretodo largo negro con líneas de luz) asiente con orgullo.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ### Micro-misión R06-N04-P6 · La puerta terminada

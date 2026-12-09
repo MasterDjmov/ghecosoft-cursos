@@ -38,6 +38,30 @@ const CURRENT_STATES = ['unlocked', 'completed', 'admin'];
 const BOLT_STEP = 9; // largo de cada tramo del zigzag (unidades del árbol)
 const BOLT_FLICKER_MS = 110; // cada cuánto cambia la forma del rayo
 const PULSE_SPEED = 260; // unidades por segundo con que la ola sale del centro
+const SPARK_SPEED = 34; // unidades por segundo con que avanzan las chispas
+const SPARK_GAP = 26; // una chispa cada tantas unidades de rama
+const SPARK_TURN = 18; // largo de una vuelta de la espiral
+
+/** Un punto de luz difuso, dibujado una sola vez y reusado (más barato que shadowBlur). */
+const GLOW = (() => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 32;
+    const g = canvas.getContext('2d');
+    const gradient = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gradient.addColorStop(0, 'rgba(236,254,255,1)');
+    gradient.addColorStop(0.25, 'rgba(103,232,249,0.75)');
+    gradient.addColorStop(1, 'rgba(34,211,238,0)');
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 32, 32);
+    return canvas;
+})();
+
+function glowAt(ctx, x, y, size, alpha) {
+    if (!GLOW || alpha <= 0) return;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(GLOW, x - size / 2, y - size / 2, size, size);
+}
 
 /** Número pseudoaleatorio estable entre -1 y 1 (mismo rayo dentro de un mismo cuadro de parpadeo). */
 function jitter(seed) {
@@ -102,7 +126,33 @@ function drawCurrent(link, ctx, scale, index) {
                 ctx.strokeStyle = `rgba(207,250,254,${strong ? 0.8 : 0.55})`;
                 ctx.stroke();
             }
+            // Fulgor en la punta de la ola.
+            if (head <= length) {
+                ctx.globalCompositeOperation = 'lighter';
+                glowAt(ctx, from.x + (dx * head) / length, from.y + (dy * head) / length, 16, strong ? 0.7 : 0.45);
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.globalAlpha = 1;
+            }
         }
+
+        // Chispas que avanzan girando en espiral alrededor de la rama (dos hebras):
+        // cuando pasan «por delante» se ven más grandes y brillantes.
+        const count = Math.max(2, Math.min(10, Math.round(length / SPARK_GAP)));
+        const seconds = now / 1000;
+        ctx.globalCompositeOperation = 'lighter';
+        for (let k = 0; k < count; k++) {
+            const t = (((seconds * SPARK_SPEED) / length + k / count + index * 0.137) % 1 + 1) % 1;
+            const along = t * length;
+            const angle = (along / SPARK_TURN) * Math.PI * 2 + (k % 2) * Math.PI;
+            const fade = Math.sin(Math.PI * t); // nacen y se apagan en los nodos
+            const radius = 3.6 * fade;
+            const depth = (Math.sin(angle) + 1) / 2; // 0 atrás, 1 adelante
+            const x = from.x + dx * t + nx * Math.cos(angle) * radius;
+            const y = from.y + dy * t + ny * Math.cos(angle) * radius;
+            glowAt(ctx, x, y, 4 + depth * 6, (0.35 + depth * 0.65) * fade * (strong ? 1 : 0.7));
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
     }
     ctx.restore();
 }

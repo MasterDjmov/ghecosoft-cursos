@@ -6324,7 +6324,7 @@ Solo el botón del Arcade queda naranja; los de la ciudad vuelven a sus colores,
 
 #### Imagen
 - Una pasarela de Prismalia donde los botones de los carteles vuelven a sus colores (cian, violeta, dorado) y solo uno sigue naranja.
-- Tesela (mujer de unos 40, pelo oscuro recogido con un pañuelo, delantal cerrado manchado de pintura de vitral, anillos de colores) señala el botón naranja.
+- Tesela (mujer joven, pelo corto tornasolado, monóculo de cristal, sobretodo largo negro con líneas de luz) señala el botón naranja.
 - Flux (muchacho flaco, mono oscuro con ribetes de neón naranja) se agarra la cabeza; la cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco.
 
 ### Micro-misión R02-N10-P3 · Encendido y apagado
@@ -6414,7 +6414,7 @@ El vitral pasa de violeta a cian, y la luz cruza el taller. Tesela sonríe. —M
 
 #### Imagen
 - Un vitral chiquito que pasa de violeta a cian, con la luz atravesando el taller.
-- Tesela (mujer de unos 40, pelo oscuro recogido con un pañuelo, delantal cerrado manchado de pintura de vitral, anillos de colores) sonríe.
+- Tesela (mujer joven, pelo corto tornasolado, monóculo de cristal, sobretodo largo negro con líneas de luz) sonríe.
 - La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco se baña en la luz.
 
 ### Micro-misión R02-N10-P4 · La barra de energía
@@ -6593,7 +6593,7 @@ El nombre de Vex se enciende cian y en negrita, con el estilo de los Talleres de
 
 #### Imagen
 - Un cuaderno de vitralista abierto con dibujos de clases y colores, al lado de un cartel donde un nombre se enciende cian (sin letras legibles).
-- Tesela (mujer de unos 40, pelo oscuro recogido con un pañuelo, delantal cerrado manchado de pintura de vitral, anillos de colores) le da un prisma tallado a Vex.
+- Tesela (mujer joven, pelo corto tornasolado, monóculo de cristal, sobretodo largo negro con líneas de luz) le da un prisma tallado a Vex.
 - La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco sobre el cuaderno.
 
 ### Micro-misión R02-N10-P6 · El botón del Arcade, bien hecho
@@ -6690,7 +6690,7 @@ El botón nuevo se enciende en el Arcade, con su borde cian y un brillo que crec
 
 #### Imagen
 - El botón nuevo de una máquina del Arcade con un borde de neón cian que brilla cada vez más, y el resto de los botones de la ciudad con sus colores.
-- Flux (muchacho flaco, mono oscuro con ribetes de neón naranja) se frota la mano después de chocarla con Tesela (mujer de unos 40, pelo recogido con un pañuelo, delantal cerrado manchado de pintura, anillos de colores).
+- Flux (muchacho flaco, mono oscuro con ribetes de neón naranja) se frota la mano después de chocarla con Tesela (mujer joven, pelo corto tornasolado, monóculo de cristal, sobretodo largo negro con líneas de luz).
 - La cabeza de Vex (vitral celeste y violeta, ojos cian) sobre su base, en el lomo de Vatio; Gheco sobre la máquina.
 
 ## R02-N11 · Jefe: el Ladrón de Vidrios

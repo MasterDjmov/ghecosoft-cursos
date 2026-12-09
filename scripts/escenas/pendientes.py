@@ -480,7 +480,7 @@ REFS = {
             (r'\bLucio\b|perro guía', 'Lucio', ['797ee554d5584388873c0046d3544499'], 'Lucio es un señor mayor robusto, de bigote canoso, con boina, anteojos oscuros redondos y bastón blanco, y a su lado su perro guía de cristal con arnés.'),
             (r'\bBrizna\b', 'Brizna', ['7430d9fb50de460e9dd77b8f628b0f38'], 'Brizna es una mujer de unos 40 años, más alta que Vex.'),
             (r'\bCarmela\b', 'Carmela', ['5750c6e8d96c4e86995a68d4250fcb35'], 'Carmela es una señora de unos 60 años, de la altura de Vex, con su gorra de jefa con una franja de luz.'),
-            (r'\bTesela\b', 'Tesela', ['17601211273450681676'], 'Tesela es una mujer de unos 40 años, más alta que Vex.'),
+            (r'\bTesela\b', 'Tesela', ['17601211273450681676'], 'Tesela es una mujer de 22 años (pelo corto tornasolado, monóculo, sobretodo largo negro), sin cola.'),
             (r'\bArcadia\b', 'Arcadia', ['17601211273450682874'], 'Arcadia es una mujer adulta, más alta que Vex, con el mono mostaza de MANGAS LARGAS y el chaleco negro cerrados.'),
             (r'\bElefa\b', 'Elefa', ['17601211273450683376'], ''),
             (r'Gheco|gecko', 'Gheco', ['17601211273450684072'], 'Gheco es un gecko DIMINUTO, del largo de una mano (UN SOLO gecko en la escena), exactamente como en su referencia: mascota de caricatura FLACA y ALARGADA (cuello largo, torso angosto, patas finas, cola larga y fina; nunca gordito ni chibi), aguamarina claro translúcido y liso con brillo cian, finas líneas de circuito, antiparras de aviador con UN SOLO lente redondo y un visor holográfico chico al costado, sin manchas.'),

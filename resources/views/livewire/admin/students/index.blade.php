@@ -222,6 +222,10 @@
                                         <flux:button size="sm" variant="ghost" icon="identification" :href="route('admin.students.show', $person)" wire:navigate>Ver la ficha completa</flux:button>
                                         {{-- D128: sus Mis prácticas, en la ficha. --}}
                                         <flux:button size="sm" variant="ghost" icon="bookmark" :href="route('admin.students.show', $person).'#practicas'" data-test="student-saved-practices-link">Sus prácticas ({{ $savedCount }})</flux:button>
+                                        {{-- D87: eliminar la cuenta desde la lista (por ejemplo, una repetida), confirmando con su usuario. --}}
+                                        @if ($isAdmin && $person->role === \App\Enums\Role::Student)
+                                            <flux:button size="sm" variant="ghost" icon="trash" class="ms-auto text-red-400!" wire:click="openDelete" data-test="list-delete-account">Eliminar cuenta</flux:button>
+                                        @endif
                                     </div>
                                 @endcan
                             </div>
@@ -254,6 +258,19 @@
                 <div class="flex justify-end gap-2">
                     <flux:modal.close><flux:button variant="ghost">Cancelar</flux:button></flux:modal.close>
                     <flux:button type="submit" variant="primary" icon="paper-airplane" data-test="contact-send">Mandar</flux:button>
+                </div>
+            </form>
+        @endif
+    </flux:modal>
+    <flux:modal name="delete-account" class="w-full max-w-lg">
+        @if ($isAdmin && $expanded && ($deleting = $people->firstWhere('id', $expanded)))
+            <form wire:submit="deleteAccount" class="flex flex-col gap-4">
+                <flux:heading size="lg">¿Eliminar la cuenta de {{ $deleting->fullName() }}?</flux:heading>
+                <flux:text>Se borran la cuenta (<span class="font-mono">{{ '@'.$deleting->username }}</span>{{ $deleting->email ? ' · '.$deleting->email : '' }}) y todo lo suyo: abonos, entregas, monedas, mensajes y archivos. No se puede deshacer.</flux:text>
+                <flux:input wire:model="deleteConfirm" :label="'Escribí «'.$deleting->username.'» para confirmar'" autocomplete="off" data-test="list-delete-confirm" />
+                <div class="flex justify-end gap-2">
+                    <flux:modal.close><flux:button variant="ghost">Cancelar</flux:button></flux:modal.close>
+                    <flux:button variant="danger" type="submit" icon="trash" data-test="list-delete-submit">Eliminar</flux:button>
                 </div>
             </form>
         @endif

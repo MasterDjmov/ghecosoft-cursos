@@ -134,6 +134,38 @@ class Index extends Component
         Flux::toast(variant: 'success', text: 'Mensaje enviado a '.$student->fullName().($student->email ? ' (campanita y mail).' : ' (solo a la campanita: no tiene email).'));
     }
 
+    /** Para eliminar la cuenta desplegada (D87) hay que escribir su usuario. */
+    public string $deleteConfirm = '';
+
+    /** Abre la confirmación para eliminar la cuenta desplegada (por ejemplo, una cuenta repetida). Solo el administrador. */
+    public function openDelete(): void
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+        User::where('role', Role::Student)->findOrFail($this->expanded);
+        $this->reset('deleteConfirm');
+        $this->resetErrorBag();
+        Flux::modal('delete-account')->show();
+    }
+
+    /** Eliminar la cuenta desplegada con todo lo suyo (D87), igual que desde la ficha. Solo el administrador. */
+    public function deleteAccount(StudentAccounts $accounts): void
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+        $student = User::where('role', Role::Student)->findOrFail($this->expanded);
+        $this->resetErrorBag();
+        if (trim($this->deleteConfirm) !== $student->username) {
+            $this->addError('deleteConfirm', 'Escribí exactamente «'.$student->username.'» para confirmar.');
+
+            return;
+        }
+
+        $name = $student->fullName();
+        $accounts->delete($student);
+        $this->reset('deleteConfirm', 'expanded');
+        Flux::modal('delete-account')->close();
+        Flux::toast(variant: 'success', text: 'Se eliminó la cuenta de '.$name.'.');
+    }
+
     /** Comisión del alumno en un curso ('' = sin comisión). */
     public function assignCohort(StudentAccounts $accounts, int $userId, int $courseId, string $cohortId): void
     {

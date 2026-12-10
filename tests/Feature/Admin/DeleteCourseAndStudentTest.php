@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Admin\Courses\Form;
+use App\Livewire\Admin\Students\Index as StudentsIndex;
 use App\Livewire\Admin\Students\Show;
 use App\Models\Course;
 use App\Models\EnrollmentRequest;
@@ -94,4 +95,39 @@ test('el docente no elimina alumnos', function () {
 test('no se eliminan cuentas de docentes ni administradores por este camino', function () {
     expect(fn () => app(StudentAccounts::class)->delete(User::factory()->teacher()->create()))
         ->toThrow(InvalidArgumentException::class);
+});
+
+test('el administrador elimina una cuenta repetida desde la lista de Nuevos', function () {
+    $admin = User::factory()->admin()->create();
+    $student = User::factory()->create(['username' => 'repetida_1']);
+
+    Livewire::actingAs($admin)->test(StudentsIndex::class)
+        ->set('tab', 'nuevos')
+        ->call('toggle', $student->id)
+        ->assertSee('Eliminar cuenta')
+        ->set('deleteConfirm', 'mal')
+        ->call('deleteAccount')
+        ->assertHasErrors('deleteConfirm')
+        ->set('deleteConfirm', 'repetida_1')
+        ->call('deleteAccount')
+        ->assertHasNoErrors()
+        ->assertSet('expanded', null);
+
+    expect(User::find($student->id))->toBeNull();
+});
+
+test('el docente no elimina cuentas desde la lista', function () {
+    $made = makeCourse();
+    $student = studentWithRootOpen($made);
+    $teacher = User::factory()->teacher()->create();
+    $cohort = $made['course']->cohorts()->create(['name' => 'Tarde', 'teacher_id' => $teacher->id]);
+    $student->subscriptions()->update(['cohort_id' => $cohort->id]);
+
+    Livewire::actingAs($teacher)->test(StudentsIndex::class)
+        ->call('toggle', $student->id)
+        ->assertDontSee('Eliminar cuenta')
+        ->set('deleteConfirm', $student->username)
+        ->call('deleteAccount')
+        ->assertForbidden();
+    expect(User::find($student->id))->not->toBeNull();
 });

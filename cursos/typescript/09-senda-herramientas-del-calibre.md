@@ -11,7 +11,7 @@ posicion: 9
 tipo: tema
 padre: R04-N08
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: skeleton
 temas: err.opcionales
 usa: poo.genericos, func.orden-superior, cal.tipos

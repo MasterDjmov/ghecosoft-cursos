@@ -11,7 +11,7 @@ posicion: 8
 tipo: tema
 padre: R03-N03
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: ogre
 temas: diseno.maquina-estados
 usa: cal.tipos, func.orden-superior

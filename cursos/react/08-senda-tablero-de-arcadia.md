@@ -11,7 +11,7 @@ posicion: 8
 tipo: tema
 padre: R03-N05
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: goblin
 usa: react.estado, react.eventos, react.listas, react.props
 ```

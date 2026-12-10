@@ -11,7 +11,7 @@ posicion: 11
 tipo: tema
 padre: R05-N03
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: slime
 usa: react.listas, react.estado, react.arquitectura, react.accesibilidad
 ```

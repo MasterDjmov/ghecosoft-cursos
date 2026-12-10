@@ -11,7 +11,7 @@ posicion: 9
 tipo: tema
 padre: R03-N07
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: goblin
 temas: maq.registros, maq.numeracion
 usa: poo.clases, poo.encapsulamiento

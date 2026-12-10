@@ -11,7 +11,7 @@ posicion: 8
 tipo: tema
 padre: R01-N08
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: orc
 temas: col.listas, func.orden-superior
 usa: js.fundamentos, func.lambdas

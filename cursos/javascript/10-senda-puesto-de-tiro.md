@@ -11,7 +11,7 @@ posicion: 10
 tipo: tema
 padre: R05-N07
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: orc
 temas: juegos.entrada, juegos.colisiones
 usa: js.canvas, js.eventos

@@ -11,7 +11,7 @@ posicion: 6
 tipo: tema
 padre: R02-N07
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: skeleton
 temas: alg.busqueda, col.arrays
 usa: cal.tipos, func.orden-superior, poo.genericos

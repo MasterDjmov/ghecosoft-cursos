@@ -11,7 +11,7 @@ posicion: 7
 tipo: tema
 padre: R04-N08
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: troll
 temas: js.fetch, web.api-rest
 usa: web.http, js.dom

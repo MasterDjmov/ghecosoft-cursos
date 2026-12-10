@@ -11,7 +11,7 @@ posicion: 10
 tipo: tema
 padre: R05-N05
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: orc
 temas: juegos.estados
 usa: juegos.bucle, juegos.colisiones, cal.tipos, js.canvas

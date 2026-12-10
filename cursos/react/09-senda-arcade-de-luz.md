@@ -11,7 +11,7 @@ posicion: 9
 tipo: tema
 padre: R04-N05
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: goblin
 usa: react.efectos, react.estado, react.accesibilidad
 ```

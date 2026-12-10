@@ -11,7 +11,7 @@ posicion: 10
 tipo: tema
 padre: R05-N04
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: slime
 usa: react.acciones, react.datos, react.store, react.router
 ```

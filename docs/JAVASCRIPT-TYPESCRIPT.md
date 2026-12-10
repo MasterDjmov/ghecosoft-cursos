@@ -214,7 +214,7 @@ Todos con ropa opaca y cerrada (alumnos chicos) y sin texto en la imagen.
 
 El docente dijo que siga armando todo en local, y que el curso de JavaScript se sube **entero** cuando esté listo (con las imágenes). Las cinco Sendas de § 10 quedaron escritas tal cual se propusieron. Si alguna no le gusta, se cambia o se saca: no cuentan para terminar el curso.
 
-Cada una tiene 4 nodos y 5 micro-misiones por nodo (100 en total, todas comprobadas con `probar.mjs`). La entrada cuesta 3 comodines y los nodos de adentro, 10 fichas.
+Cada una tiene 4 nodos y 5 micro-misiones por nodo (100 en total, todas comprobadas con `probar.mjs`). La entrada cuesta 3 fichas y los nodos de adentro, 10 (D134: sin prácticas optativas no hay comodines, así que la Senda se paga con la moneda del curso).
 
 | Senda | Brota de | Nodos | Jefe | Insignia |
 |---|---|---|---|---|

@@ -11,7 +11,7 @@ posicion: 7
 tipo: tema
 padre: R04-N03
 precio: 3
-moneda: comodin
+moneda: curso
 criatura: troll
 temas: web.api-rest
 usa: web.http, conc.async, err.validacion, err.opcionales, poo.genericos, cal.tipos

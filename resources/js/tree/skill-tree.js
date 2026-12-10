@@ -174,25 +174,39 @@ function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
-/**
- * Dibuja una etiqueta. Con `taken` (los rectángulos ya dibujados en este cuadro) se
- * omite si se pisa con otra: al alejar el zoom quedan las más importantes, y al
- * acercarlo aparecen todas. Devuelve si se dibujó.
- */
-function drawLabel(ctx, text, x, y, scale, { small = false, dim = false, taken = null, force = false } = {}) {
+/** Lo que entra en el mapa: el nombre hasta los dos puntos, en dos renglones como mucho (el título entero va en el globito). */
+const LABEL_LINE = 24;
+function shortTitle(title) {
+    const head = String(title).split(': ')[0];
+    const text = head.length >= 3 ? head : String(title);
+    if (text.length <= LABEL_LINE) return [text];
+    const words = text.split(' ');
+    const lines = [''];
+    for (const word of words) {
+        const line = lines.at(-1);
+        if (line && (line + ' ' + word).length > LABEL_LINE) {
+            if (lines.length === 2) {
+                lines[1] = `${line}…`;
+                return lines;
+            }
+            lines.push(word);
+        } else {
+            lines[lines.length - 1] = line ? `${line} ${word}` : word;
+        }
+    }
+    return lines;
+}
+
+function measureLabel(ctx, lines, scale, small) {
     const fontSize = (small ? 10 : 12) / scale;
     ctx.font = `${small ? '500' : '600'} ${fontSize}px Inter, sans-serif`;
-    const width = ctx.measureText(text).width + fontSize * 0.9;
-    const height = fontSize * 1.65;
+    const width = Math.max(...lines.map((line) => ctx.measureText(line).width)) + fontSize * 0.9;
+    const lineHeight = fontSize * 1.25;
+    return { fontSize, width, height: lineHeight * lines.length + fontSize * 0.4, lineHeight };
+}
 
-    if (taken) {
-        const gap = 2 / scale;
-        const box = { left: x - width / 2 - gap, right: x + width / 2 + gap, top: y - height / 2 - gap, bottom: y + height / 2 + gap };
-        const overlaps = taken.some((other) => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top);
-        if (overlaps && !force) return false;
-        taken.push(box);
-    }
-
+function paintLabel(ctx, lines, x, y, size, dim, scale) {
+    const { width, height, lineHeight } = size;
     ctx.fillStyle = 'rgba(5,7,13,0.85)';
     ctx.fillRect(x - width / 2, y - height / 2, width, height);
     ctx.strokeStyle = 'rgba(148,163,184,0.35)';
@@ -202,7 +216,73 @@ function drawLabel(ctx, text, x, y, scale, { small = false, dim = false, taken =
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = dim ? '#94a3b8' : '#e2e8f0';
-    ctx.fillText(text, x, y);
+    lines.forEach((line, i) => ctx.fillText(line, x, y + (i - (lines.length - 1) / 2) * lineHeight));
+}
+
+const boxesTouch = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+function segmentTouchesBox(ax, ay, bx, by, box) {
+    const inside = (x, y) => x > box.left && x < box.right && y > box.top && y < box.bottom;
+    if (inside(ax, ay) || inside(bx, by)) return true;
+    const side = (px, py, qx, qy, rx, ry) => Math.sign((qx - px) * (ry - py) - (qy - py) * (rx - px));
+    const corners = [[box.left, box.top], [box.right, box.top], [box.right, box.bottom], [box.left, box.bottom]];
+    return corners.some(([cx, cy], i) => {
+        const [dx, dy] = corners[(i + 1) % 4];
+        return side(ax, ay, bx, by, cx, cy) * side(ax, ay, bx, by, dx, dy) < 0 && side(cx, cy, dx, dy, ax, ay) * side(cx, cy, dx, dy, bx, by) < 0;
+    });
+}
+
+/**
+ * Dibuja una etiqueta. Con `taken` (los rectángulos ya dibujados en este cuadro) se
+ * omite si se pisa con otra: al alejar el zoom quedan las más importantes, y al
+ * acercarlo aparecen todas. Con `around` (el nodo y lo que hay alrededor) prueba debajo,
+ * arriba y a los costados del nodo, y se queda con el primer lugar que no pisa otros
+ * nombres, nodos ni líneas. Devuelve si se dibujó.
+ */
+function drawLabel(ctx, text, x, y, scale, { small = false, dim = false, taken = null, force = false, around = null } = {}) {
+    const lines = Array.isArray(text) ? text : [text];
+    const size = measureLabel(ctx, lines, scale, small);
+    const gap = 2 / scale;
+    const boxAt = (cx, cy) => ({ cx, cy, left: cx - size.width / 2 - gap, right: cx + size.width / 2 + gap, top: cy - size.height / 2 - gap, bottom: cy + size.height / 2 + gap });
+
+    let candidates = [boxAt(x, y)];
+    if (around) {
+        const { node, radius, nodes, links } = around;
+        const pad = 4 / scale;
+        candidates = [
+            boxAt(node.x, node.y + radius + pad + size.height / 2),
+            boxAt(node.x, node.y - radius - pad - size.height / 2),
+            boxAt(node.x + radius + pad + size.width / 2, node.y),
+            boxAt(node.x - radius - pad - size.width / 2, node.y),
+        ];
+        const hitsNode = (box) =>
+            nodes.some((other) => {
+                if (other === node || other.parentKey === node.id) return false;
+                const r = (other.kind === 'practice' ? RADIUS.practice : (RADIUS[other.type] ?? RADIUS.topic)) + gap;
+                const cx = Math.max(box.left, Math.min(other.x, box.right));
+                const cy = Math.max(box.top, Math.min(other.y, box.bottom));
+                return Math.hypot(other.x - cx, other.y - cy) < r;
+            });
+        const hitsLine = (box) =>
+            links.some((link) => {
+                const a = link.source;
+                const b = link.target;
+                if (typeof a !== 'object' || typeof b !== 'object' || a === node || b === node) return false;
+                return segmentTouchesBox(a.x, a.y, b.x, b.y, box);
+            });
+        const hitsLabel = (box) => (taken ?? []).some((other) => boxesTouch(box, other));
+        // Primero un lugar libre de todo; si no hay, uno que solo cruce líneas (el nombre las tapa).
+        const free = candidates.find((box) => !hitsLabel(box) && !hitsNode(box) && !hitsLine(box)) ?? candidates.find((box) => !hitsLabel(box) && !hitsNode(box));
+        if (free) candidates = [free];
+        else if (!force) return false;
+    }
+
+    const box = candidates[0];
+    if (taken) {
+        if (!around && !force && taken.some((other) => boxesTouch(box, other))) return false;
+        taken.push(box);
+    }
+    paintLabel(ctx, lines, box.cx, box.cy, size, dim, scale);
     return true;
 }
 
@@ -405,8 +485,14 @@ export function mountSkillTree(element, data, options = {}) {
             ctx.restore();
 
             if (hiddenLabels.has(node.labelGroup)) return;
-            const label = node.state === 'available' && node.price_label ? `${node.title} · ${node.price_label}` : node.title;
-            drawLabel(ctx, label, node.x, node.y + radius + 12 / scale + 4, scale, { dim: node.state === 'locked', taken: takenLabels, force: node.type === 'root' });
+            const lines = node.labelLines ?? (node.labelLines = shortTitle(node.title));
+            const label = node.state === 'available' && node.price_label ? [...lines, node.price_label] : lines;
+            drawLabel(ctx, label, node.x, node.y + radius + 12 / scale + 4, scale, {
+                dim: node.state === 'locked',
+                taken: takenLabels,
+                force: node.type === 'root',
+                around: { node, radius, nodes: graphData.nodes, links: graphData.links },
+            });
         })
         .nodePointerAreaPaint((node, color, ctx) => {
             const radius = node.kind === 'practice' ? RADIUS.practice + 2 : (RADIUS[node.type] ?? RADIUS.topic) + 3;

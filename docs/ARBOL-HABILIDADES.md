@@ -199,6 +199,8 @@ Proyecto: `/var/www/html/marcos/visualizador-escuelas/` (Next.js 16, MVP). Al do
 - Si **todas las ramas salen del raíz**: abanico, cada rama en su sector y sus nodos hacia afuera.
 - Si **una rama sigue a otra** (Objetos después del jefe de Fundamentos, como en Python): el tronco va en **espiral**. Cada rama sale pegada al último nodo de la anterior, los nodos quedan siempre a la misma distancia (130 px) y entre una vuelta y la siguiente hay 240 px. Así no aparecen tramos larguísimos entre un jefe y la rama que sigue.
 - Una rama que sale de un nodo del medio, y las **Sendas**, brotan de su nodo de origen hacia afuera.
+- **Sin superposiciones (2026-12-10).** En la espiral va solo el camino principal de cada brazo; lo que cuelga de costado (los extras) y las Sendas brotan después, cada uno hacia la dirección con más lugar libre: se prueban 72 direcciones (y arrancar un poco más lejos del nodo de origen) y gana la que no cruza líneas, no pisa nodos y queda más cerca de la diagonal de siempre, evitando meterse hacia el centro. Si no queda otra (una Senda que sale de una vuelta de adentro), se elige la que cruza menos.
+- **Los nombres** muestran el título hasta los dos puntos («Las órdenes de fila», no la lista de instrucciones), en dos renglones como mucho; el título entero queda en el globito. Cada nombre prueba debajo, arriba y a los costados de su nodo y se queda con el primer lugar que no pisa otros nombres, nodos ni líneas; si ninguno está libre, se oculta hasta acercar el zoom. Para revisarlo en todos los cursos: `node scripts/arbol/capturas.mjs carpeta/` (con la plataforma local en el puerto 8123).
 - Los nodos que el docente mueve a mano se respetan.
 
 ### Cómo se lleva a esta plataforma (Livewire, no Next)

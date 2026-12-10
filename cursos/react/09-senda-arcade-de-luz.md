@@ -982,7 +982,7 @@ Lucio recorre las luces con el teclado y escucha *Luz 9: encendida*. La apaga a 
 tipo: tema
 padre: S02-N01
 precio: 10
-moneda: comodin
+moneda: curso
 criatura: goblin
 usa: react.efectos, react.refs, react.arquitectura, react.accesibilidad
 ```
@@ -2161,7 +2161,7 @@ Al terminar, el lector de Lucio dice *Otra ronda, botón*. Aprieta Enter y vuelv
 tipo: tema
 padre: S02-N02
 precio: 10
-moneda: comodin
+moneda: curso
 criatura: goblin
 usa: react.store, react.efectos, react.estado
 ```

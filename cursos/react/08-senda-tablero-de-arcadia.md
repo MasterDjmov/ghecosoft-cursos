@@ -810,7 +810,7 @@ Ahora el lector dice *Casilla 5: X*, y Lucio juega su O en la esquina, sin mirar
 tipo: tema
 padre: S01-N01
 precio: 10
-moneda: comodin
+moneda: curso
 criatura: goblin
 usa: react.estado, react.arquitectura, react.listas
 ```
@@ -1878,7 +1878,7 @@ La columna del medio se enciende amarilla. Lía saca una foto con el brazalete. 
 tipo: tema
 padre: S01-N02
 precio: 10
-moneda: comodin
+moneda: curso
 criatura: goblin
 usa: react.estado, react.arquitectura, react.props, react.accesibilidad
 ```

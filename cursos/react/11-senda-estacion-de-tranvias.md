@@ -1092,7 +1092,7 @@ El tablero se ordena por destino, y el cartel de arriba sigue diciendo la verdad
 tipo: tema
 padre: S04-N01
 precio: 10
-moneda: comodin
+moneda: curso
 criatura: goblin
 usa: react.listas, react.estado, react.eventos, react.accesibilidad
 ```
@@ -2511,7 +2511,7 @@ export default function Tablero() {
 tipo: tema
 padre: S04-N02
 precio: 10
-moneda: comodin
+moneda: curso
 criatura: goblin
 usa: react.router, react.datos, react.efectos
 ```

@@ -1040,7 +1040,7 @@ La cookie desaparece. Zus da una vuelta satisfecho. Brizna cuelga los guantes en
 tipo: tema
 padre: S03-N01
 precio: 10
-moneda: comodin
+moneda: curso
 criatura: goblin
 usa: react.datos, react.acciones, react.formularios, react.accesibilidad, react.store
 ```
@@ -2525,7 +2525,7 @@ Zus toca dos veces, y la segunda el botón ni se mueve: dice *Plantando…*. Un 
 tipo: tema
 padre: S03-N02
 precio: 10
-moneda: comodin
+moneda: curso
 criatura: goblin
 usa: react.datos, react.estado, react.acciones
 ```

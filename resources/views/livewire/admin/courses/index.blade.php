@@ -37,6 +37,9 @@
                     <flux:button size="sm" variant="primary" icon="share" :href="route('admin.courses.tree', $course)" wire:navigate>Árbol</flux:button>
                     <flux:button size="sm" icon="pencil-square" :href="route('admin.courses.edit', $course)" wire:navigate>Datos</flux:button>
                     <flux:button size="sm" icon="list-bullet" :href="route('admin.syllabus', $course)" wire:navigate>Temario</flux:button>
+                    @if ($course->language !== \App\Enums\Language::English)
+                        <flux:button size="sm" icon="photo" :href="route('admin.courses.scope', $course)" target="_blank">Alcance (PDF)</flux:button>
+                    @endif
                     {{-- Sin wire:navigate: la carga completa baja sola hasta #comisiones-ID. --}}
                     <flux:button size="sm" icon="user-group" :href="route('admin.courses.edit', $course).'#comisiones-'.$course->id">Comisiones ({{ $course->cohorts_count }})</flux:button>
                     <flux:button size="sm" variant="ghost" :icon="$course->is_published ? 'eye-slash' : 'eye'" wire:click="togglePublished({{ $course->id }})">

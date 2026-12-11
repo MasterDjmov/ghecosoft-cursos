@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CourseScopeController;
 use App\Http\Controllers\CvController;
 use App\Http\Controllers\Files\GuardianAuthorizationController;
 use App\Http\Controllers\Files\NodeResourceController;
@@ -153,6 +154,7 @@ Route::middleware(['auth', 'password.changed', 'role:admin'])->prefix('admin')->
     Route::livewire('cursos/importar', Courses\Import::class)->name('courses.import');
     Route::livewire('cursos/{course}/editar', Courses\Form::class)->name('courses.edit');
     Route::livewire('cursos/{course}/arbol', Courses\Tree::class)->name('courses.tree');
+    Route::get('cursos/{course}/alcance', CourseScopeController::class)->name('courses.scope');
     Route::livewire('cursos/{course}/nodos/{node}', Nodes\Edit::class)->name('nodes.edit');
 
     Route::livewire('diccionario', Glossary::class)->name('glossary');

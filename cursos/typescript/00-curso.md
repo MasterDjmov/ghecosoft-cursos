@@ -9,7 +9,7 @@ descripcion_corta: TypeScript: JavaScript con tipos que se revisan antes de ejec
 precio_raiz: 10
 dias_abono: 30
 destacado: no
-proximamente: si
+proximamente: no
 publicado: no
 micromisiones_completan: si
 ```

@@ -7,6 +7,15 @@
     const PHONE_SIZE = { vertical: { width: 360, height: 740 }, horizontal: { width: 740, height: 360 } };
     // La cámara va en la barra de arriba (vertical) o a la izquierda (horizontal); abajo, la rayita de los gestos.
     const PHONE_INSETS = { vertical: { top: 32, right: 0, bottom: 16, left: 0 }, horizontal: { top: 24, right: 0, bottom: 12, left: 32 } };
+    // Las inclinaciones del acelerómetro (en g, como Expo).
+    const TILTS = {
+        plano: { x: 0, y: 0, z: -1 },
+        izquierda: { x: -0.7, y: 0, z: -0.7 },
+        derecha: { x: 0.7, y: 0, z: -0.7 },
+        adelante: { x: 0, y: 0.7, z: -0.7 },
+        atrás: { x: 0, y: -0.7, z: -0.7 },
+    };
+
     const celular = CONFIG.react?.native ? {
         orientation: 'vertical',
         sizeListeners: new Set(),
@@ -185,7 +194,178 @@
                 }
             });
         },
+
+        // ── El acelerómetro (expo-sensors) ──
+        // En g, como Expo: plano sobre la mesa es z = -1; con el borde derecho más bajo, x sube; con la parte de arriba
+        // más baja («adelante»), y sube. Se mueve con «inclinar izquierda» o con los botones que aparecen abajo.
+        motion: { ...TILTS.plano },
+        tiltName: 'plano',
+        motionListeners: new Set(),
+        onMotion(fn) {
+            document.body.classList.add('celular-sensores');
+            this.motionListeners.add(fn);
+            return () => this.motionListeners.delete(fn);
+        },
+        emitMotion() {
+            for (const fn of [...this.motionListeners]) fn({ ...this.motion, timestamp: Date.now() / 1000 });
+        },
+        tilt(direction) {
+            if (!TILTS[direction]) return false;
+            this.motion = { ...TILTS[direction] };
+            this.tiltName = direction;
+            notice('celular', direction === 'plano' ? 'quedó plano' : `se inclinó hacia ${direction}`);
+            this.emitMotion();
+            return true;
+        },
+        // Sacudir: cuatro tirones fuertes de lado a lado (uno cada 50 ms) y vuelve a como estaba.
+        shake() {
+            notice('celular', 'lo sacudieron');
+            const before = { ...this.motion };
+            [2.5, -2.5, 2.5, -2.5].forEach((x, i) => setTimeout(() => {
+                this.motion = { ...before, x };
+                this.emitMotion();
+            }, i * 50));
+            setTimeout(() => {
+                this.motion = before;
+                this.emitMotion();
+            }, 200);
+        },
+
+        // ── Tirar para recargar (RefreshControl, o onRefresh de FlatList) ──
+        pull(el) {
+            const scroller = scrollerOf(el) ?? el;
+            const control = refreshOf(scroller);
+            if (!control) return false;
+            notice('celular', control.refreshing ? 'tiró para recargar, pero ya estaba recargando' : 'tiró para recargar');
+            paintPull(scroller);
+            if (!control.refreshing) control.onRefresh();
+            return true;
+        },
     } : null;
+
+    /** Qué tan achicado está el celular en la ventana (las medidas del alumno son en puntos del celular). */
+    function phoneScale() {
+        const frame = document.querySelector('.celular');
+        return frame?.offsetWidth ? frame.getBoundingClientRect().width / frame.offsetWidth : 1;
+    }
+
+    const canScroll = (el) => {
+        const style = getComputedStyle(el);
+        return /(auto|scroll)/.test(`${style.overflowX} ${style.overflowY}`);
+    };
+    /** La lista que se desliza: la que contiene a ese elemento (un ScrollView o un FlatList son un div con scroll). */
+    function scrollerOf(el) {
+        for (let node = el; node && node.id !== 'root'; node = node.parentElement) {
+            if (canScroll(node)) return node;
+        }
+        return null;
+    }
+    /** La primera lista que se ve en la pantalla (la que tiene más para deslizar, si hay varias). */
+    function firstScroller() {
+        const shown = [...document.querySelectorAll('#root *')].filter((el) => canScroll(el) && el.getClientRects().length);
+        return shown.find((el) => el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth) ?? shown[0] ?? null;
+    }
+    /** Deslizar: «abajo» es ver lo de más abajo (como la ruedita del mouse); «final» e «inicio», hasta la punta. */
+    function slide(scroller, direction, amount) {
+        const horizontal = direction === 'izquierda' || direction === 'derecha';
+        const step = amount ?? Math.round((horizontal ? scroller.clientWidth : scroller.clientHeight) * 0.8);
+        if (direction === 'abajo') scroller.scrollTop += step;
+        else if (direction === 'arriba') scroller.scrollTop -= step;
+        else if (direction === 'derecha') scroller.scrollLeft += step;
+        else if (direction === 'izquierda') scroller.scrollLeft -= step;
+        else if (direction === 'final') {
+            scroller.scrollTop = scroller.scrollHeight;
+            scroller.scrollLeft = scroller.scrollWidth;
+        } else if (direction === 'inicio') {
+            scroller.scrollTop = 0;
+            scroller.scrollLeft = 0;
+        } else return false;
+        scroller.dispatchEvent(new Event('scroll'));
+        return true;
+    }
+
+    /** La pieza de React de un elemento de la página (la usa react-dom en cada nodo que dibuja). */
+    function fiberOf(el) {
+        const key = el && Object.keys(el).find((k) => k.startsWith('__reactFiber$'));
+        return key ? el[key] : null;
+    }
+    /** La VirtualizedList de un FlatList (o SectionList): sabe qué renglones dibujó. */
+    function virtualListOf(el) {
+        for (let fiber = fiberOf(el); fiber; fiber = fiber.return) {
+            const list = fiber.stateNode;
+            if (list && typeof list._maybeCallOnEdgeReached === 'function' && list.state?.cellsAroundViewport) return list;
+        }
+        return null;
+    }
+    /** El RefreshControl de una lista (FlatList lo arma solo si tiene onRefresh). */
+    function refreshOf(el) {
+        for (let fiber = fiberOf(el); fiber; fiber = fiber.return) {
+            const control = fiber.memoizedProps?.refreshControl;
+            if (control?.props?.onRefresh) return control.props;
+        }
+        return null;
+    }
+    function paintPull(scroller) {
+        const screen = document.querySelector('.celular-pantalla');
+        if (!screen) return;
+        const box = scroller.getBoundingClientRect();
+        const outer = screen.getBoundingClientRect();
+        const scale = phoneScale();
+        const spinner = document.createElement('div');
+        spinner.className = 'celular-recarga';
+        spinner.textContent = '↻';
+        spinner.style.top = `${(box.top - outer.top) / scale + 12}px`;
+        screen.append(spinner);
+        setTimeout(() => spinner.remove(), 800);
+    }
+
+    /**
+     * Lo que lee un lector de pantalla (TalkBack): botones, enlaces, pestañas, interruptores, campos, títulos e imágenes,
+     * en orden, con lo que les falta (un nombre, una descripción) y los botones más chicos que 48 × 48 (lo que pide Android).
+     */
+    function accessibleLines() {
+        const root = document.getElementById('root');
+        if (!root) return [];
+        const TOUCH = '[role="button"], [role="link"], [role="tab"], [role="switch"], [role="checkbox"], button, a[href], [tabindex="0"]';
+        const ALL = `${TOUCH}, [role="heading"], input, textarea, img`;
+        const scale = phoneScale();
+        const lines = [];
+        for (const el of root.querySelectorAll(ALL)) {
+            if (lines.length >= 40) break;
+            if (!el.getClientRects().length || el.closest('[aria-hidden="true"]')) continue;
+            // Lo de adentro de un botón (su texto, su ícono) lo lee el botón.
+            if (el.parentElement?.closest(TOUCH) && root.contains(el.parentElement.closest(TOUCH))) continue;
+            const label = squish(el.getAttribute('aria-label'));
+            const text = squish(el.innerText);
+            const role = el.getAttribute('role');
+            const tag = el.tagName.toLowerCase();
+            let line;
+            if (tag === 'img') {
+                const described = label || squish(el.alt) || squish(el.parentElement?.getAttribute('aria-label'));
+                line = described ? `imagen "${described}"` : 'imagen sin descripción';
+            } else if (role === 'heading') {
+                line = `título "${label || text}"`;
+            } else if (role === 'switch' || role === 'checkbox' || el.type === 'checkbox') {
+                const on = el.checked ?? el.getAttribute('aria-checked') === 'true';
+                line = `${role === 'checkbox' ? 'casilla' : 'interruptor'} ${label || text ? `"${label || text}"` : 'sin nombre'}: ${on ? 'prendido' : 'apagado'}`;
+            } else if (tag === 'input' || tag === 'textarea') {
+                const name = label || squish(el.getAttribute('placeholder'));
+                line = name ? `campo "${name}"` : 'campo sin nombre';
+            } else {
+                const kind = role === 'link' || tag === 'a' ? 'enlace' : role === 'tab' ? 'pestaña' : 'botón';
+                const name = label || text;
+                line = name ? `${kind} "${name}"` : `${kind} sin nombre`;
+                if (el.getAttribute('aria-selected') === 'true') line += ' (elegida)';
+                const box = el.getBoundingClientRect();
+                const width = Math.round(box.width / scale);
+                const height = Math.round(box.height / scale);
+                if (width < 48 || height < 48) line += ` (chico: ${width} × ${height})`;
+            }
+            if (el.getAttribute('aria-disabled') === 'true' || el.disabled) line += ' (desactivado)';
+            lines.push(line);
+        }
+        return lines;
+    }
 
     // Las dos fotos fijas: el faro (la cámara) y el muelle (la galería). Dibujos SVG, sin salir a internet.
     const svgPhoto = (body) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">${body}</svg>`)}`;
@@ -278,6 +458,24 @@
         document.querySelector('[data-celular="atras"]')?.addEventListener('click', () => celular.back());
         document.querySelector('[data-celular="girar"]')?.addEventListener('click', () => celular.rotate());
         document.querySelector('[data-celular="senal"]')?.addEventListener('click', () => celular.setOnline(!celular.online));
+        document.querySelectorAll('[data-inclinar]').forEach((button) => button.addEventListener('click', () => celular.tilt(button.dataset.inclinar)));
+        document.querySelector('[data-celular="sacudir"]')?.addEventListener('click', () => celular.shake());
+        // Tirar para recargar con el mouse: apretar arriba de todo de una lista y bajar el dedo más de 70 puntos.
+        const root = document.getElementById('root');
+        let pullFrom = null;
+        root?.addEventListener('pointerdown', (event) => {
+            const scroller = scrollerOf(event.target);
+            pullFrom = scroller && scroller.scrollTop === 0 && refreshOf(scroller) ? { scroller, y: event.clientY } : null;
+        });
+        root?.addEventListener('pointermove', (event) => {
+            if (pullFrom && (event.clientY - pullFrom.y) / phoneScale() > 70) {
+                celular.pull(pullFrom.scroller);
+                pullFrom = null;
+            }
+        });
+        window.addEventListener('pointerup', () => {
+            pullFrom = null;
+        });
     }
 
     // La pantalla roja de Expo cuando la app se rompe: el mensaje y dónde mirar (la explicación sale abajo, en la salida).
@@ -296,6 +494,55 @@
         box.append(title, message, hint);
         screen.append(box);
     }
+
+    // ResizeObserver con el reloj de la caja: react-native-web mide con él cada onLayout (y FlatList, cuánto mide la
+    // lista). El de Chrome no anda en una caja que no se ve (la de comprobar), así que acá se mide después de cada vez
+    // que React dibuja: igual al comprobar que en vivo.
+    const observers = new Set();
+    let layoutPending = false;
+    function layoutChanged() {
+        if (!celular || layoutPending || !observers.size) return;
+        layoutPending = true;
+        setTimeout(() => {
+            layoutPending = false;
+            for (const observer of [...observers]) observer.check();
+        }, 0);
+    }
+    class LayoutObserver {
+        constructor(callback) {
+            this.callback = callback;
+            this.sizes = new Map();
+        }
+        observe(el) {
+            observers.add(this);
+            if (!this.sizes.has(el)) this.sizes.set(el, null);
+            layoutChanged();
+        }
+        unobserve(el) {
+            this.sizes.delete(el);
+        }
+        disconnect() {
+            this.sizes.clear();
+            observers.delete(this);
+        }
+        check() {
+            const entries = [];
+            for (const [el, last] of this.sizes) {
+                if (!el.isConnected) continue;
+                const size = `${el.offsetWidth}×${el.offsetHeight}`;
+                if (size === last) continue;
+                this.sizes.set(el, size);
+                entries.push({
+                    target: el,
+                    contentRect: el.getBoundingClientRect(),
+                    borderBoxSize: [{ inlineSize: el.offsetWidth, blockSize: el.offsetHeight }],
+                    contentBoxSize: [{ inlineSize: el.clientWidth, blockSize: el.clientHeight }],
+                });
+            }
+            if (entries.length) this.callback(entries, this);
+        }
+    }
+    if (celular) window.ResizeObserver = LayoutObserver;
 
     if (celular) define(window, '__celular', celular);
 

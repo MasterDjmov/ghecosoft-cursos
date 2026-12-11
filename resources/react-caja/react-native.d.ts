@@ -113,6 +113,14 @@ declare module 'react-native' {
     export interface GestureResponderEvent {
         nativeEvent: { locationX: number; locationY: number; pageX: number; pageY: number; timestamp: number };
     }
+    export interface NativeScrollEvent {
+        contentOffset: { x: number; y: number };
+        contentSize: { width: number; height: number };
+        layoutMeasurement: { width: number; height: number };
+    }
+    export interface NativeSyntheticEvent<T> {
+        nativeEvent: T;
+    }
     export interface LayoutChangeEvent {
         nativeEvent: { layout: { x: number; y: number; width: number; height: number } };
     }
@@ -261,8 +269,21 @@ declare module 'react-native' {
         showsVerticalScrollIndicator?: boolean;
         showsHorizontalScrollIndicator?: boolean;
         keyboardShouldPersistTaps?: 'always' | 'never' | 'handled';
+        onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+        scrollEventThrottle?: number;
+        pagingEnabled?: boolean;
+        refreshControl?: ReactElement<RefreshControlProps>;
     }
     export const ScrollView: ComponentType<ScrollViewProps>;
+
+    export interface RefreshControlProps extends ViewProps {
+        refreshing: boolean;
+        onRefresh?: () => void;
+        colors?: Color[];
+        tintColor?: Color;
+        title?: string;
+    }
+    export const RefreshControl: ComponentType<RefreshControlProps>;
 
     export interface ListRenderItemInfo<T> {
         item: T;
@@ -280,7 +301,8 @@ declare module 'react-native' {
         columnWrapperStyle?: StyleProp<ViewStyle>;
         initialNumToRender?: number;
         extraData?: unknown;
-        onEndReached?: () => void;
+        onEndReached?: (info: { distanceFromEnd: number }) => void;
+        onEndReachedThreshold?: number;
         refreshing?: boolean;
         onRefresh?: () => void;
     }
@@ -356,10 +378,45 @@ declare module 'react-native' {
     export const Vibration: { vibrate(pattern?: number | number[]): void; cancel(): void };
     export const AppRegistry: { registerComponent(name: string, getComponent: () => ComponentType<any>): void; runApplication(name: string, options: { rootTag: Element | null; initialProps?: object }): void };
 
+    // ── Arrastrar con el dedo ──
+    export interface PanResponderGestureState {
+        stateID: number;
+        moveX: number;
+        moveY: number;
+        x0: number;
+        y0: number;
+        dx: number;
+        dy: number;
+        vx: number;
+        vy: number;
+        numberActiveTouches: number;
+    }
+    type PanHandler<R = void> = (event: GestureResponderEvent, gestureState: PanResponderGestureState) => R;
+    export interface PanResponderCallbacks {
+        onStartShouldSetPanResponder?: PanHandler<boolean>;
+        onStartShouldSetPanResponderCapture?: PanHandler<boolean>;
+        onMoveShouldSetPanResponder?: PanHandler<boolean>;
+        onMoveShouldSetPanResponderCapture?: PanHandler<boolean>;
+        onPanResponderGrant?: PanHandler;
+        onPanResponderStart?: PanHandler;
+        onPanResponderMove?: PanHandler;
+        onPanResponderEnd?: PanHandler;
+        onPanResponderRelease?: PanHandler;
+        onPanResponderTerminate?: PanHandler;
+        onPanResponderTerminationRequest?: PanHandler<boolean>;
+        onShouldBlockNativeResponder?: PanHandler<boolean>;
+    }
+    export interface PanResponderInstance {
+        panHandlers: Record<string, unknown>;
+    }
+    export const PanResponder: { create(config: PanResponderCallbacks): PanResponderInstance };
+
     export namespace Animated {
         class Value {
             constructor(value: number);
             setValue(value: number): void;
+            setOffset(offset: number): void;
+            flattenOffset(): void;
             interpolate(config: { inputRange: number[]; outputRange: number[] | string[] }): Value;
         }
         interface CompositeAnimation {
@@ -371,6 +428,18 @@ declare module 'react-native' {
         function sequence(animations: CompositeAnimation[]): CompositeAnimation;
         function parallel(animations: CompositeAnimation[]): CompositeAnimation;
         function loop(animation: CompositeAnimation): CompositeAnimation;
+        class ValueXY {
+            constructor(value?: { x: number; y: number });
+            x: Value;
+            y: Value;
+            setValue(value: { x: number; y: number }): void;
+            setOffset(value: { x: number; y: number }): void;
+            flattenOffset(): void;
+            extractOffset(): void;
+            getLayout(): { left: Value; top: Value };
+            getTranslateTransform(): [{ translateX: Value }, { translateY: Value }];
+        }
+        function event(argMapping: unknown[], config?: { useNativeDriver: boolean; listener?: (...args: any[]) => void }): (...args: any[]) => void;
         const View: ComponentType<Omit<ViewProps, 'style'> & { style?: any }>;
         const Text: ComponentType<Omit<TextProps, 'style'> & { style?: any }>;
     }

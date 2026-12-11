@@ -34,9 +34,15 @@ body { display: flex; flex-direction: column; align-items: center; justify-conte
 .celular-activo .celular-botones { display: flex; }
 .celular-botones button { font: 600 12px system-ui, sans-serif; color: #e2e8f0; background: #1f2937; border: 1px solid #334155; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .celular-botones button:hover { background: #334155; }
+.celular-sensores-botones { display: none; gap: 6px; margin-top: 8px; }
+.celular-activo.celular-sensores .celular-sensores-botones { display: flex; }
+.celular-sensores-botones button { font: 600 12px system-ui, sans-serif; color: #e2e8f0; background: #1f2937; border: 1px solid #334155; border-radius: 999px; padding: 6px 10px; cursor: pointer; }
+.celular-sensores-botones button:hover { background: #334155; }
+.celular-recarga { position: absolute; left: 50%; z-index: 14; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%; background: #fff; color: #0e7490; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); display: flex; align-items: center; justify-content: center; font: 700 18px system-ui, sans-serif; pointer-events: none; }
 </style>
 <div class="celular-lugar"><div class="celular" data-orientacion="vertical"><div class="celular-pantalla"><div id="root"></div><div class="celular-barra" aria-hidden="true"><span>9:41</span><span class="celular-senal">▂▄▆ 100%</span></div><div class="celular-camara" aria-hidden="true"></div><div class="celular-gestos" aria-hidden="true"></div></div></div></div>
-<div class="celular-botones" aria-label="Botones del celular"><button type="button" data-celular="atras" title="El botón «atrás» de Android">◁ Atrás</button><button type="button" data-celular="girar" title="Girar el celular">⟳ Girar</button><button type="button" data-celular="senal" title="Cortar o devolver la señal">📶 Señal</button></div>`;
+<div class="celular-botones" aria-label="Botones del celular"><button type="button" data-celular="atras" title="El botón «atrás» de Android">◁ Atrás</button><button type="button" data-celular="girar" title="Girar el celular">⟳ Girar</button><button type="button" data-celular="senal" title="Cortar o devolver la señal">📶 Señal</button></div>
+<div class="celular-sensores-botones" aria-label="Inclinar el celular (acelerómetro)"><button type="button" data-inclinar="izquierda" title="Inclinarlo a la izquierda">⬅</button><button type="button" data-inclinar="adelante" title="Inclinarlo hacia adelante">⬆</button><button type="button" data-inclinar="plano" title="Dejarlo plano">●</button><button type="button" data-inclinar="atrás" title="Inclinarlo hacia atrás">⬇</button><button type="button" data-inclinar="derecha" title="Inclinarlo a la derecha">➡</button><button type="button" data-celular="sacudir" title="Sacudirlo">〰 Sacudir</button></div>`;
 
 /** Lo que el código del alumno puede importar (además de sus propios archivos). */
 export const REACT_MODULES = [

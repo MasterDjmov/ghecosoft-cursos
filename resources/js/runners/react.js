@@ -27,6 +27,7 @@ import NATIVE_LOCATION from './js-sandbox/nativo/expo-location.js?raw';
 import NATIVE_PICKER from './js-sandbox/nativo/expo-image-picker.js?raw';
 import NATIVE_NOTIFICATIONS from './js-sandbox/nativo/expo-notifications.js?raw';
 import NATIVE_ROUTER from './js-sandbox/nativo/expo-router.js?raw';
+import NATIVE_SENSORS from './js-sandbox/nativo/expo-sensors.js?raw';
 
 export const NATIVE_MODULES = {
     'react-native': NATIVE_RN,
@@ -41,6 +42,7 @@ export const NATIVE_MODULES = {
     'expo-image-picker': NATIVE_PICKER,
     'expo-notifications': NATIVE_NOTIFICATIONS,
     'expo-router': NATIVE_ROUTER,
+    'expo-sensors': NATIVE_SENSORS,
 };
 
 const ROOT_PAGE = '<div id="root"></div>';

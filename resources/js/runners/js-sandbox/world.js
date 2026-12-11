@@ -341,6 +341,8 @@
             onCommitFiberUnmount() {},
             onCommitFiberRoot(id, root) {
                 reactRoot = root;
+                // React Native (D133): lo que cambió de tamaño avisa su onLayout (nativo.js).
+                if (celular) layoutChanged();
                 countRenders(root.current.child, root.current.alternate !== null && root.current.child === root.current.alternate.child);
                 boardChanged();
             },
@@ -1026,6 +1028,14 @@
             } else if (request === 'barra' && celular) {
                 const bar = celular.bar;
                 lines.push(`${request}: ${bar.hidden ? 'oculta' : `texto ${bar.style === 'light' ? 'claro' : 'oscuro'}${bar.background ? `, fondo ${bar.background}` : ''}`}`);
+            } else if (request === 'accesible' && celular) {
+                // React Native (D133): lo que lee TalkBack, en orden, con lo que le falta.
+                const read = accessibleLines();
+                if (!read.length) lines.push(`${request}: (nada para leer)`);
+                for (const text of read) lines.push(`${request}: ${text}`);
+            } else if (request === 'acelerómetro' && celular) {
+                const { x, y, z } = celular.motion;
+                lines.push(`${request}: ${celular.tiltName} (x ${x}, y ${y}, z ${z})${celular.motionListeners.size ? '' : ', nadie lo escucha'}`);
             } else if (request === 'pantallas' && celular) {
                 // Expo Router (D133): las pantallas abiertas, de la primera a la que se ve.
                 const screens = celular.navigator?.screens?.() ?? [];
@@ -1187,6 +1197,82 @@
                 press(el, 'up');
                 break;
             }
+            // «deslizar abajo», «deslizar #lista final», «deslizar abajo 300»: la lista que se ve (o la de ese elemento)
+            // baja, sube, va a la punta («final», «inicio») o de costado; «abajo» es ver lo de más abajo.
+            case 'deslizar': {
+                if (!celular) { eventProblems.push(`${line}: deslizar es del celular (React Native)`); break; }
+                const words = [...rest];
+                const amount = /^\d+$/.test(words.at(-1) ?? '') ? Number(words.pop()) : undefined;
+                const direction = (words.pop() ?? '').toLowerCase();
+                const el = words.length ? target(words.join(' ')) : firstScroller();
+                if (!el) { if (!words.length) eventProblems.push(`${line}: no hay ninguna lista que se deslice`); break; }
+                const scroller = scrollerOf(el) ?? el;
+                // FlatList dibuja los renglones de a tandas (cada 50 ms) y los mide: recién con el último dibujado sabe si
+                // llegó al final (onEndReached). Con «final», el dedo sigue empujando hasta que la lista dibujó todo.
+                const list = direction === 'final' ? virtualListOf(scroller) : null;
+                for (let push = 0; push < 8; push++) {
+                    const allDrawn = list && list.state.cellsAroundViewport.last >= list.props.getItemCount(list.props.data) - 1;
+                    if (!slide(scroller, direction, amount)) {
+                        eventProblems.push(`${line}: deslizar abajo, arriba, izquierda, derecha, final o inicio`);
+                        break;
+                    }
+                    await advance(now + 200);
+                    if (!list || allDrawn) break;
+                }
+                break;
+            }
+            // «recargar» (o «recargar #lista»): tirar la lista para abajo desde arriba de todo (RefreshControl).
+            case 'recargar': {
+                if (!celular) { eventProblems.push(`${line}: recargar es del celular (React Native)`); break; }
+                const el = rest.length ? target(rest.join(' ')) : firstScroller();
+                if (el && !celular.pull(el)) eventProblems.push(`${line}: esa lista no se recarga (le falta refreshControl, o onRefresh en FlatList)`);
+                else if (!el && !rest.length) eventProblems.push(`${line}: no hay ninguna lista`);
+                break;
+            }
+            // «arrastrar #ficha 120 -40»: apoya el dedo en el medio, lo mueve de a poco (diez cuadros) y lo levanta
+            // (PanResponder, en puntos del celular: x a la derecha, y para abajo).
+            case 'arrastrar': {
+                const dy = Number(rest.at(-1));
+                const dx = Number(rest.at(-2));
+                if (rest.length < 3 || !Number.isFinite(dx) || !Number.isFinite(dy)) {
+                    eventProblems.push(`${line}: arrastrar <qué> <x> <y>, por ejemplo «arrastrar #ficha 100 0»`);
+                    break;
+                }
+                const el = target(rest.slice(0, -2).join(' '), true);
+                if (!el) break;
+                // En puntos de la página: lo mismo que recibe PanResponder (dx, dy), aunque el celular esté achicado.
+                const scale = 1;
+                const box = el.getBoundingClientRect();
+                const x0 = box.left + box.width / 2;
+                const y0 = box.top + box.height / 2;
+                // Los eventos llevan la hora del reloj de la caja (PanResponder calcula la velocidad con eso).
+                const finger = (type, x, y, down) => {
+                    const at = { bubbles: true, cancelable: true, clientX: x, clientY: y, screenX: x, screenY: y, view: window, button: 0, buttons: down ? 1 : 0, pointerId: 1, pointerType: 'touch', isPrimary: true };
+                    for (const event of [new PointerEvent(`pointer${type}`, at), new MouseEvent(`mouse${type}`, at)]) {
+                        Object.defineProperty(event, 'timeStamp', { value: now });
+                        el.dispatchEvent(event);
+                    }
+                };
+                finger('down', x0, y0, true);
+                const STEPS = 10;
+                for (let i = 1; i <= STEPS; i++) {
+                    await advance(now + FRAME);
+                    finger('move', x0 + (dx * scale * i) / STEPS, y0 + (dy * scale * i) / STEPS, true);
+                }
+                await advance(now + FRAME);
+                finger('up', x0 + dx * scale, y0 + dy * scale, false);
+                break;
+            }
+            // El acelerómetro (expo-sensors): «inclinar derecha» (izquierda, adelante, atrás, plano) y «sacudir».
+            case 'inclinar':
+                if (!celular) eventProblems.push(`${line}: inclinar es del celular (React Native)`);
+                else if (!celular.tilt((rest[0] ?? '').toLowerCase().replace(/^atras$/, 'atrás'))) eventProblems.push(`${line}: inclinar izquierda, derecha, adelante, atrás o plano`);
+                break;
+            case 'sacudir':
+                if (!celular) { eventProblems.push(`${line}: sacudir es del celular (React Native)`); break; }
+                celular.shake();
+                await advance(now + 250);
+                return;
             case 'girar':
                 if (!celular) eventProblems.push(`${line}: girar es del celular (React Native)`);
                 else celular.rotate();

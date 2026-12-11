@@ -70,6 +70,23 @@ declare module 'expo-haptics' {
     export function selectionAsync(): Promise<void>;
 }
 
+declare module 'expo-sensors' {
+    export interface AccelerometerMeasurement { x: number; y: number; z: number; timestamp: number }
+    export interface EventSubscription { remove(): void }
+    export interface SensorPermission { status: 'granted' | 'denied' | 'undetermined'; granted: boolean; canAskAgain: boolean; expires: 'never' | number }
+    export const Accelerometer: {
+        addListener(listener: (measurement: AccelerometerMeasurement) => void): EventSubscription;
+        removeAllListeners(): void;
+        removeSubscription(subscription: EventSubscription): void;
+        setUpdateInterval(intervalMs: number): void;
+        hasListeners(): boolean;
+        getListenerCount(): number;
+        isAvailableAsync(): Promise<boolean>;
+        getPermissionsAsync(): Promise<SensorPermission>;
+        requestPermissionsAsync(): Promise<SensorPermission>;
+    };
+}
+
 declare module 'expo-clipboard' {
     export function setStringAsync(text: string): Promise<boolean>;
     export function getStringAsync(): Promise<string>;

@@ -140,10 +140,12 @@ class CourseScope
         }
 
         return [
+            'code' => $step?->code,
             'node' => $node->title,
             'title' => $step?->title ?? $practice->title,
             'challenge' => self::firstParagraph(Narrative::fill($step?->challenge ?? $practice->instructions, $course)),
-            'result' => self::result($course, $step, self::thumb($practice?->reference_desktop ?? $node->example_reference_desktop, 640)),
+            // La captura de la micro-misión (D136, fase 2: el juego, la página) o, si no, la de la práctica o el ejemplo del nodo.
+            'result' => self::result($course, $step, self::thumb($step?->result_image ?? $practice?->reference_desktop ?? $node->example_reference_desktop, 640), (bool) $step?->result_image),
         ];
     }
 
@@ -178,10 +180,11 @@ class CourseScope
      *
      * @return array{type: string, image?: string, lines?: list<string>, registers?: list<array{0: string, 1: string}>}|null
      */
-    public static function result(Course $course, ?NodeStep $step, ?string $capture): ?array
+    public static function result(Course $course, ?NodeStep $step, ?string $capture, bool $whole = false): ?array
     {
         if ($capture) {
-            return ['type' => 'capture', 'image' => $capture];
+            // La de la micro-misión (recortada) se ve entera; la de una página de HTML, desde arriba.
+            return ['type' => 'capture', 'image' => $capture, 'whole' => $whole];
         }
         $output = trim((string) $step?->expected_output, "\n");
         if ($output === '') {

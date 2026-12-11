@@ -626,6 +626,7 @@ class CourseImporter
                 'unlocks' => Str::limit($meta['se_abre'] ?? '', 500, '') ?: null,
                 'image_prompt' => $fields['image_prompt'] ?? null,
                 ...$this->stepImage($step, $model),
+                ...$this->stepResult($step),
             ]);
             $this->save('micro-misiones', $model);
             if ($model->coin_reward > 0 && ! $this->course->steps_complete_nodes) {
@@ -649,6 +650,32 @@ class CourseImporter
         $language = $fence ? Language::tryFrom($fence) : null;
 
         return $language && $language !== $this->course->language ? $language->value : null;
+    }
+
+    /**
+     * La captura de lo que sale al resolverla (D136, fase 2: el juego, la página), si está en «salidas/<ID>.webp|png|jpg»
+     * de la carpeta del curso (la saca scripts/alcance/salidas.mjs). Desde la web (sin carpeta) queda la que tenía.
+     */
+    private function stepResult(array $step): array
+    {
+        if ($this->assetsDir === null) {
+            return [];
+        }
+        foreach (['webp', 'png', 'jpg'] as $ext) {
+            $path = realpath($this->assetsDir.'/salidas/'.$step['code'].'.'.$ext);
+            if ($path === false || ! str_starts_with($path, $this->assetsDir.DIRECTORY_SEPARATOR)) {
+                continue;
+            }
+            if ($problem = PracticeReferences::check($path)) {
+                $this->report->warning("{$step['where']}: la captura «salidas/{$step['code']}.{$ext}» {$problem}; queda la que tenía.");
+
+                return [];
+            }
+
+            return ['result_image' => $this->dryRun ? 'practice-refs/(revisión)' : PracticeReferences::store($path)];
+        }
+
+        return [];
     }
 
     /** La imagen de la escena, si está en la carpeta del curso. Desde la web (sin carpeta) queda la que tenía. */

@@ -29,6 +29,7 @@ Se vienen **JavaScript, C#, React Native y Laravel**: cada uno trae su región, 
 | Referencias | (D127) en cada nodo, `### Referencias` con links y textos para saber más (documentación oficial, tablas, guías): el alumno las suma al terminar el nodo | [FORMATO-CURSO.md](FORMATO-CURSO.md) |
 | Herramientas | si es un lenguaje nuevo, su lugar para practicar y sus sugerencias | `PracticeTools::TOOLS`, `completions.js`, [HERRAMIENTAS.md](HERRAMIENTAS.md) |
 | Propaganda | su afiche vertical con el molde de C# (protagonista, un Gheco, panel de código, WhatsApp) y, si suma héroe, rehacer los dos fondos del elenco | `publicidad/logos cursos/propaganda/` (fuera del repo); proyecto de Stitch `8756355334894081106` |
+| Alcance en PDF | (D136) que salga bien en *Admin → Cursos → Alcance (PDF)*; si el resultado es visual (juego, página), las capturas de sus muestras | `node scripts/alcance/salidas.mjs cursos/<slug>` + reimportar; `node scripts/alcance/pdf.mjs carpeta/ <slug>` |
 | CLAUDE.md | la carpeta del curso en «Documentos» | `CLAUDE.md` |
 
 ## 2. Un personaje nuevo (héroe, líder, secundario o jefe)

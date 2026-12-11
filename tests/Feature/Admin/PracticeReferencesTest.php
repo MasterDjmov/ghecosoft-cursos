@@ -2,10 +2,12 @@
 
 use App\Livewire\Admin\Nodes\Edit;
 use App\Models\Node;
+use App\Models\NodeStep;
 use App\Models\Practice;
 use App\Models\User;
 use App\Services\CourseImporter;
 use App\Support\CourseImport\CourseFileParser;
+use App\Support\CourseScope;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -143,4 +145,23 @@ test('el alumno ve las capturas del ejemplo debajo del código, abiertas', funct
         ->assertSee('data-test="example-captures"', false)
         ->assertSee('practice-refs/ej-celular.png', false)
         ->assertSee('Así se ve');
+});
+
+test('la captura de la salida de una micro-misión (D136) se importa de salidas/<ID>.webp y el alcance la muestra', function () {
+    $step = "### Micro-misión R00-N01-P1 · Tu primer programa\n\n#### Desafío\nMostrá tu nombre.\n\n#### Salida esperada\n```\nKira\n```\n\n#### Solución\n```python\nprint(\"Kira\")\n```\n\n";
+    $content = str_replace('### Misión R00-N01-M1', $step.'### Misión R00-N01-M1', file_get_contents(base_path('tests/Fixtures/curso-ejemplo.md')));
+    $m = [1 => 'R00-N01-P1'];
+    File::ensureDirectoryExists($this->dir.'/salidas');
+    file_put_contents($this->dir.'/salidas/R00-N01-P1.png', ($this->png)(800, 600));
+
+    $report = app(CourseImporter::class)->import([['name' => 'curso.md', 'content' => $content]], dryRun: false, assetsDir: $this->dir);
+    expect($report->ok())->toBeTrue();
+
+    $step = NodeStep::where('code', $m[1])->first();
+    expect($step->result_image)->toStartWith('practice-refs/')
+        ->and(Storage::disk('public')->exists($step->result_image))->toBeTrue();
+
+    $result = CourseScope::result($step->node->course, $step, CourseScope::thumb($step->result_image, 640), true);
+    expect($result['type'])->toBe('capture')->and($result['whole'])->toBeTrue()
+        ->and($result['image'])->toContain('scope-thumbs/640/');
 });

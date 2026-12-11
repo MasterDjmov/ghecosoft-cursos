@@ -70,6 +70,7 @@ export async function openChrome() {
             return { ...r, live: r.liveOutput() };
         })`),
         evaluate,
+        page,
         async close() {
             browser.close();
             chrome.kill();

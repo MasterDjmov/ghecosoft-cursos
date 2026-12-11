@@ -53,6 +53,7 @@
         .sc-console { background: #020617; border: 1px solid #242e47; border-radius: 2mm; padding: 2mm 2.5mm; font-family: var(--font-mono); font-size: 7.5pt; line-height: 1.45; color: #e2e8f0; white-space: pre-wrap; word-break: break-word; }
         .sc-console::before { content: '● ● ●'; display: block; font-size: 5pt; color: #334155; margin-bottom: 1mm; letter-spacing: .1em; }
         .sc-capture { width: 100%; border-radius: 2mm; border: 1px solid #242e47; height: 46mm; object-fit: cover; object-position: top; }
+        .sc-capture.whole { object-fit: contain; background: #020617; }
         .sc-board { display: flex; flex-wrap: wrap; gap: 1.5mm; }
         .sc-reg { font-family: var(--font-mono); font-size: 7.5pt; background: #020617; border: 1px solid #f59e0b66; border-radius: 1.5mm; padding: 1mm 2mm; color: #fde68a; }
         .sc-reg b { color: #fff; margin-right: 1.5mm; }
@@ -155,7 +156,7 @@
                                     <span class="sc-result-label">Así queda</span>
                                     @switch($result['type'])
                                         @case('capture')
-                                            <img class="sc-capture" src="{{ $result['image'] }}" alt="">
+                                            <img @class(['sc-capture', 'whole' => $result['whole'] ?? false]) src="{{ $result['image'] }}" alt="">
                                             @break
                                         @case('board')
                                             <div class="sc-board">

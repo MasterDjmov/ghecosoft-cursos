@@ -50,28 +50,29 @@ class LandingController
      */
     private function cast(Glossary $glossary, array $prefixes): Collection
     {
-        // La compañía va con cara (face()); las criaturas, con su retrato de siempre.
-        $faces = ! in_array('beast.', $prefixes, true);
+        // Todos van con cara (face()): el retrato de la Enciclopedia, en el mismo círculo. Las criaturas sin retrato,
+        // con su imagen del Diccionario (un busto del cuerpo entero no sirve para un dragón).
+        $beasts = in_array('beast.', $prefixes, true);
 
         $keys = collect(array_keys(config('glossary')))
             ->merge(GlossaryTerm::whereNull('course_id')->pluck('key'))
             ->unique()
             ->filter(fn (string $key) => Str::startsWith($key, $prefixes) || in_array($key, $prefixes, true));
 
-        $general = $keys->map(function (string $key) use ($glossary, $faces) {
+        $general = $keys->map(function (string $key) use ($glossary, $beasts) {
             $term = $glossary->resolve($key);
             $name = Str::ucfirst($term['singular']);
             $image = isset(self::IMAGES[$key]) ? asset('img/personajes/'.self::IMAGES[$key].'.webp')
                 : ($term['icon_path'] ? Storage::disk('public')->url($term['icon_path']) : null);
 
-            return [...(($faces ? $this->face($name, $key) : null) ?? ['image' => $image, 'bust' => false]), 'name' => $name, 'role' => $term['short_description'] ?: (self::ROLES[$key] ?? null)];
+            return [...((! $beasts || $this->hasPortrait($name, $key) ? $this->face($name, $key) : null) ?? ['image' => $image, 'bust' => false]), 'name' => $name, 'role' => $term['short_description'] ?: (self::ROLES[$key] ?? null)];
         });
 
         // Las líderes de cada curso (mentor.name) van en su propia fila: leaders().
         $own = $glossary->courseCharacters($prefixes, publishedOnly: true)
             ->reject(fn (array $term) => $term['key'] === 'mentor.name')
             ->map(fn (array $term) => [
-                ...(($faces ? $this->face(Str::ucfirst($term['singular']), $term['key']) : null)
+                ...((! $beasts || $this->hasPortrait(Str::ucfirst($term['singular']), $term['key']) ? $this->face(Str::ucfirst($term['singular']), $term['key']) : null)
                     ?? ['image' => $term['icon_path'] ? Storage::disk('public')->url($term['icon_path']) : null, 'bust' => false]),
                 'name' => Str::ucfirst($term['singular']),
                 'role' => $term['short_description'] ?: (self::ROLES[$term['key']] ?? null),
@@ -84,14 +85,29 @@ class LandingController
     }
 
     /**
-     * La cara de un personaje, igual para todos en la portada: la del avatar si es protagonista de un curso
-     * (public/img/protagonistas) o, si no, el busto de su cuerpo entero de la Enciclopedia (`bust`: la vista
-     * recorta la cabeza). null si no tiene ninguna de las dos.
+     * La cara de un personaje, igual para todos en la portada: su retrato de la Enciclopedia; si no tiene, la del
+     * avatar si es protagonista de un curso (public/img/protagonistas) o el busto de su cuerpo entero (`bust`: la
+     * vista recorta la cabeza). null si no tiene ninguna.
      *
      * @return array{image: string, bust: bool}|null
      */
+    private function hasPortrait(string $name, ?string $key = null): bool
+    {
+        return is_file(public_path($this->portraitPath($name, $key)));
+    }
+
+    private function portraitPath(string $name, ?string $key): string
+    {
+        return 'img/enciclopedia/'.(self::FACES[$key] ?? Str::slug($name)).'.webp';
+    }
+
     private function face(string $name, ?string $key = null): ?array
     {
+        // El retrato de la Enciclopedia: una cara sin marco, la misma para todos (los medallones ya vienen sin el anillo).
+        $portrait = $this->portraitPath($name, $key);
+        if (is_file(public_path($portrait))) {
+            return ['image' => asset($portrait), 'bust' => false];
+        }
         $hero = collect(config('game.protagonists'))->firstWhere('name', $name);
         if ($hero && is_file(public_path('img/protagonistas/'.$hero['slug'].'/1.webp'))) {
             return ['image' => Heroes::lookUrl($hero, 1), 'bust' => false];
@@ -126,8 +142,7 @@ class LandingController
     private function protagonists(Collection $published): Collection
     {
         return $published->map(fn (Course $course) => ($hero = Heroes::cardOf($course)) ? [
-            'image' => $hero['image'],
-            'bust' => false,
+            ...($this->face($hero['name']) ?? ['image' => $hero['image'], 'bust' => false]),
             'name' => $hero['name'],
             'role' => $hero['title'].' · '.Str::before($course->title, ':'),
         ] : null)->filter()->values();

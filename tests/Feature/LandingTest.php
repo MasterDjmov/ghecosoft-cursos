@@ -112,7 +112,8 @@ test('la portada presenta a la compañía y a sus enemigos con los nombres del D
         ->assertSee('data-test="landing-cast"', false)
         ->assertSee('Tu compañía y sus enemigos')
         ->assertSee('Mía la Sabia')->assertSee('Explica todo con paciencia.')
-        ->assertSee('img/personajes/dragon.webp', false)
+        // Con la cara de la Enciclopedia, en el mismo círculo que la compañía.
+        ->assertSee('img/enciclopedia/dragon.webp', false)
         ->assertSee('Dragón');
 
     // Un enemigo nuevo del Diccionario general aparece con su retrato; sin retrato, no.
@@ -142,8 +143,9 @@ test('cada curso publicado suma a su protagonista, y la líder sin retrato sale 
         ->assertSee('img/protagonistas/nilo/1.webp', false)
         ->assertSee('Mensajero del Puerto · PHP')
         ->assertSeeInOrder(['data-test="landing-leaders"', 'glossary/sello.png', 'Capitana Gaviota'], false)
-        // Los de la compañía, todos con cara: el profe con el busto de su cuerpo entero.
-        ->assertSee('img/enciclopedia/el-profe-cuerpo.webp', false);
+        // Los de la compañía, todos con la misma cara de la Enciclopedia (sin el marco de los avatares).
+        ->assertSee('img/enciclopedia/el-profe.webp', false)
+        ->assertSee('img/enciclopedia/nilo.webp', false);
 });
 
 test('el top muestra los 3 cursos publicados donde más XP sumó cada héroe, de mayor a menor', function () {

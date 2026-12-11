@@ -88,6 +88,8 @@ class Encyclopedia
                 'course' => $course,
                 'portrait' => self::image($key),
                 'figure' => self::image($key.'-cuerpo'),
+                // Los personajes van en un círculo con el mismo borde (los retratos son caras sin marco).
+                'round' => true,
                 'discovered' => $discovered,
                 'boss' => $boss,
                 'defeated' => $boss && $discovered && app(TreeAccess::class)->isCompleted($this->user, $target),

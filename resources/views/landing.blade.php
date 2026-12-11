@@ -175,8 +175,7 @@
                     <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
                         @foreach ($beasts as $beast)
                             <figure class="flex flex-col items-center gap-2 text-center">
-                                <img src="{{ $beast['image'] }}" alt="{{ $beast['name'] }}" loading="lazy"
-                                    class="size-24 rounded-xl object-cover ring-2 ring-danger/40 shadow-[0_0_24px_rgba(248,113,113,0.2)] transition hover:scale-105">
+                                <x-landing-face :character="$beast" class="ring-danger/40 shadow-[0_0_24px_rgba(248,113,113,0.2)]" />
                                 <figcaption class="flex flex-col gap-0.5">
                                     <span class="font-display font-semibold text-white">{{ $beast['name'] }}</span>
                                     @if ($beast['role'])

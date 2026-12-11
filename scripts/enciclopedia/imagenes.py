@@ -7,7 +7,10 @@ Cada personaje tiene su carpeta (dentro de la de su mundo o suelta). En la carpe
 cuadrada (mejor si se llama circular_…, circulo_… o logo_…) y el cuerpo entero, la vertical; las de WhatsApp
 son avatares y no se usan. La carpeta se une con la ficha por las palabras del nombre, dentro de su mundo.
 
-    python3 scripts/enciclopedia/imagenes.py "/home/djmov/Programas/LaRiojaClick-Aprende/publicidad/logos cursos/personajes" [--force]
+    python3 scripts/enciclopedia/imagenes.py "/home/djmov/Programas/LaRiojaClick-Aprende/publicidad/logos cursos/personajes" [--force] [--solo=kira,nova]
+
+Los retratos que son medallones (MEDALLIONS) se guardan sin el anillo: en la Enciclopedia y en la portada todos van
+en un círculo con el mismo borde.
 """
 import re
 import sys
@@ -22,6 +25,31 @@ OUT = ROOT / 'public/img/enciclopedia'
 PORTRAIT = 320
 FIGURE_HEIGHT = 900
 
+# Retratos que son medallones (con el anillo y las letras dibujados): la Enciclopedia y la portada muestran a todos
+# en un círculo con el mismo borde, así que se guarda solo el centro, sin el anillo: (lado, corrimiento para abajo),
+# en fracciones del ancho y del alto de la imagen.
+MEDALLIONS = {
+    'ambar': (0.6, 0), 'axon': (0.6, 0), 'baldo': (0.6, 0), 'bron': (0.46, -0.07), 'chispa': (0.6, 0),
+    'dragon': (0.6, 0), 'el-archivero-de-la-forja': (0.6, 0), 'el-archivista-corrupto': (0.48, 0.02),
+    'el-archivista-mayor': (0.6, 0), 'el-automata-de-laton': (0.6, 0), 'el-automata-guardian': (0.6, 0),
+    'el-centinela-de-la-aduana': (0.6, 0), 'el-consejo-del-reino': (0.6, 0), 'el-dragon-bajo-la-montana': (0.6, 0),
+    'el-dragon-de-los-talleres': (0.6, 0), 'el-dragon-del-imperio': (0.6, 0), 'el-ermitano-del-bestiario': (0.6, 0),
+    'el-escriba-jefe': (0.6, 0), 'el-espectro-de-la-linterna': (0.6, 0), 'el-espectro-nulo': (0.6, 0),
+    'el-golem-de-escoria': (0.6, 0), 'el-golem-del-reloj': (0.6, 0), 'el-guardian-del-archivo': (0.6, 0),
+    'el-guardian-del-puente': (0.6, 0), 'el-kraken-de-los-contenedores': (0.6, 0),
+    'el-leviatan-de-los-datos': (0.6, 0), 'el-mimico-del-bestiario': (0.6, 0),
+    'el-minotauro-del-laberinto': (0.6, 0), 'el-ogro-de-la-cascada': (0.6, 0), 'el-orco-del-desborde': (0.6, 0),
+    'el-profe': (0.5, 0), 'el-slime-de-las-etiquetas-huerfanas': (0.6, 0), 'elefa': (0.6, 0), 'goblin': (0.6, 0),
+    'hulda': (0.6, 0), 'iris': (0.6, 0), 'kaffa': (0.6, 0), 'kira': (0.5, 0),
+    'la-arana-de-las-direcciones': (0.6, 0), 'la-cocinera-de-la-torre': (0.6, 0), 'la-copista': (0.6, 0),
+    'la-gargola-de-los-vitrales': (0.6, 0), 'la-guardiana-de-la-arena': (0.6, 0), 'la-maestra-artifice': (0.6, 0),
+    'la-maestra-de-moldes': (0.6, 0), 'la-maestra-del-gremio-de-artifices': (0.6, 0),
+    'la-quimera-de-la-arena': (0.6, 0), 'la-salamandra-del-horno': (0.6, 0), 'la-sanguijuela-de-las-minas': (0.6, 0),
+    'lima': (0.6, 0), 'lumina': (0.6, 0), 'lyn': (0.6, 0), 'maese-ferrum': (0.6, 0), 'maese-horas': (0.6, 0),
+    'mia': (0.5, -0.04), 'nadia': (0.6, 0), 'nilo': (0.6, 0), 'nima': (0.6, 0), 'nora': (0.6, 0), 'nova': (0.6, 0),
+    'ofidia': (0.6, 0), 'orco': (0.6, 0), 'oto': (0.6, 0), 'sila': (0.6, 0), 'slime': (0.6, 0), 'teo': (0.6, 0),
+    'tesela': (0.6, 0), 'tesla': (0.6, 0), 'tilo': (0.6, 0), 'tizon': (0.6, 0), 'troll': (0.6, 0), 'zed': (0.6, 0),
+}
 # Carpetas cuyo nombre no alcanza para encontrar la ficha.
 ALIASES = {'asistente-gheco': 'gheco', 'heroe-mujer': 'la-heroina', 'heroe-varon': 'el-heroe', 'maesse-ferrum': 'maese-ferrum', 'arania': 'la-arana-de-las-direcciones', 'elefa': 'elefa'}
 # Carpetas que no son fichas (avatares del héroe, copias).
@@ -90,11 +118,17 @@ def pick(folder: Path):
     return portrait, figure
 
 
-def save(src: Path, dest: Path, figure: bool, force: bool) -> bool:
+def save(src: Path, dest: Path, figure: bool, force: bool, center=None) -> bool:
     if dest.exists() and not force:
         return False
     with Image.open(src) as im:
         im = im.convert('RGB')
+        if center:
+            w, h = im.size
+            side, down = center
+            side_px = min(w, h) * side
+            left, top = (w - side_px) / 2, (h - side_px) / 2 + down * h
+            im = im.crop((round(left), round(top), round(left + side_px), round(top + side_px)))
         if figure:
             im.thumbnail((FIGURE_HEIGHT * 2, FIGURE_HEIGHT))
         else:
@@ -118,6 +152,8 @@ def save_bust(src: Path, dest: Path, force: bool) -> bool:
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     force = '--force' in sys.argv
+    # --solo=kira,nova: solo esas fichas (con --force, para rehacerlas sin tocar las demás).
+    only = next((set(a[7:].split(',')) for a in sys.argv if a.startswith('--solo=')), None)
     if not args:
         sys.exit(__doc__)
     base = Path(args[0])
@@ -136,7 +172,9 @@ def main():
         portrait, figure = pick(folder)
         key = slug(name)
         wrote = []
-        if portrait and save(portrait, OUT / f'{key}.webp', False, force):
+        if only and key not in only:
+            continue
+        if portrait and save(portrait, OUT / f'{key}.webp', False, force, MEDALLIONS.get(key)):
             wrote.append('retrato')
         elif not portrait and figure and save_bust(figure, OUT / f'{key}.webp', force):
             # Sin retrato (los héroes del jugador solo tienen avatares enmarcados): cabeza y hombros del cuerpo entero.

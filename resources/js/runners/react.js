@@ -14,7 +14,7 @@ import {
 import { explainTypeErrors, summarizeTypeErrors } from './ts-errors.js';
 // Los módulos de React Native y de Expo que ve el alumno en la caja (D133): react-native-web con lo de Android encima,
 // la zona segura, la barra de arriba, AsyncStorage, la voz, vibrar, el portapapeles, la señal, la ubicación, la cámara y los
-// avisos. Van a la caja como texto, solo si el código usa React Native.
+// avisos, y Expo Router (las pantallas de app/). Van a la caja como texto, solo si el código usa React Native.
 import NATIVE_RN from './js-sandbox/nativo/react-native.js?raw';
 import NATIVE_SAFE_AREA from './js-sandbox/nativo/safe-area.js?raw';
 import NATIVE_STATUS_BAR from './js-sandbox/nativo/expo-status-bar.js?raw';
@@ -26,6 +26,7 @@ import NATIVE_NETINFO from './js-sandbox/nativo/netinfo.js?raw';
 import NATIVE_LOCATION from './js-sandbox/nativo/expo-location.js?raw';
 import NATIVE_PICKER from './js-sandbox/nativo/expo-image-picker.js?raw';
 import NATIVE_NOTIFICATIONS from './js-sandbox/nativo/expo-notifications.js?raw';
+import NATIVE_ROUTER from './js-sandbox/nativo/expo-router.js?raw';
 
 export const NATIVE_MODULES = {
     'react-native': NATIVE_RN,
@@ -39,6 +40,7 @@ export const NATIVE_MODULES = {
     'expo-location': NATIVE_LOCATION,
     'expo-image-picker': NATIVE_PICKER,
     'expo-notifications': NATIVE_NOTIFICATIONS,
+    'expo-router': NATIVE_ROUTER,
 };
 
 const ROOT_PAGE = '<div id="root"></div>';
@@ -170,9 +172,14 @@ export function cssModule(name, css) {
 export async function runReact(code, options = {}) {
     const started = performance.now();
     const testing = /\bfrom\s+['"]vitest['"]/.test(code);
-    const own = testing || /\bcreateRoot\s*\(/.test(code);
     const ext = options.jsx ? 'jsx' : 'tsx';
-    const main = testing ? `App.test.${ext}` : own ? `main.${ext}` : `App.${ext}`;
+    // Expo Router (D133): las pantallas son los archivos de app/. El código del editor es una de ellas (`mainFile`, o
+    // app/index.tsx si no está entre los otros archivos, o app/_layout.tsx) y la caja arma la entrada con todas.
+    const others = Object.keys(options.files ?? {});
+    const router = !testing && (others.some((name) => name.startsWith('app/')) || /\bfrom\s+['"]expo-router['"]/.test(code));
+    const own = testing || (!router && /\bcreateRoot\s*\(/.test(code));
+    const main = options.mainFile
+        ?? (testing ? `App.test.${ext}` : router ? [`app/index.${ext}`, `app/_layout.${ext}`].find((name) => !others.includes(name)) ?? `App.${ext}` : own ? `main.${ext}` : `App.${ext}`);
     const mainJs = toJs(main);
     const sources = { [main]: code, 'caja-css.d.ts': CSS_TYPES };
     const raw = {};
@@ -225,10 +232,14 @@ export async function runReact(code, options = {}) {
     if (!own && !/\bexport\s+default\b|\bas\s+default\b/.test(compiled.js[mainJs] ?? '')) {
         return { ...empty, output: '', error: `✗ No hay nada para dibujar: el componente tiene que exportarse con export default.\n  Por ejemplo: export default function App() { return <h1>Hola</h1>; }`, line: null, syntax: true };
     }
-    // Sin createRoot propio, la caja monta el componente como lo haría el main.tsx de Vite.
+    // Sin createRoot propio, la caja monta el componente como lo haría el main.tsx de Vite; con Expo Router, monta las
+    // pantallas de app/ (como expo-router/entry).
+    const screens = Object.keys(sources).filter((name) => router && isCode(name) && name.startsWith('app/'));
     const entry = own
         ? withEnv(compiled.js[mainJs])
-        : `import App from './${mainJs}';\nimport { createElement } from 'react';\nimport { createRoot } from 'react-dom/client';\ncreateRoot(document.getElementById('root')).render(createElement(App));\n`;
+        : router
+            ? `${screens.map((name, i) => `import * as p${i} from './${toJs(name)}';\n`).join('')}import { createElement } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { ExpoRoot } from 'expo-router';\ncreateRoot(document.getElementById('root')).render(createElement(ExpoRoot, { routes: [${screens.map((name, i) => `{ file: ${JSON.stringify(name)}, module: p${i} }`).join(', ')}] }));\n`
+            : `import App from './${mainJs}';\nimport { createElement } from 'react';\nimport { createRoot } from 'react-dom/client';\ncreateRoot(document.getElementById('root')).render(createElement(App));\n`;
 
     options.onStatus?.('Ejecutando…');
     const result = await runJavaScript(entry, { ...options, files, page: options.page ?? (native ? PHONE_PAGE : ROOT_PAGE), react: lib });

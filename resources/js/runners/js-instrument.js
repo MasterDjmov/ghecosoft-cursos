@@ -60,8 +60,12 @@ function walk(node, visit) {
 /**
  * @returns {{code: string, error: null} | {code: null, error: {name: string, message: string, original: string, line: number, column: number}}}
  */
-/** @param {boolean} [looseImports] React (D132): los import sin extensión o con la del original ('./Pieza', './Pieza.tsx'). */
-export function instrument(source, index = 0, files = [], looseImports = false) {
+/**
+ * @param {boolean} [looseImports] React (D132): los import sin extensión o con la del original ('./Pieza', './Pieza.tsx'),
+ *   también desde una carpeta ('../componentes/Boton') y con el alias '@/' de Expo ('@/componentes/Boton', D133).
+ * @param {string|null} [self] el archivo que se está preparando (para resolver '../' desde su carpeta)
+ */
+export function instrument(source, index = 0, files = [], looseImports = false, self = null) {
     const code = String(source ?? '');
     let ast;
     try {
@@ -77,15 +81,28 @@ export function instrument(source, index = 0, files = [], looseImports = false) 
     // Los otros archivos de la consigna: './vec2.js' pasa a 'caja/vec2.js' (el mapa de importación de la caja). En React
     // (D132) se importa como en Vite, sin extensión o con la del original ('./Pieza', './Pieza.tsx'): es Pieza.js.
     // En JavaScript y TypeScript no: ahí la ruta tiene que ser la exacta, como en el navegador (hay micro-misiones de eso).
+    const folder = self && self.includes('/') ? self.slice(0, self.lastIndexOf('/') + 1) : '';
+    // './x' y '../x' desde la carpeta del archivo; '@/x' desde la raíz del proyecto (como el tsconfig de Expo).
+    const joined = (spec) => {
+        if (spec.startsWith('@/')) return spec.slice(2);
+        const parts = (folder + spec).split('/');
+        const out = [];
+        for (const part of parts) {
+            if (part === '..') out.pop();
+            else if (part !== '.' && part !== '') out.push(part);
+        }
+        return out.join('/');
+    };
     const resolve = (spec) => {
-        const bare = spec.replace(/^\.\//, '');
+        const bare = looseImports ? joined(spec) : spec.replace(/^\.\//, '');
         if (files.includes(bare)) return bare;
         if (!looseImports) return null;
         const stem = bare.replace(/\.(jsx?|tsx?|mjs)$/, '');
-        return files.find((file) => file.endsWith('.js') && file.slice(0, -3) === stem) ?? null;
+        return files.find((file) => file.endsWith('.js') && (file.slice(0, -3) === stem || file.slice(0, -3) === `${stem}/index`)) ?? null;
     };
+    const local = looseImports ? /^(\.{1,2}\/|@\/)/ : /^\.\//;
     const renamed = (node) => {
-        if (node?.type !== 'Literal' || typeof node.value !== 'string' || !/^\.\//.test(node.value)) return;
+        if (node?.type !== 'Literal' || typeof node.value !== 'string' || !local.test(node.value)) return;
         const name = resolve(node.value);
         if (name) edits.push([node.start, node.end, JSON.stringify(`caja/${name}`)]);
     };

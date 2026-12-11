@@ -140,3 +140,82 @@ declare module 'expo-notifications' {
     export function getAllScheduledNotificationsAsync(): Promise<Array<{ identifier: string; content: NotificationContentInput }>>;
     export function addNotificationReceivedListener(listener: (notification: Notification) => void): { remove(): void };
 }
+
+declare module 'expo-router' {
+    import type { ComponentType, ReactElement, ReactNode } from 'react';
+    import type { TextProps, StyleProp, ViewStyle, TextStyle } from 'react-native';
+    type Params = Record<string, string | number | boolean | Array<string | number> | undefined>;
+    export type Href = string | { pathname: string; params?: Params };
+    interface NavigateOptions { replace?: boolean; push?: boolean }
+    export interface Router {
+        push(href: Href): void;
+        navigate(href: Href): void;
+        replace(href: Href): void;
+        back(): void;
+        canGoBack(): boolean;
+        dismiss(count?: number): void;
+        dismissAll(): void;
+        dismissTo(href: Href): void;
+        canDismiss(): boolean;
+        setParams(params: Params): void;
+    }
+    export const router: Router;
+    export function useRouter(): Router;
+    export function useLocalSearchParams<T extends Record<string, string | string[]> = Record<string, string | string[]>>(): Partial<T>;
+    export function useGlobalSearchParams<T extends Record<string, string | string[]> = Record<string, string | string[]>>(): Partial<T>;
+    export function useSearchParams<T extends Record<string, string | string[]> = Record<string, string | string[]>>(): Partial<T>;
+    export function usePathname(): string;
+    export function useSegments(): string[];
+    export function useIsFocused(): boolean;
+    export function useFocusEffect(effect: () => void | (() => void)): void;
+    export function useRootNavigationState(): { key: string; index: number; routes: Array<{ key: string; name: string; params: Params }> };
+    export function useNavigation(): {
+        setOptions(options: ScreenOptions): void;
+        goBack(): void;
+        canGoBack(): boolean;
+        navigate(name: string, params?: Params): void;
+        isFocused(): boolean;
+    };
+    export interface ScreenOptions {
+        title?: string;
+        headerShown?: boolean;
+        headerTitle?: string | ((props: { children: string; tintColor?: string }) => ReactNode);
+        headerTitleAlign?: 'left' | 'center';
+        headerTintColor?: string;
+        headerStyle?: { backgroundColor?: string };
+        headerTitleStyle?: StyleProp<TextStyle>;
+        headerShadowVisible?: boolean;
+        headerBackVisible?: boolean;
+        headerLeft?: (props: { tintColor?: string; canGoBack: boolean }) => ReactNode;
+        headerRight?: (props: { tintColor?: string; canGoBack: boolean }) => ReactNode;
+        contentStyle?: StyleProp<ViewStyle>;
+        presentation?: 'card' | 'modal' | 'transparentModal' | 'fullScreenModal';
+        animation?: string;
+        // Tabs
+        href?: Href | null;
+        tabBarLabel?: string;
+        tabBarIcon?: (props: { focused: boolean; color: string; size: number }) => ReactNode;
+        tabBarActiveTintColor?: string;
+        tabBarInactiveTintColor?: string;
+        tabBarBadge?: string | number;
+        tabBarStyle?: StyleProp<ViewStyle> & { display?: 'flex' | 'none' };
+    }
+    type OptionsOrFn = ScreenOptions | ((props: { route: { name: string; params: Params } }) => ScreenOptions);
+    interface ScreenProps { name?: string; options?: OptionsOrFn }
+    interface NavigatorProps { screenOptions?: OptionsOrFn; children?: ReactNode; initialRouteName?: string }
+    export const Stack: ComponentType<NavigatorProps> & { Screen: ComponentType<ScreenProps>; Protected: ComponentType<{ guard: boolean; children?: ReactNode }> };
+    export const Tabs: ComponentType<NavigatorProps> & { Screen: ComponentType<ScreenProps> };
+    export function Slot(): ReactElement;
+    export function Redirect(props: { href: Href }): null;
+    export interface LinkProps extends Omit<TextProps, 'onPress'> {
+        href: Href;
+        replace?: boolean;
+        push?: boolean;
+        asChild?: boolean;
+        onPress?: (event: unknown) => void;
+        children?: ReactNode;
+    }
+    export const Link: ComponentType<LinkProps> & { resolveHref(href: Href): string };
+    export function ExpoRoot(props: { routes: Array<{ file: string; module: unknown }> }): ReactElement;
+    export const SplashScreen: { preventAutoHideAsync(): Promise<boolean>; hideAsync(): Promise<void> };
+}

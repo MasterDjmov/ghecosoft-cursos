@@ -44,7 +44,8 @@ export function compile(ts, libs, files, tsconfig = null, settings = {}) {
     // Lo que la consigna no puede cambiar: que sea JavaScript moderno, en módulos y con los .d.ts del navegador.
     const options = { ...compilerOptions(ts), ...extra.options, lib: [DEFAULT_LIB], module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, sourceMap: true, types: [] };
     if (settings.react) {
-        Object.assign(options, { jsx: ts.JsxEmit.ReactJSX, allowJs: true, rewriteRelativeImportExtensions: true, noEmitOnError: false });
+        // El alias '@/' de los proyectos de Expo (D133): '@/componentes/Boton' es la carpeta del proyecto.
+        Object.assign(options, { jsx: ts.JsxEmit.ReactJSX, allowJs: true, rewriteRelativeImportExtensions: true, noEmitOnError: false, paths: { '@/*': ['./*'], ...(options.paths ?? {}) } });
     }
     const output = {};
     const bare = (name) => name.replace(/^\/+/, '');

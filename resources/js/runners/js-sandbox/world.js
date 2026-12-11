@@ -931,11 +931,13 @@
 
     function queryAll(selector) {
         try {
-            const found = [...document.querySelectorAll(selector)].slice(0, 20);
+            let found = [...document.querySelectorAll(selector)];
             // React Native (D133): «#mas» también es el testID="mas" (react-native-web lo pone en data-testid).
             const id = !found.length && CONFIG.react?.native && String(selector).match(/^#([\w-]+)$/);
-            if (id) return [...document.querySelectorAll(`[data-testid="${id[1]}"]`)].slice(0, 20);
-            return found;
+            if (id) found = [...document.querySelectorAll(`[data-testid="${id[1]}"]`)];
+            // Con Expo Router, las pantallas de atrás quedan montadas pero ocultas: cuenta lo que se ve.
+            const shown = CONFIG.react?.native ? found.filter((el) => el.getClientRects().length) : [];
+            return (shown.length ? shown : found).slice(0, 20);
         } catch {
             return null;
         }
@@ -1024,6 +1026,10 @@
             } else if (request === 'barra' && celular) {
                 const bar = celular.bar;
                 lines.push(`${request}: ${bar.hidden ? 'oculta' : `texto ${bar.style === 'light' ? 'claro' : 'oscuro'}${bar.background ? `, fondo ${bar.background}` : ''}`}`);
+            } else if (request === 'pantallas' && celular) {
+                // Expo Router (D133): las pantallas abiertas, de la primera a la que se ve.
+                const screens = celular.navigator?.screens?.() ?? [];
+                lines.push(`${request}: ${screens.length ? screens.join(' › ') : '(sin Expo Router)'}`);
             } else if (request === 'ruta') {
                 lines.push(`${request}: ${route ?? '(sin rutas)'}`);
             } else if (head === 'dibujos' && rest) {
@@ -1095,9 +1101,11 @@
         const TOUCHABLE = '[role="button"], button, a, [role="link"], [role="switch"], [role="checkbox"], [tabindex], [data-testid], label, input';
         const target = (selector, touch = false) => {
             const named = String(selector).match(/^(.*?)\s*"([^"]+)"$/);
+            // Lo que se ve primero: con Expo Router, las pantallas de atrás siguen montadas pero ocultas.
+            const visible = (list) => list.find((e) => e.getClientRects?.().length) ?? list[0];
             const el = named
-                ? (() => { try { return [...document.querySelectorAll(named[1] || (touch ? TOUCHABLE : 'button, a, label, input'))]; } catch { return []; } })().find((e) => [e.textContent, e.value, e.getAttribute?.('aria-label')].some((t) => squish(t) === named[2]))
-                : queryAll(selector)?.[0];
+                ? visible((() => { try { return [...document.querySelectorAll(named[1] || (touch ? TOUCHABLE : 'button, a, label, input'))]; } catch { return []; } })().filter((e) => [e.textContent, e.value, e.getAttribute?.('aria-label')].some((t) => squish(t) === named[2])))
+                : visible([...(queryAll(selector) ?? [])]);
             if (!el) eventProblems.push(`${line}: no hay ningún elemento «${selector}»`);
             return el;
         };

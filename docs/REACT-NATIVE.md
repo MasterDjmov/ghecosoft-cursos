@@ -58,7 +58,7 @@ El código del alumno **nunca** corre en el servidor.
 | `expo-speech` | lo que dice la app queda en «Voz» y, si el alumno quiere, se escucha con la voz del navegador |
 | Navegación | la pila, las pestañas y los modales se ven en el tablero |
 | Vibrar, abrir enlaces, compartir, portapapeles | quedan anotados en «Avisos» |
-| Cámara, ubicación, sensores | fotos fijas del Archipiélago, una ubicación fija en las islas y un acelerómetro con botones |
+| Cámara, ubicación, sensores | fotos fijas del Archipiélago (el faro y el muelle), una ubicación fija (hecha: la Plaza 25 de Mayo de La Rioja, -29.41, -66.86, para que el mapa muestre un lugar real) y un acelerómetro con botones |
 | Avisos locales | aparecen arriba en el celular, con el reloj de la caja |
 | Tocar y arrastrar | eventos de prueba (`deslizar`, `arrastrar`); en vivo, con el mouse |
 
@@ -68,6 +68,13 @@ El código del alumno **nunca** corre en el servidor.
 **Cómo se comprueba una micro-misión de pantalla.** Igual que en React (el estado `pantalla`, `componentes`, `ruta`…), más lo del celular:
 - **Eventos:** `tocar #mas`, `tocar-largo #gema`, `escribir #nombre Ana`, `deslizar #lista abajo`, `arrastrar #ficha 2 0`, `atrás`, `girar`, `sin señal`, `esperar 1000`.
 - **Estado esperado:** `pantallas` (la pila), `guardado record`, `voz`, `avisos`, `vibró`, `accesible #boton`, `orientación`.
+
+**Fase 1, cómo va (2026-12-11).** Hecho y con sus pruebas en Chrome (`probar-caja.mjs` de React, 56 casos; la caja de JS, 60; R07, 33; el curso de React entero, 459):
+- **El celular** (`js-sandbox/nativo.js`, adentro del mundo virtual): Android de 360 × 740 fijo, girar (740 × 360), zona segura, barra de arriba con la señal, los botones ◁ Atrás, ⟳ Girar y 📶 Señal, la pantalla roja con la criatura y los diálogos del sistema.
+- **Lo nativo** (`js-sandbox/nativo/*.js`, cada módulo va a la caja como texto): `react-native` (con `Platform`, `Dimensions`, `BackHandler`, `StatusBar`, `Alert`, `Vibration`, `Linking`, `Share` y el texto suelto que rompe), `react-native-safe-area-context`, `expo-status-bar`, AsyncStorage, `expo-speech`, `expo-haptics`, `expo-clipboard`, NetInfo, `expo-location`, `expo-image-picker`, `expo-notifications` y **`expo-router`**: las pantallas son los archivos de `app/` (`index`, `[id]`, `[...resto]`, grupos `(tabs)`, `+not-found`), con `_layout` de `Stack`, `Tabs` o `Slot`, `Link`, `Redirect`, `router` y sus hooks; las pantallas de atrás siguen montadas (no pierden su estado) y «atrás» vuelve una pantalla o a la primera pestaña.
+- **Eventos:** `tocar` (también por texto o `testID`), `tocar-largo`, `girar`, `sin-señal`, `con-señal`, `atrás`, `ir /ruta`. **Estados:** `pantalla`, `pantallas`, `ruta`, `orientación`, `barra`, `guardado clave`, `alerta`, `voz`, `vibró`, `permisos`, `señal`, `portapapeles`, `notificaciones`. `tocar` y los estados cuentan solo lo que se ve.
+
+Falta para cerrarla: `deslizar` (listas, `onEndReached`, tirar para recargar), `arrastrar` (`PanResponder`), el acelerómetro con botones y el estado `accesible`.
 
 **Para el celular de verdad:** «Llevala a tu celular» baja un `.zip` con el proyecto de Expo armado y las instrucciones para Windows y Linux (`npm install`, `npx expo start`, escanear el QR con **Expo Go**). Es el mismo camino que el `.zip` de React (D132, fase 4), con lo de Expo.
 

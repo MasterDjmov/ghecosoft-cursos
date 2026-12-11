@@ -32,7 +32,8 @@ En la plataforma, Kira es el alumno: cada estudiante le pone su nombre.
 | **Los Talleres de los Vitrales** | HTML y CSS | **Tesela, la Vitralista** | cristales | ciudad de ventanales de colores, ríos de plomo fundido y hornos; "todo vitral empieza chico" |
 | **El Conservatorio de Do Sostenido** | C# | **Clave, la Directora** | corcheas | conservatorio gótico con torres de tubos de órgano y aurora violeta; "acá la magia se escribe y se ensaya antes de sonar" |
 | **La Feria de las Luces** | JavaScript | **Lumina, la Reina de las Luciérnagas** | fichas de la Feria | feria nocturna que nunca cierra: farolitos, calesitas, fuegos artificiales y títeres de luz; "nada pasa hasta que algo pasa" |
-| **El Mirador de las Constelaciones** (curso por armar) | TypeScript | **Astrea, la Lechuza Cartógrafa** | estrellas de latón | observatorio **steampunk** en la cima de la montaña, arriba de la Feria: cúpulas de latón, telescopios con engranajes, caños de vapor y el Gran Planisferio parado; "nada brilla sin su forma" |
+| **El Mirador de las Constelaciones** | TypeScript | **Astrea, la Lechuza Cartógrafa** | estrellas de latón | observatorio **steampunk** en la cima de la montaña, arriba de la Feria: cúpulas de latón, telescopios con engranajes, caños de vapor y el Gran Planisferio parado; "nada brilla sin su forma" |
+| **Prismalia, la Ciudad de Neón** | React | **Jexa, la Medusa de Neón** | prismas | ciudad nocturna de torres de vitral y carteles de neón que se encienden solos; la energía baja de Jexa por hilos de luz a cada pieza. **Vex**, la androide sin terminar del Vidriero, se completa pieza a pieza hasta el Muelle de los Espejos ([historias/react.md](historias/react.md)) |
 
 ## Cómo se cruzan las historias
 

@@ -173,13 +173,13 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 | Seeder y deploy | el seeder local; `deploy.sh --cursos`; el paquete de React en `deploy.sh` |
 | Landing, universo, enciclopedia, monedas | logo y prisma hechos (2026-12-08, `cursos/react/marca/`: `logo.webp`, `moneda.webp`; cargados en local con `php artisan app:course-brand react cursos/react/marca`, **falta en producción**); el retrato de Jexa y el fondo de Prismalia (`jexa.webp`, `mundo_jexa.webp`; `php artisan app:glossary-portraits cursos/react/marca --apply`, **falta en producción**); el color celeste neón en `UniverseGraph` (hecho), Prismalia en `WORLDS` (hecho) y el prisma en la Enciclopedia (sale solo de la moneda del curso) |
 | Juego | hecho (2026-12-08): Vex en `protagonists.react` con sus 6 aspectos (`public/img/protagonistas/vex/`: la cabeza, el torso, las piernas, el Núcleo, el traje y la capa, de cuerpo entero en el aro); el puesto de prismas de la señora Lumen (`img/personajes/lumen*.webp`); las expediciones por 13 lugares de Prismalia sobre `img/mundos/prismalia/mapa.webp`; Vatio en `mounts.species` (`public/img/monturas/vatio/n1…n5`); 16 ítems del puesto con imagen y 4 recetas en `GameItems` y `config/game.php`, y los 10 ítems de los jefes (`item:` en la última micro-misión de cada jefe), con sus imágenes en `cursos/react/items/` (**en producción:** `php artisan app:game-items` y `php artisan app:item-images cursos/react/items --apply` después de `deploy.sh --cursos`) |
-| Personajes | fichas en PERSONAJES.md, § Prismalia (hechas, 2026-12-08: Vex, Jexa, Zus, Vatio, Chispa, la gente —con Onda, Lucio, Brizna y Carmela— y los jefes —con el Fundido, la Escarcha y el Tranvía Fantasma—; Reacta, cuando se decida su figura); React en los mundos de la Enciclopedia; la región en NOVELA-GRAFICA.md; la evolución de Vex en [historias/LINEA-DE-TIEMPO.md](historias/LINEA-DE-TIEMPO.md) |
+| Personajes | fichas en PERSONAJES.md, § Prismalia (hechas, 2026-12-08: Vex, Jexa, Zus, Vatio, Chispa, la gente —con Onda, Lucio, Brizna y Carmela— y los jefes —con el Fundido, la Escarcha y el Tranvía Fantasma—; Reacta, cuando se decida su figura); React en los mundos de la Enciclopedia; la región en NOVELA-GRAFICA.md (sumada el 2026-12-11); los retratos y cuerpos de los 22 personajes en la Enciclopedia (`public/img/enciclopedia/`, recortados de los cuerpos enteros de Stitch, 2026-12-11; también ponen las caras en la portada); la figura de Jexa para Mis Crónicas (`cursos/react/marca/figuras/jexa.webp`, `app:glossary-portraits … --figuras`); la evolución de Vex en [historias/LINEA-DE-TIEMPO.md](historias/LINEA-DE-TIEMPO.md) |
 | Imágenes (Stitch) | proyecto «Prismalia (React)» `3341349858880405501` (con los afiches); las 35 hojas de 8 ángulos aprobadas (2026-12-08: Vex y sus 6 aspectos, la compañía, la gente y los 9 jefes, en `scripts/escenas/referencias/hojas.json`); logo, prisma, retrato de Jexa, fondo, los 6 aspectos de Vex, Vatio, la señora Lumen, los 26 ítems y el mapa hechos; las 397 escenas, una por micro-misión, completas (2026-12-10: la Clase 0, R01 a R07 y las 4 Sendas; ver [ESCENAS.md](ESCENAS.md)) |
 | Mis Crónicas | una crónica por nodo y la pieza del portal |
 | Referencias | `### Referencias` en cada nodo (react.dev en español, la documentación de Zustand, Vite, React Router) |
 | Herramientas | el Taller de Vex y sus sugerencias |
 | Propaganda | su afiche con el molde de C#, y los fondos del elenco con Vex |
-| Inglés | su temporada en Primaria y Secundaria |
+| Inglés | su temporada en Primaria y Secundaria: **pendiente** (fase 6), no frena la publicación |
 | Simulación | `app:simulate-course react` antes de abrirlo |
 
 ## 9. Por fases (frenando en cada una)
@@ -192,6 +192,14 @@ Unos **38 nodos en el tronco** (como JavaScript, 38, y TypeScript, 39) **y 16 en
 | 4 ✓ (2026-12-08, a probar) | «Llevalo a tu compu» (el `.zip` de Vite, con el Puerto adentro) | bajarlo de una micro-misión y abrirlo con `Abrir.bat` o `./abrir.sh` |
 | 5 | Imágenes: proyecto de Stitch, logo, prisma, Vex y sus aspectos, Vatio, Jexa, Zus, la gente, los jefes, los ítems, el mapa y las escenas; juego, enciclopedia, landing y propaganda (los afiches de React y React Native ya están, 2026-12-08) | publicarlo |
 | 6 | La temporada de inglés de Prismalia | — |
+
+**Para publicarlo en producción** (2026-12-11). El curso ya dice `proximamente: no` (el import lo vuelve a aplicar en cada `deploy.sh --cursos`, así que tiene que estar en el .md), y `deploy.sh --cursos` ahora importa `cursos/react/`. Después del deploy, una sola vez en el servidor:
+
+```bash
+ssh ghecosoft-prod 'cd ~/gamificado.lariojaclick.ar && php artisan app:course-brand react cursos/react/marca && php artisan app:glossary-portraits cursos/react/marca --apply && php artisan app:glossary-portraits cursos/react/marca/figuras --figuras --apply && php artisan app:item-images cursos/react/items --apply'
+```
+
+Y en *Admin → Cursos*, prenderle «Publicado».
 
 Después, el curso de React Native ([REACT-NATIVE.md](REACT-NATIVE.md)), ya más corto: el celular de mentira se apoya en lo de la fase 1.
 

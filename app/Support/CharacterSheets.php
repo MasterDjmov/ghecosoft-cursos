@@ -57,9 +57,23 @@ class CharacterSheets
         }
 
         return collect($sheets)
-            ->map(fn (array $sheet) => [...$sheet, 'body' => trim($sheet['body'])])
+            ->map(fn (array $sheet) => [...$sheet, 'body' => trim($sheet['body']), ...self::images($sheet['name'])])
             ->filter(fn (array $sheet) => $sheet['body'] !== '')
             ->values();
+    }
+
+    /**
+     * El retrato y el cuerpo entero de la Enciclopedia (public/img/enciclopedia/<slug>.webp y <slug>-cuerpo.webp),
+     * con el mismo nombre que usa la Enciclopedia: sin la aclaración final entre paréntesis.
+     *
+     * @return array{portrait: ?string, figure: ?string}
+     */
+    public static function images(string $name): array
+    {
+        $key = Str::slug(trim((string) preg_replace('/\s*\([^)]*\)$/u', '', $name)));
+        $url = fn (string $file) => is_file(public_path("img/enciclopedia/{$file}.webp")) ? asset("img/enciclopedia/{$file}.webp") : null;
+
+        return ['portrait' => $url($key), 'figure' => $url($key.'-cuerpo')];
     }
 
     /** El pedido listo para pegar en Stitch: qué imágenes hacen falta, el estilo común y la ficha en texto plano. */

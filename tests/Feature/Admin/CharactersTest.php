@@ -42,3 +42,17 @@ test('el administrador ve las fichas y puede quedarse con las que faltan; el doc
     $this->actingAs(User::factory()->teacher()->create())->get(route('admin.characters'))->assertRedirect();
     $this->actingAs(User::factory()->create())->get(route('admin.characters'))->assertRedirect();
 });
+
+test('cada ficha muestra su retrato y su cuerpo entero de la Enciclopedia, para verlos en grande', function () {
+    expect(CharacterSheets::images('Vex'))
+        ->portrait->toEndWith('img/enciclopedia/vex.webp')
+        ->figure->toEndWith('img/enciclopedia/vex-cuerpo.webp');
+    expect(CharacterSheets::images('Alguien que no existe'))->toBe(['portrait' => null, 'figure' => null]);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('admin.characters'))
+        ->assertOk()
+        ->assertSee('img/enciclopedia/mia-cuerpo.webp', false)
+        ->assertSee('data-test="character-zoom-view"', false)
+        ->assertSee('data-test="menu-admin-encyclopedia"', false);
+});

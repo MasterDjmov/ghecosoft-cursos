@@ -389,6 +389,8 @@ Ya conocés `\n`, que baja de línea. Hay más secuencias de escape, y todas emp
 
 Ejemplo: `printf("Dijo:\t\"hola\"\n");` muestra `Dijo:`, un espacio largo y `"hola"` con comillas, y después baja de línea.
 
+Y una más que vas a usar pronto: para que `printf` muestre un signo de porcentaje se escribe `%%`, porque el `%` solo tiene otro trabajo adentro de `printf` (lo vas a ver con las variables).
+
 #### Desafío
 Escribí las secuencias que faltan para que la ficha quede en tres líneas y con comillas.
 
@@ -675,6 +677,8 @@ printf("Ciudad:\tLa Rioja\n");
 ```
 
 Cada `printf` muestra una línea y termina con `\n` para que la próxima baje. Escribí uno por cada dato de la ficha.
+
+«Sin advertencias con `-Wall -Wextra`» quiere decir que el compilador revisa con todos los avisos prendidos (`-Wall` es *all*, «todos», y `-Wextra`, «extra»). Una **advertencia** (*warning*) no frena el programa, pero avisa que algo parece un descuido: acá tiene que compilar sin ninguna.
 
 #### Desafío
 Mostrá una ficha con nombre, clase, región y mentor,

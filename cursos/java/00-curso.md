@@ -619,6 +619,8 @@ Cada renglón del pase es un `System.out.println("...")`: el texto entre comilla
 
 Un detalle de Java: el archivo se tiene que llamar igual que la clase pública. Si la clase es `PaseFrontera`, el archivo es `PaseFrontera.java`.
 
+Para el sello vas a necesitar mostrar comillas **adentro** del texto. Se escriben con una barra adelante: `\"`. Si no, Java cree que ahí termina el texto: `System.out.println("\"Sellado\"");` muestra `"Sellado"`.
+
 #### Desafío
 Escribí un programa `PaseFrontera.java` que muestre tu pase para entrar al Imperio,
 exactamente así (con tus datos, si querés, pero con el mismo formato):

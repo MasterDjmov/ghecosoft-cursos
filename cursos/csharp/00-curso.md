@@ -357,6 +357,8 @@ El primer número es **la línea**: ahí hay que mirar. `Se esperaba ;` quiere d
 
 Ese aviso lo da el **compilador**, el programa que revisa tu código y lo traduce antes de ejecutarlo. Un error de **sintaxis** es uno de escritura: falta o sobra un signo.
 
+`Programa.cs` es el archivo de tu código (los archivos de C# terminan en `.cs`), y en `(2,27)` el segundo número es la **columna**: cuántos caracteres hay desde el principio de esa línea hasta donde se dio cuenta.
+
 #### Desafío
 Tocá *Ejecutar* para ver el error. Después agregá lo que falta para que el programa funcione.
 

@@ -213,6 +213,8 @@ Tocá **Ejecutar**: primero el compilador revisa los tipos y, si encajan, el pro
 
 En el código, `console.log(…)` **muestra** un mensaje en la consola (la salida de abajo), y `` `Bienvenido, ${aprendiz}` `` es un texto entre comillas invertidas que lleva adentro el valor de la variable, con `${ }`.
 
+**TypeScript** es JavaScript con tipos: antes de correr, el **compilador** (el programa que revisa tu código y lo traduce a JavaScript) se fija que cada valor sea del tipo que dijiste. Si algo no encaja, avisa antes de ejecutar.
+
 #### Desafío
 Completá el tipo de `aprendiz` para que la placa lo acepte.
 
@@ -269,6 +271,8 @@ Línea 2: El tipo 'string' no se puede asignar al tipo 'number'. (TS2322)
 `'3'` (con comillas) es un texto; `3` (sin comillas) es un número. La variable `piso` es `number`: solo acepta números.
 
 `let` crea una variable igual que `const`, pero que **se puede cambiar** después.
+
+El `TS2322` del final es el **código** del error: un número que identifica cada tipo de error, por si lo querés buscar.
 
 #### Desafío
 Ejecutá, leé el error y arreglá la línea para que el ascensor vaya al piso 3.
@@ -499,6 +503,8 @@ La parte izquierda de una operación aritmética debe ser de tipo "any", "number
 ```
 
 Arreglá el **tipo** y el **valor** juntos: `const pisos: number = 7;`.
+
+No te preocupes por los otros nombres del mensaje (`any`, `bigint`, enumeración): son tipos que vas a ver más adelante. Lo que importa es que `string` no está en la lista.
 
 #### Desafío
 Arreglá la línea de `pisos` para que el programa calcule el tiempo.

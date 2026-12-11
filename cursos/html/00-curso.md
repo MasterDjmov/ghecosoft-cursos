@@ -204,6 +204,8 @@ Antes de entrar a los Talleres, Tesela le pide a Iris que se presente como se pr
 #### Gheco sugiere
 El esqueleto es siempre el mismo: `<!DOCTYPE html>`, `<html lang="es">` y, en el `head`, `<meta charset="utf-8">`, el `viewport` y el `title`. Adentro de un párrafo, `<strong>` marca algo importante y `<em>`, énfasis.
 
+`<meta name="viewport" …>` es nuevo: le dice al celular que muestre la página del ancho de su pantalla, en lugar de achicarla como si fuera una compu. Va siempre igual, como el resto del esqueleto.
+
 #### Desafío
 Una página entera para presentar a tu personaje. El esqueleto ya está: escribí todo **adentro del `<body>`** (entre `<body>` y `</body>`).
 
@@ -430,6 +432,8 @@ Iris despierta en un balcón de piedra, con el fragmento de vidrio todavía en l
 
 #### Gheco sugiere
 Toda página empieza con `<!DOCTYPE html>` y tiene una raíz `<html lang="es">` con dos partes: `<head>` (lo que no se ve) y `<body>` (lo que se ve). Tu página se dibuja sola al lado mientras escribís; el **Inspector**, debajo, lee tu código (sin ejecutarlo) y te muestra qué encontró.
+
+Cada cosa que está entre `<` y `>` es una **etiqueta**: le dice al navegador qué es cada parte (en la próxima las vas a ver con calma). En el `head`, `<meta charset="utf-8">` avisa con qué letras está escrita la página, para que se vean bien los acentos y la ñ, y `<title>` es el nombre que aparece en la pestaña del navegador.
 
 #### Desafío
 A este esqueleto de página le faltan dos cosas: la línea que avisa que es HTML y el idioma.

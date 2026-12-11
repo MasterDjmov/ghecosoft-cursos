@@ -491,6 +491,8 @@ Nova descubre que la palanca AX está hecha de **dos** palancitas pegadas: una d
 #### Gheco sugiere
 `AH` es la mitad **alta** (las dos cifras de la izquierda) y `AL` la **baja** (las dos de la derecha). Si `AH = 12h` y `AL = 34h`, entonces `AX = 1234h`.
 
+Cada mitad es un **byte**: 8 **bits** (8 cifras de 0 o 1). En un byte entran números de 0 a 255, que en hexa son de `00h` a `FFh`: por eso cada mitad tiene dos cifras hexa, y AX entero, cuatro.
+
 #### Desafío
 Sin tocar AX entero, mové sus dos mitades para que **AX** quede en **1234h**.
 

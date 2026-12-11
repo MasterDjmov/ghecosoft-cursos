@@ -560,6 +560,8 @@ Al engranaje 47 la llave se traba en un diente, Bron hace fuerza y la llave sale
 #### Gheco sugiere
 Si no le decís que baje de línea, `std::cout` sigue escribiendo en el mismo renglón, todo pegado. Para que cada texto salga en su línea, terminalo con `\n`, el Enter de la secuencia de escape.
 
+También vas a ver `std::endl` (se lee «end line», «fin de línea»): `std::cout << "Hola" << std::endl;` baja de línea igual que `\n`. Cualquiera de los dos sirve.
+
 #### Desafío
 Hacé que cada paso del plano salga en su propia línea.
 
@@ -634,6 +636,8 @@ std::cout << "Ciudad:\tChilecito\n";
 ```
 
 Cada línea termina con `\n` (o con `'\n'` entre comillas simples, que es un solo carácter: da lo mismo).
+
+«Sin advertencias con `-Wall -Wextra`» quiere decir que el compilador revisa con todos los avisos prendidos (`-Wall` es *all*, «todos», y `-Wextra`, «extra»). Una **advertencia** (*warning*) no frena el programa, pero avisa que algo parece un descuido: acá tiene que compilar sin ninguna.
 
 #### Desafío
 Mostrá la ficha de Lima en la Ciudadela: nombre, clase, región y mentor, uno por

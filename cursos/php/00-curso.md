@@ -278,6 +278,8 @@ El `\n` al final baja a la línea siguiente, como un Enter. Es una **secuencia d
 
 Tocá **Ejecutar**: PHP corre acá mismo, en tu navegador (la primera vez lo baja y tarda un poco).
 
+La primera línea, `<?php`, avisa que desde ahí empieza el código de PHP. Va siempre arriba de todo, y vos escribís debajo.
+
 #### Desafío
 Completá la instrucción para que Nilo conteste.
 
@@ -386,6 +388,8 @@ Lo que va después de `//`, hasta el final del renglón, es comentario:
 ```php
 echo "Hola\n"; // esto es una nota
 ```
+
+Hay otras dos formas: `#` funciona igual que `//`, y lo que está entre `/*` y `*/` es comentario aunque ocupe varias líneas.
 
 #### Desafío
 Convertí la nota en un comentario para que el programa ande y muestre solo el recorrido.

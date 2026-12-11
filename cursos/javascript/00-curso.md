@@ -492,6 +492,8 @@ document.querySelector('#cartel').textContent = 'Abierto';
 
 `const cartel = …` guarda el elemento en una **cajita con nombre** (`cartel`) para usarlo después sin buscarlo de nuevo. `const` quiere decir que esa cajita no se va a cambiar por otra; en R01 lo vas a ver con calma.
 
+El `id` es el nombre único que tiene un elemento en el HTML, así: `<p id="cartel">Cerrado</p>`. Dos elementos no pueden tener el mismo `id`.
+
 #### Desafío
 Cambiá el texto del cartel por `Abierto`.
 
@@ -565,6 +567,8 @@ boton.addEventListener('click', () => {
 Lo que está entre las llaves no se ejecuta ahora: se ejecuta cada vez que alguien hace click en el botón. Adentro, `farol.classList.add('prendido')` le pone al farol la clase que lo enciende.
 
 Después de ejecutar, ¡tocá el botón en la página!
+
+Una **clase** es una etiqueta que se le pega a un elemento para darle un estilo: el CSS de la página dice cómo se ve todo lo que tiene la clase `prendido`. En `querySelector`, el punto `.farol` busca por **clase**, igual que el `#` busca por `id`.
 
 #### Desafío
 Completá el código para que, al tocar **Prender**, el farol se prenda (que tenga la clase `prendido`) y el cartel diga `Farol prendido`.

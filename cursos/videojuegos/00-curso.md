@@ -295,6 +295,7 @@ El resto del programa ya está escrito y por ahora no hace falta tocarlo. Para q
 - `while (…) { … }` es el **bucle** del juego: repite lo de las llaves mientras la condición se cumpla. `bool` es el tipo que vale `true` (verdadero) o `false` (falso).
 - `SDL_PollEvent` lee los **eventos** (una tecla, cerrar la ventana…), y `if (evento.type == SDL_EVENT_QUIT)` («si») pregunta si fue cerrar.
 - `SDL_Delay(16)` espera 16 milisegundos entre cuadro y cuadro, y `NULL` quiere decir «nada».
+- `SDL_Window *ventana` y `SDL_Renderer *lapiz` guardan la ventana y el **lápiz** (en SDL se llama *renderer*, «el que dibuja») con el que se pinta adentro. El `*` y el `&` los vas a ver en el curso de C: por ahora, se escriben así.
 
 #### Desafío
 Cambiá el título de la ventana por `Ciudad Arcadia`. El tamaño queda igual.

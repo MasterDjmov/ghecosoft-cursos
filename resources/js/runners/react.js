@@ -12,6 +12,17 @@ import {
     PHONE_PAGE, REACT_BASE, REACT_NATIVE_WEB_VERSION, REACT_TESTS_VERSION, REACT_VERSION, TAILWIND_IMPORT, USES_NATIVE, USES_TESTS,
 } from './react-config.js';
 import { explainTypeErrors, summarizeTypeErrors } from './ts-errors.js';
+// Los módulos de React Native y de Expo que ve el alumno en la caja (D133): react-native-web con lo de Android encima,
+// la zona segura y la barra de arriba. Van a la caja como texto, solo si el código usa React Native.
+import NATIVE_RN from './js-sandbox/nativo/react-native.js?raw';
+import NATIVE_SAFE_AREA from './js-sandbox/nativo/safe-area.js?raw';
+import NATIVE_STATUS_BAR from './js-sandbox/nativo/expo-status-bar.js?raw';
+
+export const NATIVE_MODULES = {
+    'react-native': NATIVE_RN,
+    'react-native-safe-area-context': NATIVE_SAFE_AREA,
+    'expo-status-bar': NATIVE_STATUS_BAR,
+};
 
 const ROOT_PAGE = '<div id="root"></div>';
 const CSS_TYPES = `declare module '*.module.css' { const classes: { readonly [name: string]: string }; export default classes; }
@@ -166,7 +177,7 @@ export async function runReact(code, options = {}) {
     let lib;
     try {
         lib = await loadLibrary();
-        if (native) lib = { ...lib, native: await loadNative() };
+        if (native) lib = { ...lib, native: await loadNative(), nativeModules: NATIVE_MODULES };
         if (Object.entries(sources).some(([name, text]) => isCode(name) && USES_TESTS.test(String(text)))) lib = { ...lib, tests: await loadTests() };
     } catch (error) {
         return { output: '', error: `✗ No se pudo cargar React: ${error.message}\n  Revisá la conexión y probá de nuevo.`, stderr: '', ms: 0, state: null, board: null, notes: [], line: null };

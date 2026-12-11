@@ -2,6 +2,7 @@ import './live-alerts.js';
 import './tool-window.js';
 import './step-help.js';
 import { compareLines, describeDifference } from './runners/compare.js';
+import { USES_NATIVE } from './runners/react-config.js';
 import { englishStep, speak } from './runners/english.js';
 import { worldsCarousel } from './worlds-carousel.js';
 import { asciiTool } from './tools/ascii.js';
@@ -287,7 +288,7 @@ document.addEventListener('alpine:init', () => {
         jsNotes: [],
         jsHasPage: Boolean(config.jsHasPage),
         // React Native (R07, D133): la página es un celular de mentira, más alto.
-        jsPhone: config.language === 'react' && /from\s+['"]react-native['"]/.test(String(config.code ?? '') + Object.values(config.jsMission?.files ?? {}).join('\n')),
+        jsPhone: config.language === 'react' && USES_NATIVE.test(String(config.code ?? '') + Object.values(config.jsMission?.files ?? {}).join('\n')),
         jsLive: false,
         jsFiles: config.jsMission?.files ?? {},
         // React (D132, fase 4): «Para la compu», el proyecto de Vite en un .zip.
@@ -625,7 +626,7 @@ document.addEventListener('alpine:init', () => {
             const mission = config.jsMission ?? {};
             // React (D132): siempre dibuja en una página (la caja le pone el <div id="root">).
             this.jsHasPage = config.language === 'react' || Boolean(mission.page) || /^\s*</.test(this.code);
-            this.jsPhone = config.language === 'react' && /from\s+['"]react-native['"]/.test(String(this.runSource ?? this.code) + Object.values(mission.files ?? {}).join('\n'));
+            this.jsPhone = config.language === 'react' && USES_NATIVE.test(String(this.runSource ?? this.code) + Object.values(mission.files ?? {}).join('\n'));
             this.jsNotes = [];
             this.jsLive = false;
             this.status = 'Ejecutando…';

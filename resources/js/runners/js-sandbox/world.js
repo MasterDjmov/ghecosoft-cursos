@@ -269,6 +269,7 @@
         const info = describeError(error, promise);
         if (!info) return;
         errorCount++;
+        redBox(info);
         if (phase === 'live') {
             post('error', { error: info });
             return;
@@ -311,7 +312,7 @@
     };
     function eachFiber(fiber, visit, depth = 0) {
         for (let node = fiber; node; node = node.sibling) {
-            const isComponent = FUNCTION_LIKE.has(node.tag);
+            const isComponent = FUNCTION_LIKE.has(node.tag) && !node.type?.__caja;
             visit(node, depth, isComponent);
             eachFiber(node.child, visit, depth + (isComponent ? 1 : 0));
         }
@@ -322,7 +323,7 @@
     const PERFORMED_WORK = 1;
     function countRenders(fiber, untouched) {
         for (let node = fiber; node; node = node.sibling) {
-            if (!untouched && FUNCTION_LIKE.has(node.tag) && (node.flags & PERFORMED_WORK)) {
+            if (!untouched && FUNCTION_LIKE.has(node.tag) && !node.type?.__caja && (node.flags & PERFORMED_WORK)) {
                 const name = componentName(node);
                 renders.set(name, (renders.get(name) ?? 0) + 1);
             }
@@ -925,7 +926,11 @@
 
     function queryAll(selector) {
         try {
-            return [...document.querySelectorAll(selector)].slice(0, 20);
+            const found = [...document.querySelectorAll(selector)].slice(0, 20);
+            // React Native (D133): «#mas» también es el testID="mas" (react-native-web lo pone en data-testid).
+            const id = !found.length && CONFIG.react?.native && String(selector).match(/^#([\w-]+)$/);
+            if (id) return [...document.querySelectorAll(`[data-testid="${id[1]}"]`)].slice(0, 20);
+            return found;
         } catch {
             return null;
         }
@@ -979,6 +984,16 @@
                 const match = rest.match(/^(.+?)\s*\{\s*([\w-]+)\s*\}$/);
                 const el = match && queryAll(match[1])?.[0];
                 lines.push(`${request}: ${!match ? '(pedido mal escrito)' : !el ? '(no hay)' : getComputedStyle(el).getPropertyValue(match[2]) || '(vacío)'}`);
+            } else if (request === 'pantalla' && celular) {
+                // React Native (D133): lo que se lee en la pantalla, renglón por renglón.
+                const seen = screenLines();
+                if (!seen.length) lines.push(`${request}: (vacía)`);
+                for (const text of seen.slice(0, 40)) lines.push(`${request}: ${text}`);
+            } else if (request === 'orientación' && celular) {
+                lines.push(`${request}: ${celular.orientation}`);
+            } else if (request === 'barra' && celular) {
+                const bar = celular.bar;
+                lines.push(`${request}: ${bar.hidden ? 'oculta' : `texto ${bar.style === 'light' ? 'claro' : 'oscuro'}${bar.background ? `, fondo ${bar.background}` : ''}`}`);
             } else if (request === 'ruta') {
                 lines.push(`${request}: ${route ?? '(sin rutas)'}`);
             } else if (head === 'dibujos' && rest) {
@@ -1045,10 +1060,13 @@
         const [verb, ...rest] = squish(line).split(' ');
         const action = verb.toLowerCase();
         // «click button "Curar"»: el primero de ese selector cuyo texto (o valor, o etiqueta) es ese (React, D132).
-        const target = (selector) => {
+        // Con «tocar», lo que se toca en React Native: lo que tiene role="button" (Pressable), un enlace o un testID.
+        // Un Pressable sin accessibilityRole es un div con tabindex.
+        const TOUCHABLE = '[role="button"], button, a, [role="link"], [role="switch"], [role="checkbox"], [tabindex], [data-testid], label, input';
+        const target = (selector, touch = false) => {
             const named = String(selector).match(/^(.*?)\s*"([^"]+)"$/);
             const el = named
-                ? (() => { try { return [...document.querySelectorAll(named[1] || 'button, a, label, input')]; } catch { return []; } })().find((e) => [e.textContent, e.value, e.getAttribute?.('aria-label')].some((t) => squish(t) === named[2]))
+                ? (() => { try { return [...document.querySelectorAll(named[1] || (touch ? TOUCHABLE : 'button, a, label, input'))]; } catch { return []; } })().find((e) => [e.textContent, e.value, e.getAttribute?.('aria-label')].some((t) => squish(t) === named[2]))
                 : queryAll(selector)?.[0];
             if (!el) eventProblems.push(`${line}: no hay ningún elemento «${selector}»`);
             return el;
@@ -1058,6 +1076,13 @@
             const clientX = box.left + (x === undefined ? box.width / 2 : Number(x));
             const clientY = box.top + (y === undefined ? box.height / 2 : Number(y));
             el.dispatchEvent(new MouseEvent(type, { bubbles: !['mouseenter', 'mouseleave'].includes(type), cancelable: true, clientX, clientY, view: window }));
+        };
+        // Apoyar o levantar el dedo: los eventos de puntero y de mouse que escucha react-native-web.
+        const press = (el, phase_) => {
+            const box = el.getBoundingClientRect();
+            const at = { bubbles: true, cancelable: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, view: window, button: 0, buttons: phase_ === 'down' ? 1 : 0, pointerId: 1, pointerType: 'touch', isPrimary: true };
+            el.dispatchEvent(new PointerEvent(phase_ === 'down' ? 'pointerdown' : 'pointerup', at));
+            el.dispatchEvent(new MouseEvent(phase_ === 'down' ? 'mousedown' : 'mouseup', at));
         };
         const keyboardTarget = () => focusedElement() ?? document.body;
         const key = (type, name) => keyboardTarget().dispatchEvent(new KeyboardEvent(type, { ...keyInfo(name), bubbles: true, cancelable: true }));
@@ -1109,10 +1134,30 @@
             case 'apretar': key('keydown', rest[0] ?? ''); break;
             case 'soltar': key('keyup', rest[0] ?? ''); break;
             // React Router (D132): «atrás» y «ir /tienda» son la flecha y la barra de direcciones del navegador.
+            // React Native (D133): tocar es un click; el toque largo deja el dedo apoyado más de medio segundo; girar y
+            // «atrás» son los botones del celular.
+            case 'tocar': {
+                const el = target(rest.join(' '), true);
+                if (el) el.click();
+                break;
+            }
+            case 'tocar-largo': {
+                const el = target(rest.join(' '), true);
+                if (!el) break;
+                press(el, 'down');
+                await advance(now + 600);
+                press(el, 'up');
+                break;
+            }
+            case 'girar':
+                if (!celular) eventProblems.push(`${line}: girar es del celular (React Native)`);
+                else celular.rotate();
+                break;
             case 'atrás':
             case 'atras':
             case 'ir':
-                if (!window.__cajaNavegar) eventProblems.push(`${line}: no hay ningún router en la página`);
+                if (celular && action !== 'ir') celular.back();
+                else if (!window.__cajaNavegar) eventProblems.push(`${line}: no hay ningún router en la página`);
                 else window.__cajaNavegar(action === 'ir' ? (rest[0] ?? '/') : -1);
                 break;
             case 'esperar': await advance(now + (Number(rest[0]) || 0)); return;
@@ -1230,6 +1275,8 @@ export const createHashRouter = createBrowserRouter;
         });
     }
 
+    /* @nativo */
+
     function loadFiles() {
         const imports = {};
         // React (D132): el paquete armado (react, react-dom, Zustand, React Router) y un módulo chiquito por nombre.
@@ -1247,8 +1294,13 @@ export const createHashRouter = createBrowserRouter;
                 imports[name] = real.createObjectURL(new real.Blob([shim], { type: 'text/javascript' }));
             });
             // React Native (R07 y D133): react-native-web, que se importa como 'react-native' y toma React de arriba.
+            // El paquete de react-native-web es 'caja-rnw'; 'react-native' y los módulos de Expo son los de js-sandbox/nativo/,
+            // con lo que en un celular Android es distinto (nativo.js).
             if (CONFIG.react.native) {
-                imports['react-native'] = real.createObjectURL(new real.Blob([CONFIG.react.native], { type: 'text/javascript' }));
+                imports['caja-rnw'] = real.createObjectURL(new real.Blob([CONFIG.react.native], { type: 'text/javascript' }));
+                for (const [name, code] of Object.entries(CONFIG.react.nativeModules ?? {})) {
+                    imports[name] = real.createObjectURL(new real.Blob([code], { type: 'text/javascript' }));
+                }
             }
             // Las pruebas (R05-N07): Testing Library y el vitest de la caja, en otro paquete, con un módulo por nombre.
             if (CONFIG.react.tests) {
@@ -1298,6 +1350,7 @@ export const createHashRouter = createBrowserRouter;
 
     async function main() {
         const started = real.now();
+        phoneButtons();
         await runScripts();
         const events = String(CONFIG.events ?? '').split('\n').map(squish).filter((l) => l && !l.startsWith('//'));
         // Sin eventos, el reloj sigue hasta el horizonte (10 s de la Feria): así se ven las animaciones y los avisos.

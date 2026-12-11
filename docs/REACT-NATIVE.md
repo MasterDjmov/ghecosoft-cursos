@@ -63,7 +63,7 @@ El código del alumno **nunca** corre en el servidor.
 | Tocar y arrastrar | eventos de prueba (`deslizar`, `arrastrar`); en vivo, con el mouse |
 
 - **La pantalla roja:** un error muestra la *RedBox* de Expo, con la criatura del bestiario y qué quiere decir, en español (`Text strings must be rendered within a <Text> component` → goblin).
-- **`Platform.OS`:** hoy da `'web'` (es lo que de verdad corre). Ver § 10.
+- **`Platform.OS`:** da `'android'` (decidido, § 10).
 
 **Cómo se comprueba una micro-misión de pantalla.** Igual que en React (el estado `pantalla`, `componentes`, `ruta`…), más lo del celular:
 - **Eventos:** `tocar #mas`, `tocar-largo #gema`, `escribir #nombre Ana`, `deslizar #lista abajo`, `arrastrar #ficha 2 0`, `atrás`, `girar`, `sin señal`, `esperar 1000`.
@@ -162,6 +162,8 @@ Cada una, 4 nodos con jefe al final, 5 micro-misiones por nodo, y se paga con pe
 - Lo que no se ve igual que en un celular (algunas sombras, fuentes, el teclado de verdad) se prueba con «Llevala a tu celular».
 
 ## 10. Para decidir
+
+**Decidido (2026-12-10):** navegación con **Expo Router** (y una micro-misión con React Navigation); `Platform.OS` da **`'android'`**; Reacta es una **araña tejedora** de cristal, amable, que teje telas de luz entre las islas. Siguen abiertas la moneda, las Sendas, el requisito y la pieza del portal (para la fase 2).
 
 1. **Reacta:** ¿un pulpo celeste que teje con sus ocho brazos (la propuesta 1), una araña tejedora, una sirena, u otra figura? También cierra su silueta al final de React.
 2. **Navegación:** ¿el curso entero con **Expo Router** (rutas por archivos, lo que trae hoy un proyecto nuevo de Expo) o con **React Navigation** (lo que usa FullCursos)? La propuesta: Expo Router, y una micro-misión que muestra cómo se ve lo mismo en React Navigation.

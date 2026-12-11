@@ -203,10 +203,10 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Vex le suma un saludo a la pieza, escrito suelto adentro del `View`. El espejo tiembla y escribe un error en rojo.
+Vex le suma un saludo a la pieza, escrito suelto adentro del `View`. El espejo tiembla y se pone todo rojo.
 
 #### Gheco sugiere
-En React Native, **todo texto va adentro de un `Text`**. Un texto suelto en un `View` es un error: en el espejo aparece el aviso *A text node cannot be a child of a <View>*, y en un celular de verdad la app **se cae**. Envolvelo:
+En React Native, **todo texto va adentro de un `Text`**. Un texto suelto en un `View` es un error: la app **se cae**, en el espejo y en un celular de verdad, y aparece la pantalla roja con `Text strings must be rendered within a <Text> component`. Envolvelo:
 
 ```tsx
 <Text nativeID="saludo">Bienvenida, Vex</Text>
@@ -353,7 +353,7 @@ export default function Muelle() {
 ```meta
 lugar: El Muelle de los Espejos
 personajes: Vex, Gheco, Zus
-carta: Platform | Platform.OS: 'android', 'ios' o 'web' · Platform.select elige según dónde corre · el espejo es la web
+carta: Platform | Platform.OS: 'android', 'ios' o 'web' · Platform.select elige según dónde corre · el espejo hace de Android
 recompensa: xp 15, monedas 3
 ```
 
@@ -361,7 +361,7 @@ recompensa: xp 15, monedas 3
 Vex se pregunta dónde corre su pieza: ¿en un celular de las islas o en el espejo?
 
 #### Gheco sugiere
-La misma app de React Native corre en **Android**, en **iPhone** y en la **web**. `Platform.OS` dice dónde: `'android'`, `'ios'` o `'web'`. El espejo de la caja dibuja con la web (con *react-native-web*), así que acá dice `'web'`; en tu celular diría otra cosa.
+La misma app de React Native corre en **Android**, en **iPhone** y en la **web**. `Platform.OS` dice dónde: `'android'`, `'ios'` o `'web'`. El espejo de la caja hace de celular **Android** (por dentro dibuja con la web, con *react-native-web*), así que acá dice `'android'`; en un iPhone diría `'ios'`.
 
 `Platform.select` elige un valor según dónde corre; `default` es para todo lo demás:
 
@@ -369,7 +369,7 @@ La misma app de React Native corre en **Android**, en **iPhone** y en la **web**
 const donde = Platform.select({
   android: 'Estás en un Android',
   ios: 'Estás en un iPhone',
-  default: 'Estás en el espejo (la web)',
+  default: 'Estás en la web',
 });
 ```
 
@@ -405,8 +405,8 @@ export default function Muelle() {
 #### Salida esperada
 ```
 ── Estado ──
-#sistema: Platform.OS: web
-#donde: Estás en el espejo (la web)
+#sistema: Platform.OS: android
+#donde: Estás en un Android
 ```
 
 #### Solución
@@ -417,7 +417,7 @@ export default function Muelle() {
   const donde = Platform.select({
     android: 'Estás en un Android',
     ios: 'Estás en un iPhone',
-    default: 'Estás en el espejo (la web)',
+    default: 'Estás en la web',
   });
 
   return (
@@ -430,7 +430,7 @@ export default function Muelle() {
 ```
 
 #### Al superarla
-El espejo contesta: *Estás en el espejo (la web)*. —Entonces el espejo es una puerta —dice Vex—. La misma pieza, del otro lado, va a decir *Android*.
+El espejo contesta: *Estás en un Android*. —Entonces el espejo hace de celular —dice Vex—. En un iPhone, la misma pieza diría *iPhone*.
 
 #### Imagen
 - Un espejo con dos líneas de texto; en el reflejo del agua, la misma pantalla en un celular.

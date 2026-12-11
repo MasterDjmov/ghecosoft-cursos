@@ -15,7 +15,8 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <script type="module">
 import { execute } from '/resources/js/runners/js-caja.js';
 const puerto = await (await fetch('/resources/js/runners/js-sandbox/puerto.js')).text();
-const world = (await (await fetch('/resources/js/runners/js-sandbox/world.js')).text()).replace('/* @puerto */', () => puerto);
+const nativo = await (await fetch('/resources/js/runners/js-sandbox/nativo.js')).text();
+const world = (await (await fetch('/resources/js/runners/js-sandbox/world.js')).text()).replace('/* @puerto */', () => puerto).replace('/* @nativo */', () => nativo);
 window.correr = (code, options = {}) => {
     let live = '';
     const container = options.live ? document.getElementById('vivo') : null;

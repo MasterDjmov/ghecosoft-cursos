@@ -135,6 +135,14 @@ types['node_modules/@types/react-native/index.d.ts'] = fs.readFileSync(path.join
 types['node_modules/@types/vitest/index.d.ts'] = fs.readFileSync(path.join(ROOT, 'resources/react-caja/vitest.d.ts'), 'utf8');
 types['node_modules/@types/vitest/package.json'] = JSON.stringify({ name: '@types/vitest', version: testsVersion, types: 'index.d.ts' });
 types['node_modules/@types/react-native/package.json'] = JSON.stringify({ name: '@types/react-native', version: nativeVersion, types: 'index.d.ts' });
+// Los módulos de Expo que simula la caja (D133: la zona segura, la barra de arriba…), con sus tipos propios. El compilador
+// busca cada módulo en su @types (como hace con react-native): cada «declare module» de expo.d.ts va a su paquete.
+const expoTypes = fs.readFileSync(path.join(ROOT, 'resources/react-caja/expo.d.ts'), 'utf8');
+for (const block of expoTypes.matchAll(/^declare module '([^']+)' \{\n[\s\S]*?^\}\n/gm)) {
+    const pkg = block[1].startsWith('@') ? block[1].slice(1).replace('/', '__') : block[1];
+    types[`node_modules/@types/${pkg}/index.d.ts`] = block[0];
+    types[`node_modules/@types/${pkg}/package.json`] = JSON.stringify({ name: `@types/${pkg}`, version: nativeVersion, types: 'index.d.ts' });
+}
 
 const gzip = (text) => zlib.gzipSync(Buffer.from(text), { level: 9 });
 fs.mkdirSync(OUT, { recursive: true });

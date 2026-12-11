@@ -308,12 +308,20 @@ declare module 'react-native' {
     }
     export const KeyboardAvoidingView: ComponentType<KeyboardAvoidingViewProps>;
 
-    export const StatusBar: ComponentType<{ barStyle?: 'default' | 'light-content' | 'dark-content'; backgroundColor?: Color; hidden?: boolean }>;
+    type BarStyle = 'default' | 'light-content' | 'dark-content';
+    export const StatusBar: ComponentType<{ barStyle?: BarStyle; backgroundColor?: Color; hidden?: boolean; translucent?: boolean }> & {
+        setBarStyle(style: BarStyle): void;
+        setBackgroundColor(color: Color): void;
+        setHidden(hidden: boolean): void;
+        currentHeight?: number;
+    };
 
     // ── Lo que no es una pieza ──
     export const Platform: {
         OS: 'ios' | 'android' | 'web';
         Version: number | string;
+        isTV: boolean;
+        constants: { Release?: string; Model?: string; Brand?: string; [key: string]: unknown };
         select<T>(options: { ios?: T; android?: T; web?: T; native?: T; default?: T }): T;
     };
 
@@ -324,7 +332,15 @@ declare module 'react-native' {
         fontScale: number;
     }
     export function useWindowDimensions(): ScaledSize;
-    export const Dimensions: { get(dim: 'window' | 'screen'): ScaledSize };
+    export const Dimensions: {
+        get(dim: 'window' | 'screen'): ScaledSize;
+        addEventListener(type: 'change', handler: (sizes: { window: ScaledSize; screen: ScaledSize }) => void): { remove(): void };
+    };
+    // El botón «atrás» de Android: el que devuelve true lo atendió (la app no vuelve ni se cierra).
+    export const BackHandler: {
+        addEventListener(type: 'hardwareBackPress', handler: () => boolean | null | undefined): { remove(): void };
+        exitApp(): void;
+    };
     export function useColorScheme(): 'light' | 'dark' | null;
 
     export const Alert: {

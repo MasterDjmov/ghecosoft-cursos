@@ -3,10 +3,12 @@
 // en el servidor.
 import MUNDO from './js-sandbox/world.js?raw';
 import PUERTO from './js-sandbox/puerto.js?raw';
+import NATIVO from './js-sandbox/nativo.js?raw';
 import { execute, stopCaja } from './js-caja.js';
 
 // El Puerto (js-sandbox/puerto.js) va adentro del mundo virtual, en su lugar.
-const WORLD = MUNDO.replace('/* @puerto */', () => PUERTO);
+// El celular de mentira de React Native (js-sandbox/nativo.js, D133), también.
+const WORLD = MUNDO.replace('/* @puerto */', () => PUERTO).replace('/* @nativo */', () => NATIVO);
 
 /**
  * @param {string} code

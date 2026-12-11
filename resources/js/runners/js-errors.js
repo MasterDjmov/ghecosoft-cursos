@@ -23,6 +23,8 @@ const RUNTIME = [
     [/^Failed to resolve module specifier "?'?([^"']+)/, 'esqueleto', 'No hay ningún archivo «$1» en la caja: revisá el nombre (y que empiece con ./).'],
     [/does not provide an export named '?(.+?)'?$/, 'esqueleto', 'Ese archivo no exporta «$1»: revisá el nombre o agregale export.'],
     // React (D132): los errores que corta la pantalla.
+    // React Native (D133): el texto va siempre adentro de un <Text>.
+    [/^Text strings must be rendered within a <Text> component\.(?: \(en un <(\w+)>: «(.*)»\))?/, 'goblin', 'En React Native, todo texto va adentro de un <Text>: «$2» quedó suelto en un <$1>. Envolvelo: <Text>$2</Text>.'],
     [/^Objects are not valid as a React child/, 'goblin', 'Quisiste mostrar un objeto entero en la pantalla: mostrá una propiedad ({heroe.nombre}) o recorrelo con map.'],
     [/^Element type is invalid/, 'esqueleto', 'Un componente que usás no existe: ¿lo exportaste (export default o export function) y lo importaste con el mismo nombre?'],
     [/^Too many re-renders/, 'troll', 'El componente cambia su estado mientras se dibuja y se vuelve a dibujar sin fin: el set… va adentro de un evento (onClick={() => …}) o de un useEffect.'],

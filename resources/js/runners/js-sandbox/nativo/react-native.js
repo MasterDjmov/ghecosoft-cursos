@@ -1,0 +1,92 @@
+// 'react-native' en la caja (D133): react-native-web ('caja-rnw') con lo que en un celular Android es distinto.
+// Lo que no se nombra acá sale tal cual de react-native-web. Habla con el celular de mentira por window.__celular
+// (js-sandbox/nativo.js). Se le pasa a la caja como texto (react.js), igual que el paquete de react-native-web.
+import { Children, createElement, forwardRef, useSyncExternalStore } from 'react';
+import * as R from 'caja-rnw';
+
+export * from 'caja-rnw';
+
+const C = window.__celular;
+
+// Los componentes que se envuelven no aparecen dos veces en «Las piezas» (world.js saltea los marcados).
+const transparent = (component, name) => {
+    component.displayName = name;
+    Object.defineProperty(component, '__caja', { value: true });
+    return component;
+};
+
+// Como React Native: un texto suelto adentro de un View (sin <Text>) rompe la app. react-native-web lo dejaría pasar.
+function checkText(children, where) {
+    Children.forEach(children, (child) => {
+        if ((typeof child === 'string' && child !== '') || typeof child === 'number') {
+            throw new Error(`Text strings must be rendered within a <Text> component. (en un <${where}>: «${String(child).slice(0, 40)}»)`);
+        }
+    });
+}
+const strict = (Base, name) => transparent(forwardRef((props, ref) => {
+    if (typeof props.children !== 'function') checkText(props.children, name);
+    return createElement(Base, { ...props, ref });
+}), name);
+
+export const View = strict(R.View, 'View');
+export const ScrollView = strict(R.ScrollView, 'ScrollView');
+export const Pressable = strict(R.Pressable, 'Pressable');
+export const TouchableOpacity = strict(R.TouchableOpacity, 'TouchableOpacity');
+// En Android, el SafeAreaView de react-native no hace nada (es solo de iPhone): por eso Expo usa
+// react-native-safe-area-context. Acá pasa lo mismo.
+export const SafeAreaView = strict(R.View, 'SafeAreaView');
+
+// El Espejo hace de celular Android (decidido el 2026-12-10).
+export const Platform = {
+    OS: 'android',
+    Version: 35,
+    isTV: false,
+    isTesting: false,
+    constants: { Release: '15', Model: 'Espejo de bolsillo', Brand: 'Archipiélago', reactNativeVersion: { major: 0, minor: 86, patch: 0 } },
+    select(options) {
+        if ('android' in options) return options.android;
+        if ('native' in options) return options.native;
+        return options.default;
+    },
+};
+
+// El tamaño de la pantalla: el del celular de mentira, no el de la ventana del navegador.
+export const Dimensions = {
+    get() {
+        return C.window();
+    },
+    addEventListener(type, handler) {
+        const off = C.onSize((size) => handler({ window: size, screen: size }));
+        return { remove: off };
+    },
+};
+export function useWindowDimensions() {
+    return useSyncExternalStore((change) => C.onSize(change), () => C.window());
+}
+
+// El botón «atrás» de Android.
+export const BackHandler = {
+    addEventListener(type, handler) {
+        const off = C.addBack(handler);
+        return { remove: off };
+    },
+    exitApp() {
+        C.exit();
+    },
+};
+
+// La barra de arriba (la hora, la señal y la batería), como la de React Native.
+const BAR_STYLE = { 'light-content': 'light', 'dark-content': 'dark', default: 'dark' };
+function StatusBarRN({ barStyle, backgroundColor, hidden }) {
+    C.setBar({
+        ...(barStyle ? { style: BAR_STYLE[barStyle] ?? 'dark' } : {}),
+        ...(backgroundColor !== undefined ? { background: backgroundColor } : {}),
+        ...(hidden !== undefined ? { hidden: Boolean(hidden) } : {}),
+    });
+    return null;
+}
+StatusBarRN.setBarStyle = (style) => C.setBar({ style: BAR_STYLE[style] ?? 'dark' });
+StatusBarRN.setBackgroundColor = (color) => C.setBar({ background: color });
+StatusBarRN.setHidden = (hidden) => C.setBar({ hidden: Boolean(hidden) });
+StatusBarRN.currentHeight = 32;
+export const StatusBar = transparent(StatusBarRN, 'StatusBar');

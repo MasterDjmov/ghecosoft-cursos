@@ -57,13 +57,16 @@ class Encyclopedia
             $fields = self::fields($sheet['body']);
             $section = $sheet['section'];
             $language = preg_match('/\(([^)]+)\)$/u', $section, $m) ? (self::WORLDS[$m[1]] ?? null) : null;
-            $protagonist = $sheet['protagonist'];
+            // Protagonista es el héroe de un curso (config game.protagonists), aunque su ficha esté en la sección de su
+            // mundo (Vex en Prismalia, Rigel en el Mirador…), además de los de la sección «Los protagonistas».
+            $protagonist = $sheet['protagonist'] || $protagonists->has($sheet['name']);
             $language ??= $protagonist ? ($protagonists[$sheet['name']] ?? null) : null;
             // La clave de un protagonista es un lenguaje (python) o el slug de un curso (ingles-primaria, D106).
             $course = $language ? $courses->firstWhere(fn (Course $course) => $course->language->value === $language || $course->slug === $language) : null;
             $creature = isset($fields['Qué es']) || isset($fields['Qué error representa']);
             $world = $language !== null && ! $protagonist;
-            if ($world && ! $course) {
+            // El héroe de un curso que todavía no se publicó tampoco aparece (salvo los de «Los protagonistas»).
+            if (($world || ($protagonist && ! $sheet['protagonist'])) && ! $course) {
                 return null; // el curso de ese mundo todavía no está publicado
             }
 

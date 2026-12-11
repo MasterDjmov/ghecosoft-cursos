@@ -194,3 +194,19 @@ test('las secciones nuevas se abren en la pantalla', function () {
     Livewire::actingAs($this->student)->test(Page::class)->call('show', EncyclopediaWorlds::MOUNTS)
         ->call('open', 'montura-serphira')->assertSee('data-test="entry-locked"', false)->assertSee('Todavía no es tuya')->assertDontSee('Se enrosca en círculos');
 });
+
+test('el héroe de un curso va con los protagonistas aunque su ficha esté en la sección de su mundo', function () {
+    file_put_contents(CharacterSheets::$file, "## 1. Los protagonistas\n### Mia\n- **Rol:** protagonista.\n\n## Prismalia, la Ciudad de Neón (React)\n### Vex\n- **Rol:** la androide.\n\n### Zus\n- **Rol:** el dron.\n");
+    $student = User::factory()->create();
+
+    expect((new Encyclopedia($student))->entries()->firstWhere('key', 'vex'))->toBeNull(); // React sin publicar
+
+    ['course' => $course] = makeCourse(['slug' => 'react', 'language' => 'react', 'title' => 'React: Prismalia']);
+    $entries = (new Encyclopedia($student))->entries();
+
+    expect($entries->firstWhere('key', 'vex'))
+        ->group->toBe('Los protagonistas')
+        ->discovered->toBeTrue()
+        ->and($entries->firstWhere('key', 'vex')['course']->id)->toBe($course->id)
+        ->and($entries->firstWhere('key', 'zus')['group'])->toBe('Prismalia, la Ciudad de Neón (React)');
+});

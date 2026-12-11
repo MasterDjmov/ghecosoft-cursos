@@ -249,6 +249,8 @@ Para pasar de milisegundos a segundos, dividí por mil, pero con decimales: `16 
 
 SDL (la biblioteca de juegos) no corre en el navegador: se prueba la lógica sin ventana, que es lo mismo que pasa por dentro.
 
+`std::uint64_t` (de `<cstdint>`) es un entero **sin signo de 64 bits**: entra un número enorme, el que hace falta para contar milisegundos.
+
 #### Desafío
 Calculá el `dt` en segundos con decimales.
 

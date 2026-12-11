@@ -219,6 +219,8 @@ SDL_RenderTexture(lapiz, imgFicha, NULL, &caja);
 `NULL`: la imagen entera. `&caja`: dónde va en la pantalla (la misma caja de siempre, de 20 × 20). El robot va
 a esperar que caigan.
 
+Las imágenes vienen de **SDL3_image**, otra biblioteca que se suma a SDL: `IMG_LoadTexture(lapiz, "archivo.png")` carga un archivo de imagen y lo deja como textura.
+
 #### Desafío
 Dibujá cada ficha con su imagen en lugar del cuadrado amarillo.
 
@@ -1503,6 +1505,8 @@ SDL_DestroySurface(sup);
 ```
 Reemplaza a `SDL_Texture *titulo = NULL;`. El dibujo del título ya está (si `titulo` no es `NULL`). El robot va
 a mirar la pantalla.
+
+Las letras vienen de **SDL_ttf**, la biblioteca de las fuentes (`TTF_` adelante): `TTF_Init` la prende, `TTF_OpenFont` abre una fuente (`TTF_Font`) y `TTF_CloseFont` y `TTF_Quit` la cierran. `SDL_Surface` es un dibujo en la memoria común; para dibujarlo rápido se pasa a textura.
 
 #### Desafío
 Armá la textura del título con SDL3_ttf, con su tilde, su eñe y sus signos.
@@ -3095,6 +3099,8 @@ MIX_PlayAudio(mezcla, sonFicha);
 Suena una vez; si atrapa otra enseguida, suena encima, sin cortar la primera. El robot va a esperar que
 Latita atrape una.
 
+El sonido viene de **SDL3_mixer**, la mesa de mezcla (`MIX_` adelante): `MIX_Init` la prende, `MIX_CreateMixerDevice` abre el parlante, `MIX_LoadAudio` carga un sonido (`MIX_Audio`) y cada `MIX_Track` es una **pista** que puede sonar a la vez que otras. Al final, los `MIX_Destroy…` y `MIX_Quit` lo apagan todo.
+
 #### Desafío
 Hacé sonar el efecto de la ficha cada vez que Latita atrapa una.
 
@@ -3496,6 +3502,8 @@ MIX_PlayTrack(pista, opciones);
 SDL_DestroyProperties(opciones);
 ```
 Las opciones se arman, se usan y se tiran. El robot va a mirar enseguida, antes de atrapar ninguna ficha.
+
+Las opciones de la pista van en un paquete de **propiedades** (`SDL_PropertiesID`): `SDL_SetNumberProperty` carga una (acá, cuántas veces se repite) y `SDL_DestroyProperties` lo tira al final.
 
 #### Desafío
 Hacé que la música suene en su pista, dando vueltas para siempre.
@@ -3907,6 +3915,8 @@ if (evento.type == SDL_EVENT_KEY_DOWN && evento.key.key == SDLK_P) {
 }
 ```
 El juego ya se congela (`dt = 0` si `pausa`) y el cartel ya se dibuja. El robot va a apretar la P.
+
+`MIX_PauseTrack(pista)` pausa la pista y `MIX_ResumeTrack(pista)` la sigue desde donde quedó.
 
 #### Desafío
 Hacé que la P pause el juego y la música, y que otra P los suelte.
@@ -4329,6 +4339,8 @@ if (evento.type == SDL_EVENT_KEY_DOWN && (evento.key.key == SDLK_UP || evento.ke
 }
 ```
 La barra de abajo ya mide `volumen * 100`. El robot va a bajar el volumen cinco veces.
+
+`MIX_SetTrackGain(pista, volumen)` cambia el volumen de la pista: `1.0` es el normal y `0`, nada.
 
 #### Desafío
 Hacé que las flechas de arriba y abajo suban y bajen el volumen de la música, entre 0 y 1.
@@ -5087,6 +5099,8 @@ SDL_free(carpeta);
 ```
 Reemplaza a `char ruta[512] = "record.txt";`. Abajo de la pantalla se muestra la ruta. El robot va a mirarla.
 
+Lo nuevo del código, ya escrito: `SDL_IOFromFile(ruta, "r")` abre un archivo para leer (`SDL_IOStream`), `SDL_ReadIO` lee sus bytes, `SDL_CloseIO` lo cierra, y `SDL_atoi` convierte el texto en número (`"12"` da `12`).
+
 #### Desafío
 Armá la ruta del archivo del récord en la carpeta propia del juego.
 
@@ -5629,6 +5643,8 @@ if (archivo != NULL) {
 `SDL_snprintf` devuelve cuántas letras escribió: es justo lo que hay que guardar. Borrá los dos `(void)` de
 abajo (estaban para que el compilador no avisara que no se usaban). El robot va a jugar una partida entera y
 empezar otra: el récord se vuelve a leer del archivo.
+
+`SDL_WriteIO(archivo, texto, largo)` **escribe** esos bytes en el archivo.
 
 #### Desafío
 Escribí el récord en el archivo, como texto, en la función guardarRecord.
@@ -7696,6 +7712,8 @@ SDL_TimerID temporizador = SDL_AddTimer(2000, tic, NULL);
 Reemplaza a `SDL_TimerID temporizador = 0;`. El bucle ya sube la velocidad cuando llega un `EVENTO_TIC`. El
 robot va a esperar 5 segundos.
 
+En el resto del código: `SDL_Thread` es un **hilo**, otra parte del programa que corre a la vez; `SDL_WaitThread` espera a que termine. `SDL_AtomicInt` es un número que dos hilos pueden leer y cambiar sin pisarse (`SDL_SetAtomicInt`, `SDL_GetAtomicInt`). `SDL_zero(x)` pone todo en 0.
+
 #### Desafío
 Escribí la función tic, que avisa con un evento propio, y un temporizador que la llame cada 2 segundos.
 
@@ -9032,6 +9050,8 @@ SDL_Thread *hilo = SDL_CreateThread(prepararEstrellas, "estrellas", NULL);
 ```
 Reemplaza a `SDL_Thread *hilo = NULL;`. El juego dibuja las que ya están listas y abajo cuenta cuántas van. El
 robot va a esperar un segundo.
+
+`SDL_CreateThread(función, "nombre", datos)` arranca un **hilo**: la función corre a la vez que el juego.
 
 #### Desafío
 Arrancá un hilo que prepare las estrellas mientras el juego sigue.

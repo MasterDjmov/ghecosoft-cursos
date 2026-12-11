@@ -663,6 +663,8 @@ Rigel escribe su primer mensaje para el Palomar: avisarle a Elefa que el Correo 
 #### Gheco sugiere
 Para mandar, `fetch` lleva un segundo argumento con el método, el tipo de contenido y el cuerpo, pasado a texto con `JSON.stringify`.
 
+Para mandar datos, `fetch` lleva un segundo dato con opciones: `method: 'POST'` (mandar), `headers` (los **encabezados**: `Content-Type` avisa que va JSON) y `body` (el **cuerpo**, lo que se manda, pasado a texto con `JSON.stringify`).
+
 #### Desafío
 Completá las opciones del `fetch`.
 
@@ -1145,6 +1147,8 @@ Con la marea alta, una cápsula al Puerto tarda tres segundos en volver. Astrea 
 #### Gheco sugiere
 Se arma una promesa que **falla** después de `ms` milisegundos, y se hace correr contra la del pedido. La que termina primero gana. Como la de vencer nunca devuelve un valor, es `Promise<never>`.
 
+`Promise.race([a, b])` («carrera») se cumple con la **primera** promesa que termine: si el reloj llega antes, gana el reloj.
+
 #### Desafío
 Completá la promesa que vence.
 
@@ -1314,6 +1318,8 @@ Nima quiere contar todas las fichas de la Feria que guarda el Puerto. El Puerto 
 #### Gheco sugiere
 Cada página dice cuántas fichas hay en total. Se pide la página 1, después la 2, y así, **mientras** lo que se juntó sea menos que el total.
 
+`Infinity` es el «infinito» de JavaScript: un número más grande que cualquier otro.
+
 #### Desafío
 Completá la condición del `while`.
 
@@ -1408,6 +1414,8 @@ Astrea quiere ver en la pared de la Cúpula la lista de héroes del Puerto. Mien
 
 #### Gheco sugiere
 `pintar` recibe un `Carga<Heroe[]>` y, según el estado, muestra el cartel y la lista. Falta el caso `'listo'`: un `li` por héroe y el cartel con la cantidad.
+
+`break` **corta** el bucle en ese momento. `HTMLLIElement` es el tipo de un `<li>`.
 
 #### Desafío
 Completá el caso `'listo'`.

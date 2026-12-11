@@ -241,6 +241,8 @@ Desde PHP se usa **PDO**. Acá la bodega de práctica es SQLite en memoria (`new
 
 `$db->exec("…")` ejecuta una orden SQL que no devuelve filas (crear una tabla, insertar), y `$db->query("SELECT …")` ejecuta una consulta y devuelve las filas, que se recorren con `foreach`.
 
+`$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION)` configura la conexión para que, si una consulta falla, **lance una excepción** en vez de seguir callada.
+
 #### Desafío
 Creá la tabla `barco` con su clave, cargá los dos barcos y mostralos.
 
@@ -6030,6 +6032,8 @@ $db->commit();
 ```
 
 Si algo falla entre medio, `$db->rollBack()` deshace lo que ya se había hecho. Así una transferencia nunca queda a medias (plata que salió y no llegó).
+
+`catch (Throwable $e)` atrapa **todo** lo que se puede lanzar: excepciones y errores.
 
 #### Desafío
 Envolvé la transferencia en una transacción.

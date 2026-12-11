@@ -543,6 +543,8 @@ if (evento.type == SDL_EVENT_KEY_DOWN) {
 Si va para arriba, no va de costado: por eso siempre se cambian los dos. El movimiento lo sigue haciendo
 el reloj. El robot va a apretar la flecha de arriba.
 
+`SDLK_UP`, `SDLK_DOWN`, `SDLK_LEFT` y `SDLK_RIGHT` son las flechas: arriba, abajo, izquierda y derecha.
+
 #### Desafío
 Hacé que las flechas cambien hacia dónde avanza la cabeza.
 

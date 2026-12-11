@@ -297,6 +297,8 @@ Un tiro cae adentro de un círculo si su **distancia al centro** es menor o igua
 
 Para la cuenta, dos variables afuera del evento: los tiros y los aciertos. El tiro de la «esquina» está a exactamente 30… y 30 es menor **o igual** que 30.
 
+`Math.abs(n)` da el número **sin signo** (la distancia): `Math.abs(-3)` da `3`.
+
 #### Desafío
 El blanco tiene centro en (150, 75) y radio 30. En cada click, `#resultado` dice `¡Adentro!` si el tiro cayó a 30 o menos del centro, o `Afuera` si no; `#aciertos` lleva la cuenta, como `1 de 3`.
 
@@ -1585,6 +1587,8 @@ Tati escribió los puntos en el lienzo, arriba a la izquierda, como en los juego
 El `clearRect` del bucle **borra todo** lo del lienzo en cada cuadro, también el texto. Lo que se dibuja una sola vez al empezar dura un cuadro y desaparece.
 
 Todo lo que se tiene que ver siempre (los puntos, el tiempo) se dibuja **adentro** del cuadro, después de borrar. `ctx.fillText(texto, x, y)` (R05-N01) dibuja texto; la `y` es la línea de abajo de las letras.
+
+`ctx.font = '14px monospace'` elige la letra con que el lienzo escribe: 14 píxeles, de máquina de escribir.
 
 #### Desafío
 Los números se dibujan **en el lienzo**, en cada cuadro: `Puntos: N` en (10, 20) y `Tiempo: N` en (220, 20).

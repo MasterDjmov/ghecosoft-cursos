@@ -2113,6 +2113,8 @@ static desdeTexto(texto: string): Estrella {
 
 Se llama con el nombre de la clase: `Estrella.desdeTexto('Vega:9')`.
 
+`texto.split(',')` **parte** el texto en una lista, cortando en cada coma.
+
 #### Desafío
 Completá el `return` de la fábrica.
 
@@ -3499,6 +3501,8 @@ function emparejar<A, B>(a: A, b: B): [A, B] {
 
 `emparejar('Vega', 21)` devuelve un `[string, number]`.
 
+`new Set<string>()` crea un conjunto vacío; `vistas.add('Vega')` le agrega uno.
+
 #### Desafío
 Completá el tipo del `Set` y los parámetros de tipo de `emparejar`.
 
@@ -4013,6 +4017,8 @@ class Etiqueta<T = string> {
 
 Si no decís el tipo, usa el de por defecto o lo deduce del valor; `new Etiqueta<number>(4)` lo fija en `number`.
 
+`String(valor)` convierte el valor en texto.
+
 #### Desafío
 Completá el genérico con su tipo por defecto.
 
@@ -4462,6 +4468,8 @@ Todo lo de la rama:
 - el `Map` adentro es `private`;
 - un `static` cuenta cuántos inventarios hay;
 - `obtener` devuelve `V | undefined`.
+
+`.size` dice cuántos elementos tiene un `Set` o un `Map` (en las listas es `.length`).
 
 #### Desafío
 Completá los tres huecos del inventario.

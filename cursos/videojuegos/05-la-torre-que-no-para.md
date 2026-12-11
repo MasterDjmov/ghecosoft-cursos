@@ -3391,6 +3391,8 @@ SDL_SetRenderDrawColor(lapiz, COLORES[tipo + 1][0], COLORES[tipo + 1][1], COLORE
 `COLORES[tipo + 1]` es una fila de la tabla: `[0]` el rojo, `[1]` el verde, `[2]` el azul. El robot va a
 esperar a que salga la segunda pieza.
 
+`Uint8` es un entero sin signo de 8 bits: va de 0 a 255, justo lo que mide cada parte de un color.
+
 #### Desafío
 Hacé que cada pieza nueva sea una de las siete al azar, dibujada con su color.
 
@@ -6864,6 +6866,8 @@ if (estado == MENU) {
 }
 ```
 El robot va a esperar un segundo en el menú y después apretar el Enter.
+
+`SDLK_RETURN` es la tecla **Enter**.
 
 #### Desafío
 Hacé el menú: la pieza quieta y el cartel hasta que se apriete el Enter.

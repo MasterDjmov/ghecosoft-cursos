@@ -5563,6 +5563,8 @@ static void Aplaudir()
 
 Muestra `¡Clap!` dos veces.
 
+`static void` va delante de los métodos de esta parte: `void` («vacío») quiere decir que el método no devuelve nada, y `static`, que se usa sin fabricar ningún objeto.
+
 #### Desafío
 Agregá una segunda llamada a `Estribillo()` después de la estrofa.
 

@@ -1197,6 +1197,8 @@ for (int f = 0; f < FILAS; f++) {
 Estas líneas reemplazan el piso de antes (borralo). Por ahora Latita sigue parándose en la línea del piso;
 lo arreglamos en la que viene.
 
+`TILE` es el tamaño de cada **baldosa** del nivel (en inglés, *tile*), en píxeles.
+
 #### Desafío
 Dibujá el nivel: un bloque de madera por cada # del mapa, en lugar del piso de antes.
 

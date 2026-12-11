@@ -232,6 +232,8 @@ En diagonal, el largo es 1,41: cada parte queda en 0,71, y la flecha mide 1. Der
 cambia nada. El `if` es para no dividir por cero cuando no se aprieta nada. El robot va a ir en diagonal un
 segundo.
 
+`SDL_sqrtf(x)` es la **raíz cuadrada**.
+
 #### Desafío
 Hacé que Kira vaya igual de rápido en diagonal que derecho, dividiendo la dirección por su largo.
 
@@ -1573,6 +1575,8 @@ for (int i = 0; i < PAREDES; i++) {
 Si iba a la derecha (`dx > 0`), queda pegada al lado izquierdo de la pared; si no, al derecho. Los dos
 `SDL_clamp` de antes ya no hacen falta: los bordes del castillo también son paredes. El robot va a caminar a la
 derecha, contra una pared, un segundo.
+
+`SDL_FPoint` es un **punto** con `x` e `y` (con decimales).
 
 #### Desafío
 Si al moverse de costado Kira se metió en una pared, ponela justo al borde de esa pared.

@@ -211,6 +211,8 @@ const ciudad: string = 'Ciudadela';
 
 Tocá **Ejecutar**: primero el compilador revisa los tipos y, si encajan, el programa corre.
 
+En el código, `console.log(…)` **muestra** un mensaje en la consola (la salida de abajo), y `` `Bienvenido, ${aprendiz}` `` es un texto entre comillas invertidas que lleva adentro el valor de la variable, con `${ }`.
+
 #### Desafío
 Completá el tipo de `aprendiz` para que la placa lo acepte.
 
@@ -265,6 +267,8 @@ Línea 2: El tipo 'string' no se puede asignar al tipo 'number'. (TS2322)
 ```
 
 `'3'` (con comillas) es un texto; `3` (sin comillas) es un número. La variable `piso` es `number`: solo acepta números.
+
+`let` crea una variable igual que `const`, pero que **se puede cambiar** después.
 
 #### Desafío
 Ejecutá, leé el error y arreglá la línea para que el ascensor vaya al piso 3.

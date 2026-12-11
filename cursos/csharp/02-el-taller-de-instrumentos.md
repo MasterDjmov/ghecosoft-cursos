@@ -137,6 +137,8 @@ class Tambor
 }
 ```
 
+`public` («público») deja que el dato se use desde **afuera** de la clase (como hace `t.tamanio`).
+
 #### Desafío
 Creá un `Violin` llamado `nuevo`, cambiale el color a `azul` y mostralo.
 

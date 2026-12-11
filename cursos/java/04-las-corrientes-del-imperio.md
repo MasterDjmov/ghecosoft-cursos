@@ -711,6 +711,8 @@ Un bucle que filtra y acumula se convierte en `stream().filter(...).mapToInt(...
 
 `.orElse(0)` saca el valor del `Optional`, o da `0` si está vacío.
 
+`mapToInt(Integer::intValue)` pasa cada `Integer` (el número en caja) a `int` común, para poder sacar el promedio.
+
 #### Desafío
 Este método calcula, con bucles, el promedio de las notas aprobadas (4 o más) de los
 alumnos de una comisión, redondeado a 2 decimales, y la lista de nombres de los que
@@ -1286,6 +1288,8 @@ Las barcazas pesadas van al muelle grande y las livianas al chico. Hay **dos** g
 #### Gheco sugiere
 `partitioningBy(condición)` arma un mapa con dos claves: `true` (las que cumplen) y `false` (las demás). `get(true)` da la lista de las que cumplen.
 
+Por eso el mapa es `Map<Boolean, List<Barcaza>>`: `Boolean` es el `boolean` en caja (como `Integer` para `int`).
+
 #### Desafío
 Completá la condición: pesadas son las de más de 60.
 
@@ -1448,6 +1452,8 @@ En los muelles, los recaudadores juntan las ventas del mes en cajas: por vendedo
 
 #### Gheco sugiere
 `collect(Collectors.groupingBy(Venta::vendedor, TreeMap::new, Collectors.summingDouble(Venta::monto)))` agrupa y suma en un mapa ordenado. `counting()` y `averagingDouble` sirven para contar y promediar.
+
+`Map.Entry` es un par clave → valor del mapa, y `Map.Entry.comparingByValue()` los compara **por el valor**: con `max`, da el vendedor que más vendió.
 
 #### Desafío
 Con una lista de ventas (`record Venta(String vendedor, String rubro, int mes, double
@@ -1696,6 +1702,8 @@ En una barcaza amarrada funciona una biblioteca flotante. El bibliotecario quier
 Partí el texto con `split("\\W+")`, pasalo a stream con `Arrays.stream`, normalizá con `map(String::toLowerCase)` y contá con `groupingBy(palabra -> palabra, counting())`.
 
 `p.charAt(0)` es la primera letra del texto, y `Comparator.reverseOrder()` ordena al revés (de mayor a menor).
+
+`Map.Entry.comparingByKey()` compara los pares **por la clave**, y `Character` es el `char` en caja (para usarlo como clave de un mapa).
 
 #### Desafío
 Dado un texto largo (un párrafo de al menos 60 palabras en una constante), con streams y
@@ -4396,6 +4404,8 @@ Una sola esclusa no da abasto. Kaffa abre dos **a la vez**, cada una con su fila
 #### Gheco sugiere
 Un `Thread` corre una tarea en paralelo: `new Thread(() -> …)` y `start()`. `join()` hace que el `main` **espere** a que ese hilo termine. Cada esclusa guarda su resultado en su propio lugar del array: no se pisan.
 
+`join()` puede ser interrumpido mientras espera, y entonces lanza `InterruptedException`. Por eso el `main` dice `throws InterruptedException`.
+
 #### Desafío
 Completá el método que espera a que cada esclusa termine.
 
@@ -4573,6 +4583,8 @@ Las dos esclusas anotan en el **mismo** contador. Al final del día, faltan barc
 #### Gheco sugiere
 `total++` parece una sola cosa, pero son tres: leer, sumar y guardar. Si dos hilos lo hacen a la vez, se pierden sumas. Un método `synchronized` deja entrar **de a un hilo por vez**.
 
+`Runnable` («que se puede correr») es el tipo de una tarea sin resultado: una lambda `() -> { … }` que se le da a un `Thread`.
+
 #### Desafío
 Completá la palabra que hace que `sumar` atienda de a un hilo por vez.
 
@@ -4740,6 +4752,8 @@ Las cinco sucursales del puerto mandan doscientas mil ventas para sumar. Un solo
 Un `parallelStream()` reparte el trabajo entre varios hilos. Con `Collectors.groupingBy(..., summingLong(...))` el total sale igual que con un solo hilo, pero más rápido.
 
 `pool.invokeAll(partes)` manda todas las tareas juntas y devuelve una lista de `Future`, uno por tarea.
+
+Cada parte es un `Callable` («que se puede llamar»): como un `Runnable`, pero **devuelve** un resultado. Si la tarea falla, `future.get()` lanza `ExecutionException`.
 
 #### Desafío
 Generá 200 000 ventas simuladas con un `Random(42)` (montos enteros entre 100 y 50 000,
@@ -5007,6 +5021,8 @@ La agencia de viajes del puerto pregunta el precio del pasaje, del hotel y del d
 `CompletableFuture.supplyAsync(() -> ...)` lanza cada consulta en paralelo. `thenCombine` o `join()` junta los resultados cuando están. Las tres esperas se superponen en lugar de sumarse.
 
 `System.nanoTime()` da un tiempo muy preciso (en nanosegundos), para medir cuánto tardó algo, y `Thread.sleep(300)` hace esperar al hilo 300 milisegundos.
+
+En el `catch`, `Thread.currentThread().interrupt()` vuelve a marcar al hilo actual como interrumpido, para no perder el aviso.
 
 #### Desafío
 Para armar un presupuesto de viaje hay que consultar tres "servicios" lentos (simulados

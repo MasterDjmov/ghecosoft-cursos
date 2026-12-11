@@ -7806,6 +7806,8 @@ Por la cinta de la izquierda pasa un nombre, letra por letra, y la mano mecánic
 #### Gheco sugiere
 **`lodsb`** toma el cajón que señala SI, lo deja en AL y corre SI al siguiente. Es `mov al, [si]` y `inc si` en una sola orden (el `*p++` de C). Para leer no hace falta ES, porque SI trabaja con DS.
 
+En el código, `cld` («limpiar la dirección») apaga la bandera **DF**: así `lodsb` corre SI **para adelante** (si estuviera prendida, iría para atrás).
+
 #### Desafío
 Completá la orden que toma la letra, para que el ojo muestre **KIRA**.
 

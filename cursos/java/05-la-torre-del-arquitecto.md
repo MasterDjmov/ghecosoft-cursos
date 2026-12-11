@@ -339,6 +339,8 @@ recompensa: xp 15, oro 15
 #### Gheco sugiere
 Con un `HashSet` de vistos, cada `add` dice en un paso si el pasaporte ya había aparecido (devuelve `false`). Así se recorre la lista **una sola vez**.
 
+`LinkedHashSet` es un `Set` (sin repetidos) que además **recuerda el orden** en que se agregaron.
+
 #### Desafío
 Completá la condición: si no se pudo agregar, es un repetido.
 
@@ -2597,6 +2599,8 @@ La tasa de cambio del Puerto cambia cada mes. Si está escrita en el código, ha
 
 #### Gheco sugiere
 Un archivo de propiedades guarda pares `clave=valor`. `Properties.load(...)` los lee y `getProperty("clave")` los devuelve como texto. En Spring es `application.properties` y se lee con `@Value("${clave}")`.
+
+Para probar sin archivo, `new StringReader(texto)` deja leer un texto como si fuera un archivo.
 
 #### Desafío
 Completá la lectura de la tasa desde las propiedades.

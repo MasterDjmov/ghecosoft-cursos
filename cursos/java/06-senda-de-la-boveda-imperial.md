@@ -246,6 +246,8 @@ Debajo de los Archivos, una escalera de piedra baja a la **Bóveda Imperial**. E
 
 `Files.delete(ruta)` (de `java.nio.file`) borra el archivo.
 
+`Path` es la ruta de un archivo, y `Files.createTempFile("registro", ".txt")` crea un archivo **temporal** (de prueba) y devuelve su ruta.
+
 #### Desafío
 Leé las líneas del archivo.
 
@@ -407,6 +409,8 @@ La Bóveda tiene sus ajustes: cuántos escribas trabajan y a qué hora cierra. L
 
 #### Gheco sugiere
 `Properties` guarda pares `clave=valor`: `setProperty` los carga, `store` los escribe y `load` los lee. `getProperty("clave", "porDefecto")` da un valor por defecto si la clave no está.
+
+`StringWriter` hace lo contrario de `StringReader`: deja escribir en un texto como si fuera un archivo.
 
 #### Desafío
 Leé la hora de cierre con un valor por defecto de "20".
@@ -1145,6 +1149,8 @@ En el segundo piso, los registros no están en libros: están en **tablas**, con
 #### Gheco sugiere
 `CREATE TABLE` define las columnas y sus tipos. `INSERT INTO tabla (columnas) VALUES (…)` agrega una fila. `SELECT * FROM tabla` muestra todo. Cada sentencia termina con `;`.
 
+En la tabla: `INTEGER` es un entero, `TEXT` un texto, `PRIMARY KEY` marca la **clave primaria** (el dato que identifica cada fila, sin repetirse) y `NOT NULL` obliga a que el dato esté.
+
 #### Desafío
 Agregá a Baldo, de 55 años, con un `INSERT`.
 
@@ -1208,6 +1214,8 @@ En la tabla de cargamentos, casi todo sale del Puerto. —Que la tabla lo ponga 
 
 #### Gheco sugiere
 `DEFAULT 'Puerto'` pone ese valor si el `INSERT` no dice el origen. `CHECK (stock >= 0)` rechaza los negativos. Las restricciones van en la definición de cada columna.
+
+`UNIQUE` («único») no deja que dos filas tengan el mismo valor en esa columna.
 
 #### Desafío
 Completá el valor por defecto del origen: 'Puerto'.
@@ -2058,6 +2066,8 @@ Los barcos están en una tabla y los cargamentos en otra. La Oráculo pide cada 
 #### Gheco sugiere
 `JOIN cargamento c ON c.barco_id = b.id` une cada cargamento con el barco cuyo `id` coincide. Con `LEFT JOIN`, los barcos sin cargamentos también aparecen, con `NULL`.
 
+En la tabla, `REFERENCES barco(id)` dice que `barco_id` apunta al `id` de un barco: es una **clave foránea**.
+
 #### Desafío
 Completá la condición del `JOIN`: el barco del cargamento.
 
@@ -2760,6 +2770,8 @@ En el cuarto piso, la base trabaja sola: pasa nombres a mayúsculas, redondea pr
 #### Gheco sugiere
 `COALESCE(oficio, 'sin oficio')` devuelve el oficio, o el texto por defecto si es `NULL`. `UPPER` pasa a mayúsculas. Estas funciones existen igual en PostgreSQL.
 
+`UPPER(texto)` lo pasa a mayúsculas y `ROUND(numero, 2)` lo redondea a dos decimales.
+
 #### Desafío
 Completá el `COALESCE` para los que no tienen oficio.
 
@@ -2873,6 +2885,8 @@ Cada vez que se vende algo, alguien tiene que acordarse de bajar el stock. En la
 
 #### Gheco sugiere
 Un trigger se dispara con un `INSERT`, `UPDATE` o `DELETE`. Adentro, `NEW` es la fila que acaba de entrar: `UPDATE producto SET stock = stock - NEW.cantidad WHERE id = NEW.producto_id`. En PostgreSQL se escribe distinto (una función PL/pgSQL y después el trigger), pero la idea es la misma.
+
+Lo que hace el mecanismo va entre `BEGIN` («empezar») y `END` («terminar»).
 
 #### Desafío
 Completá el `UPDATE` del trigger: restá la cantidad vendida.
@@ -3676,6 +3690,8 @@ El programa de Java lee el resultado de la consulta columna por columna, **por n
 
 #### Gheco sugiere
 Con `AS` se le pone nombre a cada columna del resultado: `COUNT(*) AS cantidad`. Ese es el nombre que usa `rs.getInt("cantidad")` en Java, y el que muestran los metadatos.
+
+`SUM(kilos)` **suma** los kilos de cada grupo, como `COUNT(*)` los cuenta.
 
 #### Desafío
 Poné el alias `cantidad` a la cuenta.

@@ -1130,6 +1130,8 @@ useEffect(() => {
 
 Con `[aviso]`, corre cada vez que cambia el aviso. La limpieza cancela la espera si llega un aviso nuevo antes.
 
+`clearTimeout(id)` **cancela** una espera de `setTimeout` que todavía no se cumplió.
+
 #### Desafío
 Completá el efecto para que el aviso se borre a los 2 segundos.
 

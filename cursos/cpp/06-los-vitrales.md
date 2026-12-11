@@ -4733,6 +4733,8 @@ Este junta todo el capítulo, en consola:
 - `Taller` guarda `std::unique_ptr<Maquina>`, no acepta códigos repetidos y ordena con una lambda;
 - guardar y cargar con `;`, el tipo primero (para que la fábrica sepa qué crear al cargar).
 
+En `buscar` aparece `const_iterator`: un iterador que **solo lee**, sin poder cambiar lo que señala (por eso la función puede ser `const`).
+
 #### Desafío
 El modelo de TallerExpress, en consola. Escribí la jerarquía (`Maquina` abstracta, `Automata`, `Telar` y `Grua`, con el `operator<<` amigo), la fábrica y la clase `Taller`. El programa lee órdenes de la entrada hasta que se terminen:
 

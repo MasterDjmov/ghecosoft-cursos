@@ -1263,6 +1263,8 @@ El juego del Atlas busca cuatro elementos en la página. En lugar de preguntar p
 #### Gheco sugiere
 Una función genérica con restricción: `T extends Element` (cualquier elemento de la página). Busca con `querySelector<T>`, y si no encuentra nada, lanza un error que dice qué selector falta. Así nunca devuelve `null`.
 
+`HTMLSpanElement` es el tipo de un `<span>`.
+
 #### Desafío
 Completá la línea que corta si no encontró el elemento.
 

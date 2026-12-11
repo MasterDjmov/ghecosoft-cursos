@@ -1100,6 +1100,8 @@ Para mostrar de a 3 por página, `array_slice($barcos, inicio, 3)` corta un peda
 
 Si piden una página menor que 1 o mayor que la última, se usa la primera (o la última).
 
+`ceil` redondea **para arriba** (10 barcos de a 3 son 4 páginas), y `min` y `max` dan el menor y el mayor: así la página pedida nunca se sale de 1 a la última.
+
 #### Desafío
 Mostrá la página pedida, cuidando que exista.
 
@@ -4601,6 +4603,8 @@ $huella = password_hash($clave, PASSWORD_DEFAULT);
 
 Para entrar, se compara lo que escribió con la huella: `password_verify($escrita, $huella)` da `true` si coincide.
 
+`PASSWORD_DEFAULT` le dice a `password_hash` que use la forma de cifrar que PHP recomienda hoy.
+
 #### Desafío
 Guardá la huella en lugar de la contraseña y comprobá los dos intentos.
 
@@ -5698,6 +5702,8 @@ Para guardar datos en un archivo, una forma fácil es **JSON**, un formato de te
 Guardá con `file_put_contents` y leé con `file_get_contents`. Después buscá el registro que dice «para quien llegue».
 
 `str_contains($texto, 'quien llegue')` dice si el texto **contiene** eso en alguna parte.
+
+En el código, `JSON_PRETTY_PRINT` escribe el JSON con sangría y renglones, fácil de leer, y `JSON_UNESCAPED_UNICODE` deja las tildes y la ñ tal cual.
 
 #### Desafío
 Guardá el registro, volvé a leerlo y encontrá la línea del robo.

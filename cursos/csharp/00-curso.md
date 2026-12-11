@@ -355,6 +355,8 @@ Programa.cs(2,27): error CS1002: Se esperaba ;
 
 El primer número es **la línea**: ahí hay que mirar. `Se esperaba ;` quiere decir que falta un punto y coma. Sin ese `;`, ninguna orden se ejecuta, ni siquiera las que estaban bien.
 
+Ese aviso lo da el **compilador**, el programa que revisa tu código y lo traduce antes de ejecutarlo. Un error de **sintaxis** es uno de escritura: falta o sobra un signo.
+
 #### Desafío
 Tocá *Ejecutar* para ver el error. Después agregá lo que falta para que el programa funcione.
 

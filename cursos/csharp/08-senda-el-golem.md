@@ -772,6 +772,8 @@ Un `byte` llega hasta `0xFF` (255). `0x1FF` son tres cifras hexa: no entra. Hace
 ushort paso = 0x1234;   // entra: cuatro cifras hexa
 ```
 
+`0x` adelante quiere decir que el número está escrito en **hexadecimal** (base 16, de `0` a `F`): `0xFF` es 255.
+
 #### Desafío
 Cambiá el tipo de `color` a `ushort`.
 
@@ -946,6 +948,8 @@ Para mirar **un** bit, se hace `&` con una máscara que tiene solo ese bit, y se
 int luces = 0b1010;
 bool segunda = (luces & 0b0010) != 0;   // True, aunque haya otras prendidas
 ```
+
+`0b` adelante quiere decir que el número está escrito en **binario** (solo ceros y unos): `0b0110` es 6, con los bits 1 y 2 prendidos.
 
 #### Desafío
 Cambiá la pregunta para que use la máscara: `(banderas & 0b0100) != 0`.
@@ -1388,6 +1392,8 @@ string[] partes = "la, si; do".Split([',', ';', ' '], StringSplitOptions.RemoveE
 // "la", "si", "do"
 ```
 
+`StringSplitOptions.RemoveEmptyEntries` le dice a `Split` que tire los pedazos **vacíos** (los que quedan entre dos separadores seguidos).
+
 #### Desafío
 Partí `orden` por espacios **y** comas, sacando los vacíos.
 
@@ -1612,6 +1618,8 @@ Nova quiere que Axón sume 5 tres veces, con un bucle: CX cuenta hacia abajo y `
 ```csharp
 bool apagada = (banderas & Bandera.Signo) == 0;   // == 0: el bit no está
 ```
+
+En el código, `continue` salta a la **próxima vuelta** del bucle sin hacer lo que queda de esta.
 
 #### Desafío
 En el `JNZ`, cambiá `!= 0` por `== 0`.

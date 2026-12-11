@@ -2777,6 +2777,8 @@ def doble(n: int) -> int:
 
 `n: int` anota que el parámetro **debería** ser un entero, y `-> int` que la función devuelve un entero. Python no lo comprueba al ejecutar: es una ayuda para quien lee el código y para el editor.
 
+La comprobación usa `curar.__annotations__`: Python guarda las anotaciones de cada función ahí, en un diccionario. No hace falta tocarlo.
+
 #### Desafío
 Anotá lo que devuelve `curar`.
 

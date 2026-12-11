@@ -3619,6 +3619,8 @@ Hay dos sellos con el mismo código, «A-7». Son dos objetos distintos, pero va
 
 `o instanceof Sello` pregunta si el objeto `o` es un `Sello`: así se sabe si se lo puede comparar.
 
+`@Override` («sobrescribir»), arriba de `equals`, avisa que ese método **reemplaza** al que ya venía de `Object`. Si te equivocás en el nombre, el compilador te lo marca.
+
 #### Desafío
 Completá el `return` de `equals`: iguales si tienen el mismo código.
 

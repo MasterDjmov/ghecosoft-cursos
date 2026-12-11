@@ -3368,6 +3368,8 @@ for (int i = 0; i < BALAS; i++) {
 ```
 Solo cuenta si **los dos** están vivos. El robot va a llevar el biplano debajo del primer globo y disparar.
 
+`SDL_HasRectIntersectionFloat(&a, &b)` dice si dos rectángulos se **tocan**: es la colisión.
+
 #### Desafío
 Hacé que una bala que toca un enemigo apague a los dos y sume 10 puntos.
 

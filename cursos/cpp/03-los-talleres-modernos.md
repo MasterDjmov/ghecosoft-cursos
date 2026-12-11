@@ -326,6 +326,8 @@ for (const auto& [nombre, edad] : alumnos)
 
 Los nombres entre corchetes se asignan en **orden**: el primero recibe el `first` y el segundo el `second`. Si los ponés al revés, cada nombre tiene el dato del otro.
 
+`std::pair` viene de `#include <utility>`.
+
 #### Desafío
 Poné los nombres en el orden correcto.
 
@@ -5991,6 +5993,8 @@ Guardá ruta y tamaño de cada archivo y ordená. Para mostrar la ruta corta, `r
 
 En el código: `fs::path` es una ruta de archivo; `fs::exists(ruta)` dice si existe, y `e.is_regular_file()` dice si es un archivo común (y no una carpeta).
 
+Arriba, `namespace fs = std::filesystem;` le pone un **apodo** corto al espacio de nombres, para escribir `fs::path` en vez de `std::filesystem::path`. Y `std::uintmax_t` es el entero sin signo más grande que hay: el tipo que usa `file_size` para los bytes.
+
 #### Desafío
 Cada línea de la entrada trae `carpeta archivo contenido`. Creá cada archivo dentro
 de `archivo_ciudadela/<carpeta>/` con ese contenido (creando las carpetas que
@@ -6120,6 +6124,8 @@ En un archivo **binario**, cada objeto ocupa siempre los mismos bytes, así que 
 Por eso el nombre va en un `char[20]` y no en un `std::string`: el objeto tiene que ser de tamaño fijo. La cantidad de miembros es el tamaño del archivo dividido `sizeof(Miembro)`.
 
 Cosas nuevas del código: `std::ios::ate` abre el archivo parado al **final**; `f.tellg()` dice en qué byte está, así que el tamaño dividido el de un miembro da cuántos hay; y `reinterpret_cast<char*>(&m)` deja ver el objeto como bytes sueltos, que es lo que piden `read` y `write`.
+
+Para copiar el nombre al `char[20]`: `nombre.c_str()` da el texto del `std::string` como un arreglo de `char`, y `std::strncpy(destino, origen, n)` (de `<cstring>`) copia **como mucho** `n` caracteres, para no pasarse del arreglo.
 
 #### Desafío
 El gremio guarda sus miembros en un archivo **binario**, `gremio.dat`. Escribí la clase `Miembro` (un nombre de hasta 19 letras en un `char[20]` y un nivel) y un programa que empiece con el archivo vacío y lea órdenes:

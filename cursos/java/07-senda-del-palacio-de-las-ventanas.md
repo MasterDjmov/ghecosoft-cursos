@@ -1149,6 +1149,8 @@ El panel principal del Palacio se divide como un mapa: arriba el título, abajo 
 
 `java.awt.BorderLayout` (de AWT, la parte más vieja de las ventanas de Java) acomoda los componentes en cinco zonas: norte, sur, este, oeste y centro.
 
+`panel.getLayout()` devuelve el acomodador del panel (en inglés, *layout*). Se escribe `(BorderLayout)` adelante para avisar de qué clase es.
+
 #### Desafío
 Agregá la barra de estado en el sur.
 
@@ -2016,6 +2018,8 @@ En la armería, el escribiente no deja escribir el arma: la elige de una **lista
 #### Gheco sugiere
 Un combo puede guardar **objetos**: muestra su `toString()` y `getSelectedItem()` devuelve el objeto entero, con todos sus datos. Hay que castearlo: `(Arma) modelo.getSelectedItem()`.
 
+En el código, `modelo.getElementAt(1)` da el elemento de la posición 1 del combo.
+
 #### Desafío
 Leé el arma elegida del modelo.
 
@@ -2095,6 +2099,8 @@ El pedido es para infantería **o** para caballería, nunca las dos. Zed tilda l
 Los `JRadioButton` agrupados en un `ButtonGroup` se excluyen: si se marca uno, se desmarca el otro. Sin el grupo, se pueden marcar los dos.
 
 `casilla.isSelected()` dice si una casilla o botón de opción está marcado.
+
+Y `setSelected(true)` lo marca desde el código.
 
 #### Desafío
 Agregá el segundo botón al grupo.
@@ -4211,6 +4217,8 @@ El menú del salón del trono tiene atajos de teclado: Ctrl+S guarda, Ctrl+N abr
 #### Gheco sugiere
 Un `JMenuItem` lleva su atajo con `setAccelerator(KeyStroke.getKeyStroke("control S"))`. `getAccelerator()` lo devuelve.
 
+`JMenu` es un menú de la barra (como «Archivo»), y cada `JMenuItem`, una opción adentro.
+
 #### Desafío
 Poné el atajo «control N» en el ítem «Nueva ficha».
 
@@ -5293,6 +5301,8 @@ El registro le pide a la Bóveda diez mil viajeros y la ventana se congela. —E
 #### Gheco sugiere
 Un `SwingWorker` hace la tarea lenta en `doInBackground()`, en otro hilo, mientras el hilo de eventos sigue atendiendo. `execute()` lo manda y `get()` espera su resultado.
 
+`SwingWorker<Integer, Void>`: el primer tipo es el del resultado; el segundo es el de los avances, y `Void` quiere decir que no manda ninguno.
+
 #### Desafío
 Completá el método que arranca al mensajero.
 
@@ -5458,6 +5468,8 @@ El mensajero vuelve, pero no puede tocar la ventana él mismo: solo el que atien
 `done()` corre en el **hilo de eventos** cuando la tarea termina: ahí se cambia la ventana (`etiqueta.setText(...)`). Adentro, `get()` ya tiene el resultado. Para esperar en el `main` a que eso pase, se usa un `CountDownLatch`.
 
 `listo.await()` espera hasta que el `CountDownLatch` llegue a cero, o sea, hasta que terminen las tareas que se estaban esperando.
+
+`listo.countDown()` le resta uno al `CountDownLatch`: cuando llega a cero, el `await()` deja seguir.
 
 #### Desafío
 Completá el `done()`: poné en la etiqueta «Viajeros: » y el resultado.

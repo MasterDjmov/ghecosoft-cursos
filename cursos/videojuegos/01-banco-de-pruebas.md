@@ -1030,6 +1030,8 @@ if (teclas[SDL_SCANCODE_S]) {
 ```
 El robot va a mantener la flecha derecha durante 20 cuadros.
 
+`const bool *teclas`: `const` quiere decir que el arreglo **solo se lee** (no se cambia desde el juego).
+
 #### Desafío
 Hacé que el cuadrado avance 4 píxeles por cuadro mientras la flecha derecha esté apretada.
 
@@ -1959,6 +1961,8 @@ Se juntan con `&&` («y») en un solo `return`. Por ejemplo, para saber si un n�
 
 El robot va a hacer clic en `300, 220` (adentro del botón) y a mirar su color.
 
+`static` adelante de la función quiere decir que solo se usa en este archivo.
+
 #### Desafío
 Completá la función `adentro` para que el botón se prenda (verde) al hacer clic sobre él.
 
@@ -2438,6 +2442,8 @@ deja lista para la vuelta siguiente.
 Es como medir cuánto tardaste en una vuelta a la manzana: la hora al llegar menos la hora al salir.
 
 El robot va a leer el texto de la pantalla: con `SDL_Delay(16)`, cada cuadro dura unos 16 o 17 milisegundos (16 de la espera, y un poquito más lo que tarda en dibujar).
+
+`Uint64` es un entero sin signo de 64 bits: entra un número enorme, el de los milisegundos desde que arrancó el juego.
 
 #### Desafío
 Calculá cuántos milisegundos pasaron desde el cuadro anterior y guardalo en `ms`.
@@ -4109,6 +4115,8 @@ El texto de la pantalla ya muestra el nombre con `SDL_GetGamepadName(pad)` cuand
 
 El robot va a enchufar su joystick de prueba.
 
+En el código: `SDL_Gamepad *pad` guarda el joystick conectado (empieza en `NULL`, ninguno), y `SDL_OpenGamepad(…)` lo abre cuando llega el evento de que se conectó uno. `SDL_INIT_GAMEPAD` le pide a `SDL_Init` que prenda la parte de los joysticks.
+
 #### Desafío
 Cuando se conecte un joystick, abrilo y guardalo en `pad`.
 
@@ -4254,6 +4262,8 @@ if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP)) {
 }
 ```
 El robot va a mantener apretada la cruz a la derecha durante 20 cuadros.
+
+`SDL_GAMEPAD_BUTTON_DPAD_RIGHT` es la flecha derecha de la **cruz** del joystick (*D-pad*); `SDL_GetGamepadButton` dice si está apretada.
 
 #### Desafío
 Hacé que el cuadrado avance a 240 píxeles por segundo mientras la cruz esté apretada a la derecha.
@@ -4427,6 +4437,8 @@ personaje caminaría solo. Si da menos de 0,2, se toma como 0.
 Por ejemplo, la palanca hacia arriba y abajo es `SDL_GAMEPAD_AXIS_LEFTY` (negativa hacia arriba).
 
 El robot va a llevar la palanca a la derecha durante 30 cuadros.
+
+`SDL_fabsf(x)` da el número **sin signo**: `-0.1` da `0.1`. Así la zona muerta vale para los dos lados.
 
 #### Desafío
 Leé la palanca izquierda hacia los costados, de -1 a 1, en la variable `lx`.
@@ -5666,6 +5678,12 @@ llenos, de lado a lado.
 
 El robot va a buscar dónde quedó lo cian y mirar un píxel del renglón que falta.
 
+Lo nuevo del código, ya escrito, adentro de `crear_sprite`:
+- `SDL_Texture` es una **textura**; `SDL_CreateTexture` la crea, `SDL_UpdateTexture` le copia los píxeles y `SDL_DestroyTexture` la borra al final.
+- `Uint32` es un entero sin signo de 32 bits: cada píxel es uno, con su color en hexadecimal (`0x00000000` es transparente). `SDL_PIXELFORMAT_RGBA8888` dice en qué orden van el rojo, el verde, el azul y la transparencia.
+- `sizeof` da cuántos bytes ocupa algo.
+- `SDL_SCALEMODE_NEAREST` agranda sin suavizar: los píxeles se ven cuadrados, como en los juegos viejos.
+
 #### Desafío
 Completá el renglón que falta: la gema tiene dos renglones anchos en el medio.
 
@@ -6041,6 +6059,8 @@ Para que cambie cada 250 milisegundos (cuatro veces por segundo), se usa el relo
 Con `% 3` se turnarían tres cuadros (0, 1, 2, 0, 1, 2…).
 
 El robot va a dejar pasar 20 cuadros (un poco más de 250 milisegundos) y mirar qué dibujo quedó.
+
+Los colores se escriben en hexadecimal, con `0x` adelante: `0xFFDC00FF` es rojo `FF`, verde `DC`, azul `00` y transparencia `FF` (nada transparente). Un amarillo.
 
 #### Desafío
 Hacé que `cual` valga 0 o 1, cambiando cada 250 milisegundos.
@@ -6634,6 +6654,8 @@ pitido(parlante, 262, 1.0f);   /* un do, durante un segundo */
 El `f` del final dice que el número es `float`.
 
 El robot no tiene oídos, pero se da cuenta de si el juego mandó algo al parlante.
+
+Lo nuevo del código, ya escrito: `SDL_AudioSpec` dice cómo es el sonido (`SDL_AUDIO_F32`: cada muestra es un `float`), `SDL_OpenAudioDeviceStream` abre el parlante, `SDL_ResumeAudioStreamDevice` lo pone en marcha y `SDL_DestroyAudioStream` lo cierra. Adentro de `pitido`, `SDL_malloc` pide memoria para el sonido, `SDL_sinf` (el seno) dibuja la onda y `SDL_free` devuelve la memoria.
 
 #### Desafío
 Hacé sonar un pitido de 440 Hz durante medio segundo al arrancar.
@@ -7901,6 +7923,8 @@ Cuando llega a 0 (o se pasa un poquito, `tiempo <= 0`): se deja en 0 justo y se 
 `terminado = true;`. El cartel de FIN ya se dibuja cuando `terminado` es `true`.
 
 El robot va a dejar pasar 650 cuadros (un poco más de 10 segundos del reloj de mentira).
+
+`SDL_ceilf(x)` redondea **para arriba**: `2.3` segundos se muestran como `3`.
 
 #### Desafío
 Descontá el tiempo con `dt` y, al llegar a 0, terminá el juego.

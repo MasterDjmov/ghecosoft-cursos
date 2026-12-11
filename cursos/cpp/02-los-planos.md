@@ -4220,6 +4220,8 @@ Un complejo se escribe `a + bi`. Las cuentas:
 
 `<<` muestra el signo de la parte imaginaria (`3 + 2i` o `1 - 4i`) y `>>` lee dos enteros.
 
+En el código, `std::istream` es el tipo de una entrada (como `std::cin`), y `std::ostream`, el de una salida (como `std::cout`): `operator>>` recibe la entrada y la devuelve, para que se puedan encadenar.
+
 #### Desafío
 Escribí la clase `Complejo` (parte real e imaginaria, enteras y **privadas**) con los operadores `+`, `-`, `*` y `==` como funciones **amigas**, y también `<<` (que muestre `3 + 2i` o `1 - 4i`) y `>>` (que lea dos enteros).
 

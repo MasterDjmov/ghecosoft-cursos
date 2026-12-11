@@ -473,6 +473,8 @@ Una **variable** guarda un valor con nombre: `:root { --vidrio-misterio: #7c3aed
 
 `padding` es el espacio **de adentro**, entre el borde y el contenido. Las medidas: `px` son píxeles; `rem` es relativo al tamaño de letra de la página (`1rem` es una letra normal), así crece si el usuario agranda la letra.
 
+`border: 4px solid` es un **borde** de 4 píxeles, de línea llena (`solid`).
+
 #### Desafío
 El color `#7c3aed` lo vamos a guardar en una **variable**, para usarlo por su nombre.
 
@@ -2394,6 +2396,8 @@ Teo quiere una tarjeta de perfil para su puesto en la cornisa: la cara a un lado
 #### Gheco sugiere
 `display: flex` pone a los hijos en fila; `align-items: center` los centra en vertical y `gap`, separa. `flex: 1` hace que un hijo ocupe el espacio que sobra, y `flex-shrink: 0` que la imagen no se achique.
 
+`text-decoration: none` le saca el **subrayado** a un enlace.
+
 #### Desafío
 Una tarjeta de perfil con la foto a la izquierda, los datos en el medio y un enlace a la derecha. Escribí el HTML **adentro del `<body>`** y el CSS en el `<style>`.
 
@@ -3324,6 +3328,8 @@ Teo juntó insignias de todos los encargos y las quiere mostrar en una vitrina.
 `repeat(auto-fill, minmax(6rem, 1fr))` arma tantas columnas como entren, de al menos 6rem. `aspect-ratio: 1` las hace cuadradas y `grid-column: span 2` hace que una ocupe dos columnas.
 
 `place-items: center` centra el contenido de una grilla en las dos direcciones a la vez.
+
+`1fr` es «una parte del espacio que sobra», y `list-style: none` le saca las viñetas a la lista.
 
 #### Desafío
 Una galería de insignias cuadradas, con una que ocupa el doble. Escribí el HTML **adentro del `<body>`** y el CSS en el `<style>`.

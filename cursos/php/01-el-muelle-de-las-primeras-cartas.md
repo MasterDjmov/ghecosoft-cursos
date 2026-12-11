@@ -3847,6 +3847,8 @@ Una cadena de `if` / `elseif` por rangos de edad, de menor a mayor: como PHP ent
 
 Para validar que la edad sea un entero: `filter_var($edad, FILTER_VALIDATE_INT)` (devuelve `false` si no lo es) o `ctype_digit($edad)` (si son todos dígitos). El 20 % de descuento: pagar el 80 %, `$tarifa * 0.8`.
 
+En el código, `exit(1)` **corta** el programa ahí mismo (el `1` avisa que terminó con un problema).
+
 #### Desafío
 El ferry del Puerto cobra según la **edad** del pasajero:
 
@@ -5713,6 +5715,8 @@ Para ordenar un array con claves:
 - `arsort($v)` ordena por **valor**, de mayor a menor.
 
 Para cambiar los valores adentro de un `foreach`, recorrelo **por referencia**, con `&`: `foreach ($stock as $producto => &$cantidad)`. Sin el `&`, cambiarías una copia.
+
+`array_key_first($stock)` da la **primera clave** del arreglo (después de ordenarlo, la del que más tiene), y `max($stock)`, el valor más grande.
 
 #### Desafío
 La bodega tiene este stock: `harina` 40, `sal` 12, `yerba` 25, `aceite` 7,
@@ -7649,6 +7653,8 @@ Ejecutalo y leé cada error. Hay errores que no avisan: para esos, `var_dump` de
 
 Arreglá de a uno y explicá cada arreglo en un comentario.
 
+En `function promedioDeCargas(array $cargas): float`, `array` es el tipo del parámetro (un arreglo) y `: float`, el de lo que devuelve (un número con decimales).
+
 #### Desafío
 Este programa tiene **cuatro errores** que lo hacen fallar o mostrar resultados
 equivocados (no hace falta separarlo en archivos). Ejecutalo, leé cada mensaje,
@@ -8356,6 +8362,8 @@ La Sirena canta su última mentira, la más larga: un manifiesto de carga lleno 
 Una función `kilosValidos(array $carga): ?int` que devuelva el peso si es un entero positivo, o `null` si no. El `?` antes de `int` quiere decir «un `int` o `null`».
 
 Con `strict_types` y `===`, ninguna conversión pasa callada.
+
+`ctype_digit($texto)` dice si el texto tiene **solo dígitos** (del 0 al 9).
 
 #### Desafío
 Completá la función y sumá solo las cargas válidas, avisando cuáles se rechazan.

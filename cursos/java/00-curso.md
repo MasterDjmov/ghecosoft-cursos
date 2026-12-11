@@ -484,6 +484,8 @@ Hay errores que el compilador no ve, porque el programa está bien escrito: apar
 
 Java muestra un *stack trace*: dice **qué** pasó (por ejemplo, `ArithmeticException: / by zero`, «dividiste por cero») y en **qué línea**. Dividir un número entero por 0 provoca ese error: fijate entre cuántos se reparte.
 
+En el código, `int` es el tipo de los números **enteros** (sin coma). Los tipos están en R01.
+
 #### Desafío
 Que el peaje se reparta entre los 4 viajeros de la fila.
 

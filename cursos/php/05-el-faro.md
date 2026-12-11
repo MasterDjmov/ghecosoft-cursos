@@ -2126,6 +2126,8 @@ foreach (cajones(5) as $c) { ... }
 
 Con millones de datos, ahorra mucha memoria.
 
+Una función que usa `yield` devuelve un `Generator` («generador»): entrega los valores de a uno, a medida que se piden. `get_debug_type($c)` dice de qué tipo es un valor.
+
 #### Desafío
 Convertí la función en un generador que entregue de a un cajón.
 
@@ -2402,6 +2404,8 @@ El servidor del Faro guarda un registro de accesos larguísimo. Si lo cargás en
 Un generador entrega un renglón por vez, sin cargar todo el archivo en memoria.
 
 Los generadores se pueden **encadenar**: `parsear(renglones())`, y después otro que filtre. Cada uno recibe un `iterable` (cualquier cosa que se pueda recorrer) y produce el suyo.
+
+En el código, `reset($porRuta)` da el **primer valor** del arreglo (el de la primera clave).
 
 #### Desafío
 El servidor del Faro guarda un registro de accesos con un renglón por pedido:
@@ -3087,6 +3091,8 @@ El correo de otro puerto manda paquetes para registrar en JSON. Uno llegó roto,
 Lo que mandan a la API viene como texto JSON. `json_decode($cuerpo, true)` lo convierte en array.
 
 Si da `null` y el cuerpo no era `null`, el JSON está roto: se responde **400** («pedido mal armado») con el motivo.
+
+`is_array($datos)` pregunta si `$datos` es un arreglo: si el JSON vino roto o no es una lista, no lo es.
 
 #### Desafío
 Rechazá con 400 el cuerpo roto y registrá el bueno.
@@ -4067,6 +4073,8 @@ El ingeniero del Faro revisaba la lámpara a mano cada noche. Un día se enferm�
 Una **prueba** (*test*) es un pedacito de código que revisa que una función dé lo que tiene que dar. Si mañana cambiás la función, las corrés y sabés al instante si rompiste algo.
 
 En el navegador no hay PHPUnit (la herramienta de pruebas de PHP), así que acá armamos la idea con una función `afirmar($esperado, $real, $nombre)` que dice «ok» o «FALLA». En tu compu, las misiones usan PHPUnit de verdad.
+
+`var_export($valor, true)` escribe el valor como se escribiría en PHP (`true`, `'hola'`, `[1, 2]`), para mostrar bien qué se esperaba y qué dio.
 
 #### Desafío
 Completá `afirmar` y encontrá la prueba que falla.
@@ -6286,6 +6294,8 @@ Para que los barcos de verdad vean el sistema, hay que llevarlo a la costa. Elef
 
 #### Gheco sugiere
 Antes de subir un sitio, se revisa una lista de chequeo. Recorré la lista contra lo que está preparado y mostrá lo que falta.
+
+`array_diff($lista, $listo)` da lo que está en `$lista` y **no** está en `$listo`.
 
 #### Desafío
 Mostrá qué falta para poder subir.

@@ -1968,6 +1968,8 @@ Para manejar al gólem sin subirse, Rigel arma un **panel** en la pared: un bot�
 #### Gheco sugiere
 La lámpara toma el color de una clase CSS con el nombre del estado: `lampara.className = maquina.actual`. Falta esa línea en `pintar`.
 
+`querySelectorAll('…')` busca **todos** los elementos que coinciden (no solo el primero), y `elemento.dataset` lee sus atributos `data-…` (`data-nivel` es `dataset.nivel`). `HTMLDivElement` es el tipo de un `<div>`.
+
 #### Desafío
 Completá la línea de la lámpara.
 

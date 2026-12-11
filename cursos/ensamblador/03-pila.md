@@ -3569,6 +3569,8 @@ Gheco ya escribió la macro `imprimir`. Nova solo tiene que **usarla** con el te
 #### Gheco sugiere
 Escribí el nombre de la macro y, al lado, la variable del texto: `imprimir saludo`.
 
+Una **macro** es un atajo: un bloque de órdenes con nombre, escrito entre `nombre macro` y `endm` («fin de la macro»). Donde escribís su nombre, el ensamblador copia esas órdenes.
+
 #### Desafío
 Completá la línea para que el ojo muestre el saludo.
 
@@ -6058,6 +6060,8 @@ recompensa: xp 20, oro 20
 #### Gheco sugiere
 El interruptor **IF** dice si el Gólem atiende las interrupciones del hardware. **`cli`** lo apaga (nadie interrumpe) y **`sti`** lo vuelve a prender. Se ponen alrededor de lo que no puede quedar a medias: es la idea de una **sección crítica**, como el `lock` de Java o C#.
 
+`SS` es el registro del **segmento de la pila**: dice dónde está la pila. Mudarla es cambiar SS y SP, y por eso va entre `cli` y `sti`.
+
 #### Desafío
 Completá las dos órdenes: la que apaga las interrupciones antes de mudar la torre y la que las vuelve a prender después. Al final, SP tiene que quedar en **80h** e IF en **1**.
 
@@ -6954,6 +6958,8 @@ recompensa: xp 15, oro 15
 La función **25h** de DOS escribe la tarjeta: la campana va en **AL** y la dirección de la rutina en **DS:DX**. Como la rutina vive en el código, DS tiene que ser **CS** mientras tanto (por eso el `push ds` / `pop ds` alrededor).
 
 `mov ax, 2560h` pone AH = 25h y AL = 60h de una vez.
+
+La rutina termina con `iret` («volver de la interrupción»), no con `ret`: además de volver, recupera las banderas que se guardaron al llamarla.
 
 #### Desafío
 Completá la campana (en AX) y el desplazamiento de la rutina (en DX), para que cada `int 60h` muestre `Din! ` y el ojo diga `Din! Din! `.

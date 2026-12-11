@@ -104,6 +104,8 @@ Rigel abre un cajón vacío en su mesa de trabajo y lo rotula **calibre.ts**. La
 #### Gheco sugiere
 `ok` arma el objeto con `ok: true` y el valor. Como el nombre del campo y de la variable es el mismo, alcanza con escribir `valor`.
 
+`Math.sqrt(n)` da la **raíz cuadrada**.
+
 #### Desafío
 Completá el `return` de `ok`.
 
@@ -332,6 +334,8 @@ El tablero del Mirador muestra el volumen del silbato. Si la configuración guar
 
 #### Gheco sugiere
 `valorO` saca el valor si lo hay; si no, devuelve el repuesto. El repuesto es del mismo tipo `T` que el valor.
+
+`Number.isInteger(n)` dice si el número es **entero** (sin decimales).
 
 #### Desafío
 Completá el `return` de `valorO`.
@@ -740,6 +744,8 @@ Astrea quiere saber, solo mirando un validador, qué tipo devuelve. Rigel escrib
 
 #### Gheco sugiere
 Esta misión no se ejecuta: el compilador revisa los tipos. `DeValidador<V>` pregunta si `V` es un validador de algo; si sí, llama `T` a ese algo y lo devuelve. Cuando lo escribas bien, las tres líneas de abajo compilan.
+
+`infer T` quiere decir «adiviná ese tipo y llamalo `T`»: solo va adentro de un `extends … ? … : …`.
 
 #### Desafío
 Escribí el tipo `DeValidador`.
@@ -1175,6 +1181,8 @@ El formulario tiene un desplegable con los tres turnos. Para el programa, lo ele
 
 #### Gheco sugiere
 `TURNOS.includes(x)` no anda directo: `includes` de un `readonly Turno[]` pide un `Turno`. Se usa `TURNOS.some((t) => t === x)`, que acepta cualquier texto.
+
+`HTMLSelectElement` es el tipo de un `<select>`, la lista desplegable.
 
 #### Desafío
 Completá el guardia `esTurno`.

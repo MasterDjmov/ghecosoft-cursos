@@ -306,6 +306,8 @@ Se pregunta de lo más particular a lo más general:
 2. `error instanceof Error` (cualquier error común);
 3. lo que queda: algo que no es un error (`String(error)` lo muestra igual).
 
+`else` («si no») va después de un `if`: lo que se hace cuando la condición no se cumple.
+
 #### Desafío
 Completá la segunda pregunta.
 
@@ -455,6 +457,8 @@ Rigel usa el resultado sin mirar si salió bien. Un **esqueleto** se mete en el 
 
 #### Gheco sugiere
 Si salió mal, el resultado no tiene `valor`: por eso el compilador no deja leerlo sin preguntar (`TS2339`). Adentro de `if (r.ok)`, ya se puede.
+
+`parseInt(texto)` convierte un texto en un número entero (`'42'` da `42`; si no puede, da `NaN`, «no es un número»).
 
 #### Desafío
 Mostrá el valor solo si salió bien y, si no, el error.
@@ -725,6 +729,8 @@ Una función `async` devuelve una **promesa** de lo que hace `return`. Si devuel
 ```ts
 async function abrirGajo(n: number): Promise<string> { … }
 ```
+
+En el código: `setTimeout(función, ms)` llama a la función cuando pasan esos milisegundos, y `await` («esperar») espera a que una promesa se cumpla antes de seguir. `await` solo va adentro de una función `async`.
 
 #### Desafío
 Completá el tipo de lo que devuelve `abrirGajo`.
@@ -1173,6 +1179,8 @@ const datos: unknown = await respuesta.json();
 ```
 
 y se valida con un guardia antes de devolverlo. Así la función puede prometer `Promise<Clima>` de verdad.
+
+`fetch('/puerto/clima')` («ir a buscar») le pide datos a esa dirección; acá contesta el Puerto, un servidor de mentira. Como tarda, se espera con `await`.
 
 #### Desafío
 Completá la línea que lee el JSON como `unknown`.
@@ -1662,6 +1670,8 @@ Rigel quiere que el cartel del tablero diga *Cúpula abierta*. El compilador no 
 if (cartel) cartel.textContent = 'Cúpula abierta';
 ```
 
+`document` es la página entera, y `document.querySelector('#cartel')` busca el elemento con `id="cartel"`. `textContent` es el texto que tiene adentro.
+
 #### Desafío
 Agregá la pregunta antes de usar el cartel.
 
@@ -1805,6 +1815,8 @@ El botón grande del tablero tiene que abrir un gajo por cada vez que lo tocan, 
 `boton?.addEventListener(…)`: el `?.` hace que, si el botón no está, no pase nada (en vez de romper).
 
 Adentro, el cartel puede no estar: también se pregunta.
+
+`HTMLButtonElement` es el tipo de un `<button>`. Cada etiqueta tiene el suyo: `HTMLInputElement`, `HTMLParagraphElement` (`<p>`)…
 
 #### Desafío
 Completá lo que pasa en cada click: sumar un gajo y mostrarlo.
@@ -1968,6 +1980,8 @@ Astrea quiere pedir piezas desde el tablero: escribe la pieza y la cantidad, y a
 
 #### Gheco sugiere
 El envío de un formulario es un `SubmitEvent`. Con `e.preventDefault()` no se recarga la página. Cada `input` se busca con su tipo (`HTMLInputElement`), y `value` es texto: la cantidad se convierte con `Number`.
+
+`HTMLFormElement` es el tipo de un `<form>`, y `querySelector<HTMLFormElement>('…')` le dice al compilador qué tipo de elemento va a encontrar.
 
 #### Desafío
 Completá el tipo de los dos `input`.
@@ -2306,6 +2320,10 @@ if (!ctx) throw new Error('Este navegador no dibuja en 2D');
 
 Después, `ctx` ya es un `CanvasRenderingContext2D`.
 
+`ctx.fillStyle` elige el color de relleno y `ctx.fillRect(x, y, ancho, alto)` pinta un rectángulo lleno.
+
+`HTMLCanvasElement` es el tipo de un `<canvas>`, el **lienzo** donde se dibuja con código.
+
 #### Desafío
 Agregá la pregunta por el pincel.
 
@@ -2468,6 +2486,8 @@ e.x += e.vx * dt;
 ```
 
 Acá el pincel se guarda en una constante con su tipo (`pincel`), para usarlo adentro de la función sin problemas.
+
+`ctx.clearRect(x, y, ancho, alto)` **borra** ese pedazo del lienzo, y `Math.round` redondea al número entero más cercano.
 
 #### Desafío
 Completá el tipo del parámetro `ahora`.
@@ -2684,6 +2704,8 @@ Astrea quiere guiar una estrella por el lienzo con las flechas del teclado, para
 
 #### Gheco sugiere
 Las teclas apretadas se guardan en un `Set<string>`: `keydown` las agrega y `keyup` las saca. En cada cuadro, si está la flecha derecha, la estrella avanza.
+
+En un `Set`, `has(x)` pregunta si está y `delete(x)` lo saca.
 
 #### Desafío
 Completá las dos líneas del teclado.
@@ -3424,6 +3446,8 @@ abrir(gajo: number): string { … }
 ```
 
 El decorador ya está escrito: solo hay que pegarlo.
+
+Adentro del decorador, `original.call(this, ...args)` llama al método original con el mismo objeto (`this`) y los mismos argumentos.
 
 #### Desafío
 Poné el decorador arriba del método `abrir`.

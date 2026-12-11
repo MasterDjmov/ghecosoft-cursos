@@ -386,6 +386,8 @@ int entero = (int) 4.9;   // 4
 
 Ojo: `(int)` **corta** los decimales, no redondea. Para redondear está `Math.round(x)`.
 
+`(int) harina` es un **casting** («conversión»): pasa el número a `int` y le corta los decimales.
+
 #### Desafío
 Convertí el peso a entero (cortando) para el cajón de enteros.
 
@@ -3134,6 +3136,8 @@ Un tahúr gana todas las partidas de dados. Zed, que de trampas sabe, sospecha.
 `new Random(semilla)` da siempre la misma secuencia para la misma semilla. `nextInt(6) + 1` es un dado de 6 caras.
 
 `Math.max(a, b)` devuelve el mayor de dos, para saber cuál fue la tirada más alta.
+
+`Long.parseLong(texto)` convierte un texto en un número `long` (`"42"` da `42`), y `trim()` le saca los espacios de las puntas.
 
 #### Desafío
 Un tahúr de la frontera juega a los dados. Pedí la **semilla** de la partida (un

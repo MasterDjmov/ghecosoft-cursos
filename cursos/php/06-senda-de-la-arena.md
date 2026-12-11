@@ -3442,6 +3442,8 @@ Dicen que el Campeón no es una persona sino un juego perfecto, hecho por una pr
 #### Gheco sugiere
 `mt_srand(7)` fija la semilla: así el juego varía las jugadas, pero siempre de la misma forma (y se puede probar). El Campeón aprende la jugada más repetida; si Nilo no repite, no la adivina.
 
+`mt_rand(0, $n)` da un número entero **al azar** entre 0 y `$n`.
+
 #### Desafío
 Completá el combate con las jugadas al azar con semilla.
 

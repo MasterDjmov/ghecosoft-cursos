@@ -277,6 +277,8 @@ Una palanca de 16 bits solo guarda de `0` a `FFFF` (65535). Si una cuenta se pas
 
 También vale para los negativos: `-1 & 0xFFFF` da `FFFF`, como en el 8086.
 
+`0xFFFF` es un número escrito en **hexadecimal** (base 16, con `0x` adelante): vale 65535, el más grande que entra en 16 bits.
+
 #### Desafío
 `add(registro, valor)` suma a la palanca, y tanto `add` como `mov` se quedan con 16 bits (como el cuentakilómetros: después de `FFFF` vuelve a `0000`).
 

@@ -1340,6 +1340,8 @@ for (int c = 0; c < COLUMNAS; c++) {
 - `(SDL_FRect){ x, y, ancho, alto }` arma el rectángulo de una vez: `y` 80, 56 de ancho y 20 de alto.
 - `pared[c].vivo = true;` lo deja entero.
 
+En el código, `#define COLUMNAS 10` le pone nombre a un número fijo (una **constante**), y `typedef struct { … } Ladrillo;` crea el tipo `Ladrillo`, con sus datos adentro.
+
 #### Desafío
 Armá la fila de diez ladrillos con un for, al principio del programa.
 

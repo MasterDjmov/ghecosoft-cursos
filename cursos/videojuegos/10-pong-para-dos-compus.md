@@ -259,6 +259,8 @@ if (servidor != NULL && cliente == NULL) {
 Lleva `&cliente` porque la función escribe en esa variable: si entró alguien, ahí queda su conexión. El robot
 va a mirar la pantalla a los 30 cuadros.
 
+La red viene de **SDL3_net** (`NET_` adelante): `NET_Init` la prende y `NET_Quit` la apaga. Cada conexión es un `NET_StreamSocket`; `NET_ReadFromStreamSocket` lee lo que llegó y `NET_DestroyStreamSocket` corta.
+
 #### Desafío
 Abrí un servidor en el PUERTO y, en cada vuelta del bucle, fijate si alguien tocó el timbre.
 
@@ -539,6 +541,10 @@ NET_WaitUntilConnected(conexion, 3000);
 Primero se arma la dirección (`127.0.0.1` es esta misma compu: acá, la otra máquina es un hilo) y se espera a
 que esté lista. Después se toca el timbre en el `PUERTO` y se espera a que abran, hasta 3 segundos. El visitante
 puede esperar sin problema: está en su hilo, el juego sigue. El robot va a mirar a los 30 cuadros.
+
+`NET_Address` es la dirección de la otra compu; `NET_UnrefAddress` la suelta cuando ya no hace falta.
+
+`NET_ResolveHostname` convierte un nombre o un número de compu en una dirección, y los `NET_WaitUntil…` esperan a que esté lista o a que la otra compu atienda.
 
 #### Desafío
 Hacé que el visitante busque la dirección y se conecte al PUERTO del anfitrión.
@@ -1680,6 +1686,8 @@ if (n > 0) {
 - `buzon.largo += n` anota cuántas letras hay ahora.
 Abajo se ve cuántas letras hay en el buzón. El robot va a esperar a que el visitante mande todo.
 
+`NET_SUCCESS` es la respuesta de «salió bien». `SDL_strlcpy(destino, origen, tamaño)` copia un texto sin pasarse del tamaño.
+
 #### Desafío
 Leé lo que llega y guardalo al final del buzón.
 
@@ -2042,6 +2050,8 @@ for (int i = 0; i < buzon->largo; i++) {
 - Se descuentan las letras que salieron, contando el `'\n'`.
 Va en lugar de los tres `(void)`. Como `buzon` es un puntero, se usa `->`. El robot va a esperar a que llegue
 todo.
+
+`SDL_memcpy(destino, origen, n)` copia `n` bytes de un lugar de la memoria a otro.
 
 #### Desafío
 Completá sacarLinea: si hay un salto de renglón, sacá la línea entera y dejá lo que sobra para después.
@@ -6367,6 +6377,8 @@ if (conexion != NULL) {
 }
 ```
 `(Buzon){ "", 0 }` es un buzón vacío nuevo. El robot va a apretar el 1.
+
+En `main(int argc, char **argv)`: `argc` es cuántas palabras se escribieron al abrir el programa y `argv`, la lista de esas palabras; `SDL_strcmp(a, b)` compara dos textos (da 0 si son iguales). Así el juego sabe si lo abrieron como anfitrión (**host**, el que recibe). `intptr_t` es un entero del tamaño de un puntero.
 
 #### Desafío
 Con el 1, abrí la puerta y esperá; cuando alguien toque el timbre, empezá el partido como anfitrión.

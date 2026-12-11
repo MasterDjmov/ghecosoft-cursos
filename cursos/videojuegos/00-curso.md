@@ -288,6 +288,14 @@ Por ejemplo, `SDL_CreateWindowAndRenderer("Hola", 320, 200, 0, &ventana, &lapiz)
 
 Cuando termines, tocá **Comprobar**: el robot de Arcadia abre tu juego y lee el título y el tamaño de la ventana.
 
+El resto del programa ya está escrito y por ahora no hace falta tocarlo. Para que no sea un misterio:
+- `#include <SDL3/SDL.h>` trae **SDL3**, la **biblioteca** de juegos (código ya hecho para ventanas, dibujos, teclado y sonido); todo lo que empieza con `SDL_` viene de ahí.
+- `int main(void)` es donde arranca el programa, y `return 0;` avisa que terminó bien.
+- `SDL_Init` prende SDL, y `SDL_DestroyWindow` y `SDL_Quit` lo apagan al final.
+- `while (…) { … }` es el **bucle** del juego: repite lo de las llaves mientras la condición se cumpla. `bool` es el tipo que vale `true` (verdadero) o `false` (falso).
+- `SDL_PollEvent` lee los **eventos** (una tecla, cerrar la ventana…), y `if (evento.type == SDL_EVENT_QUIT)` («si») pregunta si fue cerrar.
+- `SDL_Delay(16)` espera 16 milisegundos entre cuadro y cuadro, y `NULL` quiere decir «nada».
+
 #### Desafío
 Cambiá el título de la ventana por `Ciudad Arcadia`. El tamaño queda igual.
 

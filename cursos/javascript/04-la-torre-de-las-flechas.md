@@ -2291,6 +2291,8 @@ const [pan, torta] = await Promise.all([cocinar('Pan'), cocinar('Torta')]);
 
 El `[pan, torta] =` es la desestructuración de R01: saca cada resultado del arreglo con su nombre.
 
+`performance.now()` da los milisegundos que pasaron desde que arrancó la página: sirve para medir cuánto tarda algo.
+
 #### Desafío
 Pedí las tres cosas juntas y mostrá la temperatura, cuántos puestos y cuántos héroes hay.
 

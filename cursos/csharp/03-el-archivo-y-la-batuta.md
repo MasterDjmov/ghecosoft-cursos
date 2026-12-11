@@ -1950,6 +1950,8 @@ class Bolsa<T>
 }
 ```
 
+`readonly` («solo lectura») quiere decir que `_datos` se asigna una vez, al crear el objeto, y después no se cambia por otra lista (la lista sí puede crecer).
+
 #### Desafío
 Completá `Desapilar`: tiene que devolver el último elemento y sacarlo de la lista.
 
@@ -2283,6 +2285,8 @@ static IEnumerable<string> Colores()
     yield return "azul";
 }
 ```
+
+`IEnumerable<string>` es el tipo de algo que se puede **recorrer** con `foreach`, de a un elemento.
 
 #### Desafío
 Agregá un `yield return` para que la escala termine en `Sol`.
@@ -4063,6 +4067,8 @@ Los métodos de LINQ se encadenan: cada uno trabaja sobre lo que dejó el anteri
 var tresMayores = numeros.OrderByDescending(n => n).Take(3);
 ```
 
+`OrderByDescending(n => n)` ordena de **mayor a menor**, y `Take(3)` se queda con los tres primeros.
+
 #### Desafío
 Ordená de mayor a menor puntaje, tomá los dos primeros y quedate con el nombre.
 
@@ -4211,6 +4217,8 @@ error CS1061: "Musico" no contiene una definición para "Puntaje"
 ```
 
 Mirá cómo se llama de verdad en el `record`.
+
+`orquesta.Sum(m => m.Puntaje)` **suma** el dato que elige la lambda en todos los elementos.
 
 #### Desafío
 Ensayá, leé el error y arreglá el nombre del dato.

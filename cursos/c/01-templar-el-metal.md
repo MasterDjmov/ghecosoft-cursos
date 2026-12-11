@@ -2190,6 +2190,8 @@ Adentro de la computadora, un número son **bits**: casillas que valen 0 o 1, co
 
 Para **prender** un bit sin tocar los demás se usa `|` («o» de bits): `estado | QUEMADO` deja todo como estaba y además prende el de QUEMADO.
 
+Arriba del programa, `#define DORMIDO (1 << 0)` le pone **nombre** a un valor: es una **constante**. Donde el programa dice `DORMIDO`, C pone `(1 << 0)`. Se escriben en mayúsculas para que se distingan.
+
 #### Desafío
 Encendé el bit de QUEMADO en el estado de Kira.
 

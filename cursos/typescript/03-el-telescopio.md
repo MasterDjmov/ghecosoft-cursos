@@ -2219,6 +2219,8 @@ Rigel arma el catálogo entero: registrar estrellas nuevas, actualizarlas, publi
 #### Gheco sugiere
 Todos los tipos útiles salen de la misma ficha `Estrella`. `Readonly<Estrella>` es la ficha publicada: nada se puede cambiar.
 
+`Object.freeze(objeto)` lo **congela**: ya no se le puede cambiar nada.
+
 #### Desafío
 Completá los cuatro tipos.
 
@@ -2921,6 +2923,8 @@ type Revisada = { [K in keyof Estrella]: boolean };
 
 Por cada nombre de `Estrella`, una propiedad del mismo nombre de tipo `boolean`.
 
+`Object.entries(objeto)` da una lista de pares `[clave, valor]`, para recorrerlo con `for…of`.
+
 #### Desafío
 Completá el mapped type.
 
@@ -3155,6 +3159,8 @@ type Manejadores = { [A in Accion as `al${Capitalize<A>}`]: () => string };
 ```
 
 Por cada acción, una clave `alAccion` con una función. Si falta alguna, `TS2741`.
+
+`Object.keys(objeto)` da la lista de sus **claves** (los nombres de las propiedades).
 
 #### Desafío
 Agregá el manejador que falta.

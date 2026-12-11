@@ -357,6 +357,8 @@ El segundo camino desde la Encrucijada sube a una fortaleza de piedra clara: el 
 #### Gheco sugiere
 Un array de rutas con nombre y una función `route($nombre, $parametros)` que reemplace `{id}` por el valor. En el navegador no hay Laravel: acá armamos la misma idea con PHP puro. En tu compu, las misiones usan Laravel de verdad.
 
+`rawurlencode($valor)` prepara un texto para ir en una dirección: cambia los espacios y las tildes por códigos.
+
 #### Desafío
 Escribí `route()` para armar las direcciones por nombre.
 
@@ -433,6 +435,8 @@ En el taller donde se dibujan las vistas, los guardias no dejan pasar un dato si
 Imitá el trabajo de Blade: `{{ … }}` se reemplaza por el dato escapado con `htmlspecialchars`, `{!! … !!}` por el dato tal cual.
 
 `blade` es el nombre de nuestra función de plantillas, igual que el motor de plantillas de Laravel: reemplaza `{{ … }}` por el dato escapado y `{!! … !!}` por el dato tal cual.
+
+`preg_replace_callback(patrón, función, texto)` busca el patrón y, en cada coincidencia, pone lo que devuelve la función. `use ($datos)` deja que la función use la variable `$datos` de afuera.
 
 #### Desafío
 Completá el mini-Blade para que `{{ }}` escape.
@@ -1771,6 +1775,8 @@ En el sótano del Bastión, un guardia revisa cada formulario antes de que toque
 
 #### Gheco sugiere
 Partí cada regla con `explode('|', …)` y revisá `required`, `integer` y `min:N`. En el navegador no hay Laravel: acá armamos la misma idea con PHP puro. En tu compu, las misiones usan Laravel de verdad.
+
+`array_pad($arreglo, 2, null)` **completa** el arreglo hasta 2 lugares con `null`, para que siempre haya parámetro (aunque sea `null`).
 
 #### Desafío
 Completá el validador de reglas.

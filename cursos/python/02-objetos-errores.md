@@ -662,6 +662,8 @@ class Punto:
 
 Además arma `__repr__` (cómo se muestra) y `__eq__` (comparar con `==`). Un campo con `= valor` tiene valor por defecto.
 
+`from dataclasses import dataclass` trae solo `dataclass` de la biblioteca `dataclasses`. La `@` de adelante lo pone como **decorador**: algo que se escribe arriba de una clase (o de una función) para sumarle algo hecho.
+
 #### Desafío
 Poné el decorador que falta.
 
@@ -2755,6 +2757,8 @@ with open("notas.txt", "w", encoding="utf-8") as f:
 - `with` **cierra el archivo solo** al terminar el bloque.
 
 Para leer, el modo es `"r"` (o ninguno), y se puede recorrer línea por línea con `for linea in f:`. Si el archivo no existe, abrirlo para leer lanza `FileNotFoundError`.
+
+`f.read()` («leer») lee el archivo **entero** de una vez, como un solo texto.
 
 #### Desafío
 Escribí las notas, leelas línea por línea, y atrapá el error del archivo que falta.

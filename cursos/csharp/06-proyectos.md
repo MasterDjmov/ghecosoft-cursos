@@ -2483,6 +2483,10 @@ La consulta elige el vecino más cercano a Ceci, pero **no mira si es seto**. En
 
 Leé la consulta de arriba abajo, como una receta: los cuatro vecinos, **los que no son seto**, si no queda ninguno me quedo donde estoy, y de esos, el que más me acerca.
 
+En `DistanciaA`, `Math.Abs(n)` da el número **sin signo**: la distancia, aunque la resta dé negativa.
+
+Al final, `MinBy(p => …)` da el elemento con el valor **más chico** de lo que calcula la lambda: el vecino que queda más cerca.
+
 #### Desafío
 Agregá el `Where` que descarta los setos en la consulta del guardián.
 
@@ -2635,6 +2639,8 @@ catch (JsonException)
 ```
 
 Fijate que se atrapa **solo** `JsonException`: el error que sabemos explicar. Cualquier otro, que se vea.
+
+Arriba, `const string Ruta = "record.json";` es una **constante**: un valor con nombre que no cambia nunca.
 
 #### Desafío
 Envolvé la lectura de `CargarRecord` en un `try` que atrape `JsonException` y devuelva `new Puntaje("nadie", 0)`.
@@ -3156,6 +3162,8 @@ if (cantidad > producto.Stock)
 
 El programa ya atrapa esa excepción y muestra su mensaje. Fijate que, si se lanza, el resto de `Vender` no se ejecuta: la venta no se registra a medias.
 
+`IReadOnlyList<Producto>` deja **leer** la lista de productos desde afuera, pero no cambiarla: solo la tienda la modifica.
+
 #### Desafío
 Agregá en `Vender` la regla que lanza `StockInsuficienteException` si no alcanza el stock.
 
@@ -3566,6 +3574,8 @@ if (cantidad <= 0)
 ```
 
 Mirá también cómo se prueba sin archivos: las pruebas le dan a la tienda un `RepositorioFalso`, en memoria. Y el constructor de la clase de pruebas prepara cada una, porque xUnit crea un objeto nuevo por prueba.
+
+`nameof(cantidad)` da el nombre de la variable como texto, `"cantidad"`, para que el mensaje diga qué dato estaba mal.
 
 #### Desafío
 Agregá en `Vender` la regla que rechaza las cantidades que no son positivas, para que pasen todas las pruebas.

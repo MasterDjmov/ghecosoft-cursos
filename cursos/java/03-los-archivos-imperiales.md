@@ -1706,6 +1706,8 @@ Una `List<Integer>` guarda enteros (con autoboxing). `Collections.max` y `Collec
 
 `puntajes.iterator()` da un **iterador**, que recorre la lista y permite sacar elementos mientras tanto (`it.hasNext()`, `it.next()`, `it.remove()`). Y `lista.subList(0, 3)` es el pedazo de la lista de la posición 0 a la 2.
 
+`Collections.reverse(lista)` **da vuelta** la lista: el último pasa a ser el primero.
+
 #### Desafío
 Leé puntajes enteros (uno por línea) hasta una línea vacía y guardalos en un
 `List<Integer>`. Mostrá: la lista, el promedio (un decimal), el máximo y el mínimo con
@@ -2477,6 +2479,8 @@ Para la cena de los Archivos, cada sala mandó su lista de invitados y muchos se
 #### Gheco sugiere
 Un `Set` es un conjunto: no guarda repetidos. `invitados.add(n)` devuelve `true` si lo agregó y `false` si ya estaba. `size()` dice cuántos distintos hay.
 
+`HashSet` es un `Set`: guarda cosas **sin repetir** y sin orden.
+
 #### Desafío
 Completá el método que agrega al conjunto (y devuelve si era nuevo).
 
@@ -2555,6 +2559,8 @@ Zed busca la ficha del viajero por su clave: **«el Vidriero»**. `get` devuelve
 
 #### Gheco sugiere
 `get(clave)` devuelve `null` en dos casos: si la clave **no está**, o si está **guardada con `null`**. Para distinguirlos, `containsKey(clave)`.
+
+`HashMap` es un `Map` (pares clave → valor) que no guarda ningún orden. Se trae con `import java.util.HashMap;`.
 
 #### Desafío
 Completá el método que pregunta si la clave existe.
@@ -3696,6 +3702,8 @@ Zed intenta leer el registro del Vidriero y suena una campana que dice «no se p
 
 #### Gheco sugiere
 Al lanzar una excepción nueva por culpa de otra, pasale la original como **causa**: `new RegistroException("…", e)`. Quien la atrapa la recupera con `getCause()`. En un stack trace aparece como `Caused by:`.
+
+`Throwable` («que se puede lanzar») es el tipo de todo lo que se lanza con `throw`: errores y excepciones. Por eso la causa se recibe como `Throwable`.
 
 #### Desafío
 Completá el método que recupera la excepción original.
@@ -4946,6 +4954,8 @@ La posadera quiere saber quién debe, quién se quedó más noches y los nombres
 Con lambdas y referencias a métodos se hace sin `for`: `removeIf(h -> h.pago())`, `forEach(System.out::println)`, `replaceAll(String::toUpperCase)` y `sort(Comparator.comparing(...))`.
 
 `debe.test(h)` usa el `Predicate`: le pregunta si `h` cumple la condición y devuelve `true` o `false`.
+
+`Predicate` viene de `java.util.function`, el paquete donde están los tipos de las lambdas.
 
 #### Desafío
 La posada guarda sus huéspedes en una lista de `record Huesped(String nombre, int
@@ -6676,6 +6686,8 @@ Un `Logger` anota mensajes con un **nivel**: `FINE` (detalle), `INFO` (normal), 
 
 `Logger.getLogger("archivos")` da un registro con ese nombre (de `java.util.logging`), y `log.info(...)`, `log.warning(...)` o `log.fine(...)` anotan mensajes según su importancia. El `publish` con `synchronized` de abajo es el que los recibe; `synchronized` evita que dos hilos lo usen a la vez.
 
+El método `diario()` ya está escrito y arma la salida. No hace falta entenderlo entero: un `Handler` («manejador») decide **adónde** van los mensajes (acá, `StreamHandler` los manda a `System.out`), un `Formatter` decide **cómo** se escriben, y `setUseParentHandlers(false)` evita que salgan repetidos. `System.lineSeparator()` es el fin de línea.
+
 #### Desafío
 Completá el nivel para que se vean INFO y WARNING, pero no los FINE.
 
@@ -8000,6 +8012,8 @@ En la sala vacía, el Espectro Nulo convierte los libros en nada: quien busca un
 Antes de usar lo que devuelve un mapa o una búsqueda, preguntá si es `null` (o usá `getOrDefault`, `containsKey`). Cada comando tiene que contestar algo, aunque sea «no está».
 
 `Objects.requireNonNull(codigo)` corta en el acto con un error si `codigo` es `null`: así el objeto nunca nace con datos vacíos.
+
+En el código, `catch (RuntimeException e)` atrapa las excepciones **no comprobadas**: las que Java no te obliga a declarar, como `NullPointerException`.
 
 #### Desafío
 Programá la biblioteca de los Archivos con estos comandos (uno por línea, hasta

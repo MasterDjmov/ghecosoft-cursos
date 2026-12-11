@@ -300,6 +300,8 @@ En la Catedral, el menú de la cabecera no entra en el celular. Nora propone un 
 #### Gheco sugiere
 `<details>` se abre y se cierra solo al tocar su `<summary>`. `lg:hidden` lo esconde en la compu, donde el menú ya se ve entero. El botón necesita un texto para quien no ve: `aria-label`.
 
+En el CSS del ejemplo, `transform: translateY(…)` **mueve** un elemento para arriba o para abajo sin correr a los demás.
+
 #### Desafío
 Un menú para el celular que se abre y se cierra solo, sin JavaScript. Escribí todo **adentro del `<body>`**.
 

@@ -142,6 +142,8 @@ Un pedido devuelve un `Task<string>`: la **promesa** de un texto. `await` espera
 string notas = await archivo.LeerAsync();   // sin await, sería un Task<string>
 ```
 
+`HttpClient` es el que hace los pedidos por la red; acá se lo da el Puerto con `CreateClient()`.
+
 #### Desafío
 Agregá `await` antes de `puerto.GetStringAsync("hola")`.
 
@@ -538,6 +540,8 @@ HttpResponseMessage r = await servicio.GetAsync("clima");
 Console.WriteLine($"{(int)r.StatusCode} {r.StatusCode}");   // 200 OK
 ```
 
+`HttpResponseMessage` es la **respuesta** que vuelve: trae el código (`StatusCode`) y el contenido.
+
 #### Desafío
 En vez de `Llegó la respuesta`, mostrá `Código: ` con el número y, entre paréntesis, el nombre: `$"Código: {(int)r.StatusCode} ({r.StatusCode})"`.
 
@@ -596,6 +600,8 @@ else
     Problema? p = await r.Content.ReadFromJsonAsync<Problema>();
 }
 ```
+
+`ReadFromJsonAsync<Clima>()` lee el contenido de la respuesta, que viene en JSON, y lo convierte en un `Clima`.
 
 #### Desafío
 Envolvé la lectura del barco en un `if (r.IsSuccessStatusCode)`. En el `else`, leé un `Problema` y mostrá `El Puerto dice: ` con `p!.Error`.
@@ -1730,6 +1736,8 @@ if (string.IsNullOrWhiteSpace(pedido.Producto))
     return Results.BadRequest(new { error = "Falta el producto." });
 }
 ```
+
+`string.IsNullOrWhiteSpace(texto)` da `true` si el texto es `null`, está vacío o tiene solo espacios.
 
 #### Desafío
 Al principio del manejador de `/cartas`, si `c.Texto` está vacío, devolvé `Results.BadRequest(new { error = "La carta está vacía." })`.

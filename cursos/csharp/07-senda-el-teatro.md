@@ -1920,6 +1920,8 @@ var opciones = new JsonSerializerOptions { Converters = { new JsonStringEnumConv
 // Dificultad.Dificil → "Dificil"
 ```
 
+`using System.Text.Json.Serialization;` trae las marcas para decidir cómo se guarda cada dato en JSON.
+
 #### Desafío
 Agregale a `opciones` la línea `Converters = { new JsonStringEnumConverter() },`. El `using` que hace falta ya está.
 
@@ -2067,6 +2069,8 @@ record Jugador(string Nombre)
     public string? Clave { get; init; }
 }
 ```
+
+`{ get; init; }`: la propiedad se lee siempre, pero se puede dar **solo al crear** el objeto (`init`).
 
 #### Desafío
 Poné `[JsonIgnore]` arriba de la propiedad `Nota`.

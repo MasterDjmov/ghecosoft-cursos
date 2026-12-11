@@ -3875,6 +3875,8 @@ Junta todo lo de R03:
 
 Andá por partes y ejecutá entre medio.
 
+`insertAdjacentHTML('beforeend', texto)` agrega ese HTML **al final** de lo que ya tiene el elemento, sin borrar lo de antes.
+
 #### Desafío
 Completá las hijas, `crearContador` y los botones. La comprobación toca *Pipo*, *Chispín* y después *Final*. Al final:
 - el registro tiene `Pipo se cae y se levanta`, `Chispín escupe chispas`, después las dos otra vez (el final), y `Actuaciones: 4`;

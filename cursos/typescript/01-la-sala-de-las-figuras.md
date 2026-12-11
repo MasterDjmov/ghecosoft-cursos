@@ -178,6 +178,8 @@ Un **goblin** quiere meter el número 7 en el cajón de los nombres. El cajón s
 #### Gheco sugiere
 `push` agrega al final del arreglo, pero solo acepta el tipo que el arreglo guarda. En un `string[]`, todo lo que entra tiene que ser texto. Si no, el compilador avisa con `TS2345`: el argumento de `push` es de otro tipo.
 
+`lista.join(', ')` junta los elementos de una lista en un solo texto, con `, ` en el medio.
+
 #### Desafío
 Ejecutá, leé el error y guardá la pieza `'biela'` en lugar del 7.
 
@@ -229,6 +231,8 @@ El telescopio mayor tiene una fila de lámparas: algunas prendidas, otras apagad
 `Array<boolean>` es otra forma de escribir `boolean[]`: un arreglo de `true` y `false`. Las dos son iguales; la de los `<>` la vas a usar mucho más adelante.
 
 `filter((e) => e)` se queda solo con los elementos que valen `true`.
+
+`lista.length` («largo») dice cuántos elementos tiene la lista.
 
 #### Desafío
 Completá el tipo de lo que guarda el arreglo.
@@ -713,6 +717,8 @@ En el `for…of`, cada vuelta se puede desarmar directamente:
 for (const [nombre, distancia] of lista) { … }
 ```
 
+`if (condición) { … }` («si») ejecuta lo de las llaves solo si la condición se cumple.
+
 #### Desafío
 Completá el tipo de `catalogo` y el `for…of` que busca la más lejana.
 
@@ -1135,6 +1141,8 @@ El Planisferio tiene una palanca de emergencia: cuando algo anda mal, lo traba t
 
 En el `catch (e)`, `e` es `unknown`; para leer el mensaje se usa `(e as Error).message`.
 
+`throw new Error(motivo)` **lanza** un error nuevo con ese mensaje (`new` crea el objeto). `try { … } catch (e) { … }` intenta lo de `try` y, si algo lanza un error, salta al `catch`.
+
 #### Desafío
 Completá el tipo de lo que devuelve `trabar`.
 
@@ -1441,6 +1449,8 @@ Un goblin le metió a la máquina reparadora un papelito con el número 20 escri
 #### Gheco sugiere
 El compilador revisa **cada llamada** contra la firma de la función. `curar` pide un `number`; `'20'` es un texto. Por eso da `TS2345` en la línea de la llamada, no adentro de la función.
 
+`Math.min(a, b)` da el **menor** de los dos números.
+
 #### Desafío
 Arreglá la llamada a `curar`.
 
@@ -1618,6 +1628,8 @@ Un parámetro **rest** (`...`) junta todos los argumentos que lleguen en un arre
 ```ts
 function sumarGolpes(...golpes: number[]): number { … }
 ```
+
+`golpes.reduce((suma, g) => suma + g, 0)` recorre la lista y va **juntando** un resultado: arranca en `0` y le suma cada golpe.
 
 #### Desafío
 Completá el tipo del parámetro rest.
@@ -2403,6 +2415,8 @@ type Punto = { x: number; y: number };
 ```
 
 Después, `Punto` se usa como cualquier tipo: en variables, parámetros y arreglos.
+
+`Math.hypot(x, y)` da la distancia desde el `(0, 0)` hasta el punto: la hipotenusa del triángulo.
 
 #### Desafío
 Completá el tipo `Punto`.
@@ -3461,6 +3475,8 @@ return 0;
 ```
 
 Lo que no es ni número ni texto, no suma nada.
+
+`null` quiere decir «nada»: el ascensor puede no traer nada.
 
 #### Desafío
 Completá las dos preguntas de `aMilimetros`.

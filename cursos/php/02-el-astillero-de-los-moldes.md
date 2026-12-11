@@ -5957,6 +5957,8 @@ Iara lleva la lista de cosas de la bodega de un barco en un objeto `Bodega`. Qui
 #### Gheco sugiere
 PHP trae algunas interfaces propias. `Countable` pide un método `count(): int`. Si `Bodega` la implementa, la función común `count($bodega)` sabe contar sus cosas.
 
+`is_countable($b)` pregunta si se le puede pedir `count()` a `$b`.
+
 #### Desafío
 Hacé que la bodega se pueda contar con `count()`.
 
@@ -6312,6 +6314,8 @@ Pico se metió en el cajón de los mensajes guardados y se llevó la mitad. Iara
 La interfaz `Almacenamiento` define `guardar`, `leer` y `claves`. Escribí el programa usando solo esos métodos, sin saber qué clase hay detrás.
 
 Pasale cualquiera de las dos implementaciones: tiene que andar igual con las dos.
+
+En el código, `is_dir($carpeta)` dice si la carpeta existe, y `unlink($archivo)` **borra** un archivo.
 
 #### Desafío
 El puerto tiene una **interfaz** `Almacenamiento` para guardar mensajes, con
@@ -8197,6 +8201,8 @@ Cubrí todos los casos: si falta uno, `match` da error en vez de devolver cero c
 
 En un `enum`, `$c->name` es el nombre del caso tal como está escrito (por ejemplo `Comun`).
 
+(`Suite` es la habitación grande del hotel: un caso más del enum.)
+
 #### Desafío
 Escribí el método `precio` en el enum y recorré todos los casos con `cases()`.
 
@@ -8575,6 +8581,8 @@ Con `DateTimeImmutable`:
 - `format('N')` da el día de la semana (1 lunes … 7 domingo): si da 6 o 7, es fin de semana, y `modify('next monday')` lo pasa al lunes.
 
 `date_default_timezone_set('America/Argentina/Buenos_Aires')` fija la zona horaria: así las fechas y horas salen con la hora de acá.
+
+`new DateInterval('P2M')` es un **intervalo** de tiempo: `P` quiere decir «período» y `2M`, dos meses. `$fecha->add(...)` se lo suma a la fecha.
 
 #### Desafío
 Una casa de electrodomésticos vende en cuotas que vencen **el día 10 de cada

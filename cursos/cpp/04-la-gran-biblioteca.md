@@ -3272,6 +3272,8 @@ En un contenedor ordenado (`set`, `map`), `lower_bound(x)` devuelve un iterador 
 
 Para «todo lo que empieza con L hasta P»: desde `lower_bound("L")` hasta `lower_bound("Q")`. Todas las palabras que empiezan con P son menores que «Q», así que quedan adentro.
 
+`nombres.upper_bound("P")` da el primer elemento que va **después** de `"P"`: así el pedazo llega hasta la P inclusive.
+
 #### Desafío
 Incluí las palabras que empiezan con P.
 

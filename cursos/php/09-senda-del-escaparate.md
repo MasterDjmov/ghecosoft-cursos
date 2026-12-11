@@ -1970,6 +1970,8 @@ Nilo pintó el letrero de violeta con una regla, pero sigue rojo. Hay otra regla
 #### Gheco sugiere
 Contá ids (`#`), clases (`.`) y etiquetas de cada selector. Se compara primero ids, después clases, después etiquetas: `[ids, clases, etiquetas] <=> […]`.
 
+`substr_count($selector, '#')` **cuenta** cuántas veces aparece `#` en el texto.
+
 #### Desafío
 Calculá la especificidad y decí qué regla gana.
 
@@ -2854,6 +2856,8 @@ Iara propone una grilla que no necesita preguntar el ancho: entran tantas column
 #### Gheco sugiere
 Con `auto-fill` y `minmax(200px, 1fr)` y un espacio entre columnas, entran `floor((ancho + espacio) / (200 + espacio))` columnas (al menos 1).
 
+En el CSS que se arma, `1fr` es «una parte del espacio que sobra» y `px`, píxeles.
+
 #### Desafío
 Calculá las columnas de la grilla y armá la regla CSS.
 
@@ -3660,6 +3664,8 @@ El Hipocampo tiene una sola debilidad: las páginas que están bien de punta a p
 
 #### Gheco sugiere
 Una función que revisa la página y devuelve la lista de problemas: falta el `<!DOCTYPE`, más de un `<h1>`, falta el `<main>`, o hay imágenes sin `alt`.
+
+`ltrim($html)` le saca los espacios del **principio** al texto.
 
 #### Desafío
 Completá el revisor y probalo con las dos vidrieras.

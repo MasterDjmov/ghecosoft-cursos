@@ -610,6 +610,8 @@ Nima quiere las tres estrellas más brillantes del catálogo para pintarlas en s
 #### Gheco sugiere
 `b.brillo - a.brillo` ordena de mayor a menor. Después, `slice(0, 3)` se queda con las tres primeras.
 
+`lista.sort(comparar)` **ordena** la lista según la función que compara dos elementos, y `slice(0, 3)` se queda con los tres primeros.
+
 #### Desafío
 Completá la función que compara.
 
@@ -1793,6 +1795,10 @@ Para que la Polilla no lo encuentre en la caja, Rigel pasa el catálogo a la par
 #### Gheco sugiere
 Para cada estrella de la lista ordenada: se crea un `li`, se le pone el texto con `textContent`, y se agrega a la lista con `append`.
 
+`HTMLOListElement` es el tipo de un `<ol>` (y `HTMLUListElement`, el de un `<ul>`).
+
+`document.createElement('li')` **crea** un elemento nuevo (todavía fuera de la página), para después agregarlo.
+
 #### Desafío
 Completá las dos líneas que arman cada `li`.
 
@@ -1893,6 +1899,8 @@ Junta toda la Senda. Cada vez que se escribe en `#buscar` (el evento `input`):
 4. Se escribe la cuenta en `#cuenta`.
 
 Falta el paso 2.
+
+`lista.replaceChildren(...)` **reemplaza** todo lo que tiene adentro el elemento por lo que le pasás.
 
 #### Desafío
 Completá el filtro del buscador.

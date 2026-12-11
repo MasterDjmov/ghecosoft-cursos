@@ -3805,6 +3805,8 @@ Las reglas van por prioridad: si está al lado, ataca; si la ve, persigue; si es
 
 Para patrullar, cada guardia guarda su dirección (+1 o -1) y la da vuelta al llegar a una punta del puente.
 
+`std::abs` viene de `#include <cstdlib>`.
+
 #### Desafío
 En un puente de 0 a 20 hay dos guardias: G1 en la posición 5 (ve a 3 casilleros) y
 G2 en la 18 (ve a 5). Lima empieza en 0; cada letra de la entrada la mueve (`d`
@@ -6267,6 +6269,8 @@ Guardar es escribir cada dato en una línea del archivo; cargar es leerlos en el
 Para probar la rotura: leé todas las líneas, cambiá la que te piden, reescribí el archivo, intentá cargar (y atrapá el error) y después restaurá el original.
 
 `in.close()` cierra el archivo antes de volver a abrirlo. Y `do { … } while (cond);` es un bucle que se ejecuta **al menos una vez** y pregunta al final.
+
+En el código, `c >> std::ws` saltea los espacios del principio antes de leer la línea con `std::getline`.
 
 #### Desafío
 Guardá una partida (heroína, posición, vida, llave y enemigos vencidos) en

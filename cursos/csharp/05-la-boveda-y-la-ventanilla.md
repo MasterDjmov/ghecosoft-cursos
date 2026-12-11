@@ -150,6 +150,8 @@ int cuerdas = await ContarCuerdasAsync();
 
 Sin el `await`, C# protesta con `CS0029`: no se puede guardar un recibo en una variable de texto.
 
+Un método que usa `await` se marca con `async` adelante. `await Task.Delay(200)` espera 200 milisegundos sin trabar el programa.
+
 #### Desafío
 Agregá `await` donde se pide la partitura.
 
@@ -710,6 +712,8 @@ await Task.WhenAll(a, b);
 
 Así tardan lo que la más lenta, no la suma de todas.
 
+En el código, `Stopwatch.StartNew()` arranca un **cronómetro**, para medir cuánto tardó.
+
 #### Desafío
 Arrancá las tres afinaciones sin `await` (guardalas en tres variables `Task`) y esperalas juntas con `await Task.WhenAll(...)`.
 
@@ -922,6 +926,8 @@ catch (OperationCanceledException)
     Console.WriteLine("Cancelado");
 }
 ```
+
+El método recibe un `CancellationToken`: el aviso de «basta» que le pasan desde afuera. `CancellationToken.None` es uno que nunca avisa.
 
 #### Desafío
 Creá `var basta = new CancellationTokenSource(300);`, pasale `basta.Token` a `EsperarAsync`, y atrapá la `OperationCanceledException` mostrando `Tardaba demasiado`.
@@ -2015,6 +2021,8 @@ public void DoEsLaPrimera()
 
 Sin `[Fact]`, es un método común: nadie lo llama, y el ensayo no muestra nada.
 
+`using Xunit;` trae xUnit, la biblioteca de pruebas. `Assert.Equal(esperado, real)` revisa que los dos sean iguales; si no, la prueba falla.
+
 #### Desafío
 Agregale `[Fact]` arriba del método `ViolinTieneCuatro`.
 
@@ -2698,6 +2706,8 @@ conexion.Open();
 
 Si se usa sin abrir, salta una `InvalidOperationException`.
 
+`using Microsoft.Data.Sqlite;` trae la biblioteca de SQLite. `conexion.CreateCommand()` crea un comando, y en su `CommandText` va el SQL que se manda.
+
 #### Desafío
 Agregá `conexion.Open();` antes de crear el comando.
 
@@ -3359,6 +3369,8 @@ comando.CommandText = "UPDATE notas SET octava = $octava WHERE nombre = $nombre"
 ```
 
 `ExecuteNonQuery()` devuelve cuántas filas cambió: acá tendría que ser una sola.
+
+`comando.Parameters.Clear()` **borra** los parámetros del comando anterior, para cargar los nuevos.
 
 #### Desafío
 Agregale al `UPDATE` un `WHERE titulo = $titulo` y pasá `"Tango"` como parámetro.
@@ -4026,6 +4038,8 @@ app.MapGet("/precio", () => "Mil corcheas");
 ```
 
 Si llega un pedido a una ruta que nadie atiende, la ventanilla contesta `404`: no existe.
+
+El resto ya está escrito: `WebApplication.CreateBuilder(args).Build()` arma la ventanilla (la app web), `app.CreateClient()` crea un cliente de prueba que le hace pedidos, `GetAsync(ruta)` manda un `GET`, y `TrimEnd()` saca los espacios del final.
 
 #### Desafío
 Agregá una ruta `/hola` que conteste `Hola desde el Conservatorio`.

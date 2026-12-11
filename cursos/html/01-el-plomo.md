@@ -1852,6 +1852,8 @@ Los `radio` del mismo grupo comparten el `name` (se elige uno solo). Un `fieldse
 
 `<br>` es un salto de línea dentro de un texto.
 
+En el código: el `value` de cada opción es lo que se manda si la eligen, y `rows="4"` le da al `textarea` un alto de cuatro renglones.
+
 #### Desafío
 Una encuesta con dos grupos de preguntas y un comentario. Escribí todo **adentro del `<body>`** (si querés, adentro de un `form`).
 

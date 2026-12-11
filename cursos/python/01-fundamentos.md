@@ -4807,6 +4807,8 @@ Un truco: guardá cada resultado como una tupla `(puntos, nombre)`. Las tuplas s
 
 Para el podio, los 3 primeros con `ranking[:3]`, y una *comprehension* que se quede con los nombres: `[nombre for puntos, nombre in ranking[:3]]`.
 
+Para el promedio, `sum(lista)` **suma** todos los números de una lista, y `len(lista)` dice cuántos hay.
+
 #### Desafío
 Con los resultados
 `[(120, "Mia"), (95, "Tilo"), (150, "Sila"), (95, "Ana"), (60, "Baldo")]`,

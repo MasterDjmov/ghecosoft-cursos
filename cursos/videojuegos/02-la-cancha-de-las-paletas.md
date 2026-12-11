@@ -219,6 +219,8 @@ for (int y = 0; y < 480; y += 40) {
 Antes del `for`, elegí el color de la red: `SDL_SetRenderDrawColor(lapiz, 90, 80, 130, 255);` (un violeta
 apagado, para que no distraiga). Va antes de las paletas, así queda debajo.
 
+`SDL_SCANCODE_W` y `SDL_SCANCODE_S` son las teclas **W** y **S** por su **lugar** en el teclado (aunque el teclado sea de otro idioma).
+
 #### Desafío
 Dibujá la red del medio: rayas de 4 × 20, una cada 40 píxeles, en x = 318, de color (90, 80, 130).
 
@@ -5034,6 +5036,8 @@ if (evento.type == SDL_EVENT_KEY_DOWN && evento.key.key == SDLK_2) {
 ```
 El robot va a apretar el 2 y después la flecha de arriba.
 
+`SDLK_1` y `SDLK_2` son las teclas **1** y **2**.
+
 #### Desafío
 Hacé que con la tecla 1 se juegue contra la máquina y con la 2, de a dos (la paleta derecha con las flechas).
 
@@ -5636,6 +5640,8 @@ if (estado == MENU && tecla == SDLK_SPACE) {
 }
 ```
 `&&` quiere decir «y»: las dos cosas tienen que ser ciertas.
+
+`enum Estado { MENU, JUGANDO, FIN }` le pone **nombre** a cada estado posible del juego (por dentro son números). `SDL_Keycode` es el tipo de una tecla.
 
 #### Desafío
 Hacé que en el menú, con la barra espaciadora, empiece el partido.

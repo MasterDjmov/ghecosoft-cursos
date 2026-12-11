@@ -143,6 +143,8 @@ ctx.fillRect(10, 20, 60, 40);      // un rectángulo relleno
 
 Los colores se escriben en hexadecimal: `#` y seis cifras (rojo, verde y azul).
 
+`getContext('2d')` da el **contexto** del lienzo (`ctx`): el pincel con el que se dibuja en dos dimensiones. `ctx.fillStyle` es el color con que pinta.
+
 #### Desafío
 Dibujá un cuadrado amarillo (`#ffd400`) en (50, 25), de 100 × 100.
 
@@ -1561,6 +1563,8 @@ if (apretadas.has('ArrowUp')) {
 ```
 
 Así el movimiento es parejo mientras la tecla esté apretada, y no depende de cada cuántos milisegundos repite la tecla la compu.
+
+En el código, `Math.round(luz.x)` redondea la posición al píxel más cercano.
 
 #### Desafío
 Mové la luciérnaga a la derecha con la flecha. (La comprobación la mantiene 1 segundo: 60 cuadros.)
@@ -3792,6 +3796,8 @@ Las dos funciones que faltan usan lo de R05-N04 y R05-N05:
 ```js
 const hayMoscas = cosas.some((c) => c.tipo === 'mosca');
 ```
+
+En el código: `Array.from({ length: n }, (_, i) => …)` arma una lista de `n` elementos, uno por cada `i` (desde 0), y `Object.assign(juego, { … })` copia esas propiedades adentro de `juego` (pisa las que ya estaban).
 
 #### Desafío
 Completá las dos funciones:

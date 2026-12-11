@@ -98,6 +98,8 @@ Nima escribe los niveles del juego, uno por constelación. En el tercero se le e
 #### Gheco sugiere
 `satisfies readonly Nivel[]` revisa cada nivel. Leé el error: te dice qué campo no existe y cuál quisiste escribir.
 
+`lista.forEach((x) => …)` llama a la función **una vez por cada** elemento.
+
 #### Desafío
 Corregí el campo mal escrito.
 
@@ -860,6 +862,8 @@ Ya hay tres clases de enemigos. Rigel los pone a todos en una sola lista y el bu
 #### Gheco sugiere
 `for (const e of enemigos) e.mover(1, heroe);`: cada uno usa su propio `mover`. Para contar los de una clase, `instanceof`.
 
+`Math.sign(n)` da el **signo**: `1` si es positivo, `-1` si es negativo y `0` si es cero.
+
 #### Desafío
 Completá el recorrido que mueve a todos.
 
@@ -1434,6 +1438,8 @@ Con muchas gemas, el juego crea cientos de chispas y se pone lento. Rigel arma u
 #### Gheco sugiere
 `tomar` saca una chispa libre de la pila con `pop()`; si no hay ninguna, crea una nueva con `this.crear()`. El `??` hace las dos cosas en una línea.
 
+Un **pool** (en inglés, «pileta») es una reserva de objetos para volver a usar, en vez de crear nuevos todo el tiempo.
+
 #### Desafío
 Completá `tomar`.
 
@@ -1691,6 +1697,8 @@ Rigel junta todo en el lienzo: el héroe camina, Fuelle lo sigue, y cada gema qu
 
 #### Gheco sugiere
 Cuando el héroe junta una gema, se lanzan chispas desde ese lugar con `lanzarChispas(g.x, g.y)`. Falta esa llamada, adentro del `filter`.
+
+`Math.cos` y `Math.sin` (coseno y seno) dan la dirección de un ángulo: sirven para que las chispas salgan en ronda.
 
 #### Desafío
 Completá la llamada a `lanzarChispas`.
@@ -2207,6 +2215,8 @@ Arriba de la cúpula, una barra de latón muestra cuánta vida le queda al Eclip
 
 #### Gheco sugiere
 El ancho de la barra es el porcentaje de vida: `vida / vidaMax * 100`, con `%`. Cada golpe la actualiza.
+
+`barra.style.width = '50%'` cambia el **ancho** de la barra desde el código (`style` son los estilos del elemento).
 
 #### Desafío
 Completá el ancho de la barra.

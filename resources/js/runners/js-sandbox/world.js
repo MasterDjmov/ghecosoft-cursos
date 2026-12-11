@@ -694,6 +694,11 @@
             request.status = 'cancelado';
             throw signal.reason ?? new DOMException('This operation was aborted', 'AbortError');
         }
+        // React Native (D133): sin señal en el celular, el pedido no sale (el mismo error que en un celular).
+        if (celular && !celular.online) {
+            request.status = 'sin señal';
+            throw new TypeError('Network request failed');
+        }
         if (!isPort) {
             request.status = 'sin red';
             notice('red', `${method} ${target.href}: la caja no tiene internet; usá el Puerto (/puerto/…)`);
@@ -989,6 +994,31 @@
                 const seen = screenLines();
                 if (!seen.length) lines.push(`${request}: (vacía)`);
                 for (const text of seen.slice(0, 40)) lines.push(`${request}: ${text}`);
+            } else if (head === 'guardado' && celular) {
+                // React Native (D133): lo que guardó AsyncStorage (va sobre el almacenamiento de la caja).
+                const map = storageMaps.get(localStorage);
+                lines.push(rest
+                    ? `${request}: ${map.has(rest) ? map.get(rest) : '(no hay)'}`
+                    : `${request}: ${map.size ? [...map].map(([k, v]) => `${k}=${v}`).join('; ') : '(vacío)'}`);
+            } else if (request === 'alerta' && celular) {
+                const open = celular.dialogs.at(-1);
+                lines.push(`${request}: ${open ? [open.title, open.message].filter(Boolean).join(' · ') + ` [${open.buttons.map((b) => b.text ?? 'OK').join(' | ')}]` : '(ninguna)'}`);
+            } else if (request === 'voz' && celular) {
+                if (!celular.voice.length) lines.push(`${request}: (nada)`);
+                for (const said of celular.voice) lines.push(`${request}: ${said}`);
+            } else if (request === 'vibró' && celular) {
+                lines.push(`${request}: ${celular.vibrations.length ? celular.vibrations.join(', ') : 'no'}`);
+            } else if (request === 'permisos' && celular) {
+                const names = Object.keys(celular.permissions);
+                lines.push(`${request}: ${names.length ? names.map((n) => `${n} ${celular.permissions[n] === 'granted' ? 'sí' : 'no'}`).join(', ') : '(ninguno pedido)'}`);
+            } else if (request === 'señal' && celular) {
+                lines.push(`${request}: ${celular.online ? 'sí' : 'no'}`);
+            } else if (request === 'portapapeles' && celular) {
+                lines.push(`${request}: ${celular.clipboard || '(vacío)'}`);
+            } else if (request === 'notificaciones' && celular) {
+                if (!celular.delivered.length && !celular.scheduled.size) lines.push(`${request}: (ninguna)`);
+                for (const item of celular.delivered) lines.push(`${request}: ${item.body ? `${item.title}: ${item.body}` : item.title}`);
+                if (celular.scheduled.size) lines.push(`${request}: ${celular.scheduled.size} esperando`);
             } else if (request === 'orientación' && celular) {
                 lines.push(`${request}: ${celular.orientation}`);
             } else if (request === 'barra' && celular) {
@@ -1152,6 +1182,11 @@
             case 'girar':
                 if (!celular) eventProblems.push(`${line}: girar es del celular (React Native)`);
                 else celular.rotate();
+                break;
+            case 'sin-señal':
+            case 'con-señal':
+                if (!celular) eventProblems.push(`${line}: la señal es del celular (React Native)`);
+                else celular.setOnline(action === 'con-señal');
                 break;
             case 'atrás':
             case 'atras':

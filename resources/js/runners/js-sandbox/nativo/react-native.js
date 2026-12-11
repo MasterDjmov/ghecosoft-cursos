@@ -90,3 +90,48 @@ StatusBarRN.setBackgroundColor = (color) => C.setBar({ background: color });
 StatusBarRN.setHidden = (hidden) => C.setBar({ hidden: Boolean(hidden) });
 StatusBarRN.currentHeight = 32;
 export const StatusBar = transparent(StatusBarRN, 'StatusBar');
+
+// Las alertas del sistema: un diálogo en el celular; cada botón se toca («tocar "Borrar"»).
+export const Alert = {
+    alert(title, message, buttons) {
+        C.dialog(title, message, buttons);
+    },
+};
+
+// Vibrar: queda anotado (en una compu no hay motor).
+export const Vibration = {
+    vibrate(pattern = 400) {
+        C.vibrate(Array.isArray(pattern) ? `patrón ${pattern.join('-')}` : `${pattern} ms`);
+    },
+    cancel() {},
+};
+
+// Abrir enlaces y compartir: la caja no sale a internet, así que quedan anotados.
+export const Linking = {
+    openURL(url) {
+        notice('enlace', url);
+        return Promise.resolve(true);
+    },
+    canOpenURL() {
+        return Promise.resolve(true);
+    },
+    getInitialURL() {
+        return Promise.resolve(null);
+    },
+    openSettings() {
+        notice('enlace', 'abrió los ajustes del celular');
+        return Promise.resolve();
+    },
+};
+export const Share = {
+    share(content) {
+        notice('compartir', [content?.title, content?.message, content?.url].filter(Boolean).join(' · '));
+        return Promise.resolve({ action: 'sharedAction' });
+    },
+    sharedAction: 'sharedAction',
+    dismissedAction: 'dismissedAction',
+};
+
+function notice(kind, text) {
+    C.note(kind, text);
+}

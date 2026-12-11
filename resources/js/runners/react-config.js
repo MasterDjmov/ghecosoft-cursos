@@ -21,13 +21,22 @@ body { display: flex; flex-direction: column; align-items: center; justify-conte
 .celular-error { position: absolute; inset: 0; z-index: 20; background: #b91c1c; color: #fff; padding: 48px 18px 18px; font: 14px/1.4 system-ui, sans-serif; overflow: auto; }
 .celular-error strong { display: block; font-size: 18px; margin-bottom: 8px; }
 .celular-error p { font-family: ui-monospace, monospace; white-space: pre-wrap; }
+.celular-dialogo { position: absolute; inset: 0; z-index: 15; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.45); padding: 24px; }
+.celular-dialogo-caja { width: 100%; max-width: 300px; background: #fff; color: #0f172a; border-radius: 20px; padding: 20px; font: 14px/1.4 system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+.celular-dialogo-caja strong { display: block; font-size: 17px; margin-bottom: 6px; }
+.celular-dialogo-caja img { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; margin: 8px 0; }
+.celular-dialogo-botones { display: flex; justify-content: flex-end; gap: 4px; margin-top: 12px; }
+.celular-dialogo-botones button { font: 600 14px system-ui, sans-serif; color: #0e7490; background: none; border: 0; border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+.celular-dialogo-botones button[data-estilo="peligro"] { color: #b91c1c; }
+.celular-aviso { position: absolute; top: 36px; left: 8px; right: 8px; z-index: 16; background: #f1f5f9; color: #0f172a; border-radius: 16px; padding: 10px 14px; font: 13px/1.35 system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+.celular-aviso strong { display: block; }
 .celular-botones { display: none; gap: 8px; margin-top: 10px; }
 .celular-activo .celular-botones { display: flex; }
 .celular-botones button { font: 600 12px system-ui, sans-serif; color: #e2e8f0; background: #1f2937; border: 1px solid #334155; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .celular-botones button:hover { background: #334155; }
 </style>
-<div class="celular-lugar"><div class="celular" data-orientacion="vertical"><div class="celular-pantalla"><div id="root"></div><div class="celular-barra" aria-hidden="true"><span>9:41</span><span>▂▄▆ 100%</span></div><div class="celular-camara" aria-hidden="true"></div><div class="celular-gestos" aria-hidden="true"></div></div></div></div>
-<div class="celular-botones" aria-label="Botones del celular"><button type="button" data-celular="atras" title="El botón «atrás» de Android">◁ Atrás</button><button type="button" data-celular="girar" title="Girar el celular">⟳ Girar</button></div>`;
+<div class="celular-lugar"><div class="celular" data-orientacion="vertical"><div class="celular-pantalla"><div id="root"></div><div class="celular-barra" aria-hidden="true"><span>9:41</span><span class="celular-senal">▂▄▆ 100%</span></div><div class="celular-camara" aria-hidden="true"></div><div class="celular-gestos" aria-hidden="true"></div></div></div></div>
+<div class="celular-botones" aria-label="Botones del celular"><button type="button" data-celular="atras" title="El botón «atrás» de Android">◁ Atrás</button><button type="button" data-celular="girar" title="Girar el celular">⟳ Girar</button><button type="button" data-celular="senal" title="Cortar o devolver la señal">📶 Señal</button></div>`;
 
 /** Lo que el código del alumno puede importar (además de sus propios archivos). */
 export const REACT_MODULES = [

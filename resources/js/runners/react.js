@@ -13,15 +13,32 @@ import {
 } from './react-config.js';
 import { explainTypeErrors, summarizeTypeErrors } from './ts-errors.js';
 // Los módulos de React Native y de Expo que ve el alumno en la caja (D133): react-native-web con lo de Android encima,
-// la zona segura y la barra de arriba. Van a la caja como texto, solo si el código usa React Native.
+// la zona segura, la barra de arriba, AsyncStorage, la voz, vibrar, el portapapeles, la señal, la ubicación, la cámara y los
+// avisos. Van a la caja como texto, solo si el código usa React Native.
 import NATIVE_RN from './js-sandbox/nativo/react-native.js?raw';
 import NATIVE_SAFE_AREA from './js-sandbox/nativo/safe-area.js?raw';
 import NATIVE_STATUS_BAR from './js-sandbox/nativo/expo-status-bar.js?raw';
+import NATIVE_STORAGE from './js-sandbox/nativo/async-storage.js?raw';
+import NATIVE_SPEECH from './js-sandbox/nativo/expo-speech.js?raw';
+import NATIVE_HAPTICS from './js-sandbox/nativo/expo-haptics.js?raw';
+import NATIVE_CLIPBOARD from './js-sandbox/nativo/expo-clipboard.js?raw';
+import NATIVE_NETINFO from './js-sandbox/nativo/netinfo.js?raw';
+import NATIVE_LOCATION from './js-sandbox/nativo/expo-location.js?raw';
+import NATIVE_PICKER from './js-sandbox/nativo/expo-image-picker.js?raw';
+import NATIVE_NOTIFICATIONS from './js-sandbox/nativo/expo-notifications.js?raw';
 
 export const NATIVE_MODULES = {
     'react-native': NATIVE_RN,
     'react-native-safe-area-context': NATIVE_SAFE_AREA,
     'expo-status-bar': NATIVE_STATUS_BAR,
+    '@react-native-async-storage/async-storage': NATIVE_STORAGE,
+    'expo-speech': NATIVE_SPEECH,
+    'expo-haptics': NATIVE_HAPTICS,
+    'expo-clipboard': NATIVE_CLIPBOARD,
+    '@react-native-community/netinfo': NATIVE_NETINFO,
+    'expo-location': NATIVE_LOCATION,
+    'expo-image-picker': NATIVE_PICKER,
+    'expo-notifications': NATIVE_NOTIFICATIONS,
 };
 
 const ROOT_PAGE = '<div id="root"></div>';

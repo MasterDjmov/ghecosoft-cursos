@@ -347,7 +347,12 @@ declare module 'react-native' {
         alert(title: string, message?: string, buttons?: Array<{ text: string; onPress?: () => void; style?: 'default' | 'cancel' | 'destructive' }>): void;
     };
     export const Keyboard: { dismiss(): void };
-    export const Linking: { openURL(url: string): Promise<void>; canOpenURL(url: string): Promise<boolean> };
+    export const Linking: { openURL(url: string): Promise<void>; canOpenURL(url: string): Promise<boolean>; getInitialURL(): Promise<string | null>; openSettings(): Promise<void> };
+    export const Share: {
+        share(content: { title?: string; message?: string; url?: string }): Promise<{ action: string; activityType?: string | null }>;
+        sharedAction: 'sharedAction';
+        dismissedAction: 'dismissedAction';
+    };
     export const Vibration: { vibrate(pattern?: number | number[]): void; cancel(): void };
     export const AppRegistry: { registerComponent(name: string, getComponent: () => ComponentType<any>): void; runApplication(name: string, options: { rootTag: Element | null; initialProps?: object }): void };
 

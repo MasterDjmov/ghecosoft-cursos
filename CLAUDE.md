@@ -85,6 +85,7 @@ Plataforma de cursos de programación de uso personal (un docente, alumnos por c
 - `node scripts/herramientas/probar.mjs` — la cuenta de la calculadora y las tablas de caracteres (D121); `node scripts/herramientas/probar-ventanas.mjs` prueba las ventanas flotantes en Chrome, con la plataforma local en el puerto 8123
 - `node scripts/asm8086/probar-material.mjs` — prueba de aceptación del emulador 8086 (D110): los 82 programas del material dan la salida de `dos8086.py`; `node scripts/asm8086/probar-curso.mjs cursos/ensamblador` verifica soluciones, códigos iniciales y ejemplos del curso (correrlo antes de reimportar); `node scripts/asm8086/probar-codigo-maquina.mjs` compara el código máquina del tablero con `objdump`
 - `python3 scripts/java-micro/probar.py cursos/java/0*.md [--todas]` — corre con `java` la solución de cada micro-misión de Java que vino de una misión (o todas) y la compara con su salida esperada (D111); correrlo antes de reimportar Java
+- `scripts/palabras-nuevas/` — marca dónde aparece por primera vez cada palabra nueva de un curso (del código o técnica), para explicarla en esa micro-misión (README ahí); correrlo al escribir o revisar micro-misiones
 - `php artisan app:simulate-course python [--reset]` — súper test local: 5 alumnos cursan todo y el docente corrige (docs/SIMULACION.md)
 - `php artisan app:create-admin` — crear el admin en producción
 - `php artisan db:seed --class=ProductionSeeder` — datos mínimos en producción (nunca `db:seed` a secas). Deploy: [docs/DEPLOY.md](docs/DEPLOY.md)

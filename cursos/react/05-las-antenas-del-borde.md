@@ -323,7 +323,7 @@ recompensa: xp 10, oro 10
 Onda le pidió al cartel que diga «Cargando…» mientras espera al Puerto. Lo dice… y no deja de decirlo nunca, aunque los héroes ya llegaron.
 
 #### Gheco sugiere
-El «cargando» empieza en `true`, pero nadie lo apaga. Va en `finally`, que corre siempre, salga bien o mal:
+El «cargando» empieza en `true`, pero nadie lo apaga. Va en `finally` («al final»), que corre siempre después del `try`, salga bien o mal:
 
 ```tsx
 try {
@@ -434,6 +434,8 @@ const datos = await res.json();
 if (!res.ok) throw new Error(datos.error);
 setHeroes(datos);
 ```
+
+En el `catch`, `e instanceof Error` pregunta si `e` es un error de verdad («es un `Error`»): si lo es, se muestra su `message`.
 
 #### Desafío
 Hacé que el cartel muestre el error del Puerto en vez de romperse.
@@ -652,7 +654,10 @@ recompensa: xp 15, monedas 4
 La bandera funciona, pero la torre lenta sigue mandando su respuesta por la antena, gastando energía para nada. Onda le muestra a Vex una perilla nueva: la que **corta** la señal.
 
 #### Gheco sugiere
-Un `AbortController` corta el pedido. Reemplaza a la bandera: en vez de `vigente`, el `control`.
+Un `AbortController` («control para cortar») corta el pedido. Reemplaza a la bandera: en vez de `vigente`, el `control`.
+- `new AbortController()` crea uno nuevo (`new` crea un objeto de ese tipo);
+- su `signal` («señal») se le pasa a `fetch`, para que escuche el corte;
+- `control.abort()` corta, y `control.signal.aborted` dice si ya se cortó.
 
 ```tsx
 const control = new AbortController();
@@ -792,6 +797,8 @@ Juntá todo lo del nodo en el efecto:
 - el `AbortController`, con `if (control.signal.aborted) return;` en el `catch`;
 - `setCargando(false)` en el `finally`, solo si no se cortó;
 - `[id]` en la lista de dependencias.
+
+En la pieza aparece `else if`: `else` («si no») va después de un `if`, y `else if` prueba otra condición si la primera no se cumplió.
 
 #### Desafío
 Escribí el efecto que pide el puesto elegido.
@@ -1074,7 +1081,10 @@ recompensa: xp 10, oro 10
 Un visitante llega a Prismalia por la dirección `/tienda`, pero el cartel de la torre le muestra **todas** las pantallas, una arriba de otra.
 
 #### Gheco sugiere
-El enrutador elige **una** pantalla según la ruta:
+**React Router** es la biblioteca de las **rutas**: la ruta es la parte de la dirección que va después del sitio (`/tienda`). El enrutador elige **una** pantalla según la ruta:
+- `BrowserRouter` lee la dirección del navegador;
+- `Routes` agrupa las rutas;
+- cada `Route` une un `path` («camino») con el `element`, la pieza que se muestra.
 
 ```tsx
 <BrowserRouter>
@@ -1177,7 +1187,7 @@ recompensa: xp 10, oro 10
 En el menú de la torre falta el camino a la tienda: la gente tiene que escribir la dirección a mano.
 
 #### Gheco sugiere
-`Link` cambia la ruta **sin recargar** la página (un `<a href>` común recargaría todo):
+`Link` («enlace») cambia la ruta **sin recargar** la página (un `<a href>` común, el enlace de HTML, recargaría todo). `to` («a») es el camino adonde lleva:
 
 ```tsx
 import { Link } from 'react-router';
@@ -1486,7 +1496,7 @@ recompensa: xp 15, monedas 4
 La señora Lumen quiere que, después de comprar un prisma, el visitante vaya a la pantalla de **gracias**. No es un enlace: pasa **después** de comprar.
 
 #### Gheco sugiere
-`useNavigate` devuelve una función para ir a otra ruta desde el código:
+`useNavigate` («usar navegar») devuelve una función para ir a otra ruta desde el código:
 
 ```tsx
 const navegar = useNavigate();
@@ -1932,7 +1942,7 @@ recompensa: xp 10, oro 10
 El camino `/puesto/:id` ya existe, pero el cartel dice siempre lo mismo: *Un puesto*. No sabe **cuál** le pidieron.
 
 #### Gheco sugiere
-`useParams` devuelve los parámetros del camino:
+Lo que en el `path` va con dos puntos (`/puesto/:id`) es un **parámetro** del camino: en `/puesto/4`, `id` vale `'4'`. `useParams` los devuelve:
 
 ```tsx
 const { id } = useParams();
@@ -2158,6 +2168,8 @@ Al cambiar de `/puesto/1` a `/puesto/4`, React usa **la misma pieza** con otro `
 useEffect(() => { … }, [id]);
 ```
 
+En el pedido aparece `.then(…)`: es otra forma de esperar una promesa. Cuando la respuesta llega, llama a la función de adentro.
+
 #### Desafío
 Hacé que el detalle se vuelva a pedir al cambiar de puesto.
 
@@ -2279,7 +2291,7 @@ recompensa: xp 15, monedas 3
 Onda armó el marco de la pasarela, con el título y el menú, y metió adentro las rutas de cada lugar. Pero en la tienda solo se ve el marco: lo de adentro no aparece.
 
 #### Gheco sugiere
-Las rutas hijas se dibujan donde el marco pone `<Outlet />`. Si no está, no tienen dónde ir:
+Las rutas hijas se dibujan donde el marco pone `<Outlet />` («salida»). Si no está, no tienen dónde ir. (La hija con `index` es la que se muestra en el camino del marco, sin nada más.)
 
 ```tsx
 import { Outlet } from 'react-router';
@@ -2401,7 +2413,7 @@ recompensa: xp 15, monedas 4
 Onda quiere mandarle a un amigo del Puerto un enlace a la lista de héroes, pero **ya filtrada** por región. El filtro vive en un estado: cuando abre el enlace, ve todos.
 
 #### Gheco sugiere
-Lo que va después del `?` en la dirección se lee y se cambia con `useSearchParams`. Así el filtro queda **en el enlace**:
+Lo que va después del `?` en la dirección (`/heroes?region=Forjas`) son los **parámetros de búsqueda**, y se leen y se cambian con `useSearchParams`. Así el filtro queda **en el enlace**:
 
 ```tsx
 const [busqueda, setBusqueda] = useSearchParams();
@@ -2859,7 +2871,7 @@ recompensa: xp 10, oro 10
 Onda le muestra a Vex el formulario más simple de la cabina: anotar quién pasa por el Correo. Pero el formulario no hace nada al tocar *Anotar*.
 
 #### Gheco sugiere
-Con `action`, la función recibe los datos del formulario, por el `name` de cada campo:
+Con `action` («acción»), la función recibe los datos del formulario, por el `name` («nombre») de cada campo. `FormData` es el paquete con lo escrito en cada campo; `datos.get('nombre')` lee el del campo con `name="nombre"`, y `String(…)` lo convierte en texto:
 
 ```tsx
 function anotar(datos: FormData) {
@@ -3199,6 +3211,7 @@ const etiqueta = pendiente ? 'Enviando…' : 'Enviar';
 
 <button disabled={pendiente}>{etiqueta}</button>
 ```
+`disabled` («desactivado») apaga el botón: mientras es `true`, no se puede tocar.
 
 El `console.log` de la pieza muestra la etiqueta en cada dibujo.
 
@@ -3314,7 +3327,7 @@ recompensa: xp 15, monedas 4
 Onda quiere usar el mismo botón en todos los formularios de la cabina. Lo sacó a una pieza aparte, `Boton`… pero ahí no hay ningún `pendiente`.
 
 #### Gheco sugiere
-Una pieza **adentro** de un `<form>` le puede preguntar al formulario si está viajando:
+Una pieza **adentro** de un `<form>` le puede preguntar al formulario si está viajando. `useFormStatus` viene de `react-dom`, la parte de React que dibuja en la página web, y `pending` («pendiente») es `true` mientras viaja:
 
 ```tsx
 import { useFormStatus } from 'react-dom';
@@ -3798,6 +3811,8 @@ Un límite de error envuelve a lo que puede fallar:
 
 Si `Dron` falla, se ve el aviso del escudo, y `Mapa`, que está afuera, sigue.
 
+Un **límite de error** (en inglés, *error boundary*) es una pieza que atrapa los errores de las de adentro. `Escudo` ya está escrito y es la única pieza que todavía se escribe como **clase** (`class Escudo extends Component`), la forma vieja de React. No hace falta entenderla entera: `getDerivedStateFromError` anota que hubo un error, y `render` («dibujar») muestra el aviso o los `children`.
+
 #### Desafío
 Poné el escudo alrededor del dron.
 
@@ -4043,7 +4058,7 @@ recompensa: xp 15, monedas 3
 Ohm trae un dron que **no** está roto: solo tarda. Trae la lista de héroes del Puerto. La promesa ya está pedida y el `Suspense` ya está puesto, pero la pieza no la usa.
 
 #### Gheco sugiere
-`use` espera a que la promesa se cumpla y devuelve lo que trae. Mientras tanto, el `Suspense` muestra su `fallback`:
+`use` («usar») espera a que la promesa se cumpla y devuelve lo que trae. Mientras tanto, el `Suspense` («suspenso») muestra su `fallback` («plan B»), por ejemplo un *Cargando…*:
 
 ```tsx
 const heroes: Heroe[] = use(promesaHeroes);
@@ -4702,7 +4717,7 @@ recompensa: xp 10, oro 10
 Lucio busca con el teclado el botón para encender la luz de la cabina. Aprieta `Tab`, `Tab`, `Tab`… y nunca llega: el «botón» es un `<div>` con `onClick`.
 
 #### Gheco sugiere
-Lo que se toca es un `<button>`. Con el `<div>`, el teclado no llega y el lector no sabe que se puede tocar:
+Lo que se toca es un `<button>`. Con el `<div>`, el teclado no llega y el **lector de pantalla** (el programa que le lee la página en voz alta a quien no ve) no sabe que se puede tocar:
 
 ```tsx
 <button onClick={encender}>Encender la luz</button>
@@ -4943,7 +4958,7 @@ recompensa: xp 15, monedas 3
 El panel de avisos de la cabina tiene un botón para cerrarlo: una cruz, `✕`. El lector de Lucio dice: *«botón, multiplicación»*.
 
 #### Gheco sugiere
-Un botón con solo un ícono necesita un **nombre** para el lector: `aria-label`.
+Un botón con solo un ícono necesita un **nombre** para el lector: `aria-label`. Los atributos `aria-…` son los que le explican la página al lector de pantalla.
 
 ```tsx
 <button aria-label="Cerrar">✕</button>
@@ -5029,7 +5044,7 @@ recompensa: xp 15, monedas 4
 Lucio manda un mensaje al Puerto y espera. Y espera. El cartel de la cabina ya dice *Enviado*, pero su lector no dijo nada: el aviso cambió en silencio.
 
 #### Gheco sugiere
-Un aviso que cambia sin recargar no lo lee nadie, salvo que tenga `role="status"`: entonces el lector lo dice solo cuando cambia.
+Un aviso que cambia sin recargar no lo lee nadie, salvo que tenga `role="status"`. `role` («rol») le dice al lector qué es cada cosa, y `status` es «aviso de estado»: entonces el lector lo dice solo cuando cambia.
 
 ```tsx
 <p className="aviso" role="status">{aviso}</p>
@@ -5113,7 +5128,7 @@ recompensa: xp 20, oro 15
 Onda y Vex rearman la cabina entera para Lucio: un botón para escribir, que abre el formulario y **lleva el foco** al campo; la etiqueta unida al campo; la cruz con nombre; y el aviso que se lee.
 
 #### Gheco sugiere
-Juntá todo:
+Que sea **accesible** quiere decir que la pueda usar todo el mundo: con teclado, con lector de pantalla, sin ver bien. Juntá todo:
 - `const campo = useRef<HTMLInputElement>(null);` y un efecto que, si `abierto`, haga `campo.current?.focus()`;
 - `ref={campo}` en el `<input>`;
 - `htmlFor` en la etiqueta, `aria-label` en la cruz y `role="status"` en el aviso.
@@ -5451,7 +5466,7 @@ it('justo en -70 da 3 barras', () => {
 });
 ```
 
-`it` le pone un nombre a lo que tiene que pasar; `expect(lo que da).toBe(lo que tiene que dar)` lo revisa. Al ejecutar, cada prueba sale con ✓ o con ✗, y la que falla dice **qué esperaba y qué llegó**. La prueba está bien: lo que está mal es la función.
+`it` le pone un nombre a lo que tiene que pasar; `expect(lo que da).toBe(lo que tiene que dar)` lo revisa (*expect* es «esperar» y *to be*, «ser»). `describe` («describir») agrupa varias pruebas con un título. Al ejecutar, cada prueba sale con ✓ o con ✗, y la que falla dice **qué esperaba y qué llegó**. La prueba está bien: lo que está mal es la función.
 
 #### Desafío
 Leé la prueba que falla y arreglá la función `barras`.
@@ -5657,6 +5672,8 @@ Buscar por **rol** es buscar como el lector de Lucio (R05-N06): un `<h2>` es un 
 
 Y una prueba también puede estar **mal escrita**: si dice lo contrario de lo que tiene que pasar, falla aunque la pieza ande.
 
+Las revisiones nuevas se leen en inglés: `toBeInTheDocument()` es «está en la página», `toBeDisabled()`, «está desactivado», y `toBeEnabled()`, «está activo».
+
 #### Desafío
 Arreglá las dos pruebas (la pieza está bien: no la toques).
 
@@ -5757,7 +5774,7 @@ it('al tocar, se enciende', async () => {
 });
 ```
 
-Por eso la prueba es `async`, y cada `userEvent` va con `await`.
+Por eso la prueba es `async`, y cada `userEvent` va con `await`. `toHaveTextContent('…')` revisa que el elemento **tenga** ese texto.
 
 #### Desafío
 Hacé que la prueba espere el clic.
@@ -5989,7 +6006,7 @@ Y para revisar que algo **no** esté, se usa `queryBy…`: devuelve `null` en lu
 expect(screen.queryByLabelText('Mensaje')).toBeNull();
 ```
 
-Esta vez las pruebas están bien: lo que hay que arreglar es la **cabina**.
+`toHaveFocus()` revisa que el elemento **tenga el foco**. Esta vez las pruebas están bien: lo que hay que arreglar es la **cabina**. (En la cabina, `React.FormEvent` es el mismo `FormEvent` de R02, escrito con `React.` adelante, y `e.currentTarget` es el formulario que se envió.)
 
 #### Desafío
 Arreglá la cabina hasta que las tres pruebas salgan con ✓.
@@ -6345,7 +6362,7 @@ const Mapa = lazy(() => import('./Mapa'));
 </Suspense>
 ```
 
-`import('./Mapa')` (con paréntesis) **pide** el archivo en ese momento. Al publicar, Vite lo separa en un archivo aparte. Mientras llega, `Suspense` muestra el `fallback`.
+`lazy` quiere decir «perezoso». `import('./Mapa')` (con paréntesis) **pide** el archivo en ese momento. Al publicar, Vite (la herramienta que arma la app en tu compu, Clase 0) lo separa en un archivo aparte. Mientras llega, `Suspense` muestra el `fallback`.
 
 Mirá la salida: el `console.log` de `Mapa.tsx` dice **cuándo** se bajó.
 
@@ -6698,7 +6715,7 @@ VITE_PUERTO=/puerto
 const PUERTO = import.meta.env.VITE_PUERTO;
 ```
 
-`npm run dev` usa `.env`; `npm run build` usa `.env` y, encima, `.env.production`. En la caja, **Ejecutar es como la versión publicada**. Los dos archivos están en las solapas.
+`localhost` es tu propia compu. `npm run dev` (el comando que abre la app en tu compu mientras la hacés) usa `.env`; `npm run build` usa `.env` y, encima, `.env.production`. En la caja, **Ejecutar es como la versión publicada**. Los dos archivos están en las solapas.
 
 #### Desafío
 Usá la variable `VITE_PUERTO` en lugar de la dirección escrita a mano.
@@ -6823,7 +6840,7 @@ Vite también da `import.meta.env.DEV` (verdadero en tu compu, con `npm run dev`
 {import.meta.env.DEV && <PanelDePruebas señal={señal} />}
 ```
 
-Al publicar, Vite sabe que `DEV` es `false` y **ni siquiera manda** el código del panel.
+(El panel usa `<pre>`, una etiqueta que muestra el texto tal cual, con letra de máquina.) Al publicar, Vite sabe que `DEV` es `false` y **ni siquiera manda** el código del panel. (En el botón, `Math.min(4, señal + 1)` da el menor de los dos: la señal no pasa de 4.)
 
 #### Desafío
 Mostrá el panel de pruebas solo en desarrollo.
@@ -7123,7 +7140,7 @@ recompensa: xp 15, monedas 3
 El primer truco: un dron del enjambre se hace pasar por el **dron 9** de la red. La pantalla le pide sus datos al Puerto, que contesta que no existe… y la pantalla, que no lo revisa, intenta leer el nombre de un dron que no hay. Revienta.
 
 #### Gheco sugiere
-El Puerto contesta con un 404 y `{ error: '…' }`. Sin mirar `res.ok`, ese objeto termina en `setPuesto`, y `puesto.nombre.toUpperCase()` revienta. Lanzá el error y mostralo:
+El Puerto contesta con un 404 («no existe») y `{ error: '…' }`. Sin mirar `res.ok`, ese objeto termina en `setPuesto`, y `puesto.nombre.toUpperCase()` (pasar a mayúsculas) revienta. Lanzá el error y mostralo:
 
 ```tsx
 if (!res.ok) throw new Error(datos.error);

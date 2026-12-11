@@ -160,7 +160,11 @@ recompensa: xp 10, oro 10
 En la plaza hay un medidor viejo que tendría que mostrar la energía del Núcleo. Zus ya preparó el almacén, pero el medidor no lo lee.
 
 #### Gheco sugiere
-El almacén se usa como un gancho, con un **selector** que dice qué parte querés:
+**Zustand** es una **biblioteca** (código ya hecho que se suma al proyecto) para guardar el estado de toda la app en un solo lugar: el **almacén** (en inglés, *store*), que acá es el Núcleo.
+- `create` («crear») arma el almacén con su estado. Los dos pares de paréntesis de `create<Nucleo>()(…)` los pide TypeScript: se escribe siempre así.
+- Lo que devuelve, `useNucleo`, es un gancho.
+
+El almacén se usa como un gancho, con un **selector**: una función que recibe todo el almacén y elige qué parte querés:
 
 ```tsx
 const energia = useNucleo((s) => s.energia);
@@ -253,6 +257,8 @@ Las **acciones** viven en el almacén, junto al estado. Una pieza las toma igual
 const cargar = useNucleo((s) => s.cargar);
 <button onClick={cargar}>Cargar</button>
 ```
+
+En el almacén, `set` cambia el estado: `set((s) => ({ energia: s.energia + 10 }))` recibe el estado actual (`s`) y devuelve solo las partes que cambian.
 
 `Palanca` y `Medidor` no se conocen ni comparten madre: los dos hablan con el Núcleo.
 
@@ -713,7 +719,7 @@ const useArcade = create<Arcade>()((set) => ({
 }));
 ```
 
-`comprar` recibe cuántas fichas: las acciones pueden tener parámetros. Cada pieza toma solo lo que usa.
+`comprar` recibe cuántas fichas: las acciones pueden tener parámetros. Cada pieza toma solo lo que usa. (En la pantalla, `<header>` es la cabecera y `<aside>`, una columna al costado.)
 
 #### Desafío
 Completá el almacén y conectá las tres piezas.
@@ -1082,7 +1088,7 @@ recompensa: xp 10, oro 10
 Regla número tres de Zus: antes de gastar energía, **mirar** si alcanza. La perilla de gastar no mira nada, y el Núcleo ya quedó en números negativos dos veces esta semana.
 
 #### Gheco sugiere
-La función de `create` recibe también `get`, que devuelve el estado **actual**:
+La función de `create` recibe también `get` («obtener»), que devuelve el estado **actual**:
 
 ```tsx
 create<Nucleo>()((set, get) => ({
@@ -2612,7 +2618,10 @@ recompensa: xp 10, oro 10
 Zus apunta la antena más grande hacia el Puerto. Hay un botón de **Pedir héroes**, pero la acción está vacía: no pide nada.
 
 #### Gheco sugiere
-Una acción puede ser `async` y esperar a `fetch`:
+- `fetch` («ir a buscar») le pide datos a una dirección. Acá contesta el **Puerto**, el **servidor** de mentira de la caja (un servidor es la compu que contesta los pedidos).
+- La respuesta tarda, así que la acción es `async` (**asincrónica**: espera sin trabar la página), y `await` («esperar») espera cada respuesta.
+- `res.json()` convierte la respuesta, que viene en **JSON** (el formato de texto con el que viajan los datos), en objetos de verdad.
+- Una función `async` devuelve una **promesa** (`Promise<void>` en el tipo): un valor que llega más tarde.
 
 ```tsx
 cargar: async () => {
@@ -2847,6 +2856,9 @@ Un día, el Puerto contesta mal: *se cayó una grúa en el muelle*. El cartel, e
 
 #### Gheco sugiere
 `fetch` **no** lanza un error si el Puerto contesta 500: hay que mirar `res.ok`. Con `try`/`catch`, el error va al almacén:
+- `try` («intentar») corre el código, y si algo **lanza** un error (`throw`), salta al `catch` («atrapar»);
+- `res.status` es el número de la respuesta: `200` es que salió bien y `500`, que falló el servidor; `res.ok` es `true` si salió bien;
+- `(e as Error).message` es el mensaje del error.
 
 ```tsx
 cargar: async () => {
@@ -3092,6 +3104,10 @@ const res = await fetch('/puerto/mensajes', {
 const nuevo: Mensaje = await res.json();
 set((s) => ({ mensajes: [...s.mensajes, nuevo] }));
 ```
+
+- `method: 'POST'` es el **método**: `POST` manda datos, y `GET`, el de siempre, solo pide;
+- `headers` son los **encabezados**, datos sobre el pedido (`Content-Type` avisa que va JSON);
+- `body` es el **cuerpo**, lo que se manda, y `JSON.stringify` convierte el objeto en texto JSON.
 
 El Puerto ya tiene dos mensajes guardados; el botón **Ver el buzón** los trae.
 
@@ -3470,7 +3486,7 @@ recompensa: xp 10, oro 10
 Zus abre la cajita de memoria de la base del Núcleo. Vex la conecta con un cable de luz al cristal.
 
 #### Gheco sugiere
-`persist` envuelve la función de siempre y guarda el estado en `localStorage`, con la clave que dice `name`:
+`persist` («que dure») es un **middleware** de Zustand: una envoltura que le suma algo al almacén. Se trae de `'zustand/middleware'`. Envuelve la función de siempre y guarda el estado en `localStorage`, con la clave que dice `name`:
 
 ```tsx
 const useNucleo = create<Nucleo>()(
@@ -3657,7 +3673,7 @@ recompensa: xp 15, monedas 3
 Un **ogro** hizo que la máquina guarde **todo**: también los puntos de la partida. Tomi deja una partida a medias, vuelve al otro día, y arranca con los puntos de ayer. —¡Así no vale!
 
 #### Gheco sugiere
-`partialize` elige qué se guarda. El récord, sí; los puntos de la partida, no:
+`partialize` («guardar una parte») elige qué se guarda. El récord, sí; los puntos de la partida, no. (En el código, `Math.max(a, b)` da el mayor de los dos.)
 
 ```tsx
 { name: 'arcade', partialize: (s) => ({ record: s.record }) }
@@ -4429,7 +4445,9 @@ const crearFichas: StateCreator<Ciudad, [], [], Fichas> = (set) => ({
 });
 ```
 
-Y el almacén las junta: `create<Ciudad>()((...a) => ({ ...crearEnergia(...a), ...crearFichas(...a) }))`.
+`StateCreator<Ciudad, [], [], Fichas>` es el tipo de una función que arma **una parte**: el almacén entero es `Ciudad` y esta parte, `Fichas` (los dos `[]` del medio quedan vacíos). `Energia & Fichas` junta los dos tipos en uno.
+
+Y el almacén las junta: `create<Ciudad>()((...a) => ({ ...crearEnergia(...a), ...crearFichas(...a) }))`. `(...a)` recibe todos los parámetros (`set`, `get`…) y se los pasa iguales a cada parte.
 
 #### Desafío
 Escribí la parte de las fichas y juntá las dos.
@@ -4658,7 +4676,7 @@ recompensa: xp 15, monedas 4
 Zus anota **todo** lo que cambia en el Núcleo en su libreta. Hasta ahora lo hacía a mano, volando de perilla en perilla. Vex le propone que el Núcleo le **avise** solo.
 
 #### Gheco sugiere
-`subscribe` llama a una función en **cada** cambio del almacén, con el estado nuevo y el anterior:
+`subscribe` («suscribirse») llama a una función en **cada** cambio del almacén, con el estado nuevo y el anterior:
 
 ```tsx
 useNucleo.subscribe((estado, anterior) => {
@@ -5002,7 +5020,7 @@ function Menu() {
 }
 ```
 
-En el tablero de piezas se va a ver el estado de `Menu`.
+En el tablero de piezas se va a ver el estado de `Menu`. (`<nav>` es la etiqueta de un menú de navegación.)
 
 #### Desafío
 Sacá `abierto` del almacén y ponelo en `Menu`.
@@ -5600,6 +5618,7 @@ Para el total con un selector que devuelve un número:
 ```tsx
 const total = useCarrito((s) => s.items.reduce((suma, p) => suma + p.precio, 0));
 ```
+`reduce` arranca en `0` (el último dato) y va sumando el precio de cada uno a `suma`.
 
 #### Desafío
 Completá el almacén del carrito y las dos piezas.

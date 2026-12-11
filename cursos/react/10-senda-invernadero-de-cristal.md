@@ -151,7 +151,7 @@ const res = await fetch('/puerto/invernadero/entrar', {
 });
 ```
 
-Si está bien, contesta `{ usuario, nombre }` y deja una **cookie de sesión** (`invernadero`): de ahí en más, el navegador la manda sola en cada pedido.
+Si está bien, contesta `{ usuario, nombre }` y deja una **cookie de sesión** (`invernadero`). Una cookie es un dato chiquito que el servidor le deja guardado al navegador, y la **sesión** es el tiempo en que estás adentro: de ahí en más, el navegador manda la cookie sola en cada pedido, y así el Puerto sabe quién sos.
 
 #### Desafío
 Hacé que la puerta mande usuario y clave.
@@ -3178,7 +3178,7 @@ function sacar(planta: Planta) {
 }
 ```
 
-La pantalla dibuja `vistas`. Si el Puerto dice que no, `plantas` no cambió, y la orquídea **vuelve sola**. (`startTransition` marca la acción: `useOptimistic` dura lo que dura ella.)
+(`DELETE` es el método para **borrar**, como `POST` para mandar.) La pantalla dibuja `vistas`. Si el Puerto dice que no, `plantas` no cambió, y la orquídea **vuelve sola**. (`startTransition` marca la acción: `useOptimistic` dura lo que dura ella.)
 
 #### Desafío
 Sacá las plantas con `useOptimistic`.

@@ -126,7 +126,7 @@ recompensa: xp 10, oro 10
 Vex baja al Muelle de los Espejos. Los espejos parados sobre el agua no reflejan: **muestran** cosas, como pantallas. Vex le pasa una de sus piezas a un espejo… y el espejo la devuelve en blanco. —Ahí adentro no hay `div` —zumba Zus—. Hablan otro idioma.
 
 #### Gheco sugiere
-En un celular no hay HTML: no hay `<div>` ni `<h1>` ni `<p>`. React Native trae sus propias piezas, que se **importan** de `'react-native'`:
+**React Native** es React para armar aplicaciones de celular: las mismas piezas, el mismo estado y los mismos hooks. Pero en un celular no hay HTML: no hay `<div>` ni `<h1>` ni `<p>`. React Native trae sus propias piezas, que se **importan** de `'react-native'`:
 
 - `View` es una caja (como un `div`);
 - `Text` es un texto (como un `p` o un `h1`).
@@ -206,7 +206,7 @@ recompensa: xp 10, oro 10
 Vex le suma un saludo a la pieza, escrito suelto adentro del `View`. El espejo tiembla y se pone todo rojo.
 
 #### Gheco sugiere
-En React Native, **todo texto va adentro de un `Text`**. Un texto suelto en un `View` es un error: la app **se cae**, en el espejo y en un celular de verdad, y aparece la pantalla roja con `Text strings must be rendered within a <Text> component`. Envolvelo:
+En React Native, **todo texto va adentro de un `Text`**. Un texto suelto en un `View` es un error: la app **se cae**, en el espejo y en un celular de verdad, y aparece la pantalla roja con `Text strings must be rendered within a <Text> component` («los textos se tienen que dibujar adentro de un `<Text>`»). Envolvelo:
 
 ```tsx
 <Text nativeID="saludo">Bienvenida, Vex</Text>
@@ -726,7 +726,7 @@ En un celular no se hace **clic**: se **toca**. Lo que se puede tocar es un `Pre
 </Pressable>
 ```
 
-`onClick` no existe en React Native, y TypeScript lo dice antes de ejecutar. El estado (`useState`) es **el mismo** de siempre.
+`onClick` no existe en React Native, y TypeScript lo dice antes de ejecutar. El estado (`useState`) es **el mismo** de siempre. (En el código, `testID` es un nombre para encontrar la pieza en las pruebas, como un `id`.)
 
 #### Desafío
 Hacé que los botones respondan al tocarlos.
@@ -1565,11 +1565,12 @@ recompensa: xp 10, oro 10
 Las tres islas tendrían que ir una al lado de la otra, como en el mapa. Pero en el espejo salen **una debajo de la otra**.
 
 #### Gheco sugiere
-En React Native, **todo `View` es una caja flex** (Flexbox, el de los Talleres de CSS), y a diferencia de la web, **arranca en columna**: las cosas van una debajo de la otra. Es lo natural en un celular, que es alto y angosto. Para ponerlas en fila:
+En React Native, **todo `View` es una caja flex** (**Flexbox**, la forma de acomodar cosas en fila o en columna que se ve en los Talleres de CSS), y a diferencia de la web, **arranca en columna**: las cosas van una debajo de la otra. Es lo natural en un celular, que es alto y angosto. Para ponerlas en fila:
 
 ```tsx
 fila: { flexDirection: 'row', gap: 8 },
 ```
+`flexDirection` es la dirección (`'row'`, fila; `'column'`, columna) y `gap`, el espacio entre una cosa y la otra.
 
 #### Desafío
 Poné las islas en fila.
@@ -2432,8 +2433,8 @@ Zus arma una **guía de las islas** para los viajeros. Tiene los datos, pero la 
 En React Native, una lista se arma con `FlatList`. Recibe tres cosas:
 
 - `data`: el arreglo;
-- `renderItem`: una función que dibuja **uno**; recibe un objeto con el elemento en `item`;
-- `keyExtractor`: de dónde sale la `key` de cada uno (como en `map`, R02-N08).
+- `renderItem` («dibujar elemento»): una función que dibuja **uno**; recibe un objeto con el elemento en `item`;
+- `keyExtractor` («sacar la key»): de dónde sale la `key` de cada uno (como en `map`, R02-N08).
 
 ```tsx
 <FlatList
@@ -2645,7 +2646,7 @@ recompensa: xp 10, oro 10
 Bru busca la *Isla Pirata*. La lista queda **en blanco**, y Bru no sabe si se rompió o si no existe.
 
 #### Gheco sugiere
-`FlatList` tiene un lugar para cuando **no hay nada**: `ListEmptyComponent`. Le das una pieza y la muestra en vez del hueco:
+`FlatList` tiene un lugar para cuando **no hay nada**: `ListEmptyComponent` («pieza para la lista vacía»). Le das una pieza y la muestra en vez del hueco:
 
 ```tsx
 ListEmptyComponent={<Text nativeID="vacio">No hay islas con ese nombre</Text>}
@@ -4115,7 +4116,7 @@ recompensa: xp 15, monedas 3
 Jexa le muestra a Vex cómo se arma una app de las islas desde cero. Hay un archivo `App.tsx` con una pieza… pero el espejo dice que no hay nada para dibujar.
 
 #### Gheco sugiere
-Con **Expo** (abajo, en la explicación), una app nueva arranca por el archivo `App.tsx`: su `export default` **es** la app, como en los proyectos de Vite. Si la pieza no se exporta, Expo no tiene qué mostrar:
+Con **Expo** (la herramienta para armar y probar apps de React Native en tu compu y en tu celular; está abajo, en la explicación), una app nueva arranca por el archivo `App.tsx`: su `export default` **es** la app, como en los proyectos de Vite. Si la pieza no se exporta, Expo no tiene qué mostrar:
 
 ```tsx
 export default function App() {

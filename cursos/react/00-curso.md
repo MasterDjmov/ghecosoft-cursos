@@ -216,7 +216,7 @@ recompensa: xp 10, oro 10
 El cartel del taller está encendido, pero en blanco. Vex lo mira desde la mesa, sin poder moverse. Gheco le señala la pieza que lo controla: una función con un hueco en el medio.
 
 #### Gheco sugiere
-Un **componente** es una **función** que devuelve lo que se ve:
+Un **componente** (una pieza de la pantalla) es una **función** que devuelve lo que se ve. Una función es un bloque de código con nombre que hace algo y entrega un resultado:
 
 ```tsx
 export default function App() {
@@ -224,7 +224,12 @@ export default function App() {
 }
 ```
 
-Lo que está entre `<h1>` y `</h1>` es el texto del título. Cuando tocás **Ejecutar**, la caja dibuja el componente en el tablero.
+- `function App()` crea la función y le pone de nombre `App`.
+- `return` («devolver») es lo que la función entrega: acá, lo que se ve.
+- `<h1>Hola</h1>` está escrito en **JSX**: etiquetas como las de HTML, pero escritas adentro del código. JSX viene de *JavaScript XML*. `<h1>` es un título grande, y su texto va entre `<h1>` y `</h1>`.
+- `export default` deja la pieza disponible para que la plataforma la encuentre. Lo vas a ver en la micro-misión 5.
+
+Cuando tocás **Ejecutar**, la **caja** (el lugar donde corre tu código, adentro de la plataforma y sin internet) dibuja el componente en el **tablero**, el panel que muestra la página.
 
 #### Desafío
 Hacé que el cartel diga `Encendido`.
@@ -287,7 +292,9 @@ const ciudad = 'Prismalia';
 return <h1>Bienvenida a {ciudad}</h1>;   // Bienvenida a Prismalia
 ```
 
-La variable se crea **antes** del `return`, con código común. Adentro del JSX, entre llaves, se usa.
+- `const` crea una **variable**: un nombre que guarda un valor. `const ciudad = 'Prismalia'` guarda el texto `Prismalia` con el nombre `ciudad`.
+- Los textos van **entre comillas**: `'Prismalia'`.
+- La variable se crea **antes** del `return`, con código común. Adentro del JSX (las etiquetas que devuelve el `return`), entre llaves, se usa.
 
 #### Desafío
 Completá el título para que muestre el valor de la variable `nombre`.
@@ -412,13 +419,13 @@ recompensa: xp 15, monedas 3
 Vex quiere que el cartel tenga un título y debajo un párrafo. Pero apenas lo arma, una gota de estática salta del cartel y chisporrotea: un **slime**. El cartel se queda apagado.
 
 #### Gheco sugiere
-Un componente devuelve **una sola** etiqueta de afuera. Dos etiquetas sueltas, una al lado de la otra, no compilan (el «elemento primario» del mensaje es esa etiqueta de afuera):
+Un componente devuelve **una sola** etiqueta de afuera. Dos etiquetas sueltas, una al lado de la otra, no **compilan**: el **compilador**, el programa que revisa tu código antes de dibujarlo, no lo deja pasar y te muestra un error. En el mensaje, el «elemento primario» es esa etiqueta de afuera, y `TS2657` es el número del error, que sirve para buscarlo:
 
 ```
 Las expresiones JSX deben tener un elemento primario. (TS2657)
 ```
 
-La solución es **envolverlas** en otra, por ejemplo `<main>`:
+La solución es **envolverlas** en otra, por ejemplo `<main>` (en HTML, el contenido principal de la página):
 
 ```tsx
 return (
@@ -497,7 +504,7 @@ recompensa: xp 15, monedas 3
 Entre los papeles del Vidriero, Vex encuentra una pieza ya escrita: un cartel que dice su número de serie. Pero la ejecuta y no aparece nada. Detrás del cartel, un **esqueleto** de alambre de neón apagado se ríe: nadie sabe dónde está la pieza.
 
 #### Gheco sugiere
-La caja dibuja el componente que el archivo **exporta** con `export default`. Si falta, no tiene nada que dibujar:
+La caja dibuja el componente que el archivo **exporta** con `export default`. **Exportar** es dejarlo disponible para afuera del archivo, y `default` («por defecto») marca que es el principal. Si falta, la caja no tiene nada que dibujar:
 
 ```
 ✗ No hay nada para dibujar: el componente tiene que exportarse con export default.
@@ -509,7 +516,7 @@ Se arregla escribiendo `export default` delante de `function`:
 export default function App() { … }
 ```
 
-En tu compu pasa lo mismo: `main.tsx` importa el componente que `App.tsx` exporta por defecto.
+En tu compu pasa lo mismo: `main.tsx` **importa** (trae para usarlo) el componente que `App.tsx` exporta por defecto.
 
 #### Desafío
 Agregá lo que falta para que la caja encuentre la pieza y la dibuje.
@@ -580,6 +587,8 @@ La pantalla **no sabe mostrar un objeto entero**. El compilador frena:
 El tipo '{ nombre: string; piezas: number; }' no se puede asignar al tipo 'ReactNode'. (TS2322)
 ```
 
+El **tipo** es la clase de dato: `string` quiere decir texto y `number`, número. `ReactNode` es «algo que React sabe mostrar», como un texto o un número. El mensaje dice que un objeto no es nada de eso.
+
 Se muestra **una parte**, con un punto: `{ficha.nombre}` da `Vex` y `{ficha.piezas}` da `1`.
 
 #### Desafío
@@ -642,7 +651,8 @@ Juntá todo lo de la clase:
 - `export default function App()`;
 - las variables, **antes** del `return`;
 - **un solo** elemento de afuera (`<main>`), con el título y el párrafo adentro;
-- las llaves para mostrar variables y cuentas.
+- las llaves para mostrar variables y cuentas;
+- `Math.round` **redondea** un número: `Math.round(16.6)` da `17`. En las cuentas, `*` es multiplicar y `/`, dividir.
 
 #### Desafío
 Completá el cartel: el título dice el nombre y el párrafo, el porcentaje de piezas encendidas (las encendidas por 100, divididas por el total, redondeado con `Math.round`).

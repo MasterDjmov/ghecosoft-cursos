@@ -161,6 +161,7 @@ Los datos en filas y columnas van en una **tabla de verdad**:
 </table>
 ```
 
+- `<table>` es la tabla; cada `<tr>` es una fila, y cada `<td>`, un dato.
 - `<caption>` es el título de la tabla.
 - `<th scope="col">` es el título **de una columna**: el lector lo dice antes de cada dato.
 - `<thead>` y `<tbody>` separan los títulos de los datos. (React además avisa si una `<tr>` va suelta adentro de `<table>`.)
@@ -3150,7 +3151,7 @@ useEffect(() => {
 }, [consulta]);
 ```
 
-(`params.toString()` es un texto: dos textos iguales son iguales para React, y el efecto no corre de más.)
+(`params.toString()` convierte los parámetros en un texto: dos textos iguales son iguales para React, y el efecto no corre de más. En el código, `p.delete(clave)` saca un parámetro de la dirección.)
 
 #### Desafío
 Hacé que el tablero vuelva a pedir cuando cambia la consulta.

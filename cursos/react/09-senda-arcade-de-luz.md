@@ -1334,6 +1334,8 @@ El ritmo sale del nivel: `const ritmo = RITMOS[nivel];` (1000 o 500). El efecto 
 }, [jugando, terminada, ritmo]);
 ```
 
+(En el código, `keyof typeof RITMOS` quiere decir «una de las claves de `RITMOS`»: `'facil'` o `'dificil'`.)
+
 Regla de oro de los efectos: todo lo de afuera que usa el efecto (y que puede cambiar) va en la lista.
 
 #### Desafío

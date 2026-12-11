@@ -258,6 +258,7 @@ const nuevas = casillas.slice();
 nuevas[i] = 'X';
 setCasillas(nuevas);
 ```
+`nuevas[i]` es el lugar `i` de la lista (desde 0). Y arriba, `Array(9).fill(null)` arma una lista de 9 lugares, todos con `null` (vacíos).
 
 #### Desafío
 Hacé que tocar una casilla la marque.
@@ -961,7 +962,7 @@ recompensa: xp 10, oro 10
 Lucio junta tres X en diagonal: la 1, la 5 y la 9. El tablero sigue diciendo *Turno de O*, como si nada.
 
 #### Gheco sugiere
-Quién gana **no se guarda**: se **calcula** con las casillas, en cada dibujo (derivar, R03-N05). `calcularGanador` recorre las líneas ganadoras; cada una son tres posiciones del arreglo. Con `const [a, b, c] = …` se sacan las tres (desestructurar, R01). Si las tres tienen la misma ficha (y no están vacías), ganó esa ficha.
+Quién gana **no se guarda**: se **calcula** con las casillas, en cada dibujo (derivar, R03-N05). `calcularGanador` recorre las líneas ganadoras; cada una son tres posiciones del arreglo. Con `const [a, b, c] = …` se sacan las tres (desestructurar, R01). Si las tres tienen la misma ficha (y no están vacías), ganó esa ficha. `for (const [a, b, c] of LINEAS) { … }` es un **bucle**: repite lo de las llaves una vez por cada línea de `LINEAS` (*of* es «de»).
 
 A `LINEAS` le faltan las dos **diagonales**: de la esquina de arriba a la izquierda a la de abajo a la derecha (`0, 4, 8`) y la otra.
 

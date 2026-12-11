@@ -124,13 +124,13 @@ recompensa: xp 10, oro 10
 En la primera compuerta de la Aduana, una caja de luz espera con la etiqueta en blanco. Ohm la señala con la escoba. —Sin etiqueta no pasa.
 
 #### Gheco sugiere
-En TypeScript, después del nombre de la variable van **dos puntos** y el **tipo**:
+**TypeScript** es JavaScript con **tipos**: a cada dato le decís qué clase de valor es (texto, número…), y el compilador revisa que todo encaje antes de ejecutar. Después del nombre de la variable van **dos puntos** y el tipo:
 
 ```tsx
 const ciudad: string = 'Prismalia';
 ```
 
-`string` es el tipo de los **textos**. Los otros dos básicos son `number` (números) y `boolean` (`true` o `false`). Van en minúscula.
+`string` es el tipo de los **textos**. Los otros dos básicos son `number` (números) y `boolean`, que solo puede ser `true` (verdadero) o `false` (falso). Van en minúscula.
 
 #### Desafío
 Completá el tipo de `voz` para que la caja pase la compuerta.
@@ -262,6 +262,8 @@ TS2322 en la línea 3
 
 Si el código está bien, sale `Compila sin errores`. Así aprendés a leer qué avisa el compilador y dónde.
 
+En el código aparece **`let`**: crea una variable igual que `const`, pero **se puede cambiar** después (`canal = …`). Con `const`, el valor queda fijo.
+
 #### Desafío
 Hacé que el compilador frene en la línea 3: guardá en `canal` el **texto** `'cuatro'` en lugar del número `4`.
 
@@ -318,7 +320,7 @@ recompensa: xp 15, monedas 3
 Vex está juntando las palabras que ya aprendió en una caja larga, la de las listas. Pero entre las palabras se coló un número.
 
 #### Gheco sugiere
-Una lista se anota con el tipo de lo que lleva y `[]`: `string[]` es una lista de textos. Si se cuela algo de otro tipo, el compilador marca ese elemento (`TS2322`).
+Una **lista** va entre corchetes, con los **elementos** (cada cosa que guarda) separados por comas: `['cian', 'violeta']`. Se anota con el tipo de lo que lleva y `[]`: `string[]` es una lista de textos. Si se cuela algo de otro tipo, el compilador marca ese elemento (`TS2322`).
 
 Para mostrarla en el cartel, `join` junta los elementos en un solo texto, con lo que le digas en el medio:
 
@@ -385,7 +387,7 @@ Ohm quiere anotar cuántas palabras sabe Vex en su planilla. —Y no me hagas es
 #### Gheco sugiere
 Si la variable empieza con un valor, TypeScript **deduce** el tipo: `const palabras = ['hola', 'luz']` ya es `string[]`, sin anotarlo. Eso se llama **inferencia**.
 
-`length` dice cuántos elementos tiene la lista: `palabras.length` da `2`.
+`length` («largo») dice cuántos elementos tiene la lista: `palabras.length` da `2`. El punto se lee «de»: el largo de `palabras`.
 
 #### Desafío
 Completá el párrafo para que diga cuántas palabras hay en la lista.
@@ -656,7 +658,7 @@ type Caja = {
 };
 ```
 
-Cada propiedad lleva su tipo, y se separan con `;`. Después, `const c: Caja = { peso: 3, destino: 'Torre' }` dice que `c` tiene esa forma.
+Cada **propiedad** (cada dato del objeto, con su nombre: `peso`, `destino`) lleva su tipo, y se separan con `;`. Después, `const c: Caja = { peso: 3, destino: 'Torre' }` dice que `c` tiene esa forma.
 
 #### Desafío
 Completá el tipo de `nivel` en el molde.
@@ -1291,6 +1293,7 @@ Lo que va después de los paréntesis (`: number`) es el tipo de lo que **devuel
 ```
 El parámetro 'a' tiene un tipo 'any' implícitamente. (TS7006)
 ```
+Un **parámetro** es el dato que la función recibe entre los paréntesis (`a` y `b`). `any` quiere decir «cualquier cosa»: con `any`, el compilador no puede revisar nada, y por eso no lo deja pasar.
 
 #### Desafío
 Ponele tipo a los dos parámetros de `sumar`.
@@ -1426,6 +1429,7 @@ Ohm necesita una planilla con las piezas de Vex que ya están encendidas, sin la
 ```tsx
 const pares = [1, 2, 3, 4].filter((n) => n % 2 === 0);   // [2, 4]
 ```
+`%` da el **resto** de dividir (`4 % 2` da `0`) y `===` pregunta si dos valores son **iguales**: `n % 2 === 0` se lee «el resto de dividir por 2 es cero», o sea, es par. `>` es «mayor que».
 
 Con una lista de fichas, la función recibe cada ficha: `(f) => f.nivel > 0` da `true` para las que tienen nivel.
 
@@ -1508,7 +1512,7 @@ const caja = { peso: 3, destino: 'Torre' };
 const { peso, destino } = caja;   // peso = 3, destino = 'Torre'
 ```
 
-En React, las props de cada pieza se reciben así. Lo vas a usar en todas las piezas.
+En React, las **props** (los datos que cada pieza recibe de afuera, como los parámetros de una función; están en R02) se reciben así. Lo vas a usar en todas las piezas.
 
 #### Desafío
 Desestructurá `nombre` y `color` de la ficha, para que el párrafo funcione.
@@ -1580,7 +1584,7 @@ const caja = { peso: 3, destino: 'Torre' };
 const otra = { ...caja, peso: 5 };   // { peso: 5, destino: 'Torre' }
 ```
 
-`caja` sigue igual: `caja.peso` es `3`. En React, el estado se cambia **siempre** así.
+`caja` sigue igual: `caja.peso` es `3`. En React, el **estado** (los datos que cambian mientras la página está abierta, como un contador; está en R02) se cambia **siempre** así.
 
 #### Desafío
 Hacé la copia del torso con el nivel en `1`, sin tocar la ficha original.
@@ -1855,6 +1859,7 @@ Si el parámetro es `any`, el compilador no revisa **cómo** se llama a la funci
 ```
 No se puede asignar un argumento de tipo "string" al parámetro de tipo "number". (TS2345)
 ```
+El **argumento** es el valor que le pasás a la función cuando la llamás: en `encender('dos')`, el argumento es `'dos'`.
 
 #### Desafío
 Tipá el parámetro de `encender` y arreglá la llamada.
@@ -2013,6 +2018,8 @@ Revisá cada `any` y cambialo por su tipo de verdad:
 - `piezas` es una lista de fichas: `Ficha[]`;
 - `encender` recibe una ficha y devuelve otra: `(f: Ficha): Ficha`;
 - el estado de cada ficha es `Estado`.
+
+En el `map` hay una forma corta de elegir: `condición ? a : b`. Si la condición se cumple, da `a`; si no, da `b`. `f.nombre === 'voz' ? encender(f) : f` enciende solo la voz y deja las demás como están.
 
 Cuando no quede ninguno, el compilador te va a marcar el dato que el Espectro escondió.
 

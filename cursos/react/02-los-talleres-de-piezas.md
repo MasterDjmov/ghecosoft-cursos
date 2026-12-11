@@ -120,7 +120,7 @@ recompensa: xp 10, oro 10
 El primer cartel de la pila de Flux tiene escrito `class`, como en los Talleres de Tesela. En Prismalia no enciende.
 
 #### Gheco sugiere
-En JSX, la clase de una etiqueta se escribe **`className`**, porque `class` ya es una palabra de JavaScript:
+La **clase** de una etiqueta es el nombre que usa el CSS (el lenguaje de los estilos) para darle color, tamaño o forma. En JSX se escribe **`className`**, porque `class` ya es una palabra de JavaScript (sirve para otra cosa):
 
 ```tsx
 <p className="aviso">Cuidado</p>
@@ -193,7 +193,7 @@ En HTML, `<img>`, `<br>` e `<input>` no se cierran. En JSX, **todas** las etique
 <input />
 ```
 
-Si falta la barra, el compilador sigue buscando el `</img>` y no lo encuentra.
+`<img>` es una imagen (`src` dice qué archivo y `alt`, el texto que la describe para quien no la ve); `<br>` es un salto de línea, e `<input>`, un campo para escribir. Si falta la barra, el compilador sigue buscando el **cierre** (`</img>`) y no lo encuentra.
 
 #### Desafío
 Cerrá la etiqueta `<img>` con la barra.
@@ -337,7 +337,7 @@ recompensa: xp 15, monedas 3
 En el mostrador de pedidos hay un cartel con un campo para escribir. Tocar la etiqueta tendría que llevarte al campo, pero el cartel vino de los Talleres de Tesela con `for`, y no compila.
 
 #### Gheco sugiere
-En HTML, `<label for="pedido">` une la etiqueta con el campo que tiene `id="pedido"`. En JSX, `for` tampoco se puede usar (es la palabra de los bucles), y se escribe **`htmlFor`**:
+`<label>` es el texto que nombra a un campo, y `id` es un nombre único que se le pone a una etiqueta para encontrarla. En HTML, `<label for="pedido">` une la etiqueta con el campo que tiene `id="pedido"`. En JSX, `for` tampoco se puede usar (es la palabra de los bucles, las vueltas que repiten código), y se escribe **`htmlFor`**:
 
 ```tsx
 <label htmlFor="correo">Correo</label>
@@ -487,7 +487,9 @@ Revisá el cartel línea por línea:
 - `class` → `className`;
 - `for` → `htmlFor`;
 - `<br>` → `<br />` e `<input …>` → `<input … />`;
-- `<!-- … -->` → `{/* … */}`.
+- `<!-- … -->` → `{/* … */}`. Es un **comentario**: una nota para quien lee el código, que no se muestra.
+
+En el aviso hay dos etiquetas nuevas: `<div>` es una caja que agrupa, sin significado propio, y `<h2>` es un título más chico que `<h1>`.
 
 Ejecutá después de cada cambio: el compilador te va diciendo lo que falta.
 
@@ -707,7 +709,7 @@ Un componente se usa como una etiqueta, con su nombre en mayúscula y cerrado co
 <Ojo />
 ```
 
-Cada vez que lo escribís, React llama a la función `Ojo` y pone lo que devuelve en ese lugar. Después de ejecutar, mirá el **árbol de piezas** en el tablero: ahí aparece cada pieza que se dibujó.
+Cada vez que lo escribís, React llama a la función `Ojo` y pone lo que devuelve en ese lugar (acá, un `<span>`: un pedacito de texto adentro de una línea). Después de ejecutar, mirá el **árbol de piezas** en el tablero: ahí aparece cada pieza que se dibujó.
 
 #### Desafío
 Poné dos `<Ojo />` adentro del párrafo de la cara.
@@ -780,7 +782,7 @@ React mira la **primera letra**: con minúscula, es una etiqueta de HTML (`<p>`,
 La propiedad 'ojo' no existe en el tipo 'JSX.IntrinsicElements'. (TS2339)
 ```
 
-Hay que cambiar la mayúscula en los **dos** lugares: donde se crea la función y donde se usa.
+`JSX.IntrinsicElements` es la lista de etiquetas de HTML que JSX conoce: el mensaje dice que `ojo` no está ahí. Hay que cambiar la mayúscula en los **dos** lugares: donde se crea la función y donde se usa.
 
 #### Desafío
 Renombrá la pieza `ojo` a `Ojo`.
@@ -853,6 +855,7 @@ Una pieza que está en **otro archivo** se trae con `import`:
 import Antena from './Antena';
 ```
 
+- Se lee «**importá** (traé) `Antena` **desde** (`from`) el archivo `./Antena`».
 - `'./Antena'` es el archivo `Antena.tsx` de esta misma carpeta (`./`). La extensión no hace falta.
 - Como `Antena.tsx` la exporta con `export default`, se importa sin llaves.
 
@@ -1033,7 +1036,7 @@ recompensa: xp 15, monedas 4
 Para el torso de un cartel grande, Flux necesita tres paneles iguales. —No pienso escribir tres veces lo mismo.
 
 #### Gheco sugiere
-Una pieza se escribe **una vez** y se usa **todas las veces** que haga falta. Si mañana cambiás el panel, cambian los tres.
+Una pieza se escribe **una vez** y se usa **todas las veces** que haga falta (acá, adentro de una `<section>`: una sección de la página). Si mañana cambiás el panel, cambian los tres.
 
 ```tsx
 <Panel />
@@ -1123,7 +1126,7 @@ La pieza principal (`App`) casi no tiene nada propio: **junta** a las demás, en
 </main>
 ```
 
-Mirá el árbol del tablero: `App`, y adentro las tres.
+Mirá el árbol del tablero: `App`, y adentro las tres. (`<footer>` es el pie de la página.)
 
 #### Desafío
 Juntá las tres piezas adentro del `<main>`, en ese orden.
@@ -1339,7 +1342,7 @@ recompensa: xp 10, oro 10
 Lía, una de las chicas del Arcade de Luz, quiere un cartel con su nombre. La pieza `Cartel` ya sabe mostrar un nombre: solo hay que mandárselo.
 
 #### Gheco sugiere
-Una **prop** se pasa como un atributo de la etiqueta:
+Una **prop** (de *property*, «propiedad») es un dato que una pieza recibe de afuera. Se pasa como un **atributo** de la etiqueta, igual que `className` o `src`:
 
 ```tsx
 <Saludo nombre="Ohm" />
@@ -1972,13 +1975,15 @@ recompensa: xp 10, oro 10
 Flux pone el marco del torso sobre la mesa y mete un papel adentro: *Núcleo*. Pero el marco no lo muestra: está vacío.
 
 #### Gheco sugiere
-Lo que va entre `<Marco>` y `</Marco>` le llega a la pieza en la prop **`children`**. La pieza lo tiene que **poner** en algún lado de su `return`:
+Lo que va entre `<Marco>` y `</Marco>` le llega a la pieza en la prop **`children`** («hijos»). La pieza lo tiene que **poner** en algún lado de su `return`:
 
 ```tsx
 function Caja({ children }: CajaProps) {
   return <div className="caja">{children}</div>;
 }
 ```
+
+Su tipo es `ReactNode` («algo que React sabe mostrar»). Se trae con `import type { ReactNode } from 'react'`: `import type` trae solo un tipo, para el compilador.
 
 #### Desafío
 Poné los `children` adentro del `div` del marco.
@@ -2462,9 +2467,9 @@ La señora Lumen quiere dos carteles para su puesto: uno de información, con lo
 
 #### Gheco sugiere
 Juntá todo:
-- `tipo` es opcional (`tipo?: 'info' | 'peligro'`) y vale `'info'` si no se pasa;
+- `tipo` es opcional (`tipo?: 'info' | 'peligro'`) y vale `'info'` si no se pasa: es su **valor por defecto**, y se escribe al recibirla, `{ tipo = 'info', children }`;
 - el `tipo` va como clase (`className={tipo}`), para que cada uno tenga su color;
-- adentro, `children`: puede ser un párrafo o una lista entera.
+- adentro, `children`: puede ser un párrafo o una lista entera. Una lista con viñetas es un `<ul>`, y cada renglón, un `<li>`.
 
 #### Desafío
 Completá la pieza `Aviso`: el valor por defecto del tipo y la clase.
@@ -2693,16 +2698,17 @@ recompensa: xp 10, oro 10
 Vex abre la vitrina. El lince de cristal está frío. Al lado, un botón de vidrio dice *Cargar*. Flux le explica: cada vez que se toca, el lince tendría que **guardar** un poco de energía.
 
 #### Gheco sugiere
-`useState` le da **memoria** a una pieza:
+`useState` («usar estado») le da **memoria** a una pieza: el **estado** son los datos que cambian mientras la página está abierta. Las funciones de React que empiezan con `use` se llaman **hooks** (ganchos), y se traen de React con `import { useState } from 'react'`.
 
 ```tsx
 const [puntos, setPuntos] = useState(0);
 ```
 
 - `puntos` es el valor (empieza en `0`);
-- `setPuntos(…)` lo cambia, y React **vuelve a dibujar** la pieza con el valor nuevo.
+- `setPuntos(…)` lo cambia, y React **vuelve a dibujar** la pieza con el valor nuevo;
+- los corchetes de `const [puntos, setPuntos]` le ponen nombre a las dos cosas que devuelve `useState`, en ese orden.
 
-En el botón, `onClick={() => setPuntos(puntos + 1)}` dice: cuando lo toquen, sumá uno.
+`<button>` es un botón, y `onClick` («al hacer clic») dice qué pasa cuando lo tocan: `onClick={() => setPuntos(puntos + 1)}` es una función flecha que suma uno.
 
 #### Desafío
 Creá el estado `energia`, que empiece en `0`.
@@ -3056,7 +3062,7 @@ Cada vez que usás una pieza, React le da **su propio** estado. Dos `<Lince />` 
 <Lince nombre="Chispa" />
 ```
 
-La prueba toca dos veces el **primer** botón Cargar: solo Vatio tiene que cargarse.
+La **prueba** (lo que hace la micro-misión para comprobar tu código) toca dos veces el **primer** botón Cargar: solo Vatio tiene que cargarse.
 
 #### Desafío
 Usá la pieza `Lince` dos veces: una con `nombre="Vatio"` y otra con `nombre="Chispa"`.
@@ -3160,6 +3166,8 @@ setFicha({ ...ficha, energia: ficha.energia + 10 });
 ```
 
 Si cambiás el objeto viejo (`ficha.energia = …`) y le pasás **el mismo** objeto a `set…`, React compara, ve que es el mismo y no vuelve a dibujar.
+
+En el código, `useState<Ficha>(…)` le dice el tipo del estado: lo que va entre `< >` es el tipo que guarda.
 
 #### Desafío
 Cambiá el `onClick` para que haga una copia con la energía nueva.
@@ -3580,7 +3588,7 @@ Para leer lo que se escribe, el campo lleva dos cosas:
 - `value={nombre}`: lo que muestra sale del estado;
 - `onChange={(e) => setNombre(e.target.value)}`: cada letra nueva guarda el texto en el estado.
 
-`e` es el **evento**; `e.target`, el campo; `e.target.value`, lo que tiene escrito. Así el campo y el estado siempre dicen lo mismo.
+`e` es el **evento**: el aviso de lo que pasó (una tecla, un clic), con sus datos. `e.target` («el objetivo») es el campo; `e.target.value` («el valor»), lo que tiene escrito. Así el campo y el estado siempre dicen lo mismo.
 
 #### Desafío
 Completá el `onChange` del campo.
@@ -3858,7 +3866,7 @@ recompensa: xp 20, oro 15
 En la terraza, {mentor} baja un tentáculo hasta ellos. —Te voy a mostrar cómo funciona mi ciudad. La energía la guardo yo, arriba. Los carteles de abajo no la pueden tocar: solo me **avisan** cuando alguien los toca. Y yo decido.
 
 #### Gheco sugiere
-Si el estado está en la pieza **madre**, la hija no lo puede cambiar. La madre le pasa una **función** por props, y la hija la llama:
+La pieza **madre** es la que usa a otra adentro de su `return`; la que está adentro es la **hija**. Si el estado está en la madre, la hija no lo puede cambiar. La madre le pasa una **función** por props, y la hija la llama:
 
 ```tsx
 function Boton({ onCargar }: { onCargar: () => void }) {
@@ -4160,7 +4168,7 @@ Tomi quiere que su máquina muestre una estrella cuando pasa los 100 puntos. Per
 {lleno && <p>Lleno</p>}
 ```
 
-Si `lleno` es `false`, no se dibuja nada.
+Si `lleno` es `false`, no se dibuja nada. Para comparar: `>=` es «mayor o igual que» y `<`, «menor que».
 
 #### Desafío
 Hacé que la estrella aparezca solo con 100 puntos o más.
@@ -4320,7 +4328,7 @@ recompensa: xp 15, monedas 3
 Bru encontró una máquina en un rincón que muestra el juego aunque esté desenchufada. —¡Está rota!
 
 #### Gheco sugiere
-Si una condición cambia **toda** la pieza, lo más claro es cortar antes, con un `if` y un `return`:
+`if` («si») ejecuta lo que está entre sus llaves **solo si** la condición de los paréntesis se cumple. Si una condición cambia **toda** la pieza, lo más claro es cortar antes, con un `if` y un `return`:
 
 ```tsx
 if (!abierto) {
@@ -4499,6 +4507,8 @@ Juntá las tres formas:
 - `&&` para la estrella del **récord**.
 
 El estado del juego es una unión: `'espera' | 'jugando'`.
+
+Un texto entre comillas invertidas (`` ` ``) puede llevar valores adentro con `${ }`: `` `Vidas: ${vidas}` `` da `Vidas: 3`.
 
 #### Desafío
 Completá las tres condiciones.
@@ -4728,7 +4738,7 @@ La tabla de récords está en blanco. Los nombres están guardados en una lista,
 </ul>
 ```
 
-Cada `<li>` lleva una **`key`**: algo que lo identifica. Acá, como los nombres no se repiten, el mismo nombre sirve.
+Cada `<li>` lleva una **`key`** («llave»): algo que lo identifica, para que React sepa cuál es cuál cuando la lista cambia. Acá, como los nombres no se repiten, el mismo nombre sirve.
 
 #### Desafío
 Dibujá un `<li>` por cada nombre, con su `key`.
@@ -5208,7 +5218,7 @@ const ordenados = lista.toSorted((a, b) => b.puntos - a.puntos);
 
 La función compara dos elementos: `b.puntos - a.puntos` deja primero al de más puntos.
 
-El **puesto** sale de la posición (`i + 1`), pero la **`key`** sigue siendo el `id`.
+El **puesto** sale de la posición: `map` le pasa a la función un segundo dato, `i`, que es la posición **desde 0**, así que el puesto es `i + 1`. La **`key`** sigue siendo el `id`. `<ol>` es una lista **numerada**, como `<ul>` pero con números.
 
 #### Desafío
 Ordená los jugadores y mostrá su puesto.
@@ -5447,7 +5457,9 @@ function enviar(e: FormEvent<HTMLFormElement>) {
 <form onSubmit={enviar}>
 ```
 
-`e.preventDefault()` evita que el navegador recargue la página. El botón de adentro del formulario lo envía, y también Enter en el campo.
+`e.preventDefault()` («evitar lo de siempre») evita que el navegador recargue la página. El botón de adentro del formulario lo envía, y también Enter en el campo.
+
+`FormEvent<HTMLFormElement>` es el tipo del evento: un envío de un `<form>`. `FormEvent` se trae con `import type { FormEvent } from 'react'`.
 
 #### Desafío
 Conectá la función `enviar` al formulario.
@@ -5543,7 +5555,7 @@ recompensa: xp 10, oro 10
 Los prismas vienen en tres tamaños. La señora Lumen quiere una lista desplegable, para que nadie invente tamaños que no existen.
 
 #### Gheco sugiere
-Un `<select>` se controla igual que un campo de texto: `value` desde el estado y `onChange` para guardar:
+Un `<select>` es una lista desplegable, y cada `<option>`, una opción. Se **controla** igual que un campo de texto (lo que muestra sale del estado): `value` desde el estado y `onChange` para guardar:
 
 ```tsx
 <select value={sabor} onChange={(e) => setSabor(e.target.value)}>
@@ -5736,7 +5748,7 @@ const [form, setForm] = useState({ nombre: '', edad: 0 });
 onChange={(e) => setForm({ ...form, nombre: e.target.value })}
 ```
 
-Un `<input type="number">` también devuelve un texto: para guardarlo como número, `Number(e.target.value)`.
+Un `<input type="number">` también devuelve un texto: para guardarlo como número, `Number(e.target.value)` lo convierte (`Number('3')` da `3`).
 
 #### Desafío
 Completá los dos `onChange`: el del nombre y el de la cantidad.
@@ -5830,6 +5842,9 @@ function errores(p: Pedido): string[] {
   return lista;
 }
 ```
+
+- `trim()` le saca los espacios del principio y del final a un texto: `'  '.trim()` da `''`, un texto vacío.
+- `push(…)` agrega un elemento al final de una lista.
 
 Los errores **no se guardan** en el estado: se **calculan** en cada dibujo. Al enviar, si la lista está vacía, se acepta.
 
@@ -5966,7 +5981,9 @@ const total = PRECIOS[tamano] * cantidad;
 
 Cada vez que cambia el tamaño o la cantidad, React vuelve a dibujar y el total se recalcula solo. Si lo guardaras en otro estado, tendrías que acordarte de actualizarlo cada vez (y alguna te olvidarías).
 
-`PRECIOS` es un objeto con el precio de cada tamaño: `PRECIOS['grande']` es `5`.
+`PRECIOS` es un objeto con el precio de cada tamaño: `PRECIOS['grande']` es `5`. Su tipo, `Record<Tamano, number>`, quiere decir «un número para cada `Tamano`».
+
+En el `onChange` aparece `as Tamano`: el `<select>` da un texto cualquiera, y `as` le asegura al compilador que es uno de los tamaños (las opciones del `<select>` son solo esas).
 
 #### Desafío
 Calculá el total.
@@ -6264,7 +6281,7 @@ recompensa: xp 10, oro 10
 El botón naranja de Flux usa la clase `boton`, la misma que todos los botones de la ciudad. Un **ogro** de estilos se ríe: todos quedaron naranjas. Tesela le muestra a Vex cómo lo resolvieron en los Talleres de abajo.
 
 #### Gheco sugiere
-Si el archivo se llama **`.module.css`**, sus clases son **solo** de la pieza que lo importa:
+Si el archivo de estilos se llama **`.module.css`**, es un **módulo** de CSS: sus clases son **solo** de la pieza que lo importa:
 
 ```tsx
 import estilos from './Boton.module.css';
@@ -6430,7 +6447,7 @@ recompensa: xp 15, monedas 3
 Vex quiere una barra que muestre la energía de Vatio: cuanto más carga, más brilla. El brillo sale de una cuenta, y eso no se puede escribir de antemano en un `.css`.
 
 #### Gheco sugiere
-`style` recibe un **objeto**, con las propiedades de CSS en *camelCase*:
+`style` («estilo») recibe un **objeto**, con las propiedades de CSS en *camelCase*: las palabras pegadas y cada una con mayúscula, `backgroundColor` en vez de `background-color`. `opacity` es la opacidad: `1` se ve entero y `0`, nada.
 
 ```tsx
 <div style={{ opacity: 0.5, backgroundColor: 'cyan' }} />
@@ -6514,7 +6531,7 @@ recompensa: xp 15, monedas 4
 Tesela saca su cuaderno de los Talleres: en vez de escribir un `.css` por pieza, ella usa **Tailwind**, clases que ya traen su estilo. —En mis Talleres lo usamos para todo. A ver si en Prismalia también anda.
 
 #### Gheco sugiere
-Con Tailwind, cada clase es un estilo: `font-bold` es negrita; `text-cyan-400`, texto cian; `text-violet-400`, violeta. Para que funcione, un `.css` tiene que decir `@import "tailwindcss";` y estar importado. Acá ya está: es `index.css`.
+**Tailwind** es una colección de clases ya hechas: cada clase es un estilo. `font-bold` es negrita; `text-cyan-400`, texto cian; `text-violet-400`, violeta. Para que funcione, un `.css` tiene que decir `@import "tailwindcss";` y estar importado. Acá ya está: es `index.css`.
 
 Las clases de Tailwind se eligen con el estado igual que cualquier otra:
 
@@ -6866,6 +6883,8 @@ Para cambiar **un** elemento de una lista del estado, se arma una lista nueva co
 setTareas(tareas.map((t) => (t.id === id ? { ...t, hecha: !t.hecha } : t)));
 ```
 
+En el código, `<s>` dibuja el texto **tachado**, y `tareas.find((t) => t.id === id)` **busca** el primer elemento que cumple la condición (si no hay ninguno, da `undefined`).
+
 #### Desafío
 Arreglá `alternar` para que haga una lista nueva con la copia.
 
@@ -6975,7 +6994,7 @@ recompensa: xp 15, monedas 4
 Flux quiere ver las tareas ordenadas por prioridad, pero cada vez que el tablero se dibuja, el orden de las tareas **guardadas** cambia. El Ladrón usó `sort`, que desordena la lista del estado.
 
 #### Gheco sugiere
-`sort` ordena **la lista misma** (la del estado, a escondidas). `toSorted` devuelve una lista **nueva** ordenada, y el estado queda igual. Para **mostrar** ordenado, se calcula una lista nueva en cada dibujo:
+`sort` («ordenar») ordena **la lista misma** (la del estado, a escondidas). `toSorted` devuelve una lista **nueva** ordenada, y el estado queda igual. Para **mostrar** ordenado, se calcula una lista nueva en cada dibujo (abajo, `tareas[0]` es el **primer** elemento de la lista: las posiciones se cuentan desde 0):
 
 ```tsx
 const ordenadas = tareas.toSorted((a, b) => a.prioridad - b.prioridad);

@@ -208,7 +208,7 @@ return runas.flatMap((runa, i): Carta[] => [
 ]);
 ```
 
-El `: Carta[]` del medio le dice a TypeScript qué devuelve cada vuelta.
+El `: Carta[]` del medio le dice a TypeScript qué devuelve cada vuelta. En el archivo también aparece `readonly` («solo lectura»): una lista `readonly` no se puede cambiar, solo leer.
 
 #### Desafío
 Escribí `crearCartas`.
@@ -309,7 +309,7 @@ recompensa: xp 10, oro 10
 Zus quiere **anotar** cómo queda la puerta después de mezclar, para revisar que las reglas anden. Pero cada vez que mezcla, sale distinto: `mezclar` usa `Math.random` adentro.
 
 #### Gheco sugiere
-El azar entra como **parámetro**. El juego le pasa `Math.random`; Zus le pasa una función fija y sabe qué tiene que salir:
+El azar entra como **parámetro**. El juego le pasa `Math.random` (da un número al azar entre 0 y 1); Zus le pasa una función fija y sabe qué tiene que salir:
 
 ```ts
 type Azar = () => number;
@@ -318,6 +318,8 @@ function mezclar<T>(lista: readonly T[], azar: Azar): T[] {
   …
   const j = Math.floor(azar() * (i + 1));
 ```
+- `Math.floor` redondea **para abajo**: `Math.floor(2.9)` da `2`.
+- `mezclar<T>` es una función **genérica**: `T` quiere decir «cualquier tipo, pero el mismo en todos lados». Si le pasás cartas, devuelve cartas.
 
 #### Desafío
 Hacé que `mezclar` reciba el azar.
@@ -1888,7 +1890,7 @@ const gano = encontradas.every((c) => c.estado === 'encontrada');
 return { ...j, cartas: encontradas, elegidas: [], movimientos, fase: gano ? 'ganado' : 'jugando' };
 ```
 
-El aviso no se toca: ya se calcula de `juego.fase`.
+`every` («todos») da `true` si **todos** los elementos cumplen la condición. El aviso no se toca: ya se calcula de `juego.fase`.
 
 #### Desafío
 Hacé que la puerta sepa cuándo se gana.
@@ -3592,6 +3594,8 @@ Zus anota cada vez que alguien mezcla las runas. Y anota, y anota: cada segundo,
 useReducer(reducer, undefined, () => nuevoJuego(mazoNuevo()));
 ```
 
+(En el código, `mezclas++` suma uno: es lo mismo que `mezclas = mezclas + 1`.)
+
 #### Desafío
 Hacé que el mazo se mezcle una sola vez.
 
@@ -4204,7 +4208,7 @@ recompensa: xp 10, oro 10
 Lucio recorre la puerta con su lector y escucha: *«botón, signo de pregunta»*, doce veces. Da vuelta una y escucha: *«botón, ᚠ»*.
 
 #### Gheco sugiere
-Cada carta necesita un nombre que diga lo que se ve, y la runa dibujada se esconde del lector:
+Cada carta necesita un nombre que diga lo que se ve, y la runa dibujada se esconde del lector con `aria-hidden="true"` («escondido»):
 
 ```tsx
 const nombre = (c: Carta) =>
@@ -6014,7 +6018,9 @@ function sumarDias(fecha: string, dias: number): string {
 }
 ```
 
-`aDia` ya está escrita; `toISOString()` da `'2027-01-08T00:00:00.000Z'` y `slice(0, 10)` se queda con la fecha.
+- `new Date(ms)` crea una fecha a partir de los milisegundos que pasaron desde 1970, y `Date.parse(texto)` hace lo contrario. Se usa **UTC** (la hora universal, sin husos horarios) para que un día dure siempre lo mismo.
+- `aDia` ya está escrita; `toISOString()` da `'2027-01-08T00:00:00.000Z'` y `slice(0, 10)` se queda con los primeros 10 caracteres: la fecha.
+- `fecha.split('-')` **parte** el texto en pedazos donde hay un guion: `'2027-01-08'` da `['2027', '01', '08']`.
 
 #### Desafío
 Arreglá `sumarDias`.
@@ -6370,6 +6376,7 @@ Quien tiene un préstamo vencido no se lleva otro. Va después de «ya lo tiene�
 ```ts
 if (delSocio.some((p) => estaVencido(p, hoy))) return `${socio.nombre} tiene un préstamo vencido: primero tiene que devolverlo`;
 ```
+`some` («alguno») da `true` si **al menos uno** cumple la condición.
 
 #### Desafío
 Agregá la regla del vencido.
@@ -6536,7 +6543,7 @@ recompensa: xp 20, oro 15
 Ohm quiere un mostrador nuevo: arriba, los vencidos con su atraso; abajo, elegir un socio y un libro y que diga si se puede prestar, o por qué no.
 
 #### Gheco sugiere
-La pantalla **solo usa** el modelo:
+La pantalla **solo usa** el **modelo** (las reglas y los datos de la biblioteca, sin nada de pantalla, R06-N05):
 - `const vencidos = PRESTAMOS.filter((p) => estaVencido(p, HOY));`
 - en `revisar`, el motivo; si es `null`, la fecha de vencimiento formateada:
 
@@ -6544,6 +6551,8 @@ La pantalla **solo usa** el modelo:
 const motivo = motivoParaNoPrestar(libro(libroId), socio(socioId), PRESTAMOS, HOY);
 setResultado(motivo ?? `Se puede prestar: vence el ${formatearFecha(sumarDias(HOY, DIAS_DE_PRESTAMO))}`);
 ```
+
+`formatearFecha` usa `reverse()`, que **da vuelta** la lista: `['2027', '01', '08']` pasa a `['08', '01', '2027']`.
 
 #### Desafío
 Conectá el mostrador con el modelo.
@@ -7004,6 +7013,13 @@ recompensa: xp 10, oro 10
 Jexa escribió el contrato de la biblioteca en la pared de vidrio: `listarLibros` y `obtenerLibro`. La biblioteca de mentira de Vex no compila: un goblin dice que no cumple el contrato.
 
 #### Gheco sugiere
+Una **API** es la lista de pedidos que se le pueden hacer a un servicio: acá, a la biblioteca (`listarLibros`, `prestar`…). `interface Api` es el **contrato**: como un `type`, describe qué tiene que tener, y si al objeto le falta algo, no compila.
+
+En el archivo hay otras cosas nuevas, ya escritas:
+- `structuredClone(datos)` hace una copia completa, para que nadie toque los datos originales;
+- `class ErrorApi extends Error` crea un error propio que también lleva el código: `constructor` arma cada error nuevo y `super(mensaje)` le pasa el mensaje a `Error`;
+- `Promise<never>` es una promesa que nunca trae un valor: siempre falla (`never` es «nunca»).
+
 A la API simulada le falta `listarLibros`. Responde con los libros de la base, con la demora y la copia de `responder`:
 
 ```ts
@@ -7219,7 +7235,7 @@ recompensa: xp 10, oro 10
 Ohm pide el libro `l9`, que no existe. La biblioteca de mentira le contesta… nada: un libro vacío, sin error, y el mostrador se queda mudo.
 
 #### Gheco sugiere
-Si no está, **fallá** con un 404, como haría un servidor de verdad:
+Si no está, **fallá** con un 404, como haría un servidor de verdad. (En la pantalla, el error llega como `unknown`, «desconocido»: no se sabe qué es hasta revisarlo con `instanceof`.)
 
 ```ts
 obtenerLibro: (id) => {
@@ -8620,7 +8636,7 @@ La búsqueda ya se guarda en la **dirección**: el formulario llama a `setParams
 const q = params.get('q') ?? '';
 ```
 
-Y filtrar los libros que la tienen en el título. `normalizar` saca las mayúsculas y las tildes, para que «neon» encuentre «neón»:
+Y filtrar los libros que la tienen en el título. `normalizar` (ya escrita) saca las mayúsculas y las tildes, para que «neon» encuentre «neón»: usa `toLowerCase` (pasar a minúsculas), y `normalize` y `replace` (reemplazar) para sacar las tildes.
 
 ```tsx
 consulta.datos.filter((l) => normalizar(l.titulo).includes(normalizar(q)))
@@ -9190,7 +9206,7 @@ recompensa: xp 15, monedas 3
 La ficha de *Cartas de neón* tiene su formulario para prestar. Flux lo prueba… y la pantalla entera se cae: la API dijo que no, y nadie atajó el error.
 
 #### Gheco sugiere
-Con `useActionState` (R05-N04), lo que **devuelve** la acción es lo que se muestra. Si `api.prestar` falla, `await` tira el error, y si nadie lo ataja, se cae la pantalla. Atajalo con `try`/`catch` y **devolvé** el error como un resultado más:
+Con `useActionState` (R05-N04), lo que **devuelve** la acción es lo que se muestra. Si `api.prestar` falla, `await` tira el error, y si nadie lo ataja, se cae la pantalla. Atajalo con `try`/`catch` y **devolvé** el error como un resultado más. (En la pieza, `'error' in resultado` pregunta si el objeto tiene la propiedad `error`; `HTMLSelectElement` es el tipo de un `<select>`, y `<article>` es una etiqueta para un bloque que se entiende solo, como una ficha.)
 
 ```tsx
 try {
@@ -10885,6 +10901,8 @@ if (!res.ok) throw new ErrorApi(datos.error, res.status);
 ```
 
 Así, para la pantalla, la red y la simulada fallan igual.
+
+En `pedir` hay dos palabras nuevas: `RequestInit` es el tipo de las opciones de `fetch` (`method`, `headers`, `body`), y `encodeURIComponent(id)` prepara un texto para que viaje en una dirección (cambia los espacios y las tildes por códigos).
 
 #### Desafío
 Hacé que `pedir` tire un `ErrorApi` cuando la red contesta un error.

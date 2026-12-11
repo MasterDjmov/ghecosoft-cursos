@@ -150,7 +150,7 @@ recompensa: xp 10, oro 10
 Ohm le muestra a Vex un cartel de esquina que cuenta cuánta gente entra a la avenida. El número de adentro anda, pero el **nombre de la pestaña** (el cartel chiquito de arriba de todo) quedó congelado.
 
 #### Gheco sugiere
-Cambiar el nombre de la pestaña es hablar con **lo de afuera** de React: va en un efecto.
+Cambiar el nombre de la pestaña es hablar con **lo de afuera** de React: va en un **efecto**. Un efecto (`useEffect`, «usar efecto») es código que React corre **después** de dibujar la pieza. `document.title` es el nombre que muestra la pestaña del navegador.
 
 ```tsx
 useEffect(() => {
@@ -158,7 +158,7 @@ useEffect(() => {
 }, [visitas]);
 ```
 
-React dibuja primero y **después** corre el efecto. Con `[visitas]`, lo vuelve a correr cada vez que cambia `visitas`.
+React dibuja primero y **después** corre el efecto. La lista del final, `[visitas]`, son sus **dependencias**: lo vuelve a correr cada vez que cambia `visitas`.
 
 #### Desafío
 Escribí el efecto que pone en la pestaña `Visitas: ` y el número.
@@ -340,7 +340,7 @@ useEffect(() => {
 }, [destino]);
 ```
 
-En la lista va **todo lo que el efecto usa** de la pieza.
+En la lista va **todo lo que el efecto usa** de la pieza. `console.log(…)` escribe un mensaje en la **consola**, el panel de avisos del tablero: no se ve en la página.
 
 #### Desafío
 Hacé que el aviso salga cada vez que cambia el destino.
@@ -426,7 +426,7 @@ recompensa: xp 15, monedas 3
 Cada vez que se corta la luz de la ciudad, el cartel de la parada se olvida del último destino. Ohm propone que lo **guarde** cada vez que cambia.
 
 #### Gheco sugiere
-Guardar en `localStorage` es hablar con lo de afuera, así que va en un efecto. Con `[destino]`, se guarda cada vez que cambia:
+`localStorage` es un cajoncito del navegador que guarda textos **aunque se cierre la página**. `setItem('clave', valor)` guarda un valor con un nombre, la **clave**. Guardar ahí es hablar con lo de afuera, así que va en un efecto. Con `[destino]`, se guarda cada vez que cambia:
 
 ```tsx
 useEffect(() => {
@@ -527,7 +527,7 @@ Para **empezar** con lo guardado, alcanza con el valor inicial de `useState`. Si
 const [destino, setDestino] = useState(() => localStorage.getItem('destino') ?? 'Talleres');
 ```
 
-`getItem` devuelve `null` si no hay nada guardado, y `?? 'Talleres'` dice: si es `null`, usá `'Talleres'`. (El `??` está en la Feria, R01.)
+`getItem('clave')` lee lo guardado con esa clave, y devuelve `null` («nada») si no hay nada guardado, y `?? 'Talleres'` dice: si es `null`, usá `'Talleres'`. (El `??` está en la Feria, R01.)
 
 Esta prueba arranca con `Avenidas` ya guardado.
 
@@ -843,7 +843,8 @@ useEffect(() => {
 }, []);
 ```
 
-La última línea del efecto, `return () => clearInterval(id)`, lo apaga cuando la pieza se va. Ya está escrita: vos completá el reloj.
+- `setSegundos((s) => s + 1)`: en vez de un valor, le pasás una **función** que recibe el valor de antes (`s`) y devuelve el nuevo. Así siempre suma sobre el último.
+- `setInterval` devuelve un número que identifica al reloj (`id`). La última línea del efecto, `return () => clearInterval(id)`, lo apaga cuando la pieza se va. Ya está escrita: vos completá el reloj.
 
 #### Desafío
 Completá el `setInterval` para que sume un segundo cada 1000 milisegundos.
@@ -1564,7 +1565,7 @@ recompensa: xp 10, oro 10
 En la galería hay un torniquete que cuenta cuánta gente pasa. Ohm quiere que lo **anote** por dentro, sin encender el cartel cada vez (gasta mucha luz), y que muestre el total solo cuando alguien toca **Ver**.
 
 #### Gheco sugiere
-`useRef(0)` es un **bolsillo**: guarda un valor entre dibujos, pero cambiarlo **no** redibuja.
+`useRef(0)` («usar referencia») es un **bolsillo**: guarda un valor entre dibujos, pero cambiarlo **no** redibuja. El valor está en `.current` («el actual»). A ese bolsillo se le dice **referencia**.
 
 ```tsx
 const pasaron = useRef(0);
@@ -1879,7 +1880,7 @@ if (campo.current) campo.current.value = '';  // vaciar
 <input ref={campo} />
 ```
 
-Antes de dibujarse, `campo.current` es `null`: por eso el `?.` y el `if`.
+Antes de dibujarse, `campo.current` es `null`: por eso el `?.` y el `if`. `campo.current?.value` lee `value` **solo si** `campo.current` no es `null`; si lo es, da `undefined` (no definido) en vez de un error. `HTMLInputElement` es el tipo de un `<input>`.
 
 #### Desafío
 Conectá el campo con la referencia y vacialo después de anotar.
@@ -2069,7 +2070,7 @@ recompensa: xp 20, oro 15
 Lía quiere buscar su cartel favorito en la Galería. Hay un botón con una lupa: al tocarlo, el cursor tiene que **saltar al campo**, para escribir enseguida, y al apretar **Enter** se busca.
 
 #### Gheco sugiere
-`campo.current?.focus()` pone el cursor en el campo, como si lo hubieras tocado. Desde ahí, el teclado le llega a ese campo:
+`campo.current?.focus()` le da el **foco** al campo: pone el cursor ahí, como si lo hubieras tocado. Desde ahí, el teclado le llega a ese campo:
 
 ```tsx
 <input ref={campo} onKeyDown={(e) => { if (e.key === 'Enter') buscar(); }} />
@@ -2814,7 +2815,10 @@ recompensa: xp 20, oro 15
 Bru quiere jugar con Vatio en la plaza: con las flechas del teclado, el lince tiene que avanzar o retroceder por las baldosas de luz. Vex decide escribir la receta **del teclado**, para usarla en cualquier juego.
 
 #### Gheco sugiere
-Escuchar el teclado es hablar con lo de afuera: un efecto que suma un oyente a la ventana, y su limpieza, que lo saca.
+Escuchar el teclado es hablar con lo de afuera: un efecto que suma un **oyente** a la ventana, y su limpieza, que lo saca. Un oyente es una función que el navegador llama cada vez que pasa algo:
+- `window` es la ventana del navegador;
+- `addEventListener('keydown', f)` («sumar oyente») llama a `f` cada vez que se aprieta una tecla, y `removeEventListener` lo saca;
+- `KeyboardEvent` es el tipo del evento de una tecla, y `e.key` dice cuál fue.
 
 ```tsx
 function useTecla(tecla: string, accion: () => void) {
@@ -3153,6 +3157,8 @@ const [cuantos, setCuantos] = useState(0);   // ✗
 const cuantos = carrito.length;               // ✓ nunca se equivoca
 ```
 
+En el código, `carrito.slice(0, -1)` da una lista nueva **sin el último**: `slice` corta un pedazo, y `-1` cuenta desde el final.
+
 #### Desafío
 Sacá el estado `cuantos` y calculalo.
 
@@ -3252,7 +3258,7 @@ recompensa: xp 15, monedas 3
 El buscador del puesto tiene su propio estado, encerrado adentro. Escribís *dor* y no pasa nada: la lista, que es su **hermana**, no se entera. Jexa baja un tentáculo. —La luz baja; los avisos suben. Lo que comparten dos hermanas lo guarda su madre.
 
 #### Gheco sugiere
-Cuando dos piezas hermanas necesitan el mismo dato, el estado **sube** a la madre común:
+Cuando dos piezas **hermanas** (hijas de la misma madre) necesitan el mismo dato, el estado **sube** a la madre común:
 
 ```tsx
 export default function Tienda() {
@@ -3267,7 +3273,7 @@ export default function Tienda() {
 }
 ```
 
-`Buscador` ya no tiene estado: recibe `texto` para mostrar y `onCambiar` para **avisar** lo que se escribió.
+`p.nombre.includes(texto)` dice si el nombre **contiene** ese texto (`true` o `false`). `Buscador` ya no tiene estado: recibe `texto` para mostrar y `onCambiar` para **avisar** lo que se escribió.
 
 #### Desafío
 Subí el estado del buscador a `Tienda`.
@@ -3389,7 +3395,7 @@ const visibles = prismas
   .filter((p) => !soloStock || p.stock > 0);
 ```
 
-Una casilla controlada usa `checked` y `e.target.checked` (R02-N09).
+`||` se lee «o»: `!soloStock || p.stock > 0` deja pasar todo si **no** está marcado «solo stock», o los que tienen stock. Una casilla controlada usa `checked` y `e.target.checked` (R02-N09).
 
 #### Desafío
 Agregale a la tienda el filtro de stock.
@@ -3908,7 +3914,10 @@ recompensa: xp 10, oro 10
 Ohm encuentra el viejo **libro de órdenes** en un cajón de la Central. Tiene escrita la orden **bajar**, pero la página de **subir** está en blanco.
 
 #### Gheco sugiere
-El reductor lee la acción y **devuelve** el estado nuevo. Para `'subir'`, una copia con un pasajero más:
+Con `useReducer` («usar reductor»), los cambios del estado se escriben todos en una función, el **reductor**. Las piezas no cambian el estado: mandan una **acción** (un objeto que dice qué pasó, como `{ tipo: 'subir' }`) con `dispatch` («despachar»).
+
+- `switch (accion.tipo)` mira el tipo de la acción, y cada `case` («caso») es lo que se hace para uno.
+- El reductor lee la acción y **devuelve** el estado nuevo. Para `'subir'`, una copia con un pasajero más:
 
 ```tsx
 case 'subir':
@@ -4254,6 +4263,8 @@ return estado;
 
 return { ...estado, paradas: [...estado.paradas, accion.nombre] };   // ✓ todo nuevo
 ```
+
+Un **arreglo** es otra forma de decir lista. `[...estado.paradas, accion.nombre]` copia la lista y agrega uno al final.
 
 #### Desafío
 Hacé que el `case 'agregar'` devuelva un estado nuevo.
@@ -4717,7 +4728,7 @@ recompensa: xp 10, oro 10
 El cartel de la esquina está tres capas adentro: la ciudad, la avenida, la cuadra. Jexa ya dejó la luz arriba (el proveedor), pero el cartel no sabe **tomarla**.
 
 #### Gheco sugiere
-`useContext(TemaContext)` lee el valor del proveedor que está más arriba, sin importar cuántas capas haya en el medio:
+Un **contexto** es un valor que se comparte con todas las piezas de adentro, sin pasarlo por props de mano en mano. Se crea con `createContext`, y el **proveedor** (`<TemaContext value={…}>`, ya escrito en `App`) lo ofrece desde arriba. `useContext(TemaContext)` lee el valor del proveedor que está más arriba, sin importar cuántas capas haya en el medio:
 
 ```tsx
 const tema = useContext(TemaContext);
@@ -5037,7 +5048,7 @@ const TemaContext = createContext<Tema | null>(null);
 
 Las dos llaves de `value={{ … }}`: las de afuera son de JSX; las de adentro, del objeto.
 
-El gancho `useTema` ya está escrito: lee el contexto y, si es `null`, avisa.
+El gancho `useTema` ya está escrito: lee el contexto y, si es `null`, avisa con `throw new Error('…')`, que corta todo con un **error** y su mensaje.
 
 #### Desafío
 Proveé el objeto con `tema` y `cambiar`, y usá `useTema` en el interruptor.
@@ -5573,7 +5584,7 @@ En una cuadra hay un contador de pasos y, al lado, un cartel enorme que dice sie
 #### Gheco sugiere
 Cuando `App` se redibuja, React vuelve a llamar a **todas** sus hijas. `Letrero` recibe siempre el mismo texto, pero igual se redibuja.
 
-Con `memo`, se **saltea** si sus props son iguales que antes:
+Con `memo` (de «memorizar»), se **saltea** si sus props son iguales que antes:
 
 ```tsx
 const Letrero = memo(function Letrero({ texto }: { texto: string }) {
@@ -5672,7 +5683,7 @@ El botón de **Apagar todo** ya tiene `memo`, pero igual se redibuja cada vez. U
 #### Gheco sugiere
 Cada vez que `App` se dibuja, `const apagar = () => …` crea una función **nueva**. Para `memo`, es una prop distinta.
 
-`useCallback` devuelve **la misma** función entre dibujos, mientras no cambien las dependencias:
+`useCallback` devuelve **la misma** función entre dibujos, mientras no cambien las dependencias. *Callback* es una función que se le pasa a otro para que la llame (acá, al botón):
 
 ```tsx
 const apagar = useCallback(() => setPasos(0), []);
@@ -5984,6 +5995,8 @@ En la fila del tranvía, cada pasajero tiene un cartelito con su nombre y un cam
 
 #### Gheco sugiere
 Un **orco** puso `key={i}`: la posición. Al borrar el primero, Lía pasa a la posición `0`, y React cree que es **la misma fila** que antes: le deja el campo de Tomi.
+
+(En el código, `defaultValue` pone el texto inicial del campo sin atarlo a un estado, y `{' '}` es un espacio en blanco.)
 
 Con una `key` que es **de cada uno** (su `id`), React sabe quién es quién:
 
@@ -6603,7 +6616,7 @@ Buscá los tres trucos:
 2. **La lista** usa `key={i}`: al apagar un cartel, las notas se mezclan. Usá `key={c.id}`.
 3. **`encendidos`** está en un estado que se actualiza con un efecto: es un dato que se **calcula** (`carteles.length`), y con el efecto el panel se dibuja de más.
 
-Arreglalos de a uno y ejecutá después de cada cambio.
+Arreglalos de a uno y ejecutá después de cada cambio. (El `placeholder` de los campos es el texto gris de ejemplo que se ve mientras están vacíos.)
 
 #### Desafío
 Desarmá los tres trucos del panel.

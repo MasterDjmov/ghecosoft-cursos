@@ -4,6 +4,7 @@
 // (node scripts/build-react-toolchain.mjs).
 declare module 'react-native' {
     import type { ComponentType, ReactElement, ReactNode, Ref, RefObject } from 'react';
+    import { Component } from 'react';
 
     // ── Estilos ──
     type Dimension = number | `${number}%` | 'auto';
@@ -227,9 +228,15 @@ declare module 'react-native' {
         autoCorrect?: boolean;
         keyboardType?: 'default' | 'numeric' | 'number-pad' | 'decimal-pad' | 'email-address' | 'phone-pad' | 'url';
         returnKeyType?: 'done' | 'go' | 'next' | 'search' | 'send';
-        ref?: Ref<any>;
+        ref?: Ref<TextInput>;
     }
-    export const TextInput: ComponentType<TextInputProps>;
+    // Una clase, como en React Native: así `useRef<TextInput>(null)` sirve de tipo y de valor.
+    export class TextInput extends Component<TextInputProps> {
+        focus(): void;
+        blur(): void;
+        clear(): void;
+        isFocused(): boolean;
+    }
 
     export interface SwitchProps extends AccessibilityProps {
         value?: boolean;

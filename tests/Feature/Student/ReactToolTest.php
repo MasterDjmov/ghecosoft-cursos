@@ -23,7 +23,8 @@ test('React usa la misma caja: el paquete se le pasa como texto y no se suma nin
     $react = file_get_contents(resource_path('js/runners/react.js'));
 
     expect($react)->toContain("import { runJavaScript } from './javascript.js'")
-        ->and($react)->not->toContain('sandbox')
+        // Ni un atributo sandbox propio (las rutas a js-sandbox/ sí aparecen: son los módulos que viajan como texto).
+        ->and($react)->not->toMatch('/sandbox\s*[=:]|\.sandbox\b|[\'"]sandbox[\'"]/')
         ->and($react)->not->toContain('allow-');
 });
 

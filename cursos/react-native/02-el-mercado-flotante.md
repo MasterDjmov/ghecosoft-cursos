@@ -1053,6 +1053,12 @@ export default function App() {
 }
 ```
 
+#### Salida esperada
+```
+── Estado ──
+foco: input#bote
+```
+
 #### Solución
 ```tsx
 import { useRef, useState } from 'react';
@@ -1270,6 +1276,12 @@ export default function App() {
 }
 ```
 
+#### Salida esperada
+```
+── Estado ──
+#libro: Libro: 2 × red
+```
+
 #### Solución
 ```tsx
 import { useRef, useState } from 'react';
@@ -1476,7 +1488,7 @@ export default function App() {
 pantalla: La Gaviota
 pantalla: El Nácar
 pantalla: Marea Baja
-dibujos FlatList: 0
+dibujos FlatList: 1
 ```
 
 #### Solución
@@ -1990,7 +2002,7 @@ padre: R02-N03
 precio: 10
 criatura: esqueleto
 temas: rn.listas
-usa: react.native, react.estado, react.memo
+usa: react.native, react.estado, react.rendimiento
 ```
 
 ### Crónica
@@ -2764,7 +2776,7 @@ criatura: dragon
 insignia: Escama de la Hidra
 insignia_descripcion: Dormiste a la Hidra de los Re-renders: tus botones responden al dedo y tus listas no se dibujan de más.
 temas: rn.tocar, rn.formularios, rn.listas
-usa: react.native, react.estado, react.memo
+usa: react.native, react.estado, react.rendimiento
 ```
 
 ### Crónica
@@ -2882,7 +2894,7 @@ export default function App() {
 #### Salida esperada
 ```
 ── Estado ──
-dibujos FlatList: 0
+dibujos FlatList: 1
 dibujos ScrollView: 17
 ```
 

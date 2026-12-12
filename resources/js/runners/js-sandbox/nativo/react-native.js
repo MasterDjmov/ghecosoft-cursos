@@ -28,6 +28,10 @@ const strict = (Base, name) => transparent(forwardRef((props, ref) => {
     return createElement(Base, { ...props, ref });
 }), name);
 
+// Las listas salen tal cual de react-native-web, pero con su nombre: en el paquete armado quedan achicadas, y así
+// «dibujos FlatList» y «Las piezas» las reconocen.
+for (const name of ['FlatList', 'SectionList', 'VirtualizedList']) if (R[name] && !R[name].displayName) R[name].displayName = name;
+
 export const View = strict(R.View, 'View');
 export const ScrollView = strict(R.ScrollView, 'ScrollView');
 export const Pressable = strict(R.Pressable, 'Pressable');

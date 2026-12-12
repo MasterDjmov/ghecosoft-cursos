@@ -8337,6 +8337,7 @@ Entender el **BCD** (decimal codificado en binario, una cifra por medio byte), s
 ### Antes de empezar
 
 - Hexadecimal y medio byte (Clase 0 y Ruedas de bits y tablas).
+- `shr` y las máscaras con `and` (Bits y máscaras). Si todavía no pasaste por ahí, acá abajo se explica lo que hace falta.
 - `add`, `sub` y la bandera CF (Las cuentas del Gólem).
 - `div` por 10 para separar cifras (Las cuentas del Gólem).
 
@@ -8368,6 +8369,25 @@ el resultado pasa de 99, prende CF. **`das`** es lo mismo para las restas: `20h 
 `19h`.
 
 Las seis van **después** de la cuenta, y siempre trabajan con AL (y AH).
+
+#### Mostrar las dos cifras de un byte: `shr` y `and`
+En `20h` hay dos cifras, una en cada mitad del byte: el **2** en los 4 bits de la izquierda y el **0** en los 4 de
+la derecha. Para mostrarlas hay que separarlas, y para eso alcanzan dos órdenes:
+
+```
+20h        = 0010 0000b
+```
+
+- **`shr`** (*shift right*, correr a la derecha) mueve todos los bits hacia la derecha. Los de la punta derecha se
+  pierden y por la izquierda entran ceros. Corriendo **4 lugares**, la mitad de la izquierda pasa a la derecha:
+  `0010 0000b` → `0000 0010b` = **2**, las decenas. En el 8086, para correr más de un lugar, la cantidad va en CL:
+  `mov cl, 4` y después `shr al, cl` (`shr al, 4` da error).
+- **`and`** compara bit por bit y deja un 1 solo donde los **dos** tienen 1. Con `0Fh` (`0000 1111b`, una
+  **máscara**), los 4 bits de la izquierda quedan en 0 y los de la derecha quedan como estaban:
+  `0010 0000b` and `0000 1111b` → `0000 0000b` = **0**, las unidades.
+
+Como `shr` cambia el número, antes se guarda una copia (`mov bl, al`) para sacar después las unidades de ahí.
+A cada cifra se le suma `'0'` para mostrarla, como siempre.
 
 > **Puente con otras lenguas.** El BCD sigue vivo en los relojes de las placas madre (la BIOS da la hora en BCD
 > con `INT 1Ah`), en las calculadoras y en los sistemas de bancos escritos en COBOL, donde un centavo no se puede
@@ -8407,15 +8427,15 @@ main proc
     mov al, 19h        ; 19 en BCD
     add al, 1          ; 1Ah: no es una cifra
     daa                ; 20h: ahora sí
-    mov bl, al
+    mov bl, al         ; una copia, para las unidades
     mov cl, 4
-    shr al, cl         ; la cifra de las decenas
+    shr al, cl         ; corre 4 bits a la derecha: queda el 2 (las decenas)
     add al, '0'
     mov dl, al
     mov ah, 02h
     int 21h
     mov dl, bl
-    and dl, 0Fh        ; la de las unidades
+    and dl, 0Fh        ; la máscara apaga la mitad de la izquierda: queda el 0 (las unidades)
     add dl, '0'
     int 21h
 

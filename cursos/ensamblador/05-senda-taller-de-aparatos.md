@@ -1345,7 +1345,7 @@ tipo: tema
 padre: S01-N03
 precio: 0
 criatura: ogre
-temas: maq.saltos, prog.condiciones
+temas: maq.saltos, prog.condicionales
 ```
 
 ### Crónica

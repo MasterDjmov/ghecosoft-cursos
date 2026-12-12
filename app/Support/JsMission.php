@@ -21,7 +21,8 @@ namespace App\Support;
  *   React (D132): «Archivos» acepta `.tsx`, `.jsx` y `.css` (también `.module.css`); en «Eventos», `atrás` e `ir /ruta`
  *   (React Router); también `.env` y `.env.production` (R05-N08: las variables VITE_ que lee import.meta.env, como en la
  *   versión publicada); en «Estado», `dibujos Componente` (cuántas veces se dibujó), `componentes` (el árbol con sus props
- *   y su estado) y `ruta`;
+ *   y su estado) y `ruta`; React Native (D133), los del celular: `tocar #x`, `tocar-largo`, `deslizar`, `recargar`, `arrastrar`,
+ *   `inclinar`, `sacudir`, `girar`, `sin-señal` y `con-señal`;
  *   #### Ruta            solo React: la dirección donde empieza React Router (por ejemplo /libros/3)
  *
  * La «Salida esperada» es la consola y, si hay Estado, el bloque «── Estado ──» debajo (lo escribe
@@ -29,7 +30,9 @@ namespace App\Support;
  */
 class JsMission
 {
-    public const EVENTS = ['click', 'doble', 'pasar', 'salir', 'mover', 'escribir', 'elegir', 'marcar', 'foco', 'enviar', 'tecla', 'apretar', 'soltar', 'esperar', 'cuadros', 'atrás', 'atras', 'ir'];
+    public const EVENTS = ['click', 'doble', 'pasar', 'salir', 'mover', 'escribir', 'elegir', 'marcar', 'foco', 'enviar', 'tecla', 'apretar', 'soltar', 'esperar', 'cuadros', 'atrás', 'atras', 'ir',
+        // React Native (D133): el dedo y el celular del Espejo (js-sandbox/world.js).
+        'tocar', 'tocar-largo', 'deslizar', 'recargar', 'arrastrar', 'inclinar', 'sacudir', 'girar', 'sin-señal', 'con-señal'];
 
     /** @param  array<string, string|null>  $fields  los campos de la micro-misión (page, events, state, storage) */
     public static function encode(array $fields): ?string

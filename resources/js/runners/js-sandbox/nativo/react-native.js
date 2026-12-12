@@ -1,7 +1,7 @@
 // 'react-native' en la caja (D133): react-native-web ('caja-rnw') con lo que en un celular Android es distinto.
 // Lo que no se nombra acá sale tal cual de react-native-web. Habla con el celular de mentira por window.__celular
 // (js-sandbox/nativo.js). Se le pasa a la caja como texto (react.js), igual que el paquete de react-native-web.
-import { Children, createElement, forwardRef, useSyncExternalStore } from 'react';
+import { Children, createElement, forwardRef, useEffect, useRef, useSyncExternalStore } from 'react';
 import * as R from 'caja-rnw';
 
 export * from 'caja-rnw';
@@ -74,6 +74,22 @@ export const BackHandler = {
         C.exit();
     },
 };
+
+// Como en Android: con un Modal abierto, «atrás» llama a su onRequestClose (y sin él no hace nada: la ventana queda
+// abierta); no sigue a la navegación. react-native-web solo lo cierra con Escape.
+export const Modal = transparent(forwardRef((props, ref) => {
+    const close = useRef(props.onRequestClose);
+    close.current = props.onRequestClose;
+    const visible = props.visible !== false;
+    useEffect(() => {
+        if (!visible) return undefined;
+        return C.addBack(() => {
+            close.current?.();
+            return true;
+        });
+    }, [visible]);
+    return createElement(R.Modal, { ...props, ref });
+}), 'Modal');
 
 // La barra de arriba (la hora, la señal y la batería), como la de React Native.
 const BAR_STYLE = { 'light-content': 'light', 'dark-content': 'dark', default: 'dark' };

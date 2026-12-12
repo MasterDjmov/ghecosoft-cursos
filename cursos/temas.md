@@ -237,6 +237,22 @@ alcance: compartido
 - react.publicar · Publicar la app · npm run build y la carpeta dist, lazy por página, base y basename, variables VITE_, el hosting y las rutas
 - react.native · React Native · View, Text, StyleSheet, Expo
 
+## rn · React Native
+alcance: compartido
+
+- rn.expo · Expo y Expo Go · el proyecto armado, el QR, la pantalla roja
+- rn.pantalla · La pantalla del celular · zona segura, barra de estado, Platform, girar y useWindowDimensions
+- rn.flexbox · Flexbox en el celular · columna por defecto, fila, wrap, gap, posición absoluta
+- rn.media · Imágenes y contenedores · Image, ScrollView, Modal, ActivityIndicator
+- rn.tocar · Tocar a fondo · Pressable, apretado, toque largo, deshabilitado, hitSlop
+- rn.formularios · Formularios de celular · teclados, foco con useRef, siguiente, KeyboardAvoidingView
+- rn.listas · Listas grandes · FlatList a fondo, SectionList, tirar para actualizar, cargar al final
+- rn.navegacion · Navegación · Expo Router, pila, pestañas, parámetros, modales
+- rn.guardar · Guardar en el celular · AsyncStorage, persist de Zustand
+- rn.senal · Sin señal · NetInfo, avisar, reintentar
+- rn.nativo · Lo propio del celular · animaciones, gestos, vibrar, voz, permisos, cámara, ubicación, avisos
+- rn.publicar · Probar y publicar · Testing Library de React Native, EAS
+
 ## web · Desarrollo web del lado del servidor
 alcance: compartido
 

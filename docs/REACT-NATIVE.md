@@ -124,7 +124,7 @@ Unos 4 nodos por isla más el jefe, con 7 u 8 micro-misiones por nodo. Si un tem
 
 ## 6. Las Sendas
 
-Tres, cada una en un mundo distinto de las Sendas de React (el Tablero de Arcadia, el Arcade de Luz, el Invernadero, los Tranvías):
+Dos (decidido el 2026-12-11: la Libreta de Ada queda para más adelante), cada una en un mundo distinto de las Sendas de React (el Tablero de Arcadia, el Arcade de Luz, el Invernadero, los Tranvías):
 
 | Senda | Se cruza con | Qué se hace |
 |---|---|---|
@@ -170,7 +170,7 @@ Cada una, 4 nodos con jefe al final, 5 micro-misiones por nodo, y se paga con pe
 
 ## 10. Para decidir
 
-**Decidido (2026-12-10):** navegación con **Expo Router** (y una micro-misión con React Navigation); `Platform.OS` da **`'android'`**; Reacta es una **araña tejedora** de cristal, amable, que teje telas de luz entre las islas. Siguen abiertas la moneda, las Sendas, el requisito y la pieza del portal (para la fase 2).
+**Decidido (2026-12-10):** navegación con **Expo Router** (y una micro-misión con React Navigation); `Platform.OS` da **`'android'`**; Reacta es una **araña tejedora** de cristal, amable, que teje telas de luz entre las islas. **Decidido (2026-12-11):** moneda **perlas**; se abre al **llegar al Muelle de los Espejos (R07)** de React; **dos Sendas** (las Gemas en el bolsillo y la Bitácora de las Mareas; la Libreta de Ada queda para más adelante); la pieza del portal, como en § 5. La historia, en [historias/react-native.md](historias/react-native.md) (borrador 1, a revisar).
 
 1. **Reacta:** ¿un pulpo celeste que teje con sus ocho brazos (la propuesta 1), una araña tejedora, una sirena, u otra figura? También cierra su silueta al final de React.
 2. **Navegación:** ¿el curso entero con **Expo Router** (rutas por archivos, lo que trae hoy un proyecto nuevo de Expo) o con **React Navigation** (lo que usa FullCursos)? La propuesta: Expo Router, y una micro-misión que muestra cómo se ve lo mismo en React Navigation.

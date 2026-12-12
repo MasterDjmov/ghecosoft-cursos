@@ -103,7 +103,12 @@ class LandingController
 
     private function face(string $name, ?string $key = null): ?array
     {
-        // El retrato de la Enciclopedia: una cara sin marco, la misma para todos (los medallones ya vienen sin el anillo).
+        // El medallón entero (solo lo tienen protagonistas, líderes y el jugador: scripts/enciclopedia/imagenes.py, ROUND);
+        // si no, la cara cuadrada de la Enciclopedia.
+        $medallion = 'img/enciclopedia/'.(self::FACES[$key] ?? Str::slug($name)).'-medallon.webp';
+        if (is_file(public_path($medallion))) {
+            return ['image' => asset($medallion), 'bust' => false, 'medallion' => true];
+        }
         $portrait = $this->portraitPath($name, $key);
         if (is_file(public_path($portrait))) {
             return ['image' => asset($portrait), 'bust' => false];

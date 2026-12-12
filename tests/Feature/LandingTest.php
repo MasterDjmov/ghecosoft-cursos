@@ -143,9 +143,9 @@ test('cada curso publicado suma a su protagonista, y la líder sin retrato sale 
         ->assertSee('img/protagonistas/nilo/1.webp', false)
         ->assertSee('Mensajero del Puerto · PHP')
         ->assertSeeInOrder(['data-test="landing-leaders"', 'glossary/sello.png', 'Capitana Gaviota'], false)
-        // Los de la compañía, todos con la misma cara de la Enciclopedia (sin el marco de los avatares).
-        ->assertSee('img/enciclopedia/el-profe.webp', false)
-        ->assertSee('img/enciclopedia/nilo.webp', false);
+        // Protagonistas y líderes con su medallón entero (el que tiene uno); el resto, con la cara cuadrada.
+        ->assertSee('img/enciclopedia/el-profe-medallon.webp', false)
+        ->assertSee('img/enciclopedia/nilo-medallon.webp', false);
 });
 
 test('el top muestra los 3 cursos publicados donde más XP sumó cada héroe, de mayor a menor', function () {

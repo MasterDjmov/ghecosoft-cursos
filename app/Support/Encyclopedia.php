@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\NodeType;
 use App\Models\Course;
+use App\Models\GlossaryTerm;
 use App\Models\Node;
 use App\Models\NodeUnlock;
 use App\Models\User;
@@ -53,7 +54,10 @@ class Encyclopedia
         $courses = Course::where('is_published', true)->orderBy('id')->get();
         $protagonists = collect(config('game.protagonists'))->reject(fn (array $hero) => ($hero['own_sheet'] ?? true) === false)->mapWithKeys(fn (array $hero, string $language) => [$hero['name'] => $language]);
 
-        return CharacterSheets::all()->map(function (array $sheet) use ($courses, $protagonists) {
+        // Las líderes de cada curso (y El Profe): con los protagonistas y el jugador, van con su medallón entero.
+        $leaders = GlossaryTerm::where('key', 'mentor.name')->pluck('singular')->map(fn (string $name) => Str::slug($name))->flip();
+
+        return CharacterSheets::all()->map(function (array $sheet) use ($courses, $protagonists, $leaders) {
             $fields = self::fields($sheet['body']);
             $section = $sheet['section'];
             $language = preg_match('/\(([^)]+)\)$/u', $section, $m) ? (self::WORLDS[$m[1]] ?? null) : null;
@@ -75,6 +79,9 @@ class Encyclopedia
             $name = trim(preg_replace('/\s*\([^)]*\)$/u', '', $sheet['name']));
             $key = Str::slug($name);
             $boss = $creature && $target?->type === NodeType::Boss;
+            // Medallón entero (anillo, nombre y título) para protagonistas, líderes y el jugador; cara cuadrada para el resto.
+            // Sin descubrir, la cara (el medallón dice el nombre).
+            $medallion = ($protagonist || $leaders->has($key) || Str::startsWith($section, 'El jugador')) && $discovered ? self::image($key.'-medallon') : null;
 
             return [
                 'key' => $key,
@@ -86,10 +93,9 @@ class Encyclopedia
                     default => $section,
                 },
                 'course' => $course,
-                'portrait' => self::image($key),
+                'portrait' => $medallion ?? self::image($key),
                 'figure' => self::image($key.'-cuerpo'),
-                // Los personajes van en un círculo con el mismo borde (los retratos son caras sin marco).
-                'round' => true,
+                'medallion' => $medallion !== null,
                 'discovered' => $discovered,
                 'boss' => $boss,
                 'defeated' => $boss && $discovered && app(TreeAccess::class)->isCompleted($this->user, $target),

@@ -88,8 +88,7 @@
                                 class="panel group flex flex-col items-center gap-2 p-3 text-center transition hover:-translate-y-0.5 hover:border-cyan-300/60">
                                 <div @class([
                                     'relative grid aspect-square place-items-center overflow-hidden bg-[#05070d]',
-                                    'w-[86%] rounded-full ring-2 ring-primary/40 shadow-[0_0_24px_rgba(34,211,238,0.25)] mt-1 mb-1' => $item['round'] ?? false,
-                                    'w-full rounded-xl' => ! ($item['round'] ?? false),
+                                    'w-full rounded-xl',
                                     'border-2 '.($item['rarity'] ?? null)?->classes() => isset($item['rarity']),
                                 ])>
                                     @if (isset($item['currency']))
@@ -102,9 +101,9 @@
                                         <span class="absolute inset-0 grid place-items-center font-display text-4xl font-bold text-cyan-200/70">?</span>
                                     @endunless
                                     @if ($item['defeated'])
-                                        <span @class(['absolute rounded bg-success/90 px-1.5 text-[10px] font-semibold text-[#05070d]', ($item['round'] ?? false) ? 'bottom-2 left-1/2 -translate-x-1/2' : 'right-1 bottom-1']) data-test="defeated-{{ $item['key'] }}">Vencido</span>
+                                        <span class="absolute right-1 bottom-1 rounded bg-success/90 px-1.5 text-[10px] font-semibold text-[#05070d]" data-test="defeated-{{ $item['key'] }}">Vencido</span>
                                     @elseif ($item['boss'])
-                                        <span @class(['absolute rounded bg-danger/80 px-1.5 text-[10px] font-semibold text-white', ($item['round'] ?? false) ? 'bottom-2 left-1/2 -translate-x-1/2' : 'right-1 bottom-1'])>Jefe</span>
+                                        <span class="absolute right-1 bottom-1 rounded bg-danger/80 px-1.5 text-[10px] font-semibold text-white">Jefe</span>
                                     @endif
                                 </div>
                                 <span class="text-sm font-medium leading-tight {{ $item['discovered'] ? 'text-white' : 'text-ink-muted' }}">{{ $item['name'] }}</span>

@@ -9,8 +9,11 @@ son avatares y no se usan. La carpeta se une con la ficha por las palabras del n
 
     python3 scripts/enciclopedia/imagenes.py "/home/djmov/Programas/LaRiojaClick-Aprende/publicidad/logos cursos/personajes" [--force] [--solo=kira,nova]
 
-Los retratos que son medallones (MEDALLIONS) se guardan sin el anillo: en la Enciclopedia y en la portada todos van
-en un círculo con el mismo borde.
+Los retratos que son medallones (MEDALLIONS) se guardan dos veces: <slug>.webp sin el anillo (la cara, cuadrada) y
+<slug>-medallon.webp entero, con su anillo, su nombre y su título. La Enciclopedia y la portada muestran el medallón
+entero a los protagonistas, las líderes y los héroes, y la cara cuadrada al resto (pedido del docente, 2026-12-11).
+Los medallones nuevos, hechos con scripts/escenas/moldes-retratos.md, van en scripts/escenas/referencias/medallones/
+como circular_<slug>.jpg|png y se guardan como <slug>-medallon.webp en cada corrida.
 """
 import re
 import sys
@@ -54,6 +57,13 @@ MEDALLIONS = {
 ALIASES = {'asistente-gheco': 'gheco', 'heroe-mujer': 'la-heroina', 'heroe-varon': 'el-heroe', 'maesse-ferrum': 'maese-ferrum', 'arania': 'la-arana-de-las-direcciones', 'elefa': 'elefa'}
 # Carpetas que no son fichas (avatares del héroe, copias).
 SKIP = {'kira2'}
+# Quienes se muestran con el medallón entero (los demás, con la cara cuadrada): los protagonistas (config game.protagonists),
+# las líderes de cada curso (mentor.name del Diccionario), El Profe y el jugador. Al sumar un curso, sumar su héroe y su líder.
+ROUND = {'mia', 'zed', 'kira', 'kira-arcadia', 'iris', 'nilo', 'bron', 'ceci', 'nima', 'rigel', 'vex', 'nova', 'ada',
+         'el-profe', 'ofidia', 'maese-ferrum', 'tesla', 'kaffa', 'elefa', 'tesela', 'axon', 'lumina', 'clave', 'astrea',
+         'arcadia', 'jexa', 'la-heroina', 'el-heroe'}
+# Los medallones nuevos (moldes-retratos.md): circular_<slug>.jpg|png.
+NEW_MEDALLIONS = ROOT / 'scripts/escenas/referencias/medallones'
 STOP = {'el', 'la', 'los', 'las', 'de', 'del', 'y', 'jefe', 'r01', 'r02', 'r03', 'r04', 'java', 'final'}
 
 
@@ -176,6 +186,8 @@ def main():
             continue
         if portrait and save(portrait, OUT / f'{key}.webp', False, force, MEDALLIONS.get(key)):
             wrote.append('retrato')
+        if portrait and key in MEDALLIONS and key in ROUND and save(portrait, OUT / f'{key}-medallon.webp', False, force):
+            wrote.append('medallón')
         elif not portrait and figure and save_bust(figure, OUT / f'{key}.webp', force):
             # Sin retrato (los héroes del jugador solo tienen avatares enmarcados): cabeza y hombros del cuerpo entero.
             wrote.append('retrato recortado del cuerpo entero')
@@ -185,6 +197,10 @@ def main():
         done.add(name)
         print(f'{folder.relative_to(base)} → {name}: {", ".join(wrote) or "ya estaba"}'
               + ('' if portrait else ' (sin retrato)') + ('' if figure else ' (sin cuerpo entero)'))
+    for f in sorted(NEW_MEDALLIONS.glob('circular_*')) if NEW_MEDALLIONS.is_dir() else []:
+        key = f.stem[len('circular_'):]
+        if (not only or key in only) and save(f, OUT / f'{key}-medallon.webp', False, force):
+            print(f'{f.relative_to(ROOT)} → {key}-medallon.webp')
     print('\nCarpetas sin ficha:', ', '.join(unmatched) or 'ninguna')
     print('Fichas sin carpeta:', ', '.join(n for n, _ in all_sheets if n not in done) or 'ninguna')
 

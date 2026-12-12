@@ -44,6 +44,7 @@ Se vienen **JavaScript, C#, React Native y Laravel**: cada uno trae su región, 
 | Mis Crónicas | figura de cuerpo entero | `app:glossary-portraits --figuras` |
 | Landing | si aparece en la portada | `LandingController::IMAGES`, `public/img/personajes/` |
 | Si es **protagonista** | `config/game.php` → `protagonists`: nombre, 6 aspectos (`public/img/protagonistas/<slug>/1..6.webp`), tienda, expediciones y mapa | `Heroes`, `config/game.php` |
+| Si es **protagonista**: coherencia visual (**prioridad**, pedido del docente 2026-12-11) | los 6 aspectos van **en un marco cuadrado ornamentado** con los colores de su curso (como Zed, Kira, Bron, Nilo, Iris y Ada), busto cercano; y su **medallón redondo** (`circular_<slug>`): anillo con su nombre arriba, su título abajo y adornos de su mundo (como Mia, Kira, Bron, Nilo e Iris). Nada de foto suelta ni de aro liso | Stitch, con los moldes de `scripts/escenas/moldes-retratos.md` y la hoja del héroe de referencia |
 | Si **atiende una tienda** | `shop` con `portrait` y `figure` | `config/game.php` |
 | Si es **jefe o criatura** | bestiario (enciclopedia), `creatures` si va a las expediciones, su material | `config/game.php`, `GameItems` |
 | **Inglés** | **sale en su temporada de inglés**, con su forma de hablar | § 4 |

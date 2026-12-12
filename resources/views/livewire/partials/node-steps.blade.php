@@ -312,7 +312,9 @@
                             @if ($loop->last)
                                 <flux:button variant="primary" icon:trailing="arrow-down" x-on:click="$wire.$refresh()" data-test="step-next">Terminar las micro-misiones</flux:button>
                             @else
-                                <flux:button variant="primary" icon:trailing="arrow-right" x-on:click="$wire.$refresh()" data-test="step-next">Siguiente micro-misión</flux:button>
+                                {{-- Al dibujarse, la pantalla va a la escena de la nueva (si no, queda al final, donde estaba el botón). --}}
+                                <flux:button variant="primary" icon:trailing="arrow-right" data-test="step-next"
+                                    x-on:click="$wire.$refresh().then(() => $nextTick(() => document.querySelector('[data-test=step-current]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })))">Siguiente micro-misión</flux:button>
                             @endif
                         </div>
                     </section>

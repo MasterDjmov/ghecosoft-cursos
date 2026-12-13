@@ -4104,9 +4104,20 @@ Los bits se numeran desde la **derecha**, empezando por el 0. `test` es un `and`
 `'A'` es `01000001b` y `'a'` es `01100001b`, así que solo cambia el **bit 5** (que vale 32). `or al, 00100000b` pasa a minúscula, `and al, 11011111b` pasa a mayúscula y `xor al, 00100000b` la invierte.
 
 #### Correr los bits
-- `shl x, 1` corre los bits a la izquierda (entra un 0 por la derecha, y el que se cae va a **CF**). Es **× 2**.
-- `shr x, 1` los corre a la derecha, y es **÷ 2** sin signo. `sar x, 1` hace lo mismo con signo (conserva el bit de signo).
-- En el 8086, para correr **más de un lugar**, la cantidad va en CL: `mov cl, 3` y `shl al, cl`.
+Correr los bits es moverlos todos juntos un lugar, como una fila de personas que da un paso al costado.
+
+- `shl x, 1` (*shift left*, «correr a la izquierda») los corre a la izquierda: por la **derecha entra un 0** y el bit de la punta izquierda se cae (va a **CF**). Es **× 2**, igual que en decimal agregar un 0 a la derecha es × 10 (`5` → `50`):
+
+| | Binario | Decimal |
+|---|---|---|
+| AL al principio | `00000011b` | 3 |
+| después de `shl al, 1` | `00000110b` | 6 (3 × 2) |
+| otra vez `shl al, 1` | `00001100b` | 12 (3 × 4) |
+| otra vez `shl al, 1` | `00011000b` | 24 (3 × 8) |
+
+- Correr **n** lugares a la izquierda mete **n ceros** por la derecha y multiplica por **2ⁿ** (2 multiplicado n veces): 1 lugar es × 2, 2 lugares × 4, 3 lugares × 8, 4 lugares × 16. Ojo: si un 1 se cae por la izquierda, el número ya no entra en el registro y la cuenta da mal.
+- `shr x, 1` (*shift right*) los corre a la **derecha**: entra un 0 por la izquierda y el bit de la derecha se cae a CF. Es **÷ 2** sin signo, y lo que sobra se pierde: `00000111b` (7) pasa a `00000011b` (3). Correr n lugares es ÷ 2ⁿ. `sar x, 1` hace lo mismo con signo: en vez de un 0, por la izquierda repite el bit de signo, así un negativo sigue negativo.
+- En el 8086, `shl` y `shr` aceptan un número **solo si es 1**. Para correr **más de un lugar**, la cantidad va primero en **CL**: `mov cl, 3` y después `shl al, cl` (no sirve otro registro: tiene que ser CL).
 
 > **Puente con otras lenguas.** `&`, `|`, `^`, `~`, `<<` y `>>` de C, Python, Java y JavaScript son exactamente
 > estas órdenes. Los permisos de un archivo (`rwx`), los colores (`0xFF00FF`) y las teclas presionadas en un juego
@@ -4462,7 +4473,11 @@ recompensa: xp 15, oro 15
 Para multiplicar la fuerza de la pierna por **8**, Nova corre los bits tres lugares: `shl al, 3`. Un goblin aparece gritando *«not accepted in current CPU mode»*.
 
 #### Gheco sugiere
-Correr 3 lugares a la izquierda es multiplicar por 2 × 2 × 2 = 8. Pero en el 8086, la cantidad (si es más de 1) va en **CL**: `mov cl, 3` y `shl al, cl`.
+Cada lugar que corrés a la izquierda mete un **0 por la derecha** y multiplica por 2. Tres lugares son tres ceros: × 2 × 2 × 2 = × 8, o sea × 2³. Con AL = 3:
+
+- `00000011b` (3) → corrido 3 lugares → `00011000b` (24). Los dos unos se movieron tres lugares, y entraron tres ceros por la derecha.
+
+Pero en el 8086, `shl` acepta un número solo si es **1**. Para correr más lugares, la cantidad va primero en **CL** (tiene que ser CL, no otro registro): `mov cl, 3` y después `shl al, cl`.
 
 #### Desafío
 Tocá **Ejecutar** para ver al goblin. Después arreglalo para que AL pase de 3 a **24**.

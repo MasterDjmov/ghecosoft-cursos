@@ -3177,7 +3177,7 @@ useEffect(() => {
 ```
 
 #### Guardar y mandar después
-Lo que no se pudo mandar se guarda (con AsyncStorage) en una lista de **pendientes**. Cuando vuelve la señal, se mandan y se borra la lista. Así funciona el WhatsApp cuando te quedás sin señal: el mensaje queda con el relojito y sale solo.
+Lo que no se pudo mandar se guarda (con AsyncStorage) en una lista de **pendientes**. Cuando vuelve la señal, se saca la lista y se manda cada uno. Ojo: en un celular de verdad, NetInfo suele avisar «hay señal» **varias veces seguidas**; si cada aviso manda la lista, el mismo mensaje sale repetido. Por eso se usa un aviso, `mandando`, que está en `true` mientras se manda: si llega otro aviso en ese momento, no hace nada. Así funciona el WhatsApp cuando te quedás sin señal: el mensaje queda con el relojito y sale solo.
 
 En el Espejo, los botones **📶** del celular y los eventos `sin-señal` y `con-señal` cortan y devuelven la señal.
 
@@ -3823,7 +3823,7 @@ useEffect(() => {
 }, []);
 ```
 
-`mandarPendientes` ya está escrita: lee la bolsa, manda cada uno y la borra.
+`mandarPendientes` ya está escrita: saca los mensajes de la bolsa y manda cada uno. Arriba tiene un aviso, `mandando`: en un celular de verdad NetInfo puede avisar «hay señal» varias veces seguidas, y sin ese aviso el mismo mensaje saldría varias veces.
 
 #### Desafío
 Cuando haya señal, mandá los pendientes.
@@ -3855,12 +3855,18 @@ import { Text } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// En un celular, NetInfo puede avisar «hay señal» varias veces seguidas: mientras manda, no empieza otra vez.
+let mandando = false;
+
 async function mandarPendientes() {
+  if (mandando) return;
+  mandando = true;
   const pendientes: string[] = JSON.parse((await AsyncStorage.getItem('pendientes')) ?? '[]');
+  await AsyncStorage.removeItem('pendientes');
   for (const texto of pendientes) {
     await fetch('/puerto/mensajes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ de: 'Bruma', texto }) });
   }
-  await AsyncStorage.removeItem('pendientes');
+  mandando = false;
 }
 
 export default function App() {
@@ -3886,12 +3892,18 @@ import { Text } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// En un celular, NetInfo puede avisar «hay señal» varias veces seguidas: mientras manda, no empieza otra vez.
+let mandando = false;
+
 async function mandarPendientes() {
+  if (mandando) return;
+  mandando = true;
   const pendientes: string[] = JSON.parse((await AsyncStorage.getItem('pendientes')) ?? '[]');
+  await AsyncStorage.removeItem('pendientes');
   for (const texto of pendientes) {
     await fetch('/puerto/mensajes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ de: 'Bruma', texto }) });
   }
-  await AsyncStorage.removeItem('pendientes');
+  mandando = false;
 }
 
 export default function App() {
@@ -4450,13 +4462,18 @@ import { View, Text, TextInput, Pressable } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// En un celular, NetInfo puede avisar «hay señal» varias veces seguidas: mientras manda, no empieza otra vez.
+let mandando = false;
+
 async function mandarPendientes() {
+  if (mandando) return;
+  mandando = true;
   const pendientes: string[] = JSON.parse((await AsyncStorage.getItem('pendientes')) ?? '[]');
-  if (!pendientes.length) return;
+  await AsyncStorage.removeItem('pendientes');
   for (const texto of pendientes) {
     await fetch('/puerto/mensajes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ de: 'Bruma', texto }) });
   }
-  await AsyncStorage.removeItem('pendientes');
+  mandando = false;
 }
 
 export default function App() {
@@ -4501,13 +4518,18 @@ import { View, Text, TextInput, Pressable } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// En un celular, NetInfo puede avisar «hay señal» varias veces seguidas: mientras manda, no empieza otra vez.
+let mandando = false;
+
 async function mandarPendientes() {
+  if (mandando) return;
+  mandando = true;
   const pendientes: string[] = JSON.parse((await AsyncStorage.getItem('pendientes')) ?? '[]');
-  if (!pendientes.length) return;
+  await AsyncStorage.removeItem('pendientes');
   for (const texto of pendientes) {
     await fetch('/puerto/mensajes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ de: 'Bruma', texto }) });
   }
-  await AsyncStorage.removeItem('pendientes');
+  mandando = false;
 }
 
 export default function App() {

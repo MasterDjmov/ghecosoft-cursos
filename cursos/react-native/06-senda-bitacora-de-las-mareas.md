@@ -2586,7 +2586,7 @@ useEffect(() => {
 }, []);
 ```
 
-`mandarPendientes` ya está escrita: los saca de lo guardado y manda cada uno.
+`mandarPendientes` ya está escrita: los saca de lo guardado y manda cada uno. El aviso `mandando` hace que, si NetInfo avisa «hay señal» varias veces seguidas (en un celular de verdad pasa), los mande una sola vez.
 
 #### Desafío
 Que los pendientes se manden solos cuando vuelve la señal.
@@ -2621,13 +2621,18 @@ import { View, Text } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// En un celular, NetInfo puede avisar «hay señal» varias veces seguidas: mientras manda, no empieza otra vez.
+let mandando = false;
+
 async function mandarPendientes() {
+  if (mandando) return;
+  mandando = true;
   const pendientes: string[] = JSON.parse((await AsyncStorage.getItem('pendientes')) ?? '[]');
-  if (!pendientes.length) return;
   await AsyncStorage.removeItem('pendientes');
   for (const texto of pendientes) {
     await fetch('/puerto/mensajes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ de: 'Bruma', texto }) });
   }
+  mandando = false;
 }
 
 export default function Barca() {
@@ -2655,13 +2660,18 @@ import { View, Text } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// En un celular, NetInfo puede avisar «hay señal» varias veces seguidas: mientras manda, no empieza otra vez.
+let mandando = false;
+
 async function mandarPendientes() {
+  if (mandando) return;
+  mandando = true;
   const pendientes: string[] = JSON.parse((await AsyncStorage.getItem('pendientes')) ?? '[]');
-  if (!pendientes.length) return;
   await AsyncStorage.removeItem('pendientes');
   for (const texto of pendientes) {
     await fetch('/puerto/mensajes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ de: 'Bruma', texto }) });
   }
+  mandando = false;
 }
 
 export default function Barca() {

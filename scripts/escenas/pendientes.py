@@ -496,6 +496,46 @@ REFS = {
             (r'[Gg]litch', 'el Glitch', ['17601211273450680478'], 'El Glitch es chiquito, como un gato.'),
         ],
     },
+    'react-native': {
+        # El Archipiélago de los Espejos (D133, docs/historias/react-native.md). Mismo proyecto que Prismalia: ahí están las
+        # hojas de Vex, Gheco, Vatio, Jexa y Elefa. En el camino principal Vex es la de la capa de React con el hueco vacío y
+        # el espejo en la mano; en las Sendas, Vex completa (el espejo encajado en el pecho y la capa corta). Kira sale solo
+        # dentro del espejo, como videollamada: la describe el #### Imagen, sin referencia en este proyecto.
+        'project': '3341349858880405501',
+        'region': 'el Archipiélago de los Espejos',
+        'cierre': 'Imagen solo de dibujo, sin escritura; los espejos de bolsillo muestran figuras, colores y botones lisos, sin letras, números ni símbolos.',
+        'ambiente': 'en un archipiélago de islas chicas de noche, en un mar quieto color pizarra, con puentes de cuerda y de luz entre las islas, faros y, arriba en el cielo, el resplandor lejano de una ciudad flotante',
+        'ambientes': {
+            '00-curso.md': 'en un muelle de madera de noche con barcas amarradas, un faro blanco encendido y el mar color pizarra; arriba, en el cielo, el resplandor lejano de una ciudad flotante de neón',
+            '01-la-isla-de-los-telares.md': 'en una isla de rocas de noche con telares gigantes de madera al aire libre, redes de luz tendidas entre postes, casitas de piedra y el mar color pizarra alrededor',
+            '02-el-mercado-flotante.md': 'en un mercado flotante de noche: botes atados unos a otros con toldos de colores y faroles colgados, tablones para cruzar y el mar color pizarra',
+            '03-los-puentes-de-niebla.md': 'en puentes de cuerda colgados entre islas chicas, de noche, que se pierden en una niebla blanca y espesa, con faros lejanos y el mar color pizarra',
+            '04-la-isla-del-dragon.md': 'en una isla de noche con una playa de arena oscura llena de escamas de espejo grandes como platos y, al fondo, una montaña negra con la punta entre nubes',
+            '05-senda-gemas-en-el-bolsillo.md': 'en una playa de arena oscura de noche llena de escamas de espejo, con una fogata chica, estrellas sobre el mar y una montaña negra a lo lejos',
+            '06-senda-bitacora-de-las-mareas.md': 'en un faro de noche junto al mar color pizarra: la sala redonda de la linterna con ventanales, una mesa de madera gastada, y afuera otros faros en las islas',
+        },
+        'chars': [
+            (r'\bVex\b|androide', 'Vex 6 (capa)', ['0a0aca7541074b898710384227fb986b'], 'Vex es una androide adolescente de vitral (cara de paneles de vidrio celeste y violeta, pelo corto de fibras de luz violeta, ojos cian), con la chaqueta negra cerrada de cuello alto, el traje encendido, la capa larga de hilos de neón celeste y violeta y el hueco rectangular VACÍO y oscuro en el pecho. Su espejo de bolsillo es rectangular, de esquinas redondeadas, del tamaño de un celular: lo lleva en la mano.', ('00-curso.md', '01-la-isla-de-los-telares.md', '02-el-mercado-flotante.md', '03-los-puentes-de-niebla.md', '04-la-isla-del-dragon.md')),
+            (r'\bVex\b|androide', 'Vex completa', ['5165a29eb8da4f6fa94c659187c36a52'], 'Vex es una androide adolescente de vitral (cara de paneles de vidrio celeste y violeta, pelo corto de fibras de luz violeta, ojos cian), con la chaqueta negra cerrada de cuello alto, el espejo encajado en el pecho que brilla como una pantalla celeste y una capa CORTA, hasta la cintura, de hilos de luz.', ('05-senda-gemas-en-el-bolsillo.md', '06-senda-bitacora-de-las-mareas.md')),
+            (r'Reacta|araña', 'Reacta', ['0dc9638118644e739add8bc1014dbea0'], 'Reacta es una araña de cristal celeste translúcido del tamaño de un carro, redondeada y amable, con ojos grandes como anteojos y ocho patas finas como agujas de tejer: una criatura, no una persona.'),
+            (r'Anselmo|farero', 'Anselmo', ['a831e2d8a1ab4707b25cca4415eaf667'], 'Anselmo es un señor de unos 70 años, un poco más alto que Vex.'),
+            (r'Nácar', 'Doña Nácar', ['7078d9acd549499fb0ed44d07ead6d47'], 'Doña Nácar es una señora de unos 55 años, de la altura de Vex.'),
+            (r'\bBruma\b', 'Bruma', ['88f41f0bfdd44162b1768b1910af3442'], 'Bruma es una chica de 14 años, un poco más baja que Vex.'),
+            (r'\bMareo\b|mellizos', 'Mareo', ['bc213f331c8f4e4e9e6ef16f970a11df'], 'Mareo es un chico de 10 años (buzo VERDE), le llega a Vex al hombro.'),
+            (r'\bOla\b|mellizos', 'Ola', ['bc213f331c8f4e4e9e6ef16f970a11df'], 'Ola es una nena de 10 años (buzo NARANJA), le llega a Vex al hombro.'),
+            (r'\bElefa\b', 'Elefa', ['17601211273450683376'], ''),
+            (r'\bJexa\b|[Mm]edusa', 'Jexa', ['bab24eea537c4ddb807ef90349192b5d'], 'Jexa es una medusa ENORME de cristal violeta translúcido con borde cian, del tamaño de una casa, que flota en el cielo; sus tentáculos son hilos de neón.'),
+            (r'\bZus\b', 'Zus', ['df8b48887f9149b28565757b6b3529dc'], 'Zus es un dron redondo chiquito, del tamaño de una pelota, con UNA hélice arriba y UN ojo ámbar: es una máquina, no una persona.'),
+            (r'\bVatio\b|lince', 'Vatio', ['7c1c43440b6e4733b1b9962ae35b524c'], 'Vatio es un lince de vidrio con vetas de neón celeste, del tamaño de un perro mediano.'),
+            (r'Gólem de Cristal|gigante de espejos', 'el Gólem de Cristal', ['f359b37ff20c4feba683f8057f9fd713'], 'El Gólem de Cristal es un gigante hecho de pedazos de espejo, el triple de alto que Vex, cabeza redonda SIN cuernos.'),
+            (r'Hidra', 'la Hidra de los Re-renders', ['4e72c339a12f4e7bb88ced3f2feed363'], 'La Hidra es una serpiente de mar de cristal verde agua con varias cabezas, mucho más grande que Vex.'),
+            (r'Sirena', 'la Sirena Desconectada', ['f4fa8740de9b4aaa9c93cd8fa495fe20'], 'La Sirena es de cristal azul oscuro, con escamas hasta el cuello, mangas largas y un manto de algas cerrado.'),
+            (r'Dragón del Archipiélago|[Dd]ragón', 'el Dragón del Archipiélago', ['1537fa4765a8490ebbe73df79c5d78a1'], 'El Dragón del Archipiélago es enorme, de escamas de espejo plateado; apto para chicos, sin sangre.'),
+            (r'[Pp]ulpo', 'el Pulpo de las Gemas Locas', ['1764652159c449869a90360c41788217'], 'El Pulpo es violeta de cristal, del tamaño de un bote, con OCHO brazos; juguetón.'),
+            (r'Gran Marea|ola viva|ola gigante', 'la Gran Marea', ['8201201389064652a28e68d78228d547'], 'La Gran Marea es una ola viva de agua de mar con ojos de espuma, mucho más alta que un faro chico.'),
+            (r'Gheco|gecko', 'Gheco', ['17601211273450684072'], 'Gheco es un gecko DIMINUTO, del largo de una mano (UN SOLO gecko en la escena), exactamente como en su referencia: mascota de caricatura FLACA y ALARGADA (cuello largo, torso angosto, patas finas, cola larga y fina; nunca gordito ni chibi), aguamarina claro translúcido y liso con brillo cian, finas líneas de circuito, antiparras de aviador con UN SOLO lente redondo y un visor holográfico chico al costado, sin manchas.'),
+        ],
+    },
 }
 
 # Hojas de personaje (8 ángulos, docs/ESCENAS.md): una hoja aprobada reemplaza a las referencias sueltas de ese personaje.

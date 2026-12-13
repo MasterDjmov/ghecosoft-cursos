@@ -1998,6 +1998,110 @@ Historia en [react.md](react.md) y [../REACT.md](../REACT.md). Una ciudad de tor
 - **Qué es:** **un tranvía de niebla plateada**, con **ventanas que titilan** y **un farol que parpadea**, que pasa entre los andenes sin hacer ruido. Sin la niebla, era un tranvía plateado de verdad, perdido sin horario.
 - **Primera aparición:** React, S04-N04.
 
+## El Archipiélago de los Espejos (React Native)
+
+Historia en [react-native.md](react-native.md) y [../REACT-NATIVE.md](../REACT-NATIVE.md). Islas chicas en un mar quieto color pizarra, abajo de la nube de Prismalia, unidas por puentes de cuerda y de luz, cada una con su faro. Cada habitante lleva un **espejo de bolsillo** que no refleja: muestra, y lo que muestra **se teje** con hilos de luz. **Estética:** madera mojada, cuerdas, faros y nácar, con los hilos de luz cian y violeta de Reacta. Vex sigue siendo la protagonista (ficha en Prismalia), ahora con el espejo que se arma en su bolsillo. Imágenes en el proyecto de Stitch «Prismalia (React)» `3341349858880405501`.
+
+### Reacta
+- **Rol:** la líder del Archipiélago, **la Tejedora de Espejos**: una araña de cristal que teje con hilos de luz los espejos de bolsillo de todas las islas.
+- **Altura y contextura:** del tamaño de un carro; redondeada y nada amenazante.
+- **Rasgos:** cuerpo como una gota de **cristal celeste translúcido**; **ocho patas finas como agujas de tejer**; **ojos grandes, redondos y brillantes** (los dos del frente, más grandes, como anteojos); **un chal de hilos de luz** sobre el lomo. Los hilos que salen de sus patas brillan cian y violeta. Apta para chicos: amable, nunca de miedo.
+- **Objeto:** **los *Planos de piezas*** de la Biblioteca de Prismalia, enrollados, con 175 días de atraso.
+- **Color:** celeste translúcido, con hilos cian y violeta.
+- **Personalidad:** paciente, un poco despistada; se ríe bajito y explica tejiendo: cada hilo es una pieza.
+- **Le gusta:** que cada espejo se vuelva a tejer solo cuando algo cambia; los hilos parejos.
+- **Defecto o miedo:** se olvida de devolver lo que le prestan (los Planos).
+- **Frase:** «No se pinta: se teje.»
+- **Relaciones:** el Vidriero le pidió un espejo con la forma del hueco del pecho de Vex y nunca volvió a buscarlo; le teje a Vex un hilo del espejo en cada isla y, al final, una capa corta de luz.
+- **Moneda de la región:** las **perlas**.
+- **Primera aparición:** React Native, R01-N01.
+
+### Anselmo
+- **Curso y rol:** React Native, el Archipiélago. El farero del Faro del Muelle, donde amarran las barcas que bajan de Prismalia. Le da a Vex el **marco vacío** del espejo; en la Senda S02 arma con ella la Bitácora de las Mareas.
+- **Edad y sexo:** unos 70, varón.
+- **Rasgos:** **barba blanca corta**, cara curtida por el viento.
+- **Ropa:** **gorra de lana azul**, **pulóver grueso de cuello alto** e **impermeable amarillo cerrado**. Ropa opaca y cerrada.
+- **Objeto:** **una linterna de faro** colgada del cinturón y una bitácora de papel que la humedad le arruina.
+- **Personalidad:** lento, de pocas palabras, anota todo.
+- **Frase:** «El mar no apura. La marea, sí.»
+- **Primera aparición:** React Native, Clase 0.
+
+### Doña Nácar
+- **Curso y rol:** React Native, el Archipiélago. Vende perlas, espejos y cuerdas en un bote del **Mercado Flotante** y **atiende la tienda del juego**.
+- **Edad y sexo:** unos 55, mujer.
+- **Rasgos:** **pelo gris recogido con una peineta de nácar**.
+- **Ropa:** **chal tejido color arena** y **delantal cerrado lleno de bolsillos con perlas**. Ropa opaca y cerrada.
+- **Personalidad:** regatea con gracia; se acuerda del precio de cada perla.
+- **Frase:** «Una perla se mira a la luz, nena. Y el precio, también.»
+- **Primera aparición:** React Native, R02-N01.
+
+### Bruma
+- **Curso y rol:** React Native, el Archipiélago. Cruza los **Puentes de Niebla** llevando mensajes de isla en isla; con Vex arma una app que guarda todo hasta volver a tener señal.
+- **Edad y sexo:** 14, mujer.
+- **Ropa:** **campera impermeable cerrada gris perla con capucha**, **bufanda celeste**, pantalón de trabajo y botas de goma. Ropa opaca y cerrada.
+- **Objeto:** **una mochila con un espejo atado**.
+- **Personalidad:** valiente y charlatana.
+- **Frase:** «Si no llega ahora, que llegue después. Pero que llegue.»
+- **Primera aparición:** React Native, R03-N01.
+
+### Mareo
+- **Curso y rol:** React Native, el Archipiélago. Uno de los mellizos de la Isla de los Telares, que tejen redes y prueban todo girando el espejo de costado.
+- **Edad y sexo:** 10, varón.
+- **Ropa:** **buzo de lana cerrado verde** y **gorro con pompón**. Ropa opaca y cerrada.
+- **Objeto:** **una red al hombro**.
+- **Personalidad:** apurado; quiere ver todo de costado.
+- **Primera aparición:** React Native, R01-N01.
+
+### Ola
+- **Curso y rol:** React Native, el Archipiélago. La melliza de Mareo, de la Isla de los Telares.
+- **Edad y sexo:** 10, mujer.
+- **Ropa:** **buzo de lana cerrado naranja** y **gorro con pompón**. Ropa opaca y cerrada.
+- **Objeto:** **una red al hombro**.
+- **Personalidad:** prolija; toca todo con un dedo para ver qué pasa.
+- **Primera aparición:** React Native, R01-N01.
+
+### El Gólem de Cristal
+- **Rol:** el jefe de la Isla de los Telares (R01) de React Native.
+- **Qué error representa:** la pantalla que no entra: lo que queda abajo de la barra de arriba, lo que se sale por los bordes y lo que se desarma al girar.
+- **Cómo se lo vence:** con la zona segura, Flexbox bien puesto y las medidas de la pantalla.
+- **Qué es:** **un gigante hecho de espejos rotos encastrados mal**, con los pedazos que se le salen por los bordes. Con cada truco vencido se le acomoda un pedazo; al final queda quieto y prolijo, y se vuelve el portón de la isla. Apto para chicos.
+- **Primera aparición:** React Native, R01-N05.
+
+### La Hidra de los Re-renders
+- **Rol:** el jefe del Mercado Flotante (R02) de React Native.
+- **Qué error representa:** las listas grandes y los componentes que se vuelven a dibujar de más, y la app que se pone lenta.
+- **Cómo se la vence:** con `FlatList` bien hecha, `keyExtractor` y `memo`.
+- **Qué es:** **una serpiente de mar de cristal con muchas cabezas**: cada vez que alguien toca algo, le crece otra que vuelve a dibujar todo. Con cada truco se le duerme una cabeza. Apta para chicos.
+- **Primera aparición:** React Native, R02-N05.
+
+### La Sirena Desconectada
+- **Rol:** el jefe de los Puentes de Niebla (R03) de React Native.
+- **Qué error representa:** la app que se rompe sin señal: pedidos que fallan, lo escrito que se pierde.
+- **Cómo se la vence:** avisando, reintentando y guardando lo pendiente hasta que vuelva la señal.
+- **Qué es:** **una sirena de cristal azul oscuro**, con **escamas que la cubren hasta el cuello** y **un manto tejido de algas**; su canto en la niebla corta la señal de los espejos. Cantaba porque nadie le contestaba. Ropa cerrada, apta para chicos.
+- **Primera aparición:** React Native, R03-N06.
+
+### El Dragón del Archipiélago
+- **Rol:** el jefe de la Isla del Dragón (R04) de React Native, y el guardián del espejo de Vex.
+- **Qué error representa:** lo que hace distinto a un celular hecho a los tirones: animaciones que saltan, gestos, sensores y permisos mal tratados.
+- **Cómo se lo vence:** con `Animated`, los gestos, los permisos pedidos a tiempo, las pruebas y la accesibilidad.
+- **Qué es:** **un dragón enorme de escamas de espejo**: cada escama muestra algo distinto y se mueve a tirones. Con cada truco sus escamas se ordenan; al final se posa sobre la isla y le da a Vex el espejo terminado. Apto para chicos, sin sangre.
+- **Primera aparición:** React Native, R04-N08.
+
+### El Pulpo de las Gemas Locas
+- **Rol:** el jefe de la Senda S01 (las Gemas en el bolsillo) de React Native.
+- **Qué error representa:** el juego que se traba: toques que no responden, el tablero que se desordena, el récord que se pierde.
+- **Cómo se lo vence:** con el tablero en el estado, los gestos bien medidos y el récord guardado.
+- **Qué es:** **un pulpo violeta de cristal**, del tamaño de un bote, que **revuelve las gemas con sus ocho brazos**. Juguetón, nunca de miedo.
+- **Primera aparición:** React Native, S01-N04.
+
+### La Gran Marea
+- **Rol:** el jefe de la Senda S02 (la Bitácora de las Mareas) de React Native.
+- **Qué error representa:** la noche entera sin señal: lo pendiente que se pierde, los avisos que no llegan, la app que no se puede usar a oscuras.
+- **Cómo se la vence:** con lo pendiente guardado, NetInfo, los avisos y la accesibilidad.
+- **Qué es:** **una ola viva de agua y luz**, con ojos de espuma, que **tapa los faros** uno por uno. Al final se calma y deja la playa llena de caracoles.
+- **Primera aparición:** React Native, S02-N03.
+
 ## Las Crónicas en Inglés (Primaria y Secundaria)
 
 La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágenes generadas en Stitch el 2026-10-13, en el proyecto de los Talleres (`9229721314509917104`); los archivos, en `publicidad/logos cursos/personajes/Crónicas en Inglés/`.
@@ -2052,6 +2156,7 @@ La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágen
 | **Lumina** | Feria de las Luces (JavaScript y TypeScript) | la Reina de las Luciérnagas, farolito que nunca se apaga; ficha completa arriba |
 | **Arcadia** | Ciudad Arcadia (Videojuegos) | la maquinista, rodete rojizo, mono mostaza y el cubo que brilla; ficha completa arriba |
 | **Jexa** | Prismalia (React) | la Medusa de Neón, campana violeta de borde cian; ficha completa arriba |
+| **Reacta** | el Archipiélago de los Espejos (React Native) | la Tejedora de Espejos, araña de cristal celeste; ficha completa arriba |
 
 ## 5. Para el alumno: la Gran Enciclopedia
 

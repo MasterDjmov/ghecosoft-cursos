@@ -20,7 +20,7 @@ const only = (args.find((a) => a.startsWith('--only=')) ?? '').slice(7);
 const fill = args.includes('--fill');
 const force = args.includes('--force');
 
-const FIELD = { 'solución': 'solution', 'código inicial': 'starter', 'página': 'page', 'eventos': 'events', 'estado': 'checks', 'almacenamiento': 'storage', 'entrada': 'stdin', 'salida esperada': 'expected', archivos: 'files', compilador: 'compiler', tsconfig: 'tsconfig', ruta: 'route' };
+const FIELD = { 'solución': 'solution', 'código inicial': 'starter', 'página': 'page', 'eventos': 'events', 'estado': 'checks', 'almacenamiento': 'storage', 'entrada': 'stdin', 'salida esperada': 'expected', archivos: 'files', compilador: 'compiler', tsconfig: 'tsconfig', ruta: 'route', pantalla: 'main' };
 const header = fs.existsSync(path.join(folder, '00-curso.md')) ? fs.readFileSync(path.join(folder, '00-curso.md'), 'utf8') : '';
 const typescript = /^lenguaje:\s*typescript\s*$/m.test(header);
 const react = /^lenguaje:\s*react\s*$/m.test(header);
@@ -75,7 +75,7 @@ function missions(text) {
 
 function filesOf(text) {
     const files = {};
-    for (const m of String(text ?? '').matchAll(/^\s*([\w.-]+\.(?:[jt]sx?|css)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n([\s\S]*?)\n\s*\2\s*$/gm)) files[m[1]] = m[3];
+    for (const m of String(text ?? '').matchAll(/^\s*((?:[\w.()\[\]+-]+\/)*[\w.()\[\]+-]+\.(?:[jt]sx?|css)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n([\s\S]*?)\n\s*\2\s*$/gm)) files[m[1]] = m[3];
     return files;
 }
 
@@ -143,7 +143,7 @@ for (const name of fs.readdirSync(folder).filter((f) => f.endsWith('.md')).sort(
             continue;
         }
         const { storage, cookies } = storageOf(f.storage);
-        const options = { page: f.page, events: f.events, checks: f.checks, stdin: f.stdin, storage, cookies, files: filesOf(f.files), tsconfig: f.tsconfig, ...(f.route ? { route: f.route } : {}) };
+        const options = { page: f.page, events: f.events, checks: f.checks, stdin: f.stdin, storage, cookies, files: filesOf(f.files), tsconfig: f.tsconfig, ...(f.route ? { route: f.route } : {}), ...(f.main ? { mainFile: f.main.trim() } : {}) };
         const result = await runCode(chrome, f.solution, options, Boolean(f.compiler));
         if (result.error) {
             console.log(`  ✗ ${mission.code}: la solución falla: ${result.error}`);

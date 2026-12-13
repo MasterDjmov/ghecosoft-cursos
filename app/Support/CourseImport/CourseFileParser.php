@@ -96,10 +96,12 @@ class CourseFileParser
         'tsconfig' => 'tsconfig',
         // React (D132): la ruta donde empieza React Router.
         'ruta' => 'route',
+        // React Native (D133, fase 3): con Expo Router, qué pantalla de app/ es el código del editor (app/(tabs)/index.tsx).
+        'pantalla' => 'main',
     ];
 
     /** Columnas que guardan código: se toma el contenido del primer bloque ``` si lo hay. */
-    private const CODE_FIELDS = ['example_code', 'sample_input', 'checks', 'expected_output', 'starter_code', 'reference_solution', 'solution', 'page', 'events', 'state', 'storage', 'tsconfig', 'route'];
+    private const CODE_FIELDS = ['example_code', 'sample_input', 'checks', 'expected_output', 'starter_code', 'reference_solution', 'solution', 'page', 'events', 'state', 'storage', 'tsconfig', 'route', 'main'];
 
     private const SEPARATOR = '\s*[·:–—-]\s*';
 

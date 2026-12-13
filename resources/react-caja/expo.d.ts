@@ -236,3 +236,48 @@ declare module 'expo-router' {
     export function ExpoRoot(props: { routes: Array<{ file: string; module: unknown }> }): ReactElement;
     export const SplashScreen: { preventAutoHideAsync(): Promise<boolean>; hideAsync(): Promise<void> };
 }
+
+// React Navigation (R03): lo que hay debajo de Expo Router, la pila con createNativeStackNavigator.
+declare module '@react-navigation/native' {
+    import type { ReactNode, ReactElement } from 'react';
+    export type ParamListBase = Record<string, object | undefined>;
+    export function NavigationContainer(props: { children?: ReactNode }): ReactElement;
+    export function useNavigation<T = import('@react-navigation/native-stack').NativeStackNavigationProp<ParamListBase>>(): T;
+    export function useRoute<T = { key: string; name: string; params?: object }>(): T;
+    export function useIsFocused(): boolean;
+}
+
+declare module '@react-navigation/native-stack' {
+    import type { ComponentType, ReactNode, ReactElement } from 'react';
+    import type { ParamListBase } from '@react-navigation/native';
+    export interface NativeStackNavigationOptions {
+        title?: string;
+        headerShown?: boolean;
+        headerTintColor?: string;
+        headerStyle?: { backgroundColor?: string };
+        headerBackVisible?: boolean;
+        headerRight?: (props: { tintColor?: string; canGoBack: boolean }) => ReactNode;
+        presentation?: 'card' | 'modal' | 'formSheet';
+    }
+    type Args<P extends ParamListBase, K extends keyof P> = undefined extends P[K] ? [screen: K, params?: P[K]] : [screen: K, params: P[K]];
+    export interface NativeStackNavigationProp<P extends ParamListBase, K extends keyof P = keyof P> {
+        navigate<R extends keyof P>(...args: Args<P, R>): void;
+        push<R extends keyof P>(...args: Args<P, R>): void;
+        replace<R extends keyof P>(...args: Args<P, R>): void;
+        goBack(): void;
+        popToTop(): void;
+        canGoBack(): boolean;
+        isFocused(): boolean;
+        setOptions(options: NativeStackNavigationOptions): void;
+        setParams(params: Partial<NonNullable<P[K]>>): void;
+    }
+    export interface NativeStackScreenProps<P extends ParamListBase, K extends keyof P = keyof P> {
+        navigation: NativeStackNavigationProp<P, K>;
+        route: { key: string; name: K; params: P[K] };
+    }
+    type Options<P extends ParamListBase> = NativeStackNavigationOptions | ((props: { route: { key: string; name: keyof P; params?: object } }) => NativeStackNavigationOptions);
+    export function createNativeStackNavigator<P extends ParamListBase = ParamListBase>(): {
+        Navigator: (props: { initialRouteName?: keyof P & string; screenOptions?: Options<P>; children?: ReactNode }) => ReactElement;
+        Screen: <K extends keyof P & string>(props: { name: K; component: ComponentType<any>; options?: Options<P>; initialParams?: Partial<NonNullable<P[K]>> }) => ReactElement | null;
+    };
+}

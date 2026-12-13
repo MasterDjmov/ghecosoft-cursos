@@ -68,6 +68,6 @@ export const REACT_TEST_MODULES = ['@testing-library/react', '@testing-library/u
 // Native y Tailwind (el .css que dice @import "tailwindcss").
 export const USES_TESTS = /\bfrom\s+['"](vitest|@testing-library\/[a-z-]+)['"]/;
 // React Native: 'react-native', 'react-native-safe-area-context', los módulos de Expo ('expo-router', 'expo-status-bar'…)
-// y AsyncStorage.
-export const USES_NATIVE = /\b(?:from|import)\s+['"](?:react-native(?:-[\w-]+)?|expo(?:-[\w-]+)?|@react-native-async-storage\/[\w-]+|@react-native-community\/[\w-]+)['"]/;
+// AsyncStorage y React Navigation.
+export const USES_NATIVE = /\b(?:from|import)\s+['"](?:react-native(?:-[\w-]+)?|expo(?:-[\w-]+)?|@react-native-async-storage\/[\w-]+|@react-native-community\/[\w-]+|@react-navigation\/[\w-]+)['"]/;
 export const TAILWIND_IMPORT = /@import\s+["']tailwindcss["']/;

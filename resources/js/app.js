@@ -648,6 +648,8 @@ document.addEventListener('alpine:init', () => {
                 // React (D132): la ruta donde empieza React Router y si el alumno escribe JavaScript (.jsx) sin tipos.
                 route: mission.route,
                 jsx: mission.jsx,
+                // React Native con Expo Router (D133): qué pantalla de app/ es el código del editor.
+                mainFile: mission.main,
                 timeout: config.timeout,
                 container: this.jsHasPage ? this.$refs.jsPage : null,
                 // Lo que el programa escribe mientras el alumno toca la página (después de comprobar).

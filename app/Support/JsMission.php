@@ -24,6 +24,9 @@ namespace App\Support;
  *   y su estado) y `ruta`; React Native (D133), los del celular: `tocar #x`, `tocar-largo`, `deslizar`, `recargar`, `arrastrar`,
  *   `inclinar`, `sacudir`, `girar`, `sin-señal` y `con-señal`;
  *   #### Ruta            solo React: la dirección donde empieza React Router (por ejemplo /libros/3)
+ *   #### Pantalla        solo React Native con Expo Router: qué archivo de app/ es el código del editor (por ejemplo
+ *                        app/(tabs)/index.tsx); sin esto, app/index.tsx. En «Archivos», las otras pantallas van con su
+ *                        carpeta: app/_layout.tsx, app/gema/[id].tsx, app/(tabs)/_layout.tsx, app/+not-found.tsx
  *
  * La «Salida esperada» es la consola y, si hay Estado, el bloque «── Estado ──» debajo (lo escribe
  * scripts/js-micro/probar.mjs --fill corriendo la solución, nunca a mano).
@@ -47,6 +50,8 @@ class JsMission
             'tsconfig' => filled($fields['tsconfig'] ?? null) ? json_decode((string) $fields['tsconfig'], true) : null,
             // React (D132): la ruta donde empieza React Router (`#### Ruta`, por ejemplo /libros/3).
             'route' => self::text($fields['route'] ?? null),
+            // React Native con Expo Router (D133): el archivo de app/ que es el código del editor.
+            'main' => self::text($fields['main'] ?? null),
         ], fn ($value) => $value !== null && $value !== [] && $value !== '');
 
         return $mission ? json_encode($mission, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
@@ -74,7 +79,7 @@ class JsMission
     /** «vec2.js» y su bloque de código, uno detrás del otro → ['vec2.js' => código]. */
     public static function files(string $text): array
     {
-        preg_match_all('/^\s*([\w.-]+\.(?:[jt]sx?|css)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n(.*?)\n\s*\2\s*$/msu', $text, $found, PREG_SET_ORDER);
+        preg_match_all('/^\s*((?:[\w.()\[\]+-]+\/)*[\w.()\[\]+-]+\.(?:[jt]sx?|css)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n(.*?)\n\s*\2\s*$/msu', $text, $found, PREG_SET_ORDER);
 
         return collect($found)->mapWithKeys(fn ($m) => [$m[1] => $m[3]])->all();
     }

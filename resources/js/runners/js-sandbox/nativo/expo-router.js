@@ -349,6 +349,9 @@ function useNavigator(kind, props) {
     return { level, list, named, screen, parent };
 }
 
+// Un modal (presentation: 'modal' o 'formSheet') sube desde abajo, con las puntas redondeadas y una ✕ para cerrar.
+const modal = (options) => options.presentation === 'modal' || options.presentation === 'formSheet' || options.presentation === 'fullScreenModal';
+
 function Header({ options, name, canGoBack }) {
     const insets = useSafeAreaInsets();
     if (options.headerShown === false) return null;
@@ -362,8 +365,8 @@ function Header({ options, name, canGoBack }) {
         style: { paddingTop: insets.top, backgroundColor: background, borderBottomWidth: options.headerShadowVisible === false ? 0 : 1, borderBottomColor: '#e5e7eb' },
     }, createElement(View, { style: { height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 8 } },
         left ?? (canGoBack && options.headerBackVisible !== false
-            ? createElement(Pressable, { role: 'button', 'aria-label': 'Volver', onPress: back, style: { padding: 8 } },
-                createElement(Text, { style: { fontSize: 22, color: tint } }, '←'))
+            ? createElement(Pressable, { role: 'button', 'aria-label': modal(options) ? 'Cerrar' : 'Volver', onPress: back, style: { padding: 8 } },
+                createElement(Text, { style: { fontSize: 22, color: tint } }, modal(options) ? '✕' : '←'))
             : null),
         createElement(View, { style: { flex: 1, alignItems: options.headerTitleAlign === 'center' ? 'center' : 'flex-start', paddingLeft: canGoBack || left ? 0 : 8 } },
             typeof title === 'function'
@@ -378,7 +381,8 @@ export function Stack(props) {
     return createElement(View, { style: { flex: 1 } }, list.map((run, i) => {
         const last = i === list.length - 1;
         const { value, options } = screen(run, i, last);
-        return createElement(View, { key: run.key, style: [{ flex: 1, display: last ? 'flex' : 'none' }, options.contentStyle] },
+        const sheet = modal(options) && i > 0 ? { marginTop: 24, borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: 'hidden', backgroundColor: '#ffffff' } : null;
+        return createElement(View, { key: run.key, style: [{ flex: 1, display: last ? 'flex' : 'none' }, sheet, options.contentStyle] },
             createElement(Screen.Provider, { value },
                 createElement(Header, { options, name: run.name, canGoBack: i > 0 }),
                 createElement(View, { style: { flex: 1 } }, renderRun(level, run))));

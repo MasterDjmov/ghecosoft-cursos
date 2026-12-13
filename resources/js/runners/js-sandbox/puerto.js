@@ -3,6 +3,7 @@
 //   - la caja (js-sandbox/world.js): javascript.js lo pone adentro del mundo virtual, en lugar de «/* @puerto */»,
 //     y el fetch de mentira le pregunta acá;
 //   - «Para la compu» de React (react-zip.js): va en el .zip como el servidor del Puerto de `npm run dev`.
+//   - «Al celular» de React Native (expo-zip.js): va en el .zip adentro de la app, y le contesta a su fetch.
 // Por eso es una sola función sin nada de afuera (ni import ni export) y la fecha se le pasa.
 // Devuelve matchRoute(method, path, custom): una función (body, cookies, query) => { status, body, type, delay,
 // cookies? }, o null si el Puerto no tiene esa dirección; `custom` son las rutas propias de la micro-misión.

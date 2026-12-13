@@ -17,6 +17,12 @@
                 class="ms-auto flex items-center gap-1 rounded px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-high hover:text-ink disabled:opacity-50">
                 <flux:icon name="computer-desktop" variant="micro" /> <span x-text="reactZipping ? 'Armando el .zip…' : 'Para la compu'">Para la compu</span>
             </button>
+            {{-- React Native (D133, fase 4): la app como un proyecto de Expo en un .zip, para verla en el celular con Expo Go. --}}
+            <button type="button" x-show="jsPhone" x-cloak x-on:click="expoDownload(@js($name))" x-bind:disabled="expoZipping" data-test="expo-zip"
+                title="Un .zip con tu app como un proyecto de Expo: en tu compu, doble clic en Abrir.bat (Windows) o ./abrir.sh (Linux), y escaneá el código QR con Expo Go en tu celular. Hace falta Node.js."
+                class="flex items-center gap-1 rounded px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-high hover:text-ink disabled:opacity-50">
+                <flux:icon name="device-phone-mobile" variant="micro" /> <span x-text="expoZipping ? 'Armando el .zip…' : 'Al celular'">Al celular</span>
+            </button>
             <button type="button" x-show="jsLive" x-cloak x-on:click="jsStop()" x-bind:class="jsReact ? '' : 'ms-auto'" class="flex items-center gap-1 rounded px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-high hover:text-ink">
                 <flux:icon name="stop" variant="micro" /> Detener
             </button>

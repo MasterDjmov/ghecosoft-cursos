@@ -294,6 +294,8 @@ document.addEventListener('alpine:init', () => {
         // React (D132, fase 4): «Para la compu», el proyecto de Vite en un .zip.
         jsReact: config.language === 'react',
         reactZipping: false,
+        // React Native (D133, fase 4): «Al celular», el proyecto de Expo en un .zip, para abrirlo con Expo Go.
+        expoZipping: false,
         // TypeScript: las «compilerOptions» propias de la micro-misión (`#### tsconfig`), para mostrarlas en el tablero.
         jsTsconfig: config.jsMission?.tsconfig ? JSON.stringify({ compilerOptions: config.jsMission.tsconfig }, null, 2) : null,
 
@@ -699,6 +701,30 @@ document.addEventListener('alpine:init', () => {
                 this.status = e.message;
             } finally {
                 this.reactZipping = false;
+            }
+        },
+
+        // «Llevala a tu celular» (D133, fase 4): lo que hay en el editor y los archivos de la consigna, como un proyecto
+        // de Expo en un .zip armado en este navegador (runners/expo-zip.js), para abrirlo con Expo Go.
+        async expoDownload(name) {
+            if (this.expoZipping) return;
+            this.expoZipping = true;
+            const mission = config.jsMission ?? {};
+            const code = this.runSource ?? this.code;
+            const files = { ...(mission.files ?? {}) };
+            this.fileEditors.forEach((editor, i) => {
+                const file = this.files?.[i]?.split('/').pop();
+                const text = editor.state.doc.toString();
+                if (file && text !== code) files[file] = text;
+            });
+            try {
+                const { downloadExpoZip } = await import('./runners/expo-zip.js');
+                const fileName = await downloadExpoZip({ code, files, title: name, mainFile: mission.main, port: mission.port });
+                this.status = `Listo: ${fileName}. Descomprimilo, abrí Abrir.bat (Windows) o abrir.sh (Linux) y escaneá el código QR con Expo Go: el LEEME explica todo.`;
+            } catch (e) {
+                this.status = e.message;
+            } finally {
+                this.expoZipping = false;
             }
         },
 

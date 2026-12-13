@@ -1,6 +1,7 @@
-// Prueba del botón «Para la compu» de React (D132, fase 4), en Chrome sin ventana y contra la plataforma local:
+// Prueba del botón «Para la compu» de React (D132, fase 4) y de «Al celular» de React Native (D133, fase 4), en Chrome
+// sin ventana y contra la plataforma local:
 //   php artisan serve --port=8123   (con los assets compilados)
-//   [NODE_URL=/cursos/react/nodos/3135] node scripts/react-micro/probar-boton.mjs
+//   [NODE_URL=/cursos/react/nodos/3135] [RN_URL=/cursos/react-native/nodos/3214] node scripts/react-micro/probar-boton.mjs
 // Entra como admin al Taller de Vex y a un nodo con micro-misiones, toca «Para la compu» y revisa qué trae el .zip
 // que se bajó. Que el proyecto ande (npm install, tsc, build, el Puerto) lo prueba probar-zip.mjs.
 import { spawn, spawnSync } from 'node:child_process';
@@ -70,6 +71,7 @@ const check = (name, got, want = true) => {
 // El .zip que se bajó: qué trae (sin descomprimirlo).
 const listing = (file) => spawnSync('unzip', ['-Z1', file], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
 const NODE_URL = process.env.NODE_URL ?? '/cursos/react/nodos/3135';
+const RN_URL = process.env.RN_URL ?? '/cursos/react-native/nodos/3214';
 
 try {
     await go('/login');
@@ -99,6 +101,20 @@ try {
     const misionFiles = listing(mision);
     check(`el .zip de ${name} trae src/App.tsx`, misionFiles.includes(`prismalia-${name}/src/App.tsx`));
     console.log(`  ${name}: ${misionFiles.filter((f) => f.includes('/src/')).map((f) => f.split('/src/')[1]).join(', ')}`);
+
+    // 3. React Native (R03-N06, el jefe de los Puentes): «Al celular» baja el proyecto de Expo, con el Puerto adentro.
+    await go(RN_URL);
+    await until('window.Alpine && document.querySelectorAll("[data-test=expo-zip]").length > 0');
+    const visibles = await js('[...document.querySelectorAll("[data-test=expo-zip]")].filter((b) => getComputedStyle(b).display !== "none").length');
+    check('las micro-misiones de React Native tienen «Al celular»', visibles > 0, true);
+    const rn = await js(`(() => { const b = [...document.querySelectorAll("[data-test=expo-zip]")].at(-1); b.click(); return b.getAttribute("x-on:click").match(/['"]([^'"]+)['"]/)[1]; })()`);
+    const carpeta = `archipielago-${rn.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase()}`;
+    const celular = await waitFile(`${carpeta}.zip`);
+    const celularFiles = listing(celular);
+    for (const f of ['package.json', 'app.json', 'index.ts', 'App.tsx', 'tsconfig.json', 'Abrir.bat', 'abrir.sh', 'LEEME.txt']) {
+        check(`el .zip de ${rn} trae ${f}`, celularFiles.includes(`${carpeta}/${f}`));
+    }
+    check(`el .zip de ${rn} trae el Puerto`, celularFiles.includes(`${carpeta}/puerto/conectar.js`));
 } catch (error) {
     fails++;
     console.log(`✗ ${error.message}`);

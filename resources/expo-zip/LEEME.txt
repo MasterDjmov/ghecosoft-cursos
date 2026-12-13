@@ -1,0 +1,54 @@
+{titulo}
+========
+
+Tu app del Archipiélago de los Espejos, armada como un proyecto de Expo de verdad: el mismo código que
+escribiste en la página, ahora para verlo en tu celular con Expo Go.
+
+Qué trae esta carpeta
+- {archivos}: tu código. Lo cambiás con tu editor de siempre (VS Code, por ejemplo).
+- index.ts: arranca la app ({sobre_index}).
+- package.json: qué bibliotecas usa el proyecto y sus comandos (npm run …).
+- app.json: el nombre de la app y su configuración para Expo.
+- tsconfig.json: las opciones de TypeScript (estrictas, como en la página).
+{extras}- Abrir.bat (Windows) y abrir.sh (Linux): instalan lo que falta (la primera vez) y abren Expo.
+
+Antes: dos cosas
+1. Node.js 22 o más nuevo (trae npm), en la compu:
+   - Windows: bajá la versión LTS de https://nodejs.org (el instalador .msi) e instalala con lo que viene marcado.
+   - Linux: con nvm, en una terminal:
+       curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+       (cerrá y abrí la terminal)
+       nvm install --lts
+2. Expo Go en el celular: bajala gratis de Google Play (Android) o de la App Store (iPhone).
+
+Cómo se abre
+1. Descomprimí el .zip (botón derecho → Extraer todo). Desde adentro del .zip no anda.
+2. Windows: doble clic en Abrir.bat.
+   Linux: abrí una terminal en esta carpeta y escribí  ./abrir.sh
+   (o doble clic en abrir.sh → «Ejecutar en una terminal»).
+   La primera vez instala Expo, React Native y lo demás en node_modules/ (unos minutos, con internet).
+3. {abrir}
+4. Cambiá el código y guardá: la app se actualiza sola en el celular. Para cerrarlo: Ctrl+C en la terminal.
+
+Lo mismo, a mano (en una terminal abierta en esta carpeta)
+- npm install       instala las bibliotecas (una vez)
+- npm start         abre Expo y muestra el código QR
+- npm run revisar   revisa los tipos de todo el proyecto (TypeScript), sin abrir nada
+{comandos}
+Qué cambia con la página
+- En la página, el Espejo es un celular de mentira y la caja comprueba la micro-misión. Acá es tu
+  celular de verdad: la cámara saca fotos de verdad, la ubicación es donde estás, vibra, habla y los
+  avisos llegan de verdad (la primera vez, el celular te pide permiso, como en la página).
+- El reloj es el de verdad: un aviso de 5 segundos tarda 5 segundos.
+- Lo que guarda la app (AsyncStorage) empieza vacío: lo que la consigna traía «ya guardado» no está.
+{diferencias}
+Si algo no anda
+- «Falta Node.js» o «muy viejo»: instalalo como dice arriba y volvé a abrir.
+- «npm install» falla: hace falta internet la primera vez. Si quedó a medias, borrá la carpeta
+  node_modules/ y probá de nuevo.
+- Expo Go no encuentra la app al escanear el QR: la compu y el celular tienen que estar en la misma
+  red wifi. Si igual no anda (la red de la escuela suele bloquearlo), cerrá con Ctrl+C y abrilo con
+      npx expo start --tunnel
+  (la primera vez pregunta si instala @expo/ngrok: decile que sí).
+- Expo Go dice que el proyecto es de otra versión (SDK): actualizá Expo Go desde la tienda. Este
+  proyecto es para el SDK {sdk} de Expo.

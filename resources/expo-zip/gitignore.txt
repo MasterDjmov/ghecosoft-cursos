@@ -1,0 +1,5 @@
+# Lo que se arma solo: no hace falta guardarlo (npm install y Expo lo vuelven a crear).
+node_modules
+.expo
+dist
+web-build

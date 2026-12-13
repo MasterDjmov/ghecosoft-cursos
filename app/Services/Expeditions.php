@@ -121,7 +121,7 @@ class Expeditions
 
     public static function creatureImage(string $code): string
     {
-        return asset('img/personajes/'.$code.'.webp');
+        return img_url('img/personajes/'.$code.'.webp');
     }
 
     public function todayCount(User $user): int

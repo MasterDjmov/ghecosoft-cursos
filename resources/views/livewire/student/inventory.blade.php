@@ -100,7 +100,7 @@
         </section>
     @empty
         <div class="panel flex items-start gap-4 p-4" data-test="bag-empty">
-            <img src="{{ asset('img/personajes/gheco.webp') }}" alt="" class="size-14 shrink-0 rounded-full border border-primary/40 object-cover">
+            <img src="{{ img_url('img/personajes/gheco.webp') }}" alt="" class="size-14 shrink-0 rounded-full border border-primary/40 object-cover">
             <p class="text-sm text-ink">—Nada por acá todavía. Las micro-misiones de la historia, la tienda de cada mundo y las expediciones llenan la mochila.</p>
         </div>
     @endforelse

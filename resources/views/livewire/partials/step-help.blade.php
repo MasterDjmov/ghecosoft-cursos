@@ -20,7 +20,7 @@
 
     {{-- Gheco ofrece una mano solo, sin que haga falta animarse a pedir. --}}
     <div x-show="offer" x-cloak x-transition class="flex flex-wrap items-center gap-3 rounded-lg border border-primary-bright/40 bg-primary/10 p-3 text-sm" data-test="step-help-offer">
-        <img src="{{ asset('img/personajes/gheco.webp') }}" alt="Gheco" class="size-10 shrink-0 rounded-full border border-primary-bright/50 bg-surface-lowest object-cover">
+        <img src="{{ img_url('img/personajes/gheco.webp') }}" alt="Gheco" class="size-10 shrink-0 rounded-full border border-primary-bright/50 bg-surface-lowest object-cover">
         <p class="min-w-0 flex-1 text-ink"><strong class="text-primary-bright">¿Te doy una mano?</strong> Trabarse es parte de aprender: te muestro por dónde seguir.</p>
         <div class="flex gap-2">
             <flux:button size="sm" variant="primary" x-on:click="acceptOffer()" data-test="step-help-accept">Sí, ayudame</flux:button>

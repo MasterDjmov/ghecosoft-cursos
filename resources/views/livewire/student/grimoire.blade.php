@@ -9,7 +9,7 @@
 
     @if ($books->isEmpty())
         <div class="panel flex items-start gap-4 p-4" data-test="grimoire-empty">
-            <img src="{{ asset('img/personajes/gheco.webp') }}" alt="" class="size-14 shrink-0 rounded-full border border-primary/40 object-cover">
+            <img src="{{ img_url('img/personajes/gheco.webp') }}" alt="" class="size-14 shrink-0 rounded-full border border-primary/40 object-cover">
             <p class="text-sm text-ink">—¡Todavía está en blanco! Superá tu primera micro-misión y aparece la primera carta. Están al principio de cada {{ term('node') }}.</p>
         </div>
     @else

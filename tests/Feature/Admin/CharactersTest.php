@@ -45,8 +45,8 @@ test('el administrador ve las fichas y puede quedarse con las que faltan; el doc
 
 test('cada ficha muestra su retrato y su cuerpo entero de la Enciclopedia, para verlos en grande', function () {
     expect(CharacterSheets::images('Vex'))
-        ->portrait->toEndWith('img/enciclopedia/vex.webp')
-        ->figure->toEndWith('img/enciclopedia/vex-cuerpo.webp');
+        ->portrait->toContain('img/enciclopedia/vex.webp?v=')
+        ->figure->toContain('img/enciclopedia/vex-cuerpo.webp?v=');
     expect(CharacterSheets::images('Alguien que no existe'))->toBe(['portrait' => null, 'figure' => null]);
 
     $this->actingAs(User::factory()->admin()->create())

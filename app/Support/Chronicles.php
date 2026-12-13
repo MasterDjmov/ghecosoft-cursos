@@ -164,7 +164,7 @@ class Chronicles
         }
         $file = $kind === 'figure' ? "img/enciclopedia/{$hero['slug']}-cuerpo.webp" : "img/enciclopedia/{$hero['slug']}.webp";
         if (is_file(public_path($file))) {
-            return asset($file);
+            return img_url($file);
         }
 
         return $kind === 'portrait' && is_file(public_path("img/protagonistas/{$hero['slug']}/1.webp")) ? Heroes::lookUrl($hero, 1) : null;

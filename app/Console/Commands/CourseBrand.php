@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Course;
 use App\Models\GlossaryTerm;
+use App\Support\Glossary;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -27,13 +28,23 @@ class CourseBrand extends Command
             return self::FAILURE;
         }
 
-        $logo = "cursos/logos/{$course->slug}.webp";
-        Storage::disk('public')->put($logo, (string) file_get_contents("{$folder}/logo.webp"));
+        // El nombre lleva el contenido (sha1): Cloudflare guarda las imágenes 7 días, y uno nuevo se pide de nuevo.
+        $disk = Storage::disk('public');
+        $logo = "cursos/logos/{$course->slug}-".substr((string) sha1_file("{$folder}/logo.webp"), 0, 10).'.webp';
+        $disk->put($logo, (string) file_get_contents("{$folder}/logo.webp"));
+        if ($course->logo && $course->logo !== $logo) {
+            $disk->delete($course->logo);
+        }
         $course->update(['logo' => $logo]);
 
-        $coin = "glossary/{$course->slug}-coin.webp";
-        Storage::disk('public')->put($coin, (string) file_get_contents("{$folder}/moneda.webp"));
-        GlossaryTerm::where('course_id', $course->id)->where('key', 'coin.course')->update(['icon_path' => $coin]);
+        $coin = "glossary/{$course->slug}-coin-".substr((string) sha1_file("{$folder}/moneda.webp"), 0, 10).'.webp';
+        $disk->put($coin, (string) file_get_contents("{$folder}/moneda.webp"));
+        $terms = GlossaryTerm::where('course_id', $course->id)->where('key', 'coin.course');
+        foreach ($terms->pluck('icon_path')->filter(fn ($old) => $old !== $coin && str_starts_with($old, "glossary/{$course->slug}-coin")) as $old) {
+            $disk->delete($old);
+        }
+        $terms->update(['icon_path' => $coin]);
+        Glossary::flush($course->id);
 
         $this->info("Listo: logo y moneda de {$course->title}.");
 

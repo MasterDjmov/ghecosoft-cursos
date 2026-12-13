@@ -9,7 +9,7 @@
 
     @if ($books->isEmpty())
         <div class="panel flex items-start gap-4 p-4" data-test="references-empty">
-            <img src="{{ asset('img/personajes/gheco.webp') }}" alt="" class="size-14 shrink-0 rounded-full border border-primary/40 object-cover">
+            <img src="{{ img_url('img/personajes/gheco.webp') }}" alt="" class="size-14 shrink-0 rounded-full border border-primary/40 object-cover">
             <p class="text-sm text-ink">—¡Todavía no hay ninguna! Cuando termines un {{ term('node') }} que tenga referencias, aparecen acá para que las consultes cuando quieras.</p>
         </div>
     @else

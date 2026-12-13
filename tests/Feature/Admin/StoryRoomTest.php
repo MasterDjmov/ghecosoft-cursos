@@ -87,8 +87,8 @@ test('la narradora de un curso de inglés sale con el retrato de su protagonista
     GlossaryTerm::create(['key' => 'story.narrator', 'course_id' => $course->id, 'singular' => 'Ada', 'plural' => 'Ada', 'gender' => 'f']);
     Glossary::flush($course->id);
 
-    expect(Chronicles::speakerImage('story.narrator', $course, 'portrait'))->toEndWith('img/enciclopedia/ada.webp')
-        ->and(Chronicles::speakerImage('story.narrator', $course, 'figure'))->toEndWith('img/enciclopedia/ada-cuerpo.webp');
+    expect(Chronicles::speakerImage('story.narrator', $course, 'portrait'))->toContain('img/enciclopedia/ada.webp?v=')
+        ->and(Chronicles::speakerImage('story.narrator', $course, 'figure'))->toContain('img/enciclopedia/ada-cuerpo.webp?v=');
 
     Livewire::actingAs($this->admin)->test(Story::class, ['courseSlug' => $course->slug])
         ->assertSee('Hoy conocí a Eco.')->assertSee('img/enciclopedia/ada.webp');

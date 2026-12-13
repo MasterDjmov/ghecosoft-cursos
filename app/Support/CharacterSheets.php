@@ -71,7 +71,7 @@ class CharacterSheets
     public static function images(string $name): array
     {
         $key = Str::slug(trim((string) preg_replace('/\s*\([^)]*\)$/u', '', $name)));
-        $url = fn (string $file) => is_file(public_path("img/enciclopedia/{$file}.webp")) ? asset("img/enciclopedia/{$file}.webp") : null;
+        $url = fn (string $file) => is_file(public_path("img/enciclopedia/{$file}.webp")) ? img_url("img/enciclopedia/{$file}.webp") : null;
 
         return ['portrait' => $url($key), 'figure' => $url($key.'-cuerpo')];
     }

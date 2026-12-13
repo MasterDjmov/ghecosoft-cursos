@@ -9,10 +9,11 @@
         ['tag' => 'El horizonte infinito', 'text' => 'Por eso, en este mundo, lo que aprendés no se pierde: cada rama que crece en tu árbol se toca con otra. Lo que te enseñe una región te va a servir en la siguiente, y en la que todavía no existe.', 'gheco' => 'Mirá ese horizonte: cada castillo se levantó línea por línea.'],
         ['tag' => 'El futuro también se programa', 'text' => 'El Mundo del Código vive en la mente de quien programa. Aprender no es llegar a un final: es seguir abriendo puertas. El árbol nunca termina y todo se conecta.', 'gheco' => 'Mejor código, sueños más grandes. El futuro también se programa…'],
     ];
+    $sceneImages = collect(range(1, count($scenes)))->map(fn ($n) => img_url("img/prologo/c{$n}.webp"));
 @endphp
 <section class="flex flex-col gap-3" data-test="prologue-player" wire:ignore
     x-data="{
-        scenes: @js($scenes), i: 0, playing: false, music: false, started: false, timer: null, seconds: 25,
+        scenes: @js($scenes), images: @js($sceneImages), i: 0, playing: false, music: false, started: false, timer: null, seconds: 25,
         start(withMusic) { this.started = true; this.playing = true; this.schedule(); if (withMusic) this.toggleMusic(); },
         go(n) { this.i = (n + this.scenes.length) % this.scenes.length; if (this.playing) this.schedule(); },
         schedule() { clearTimeout(this.timer); this.timer = setTimeout(() => { if (this.i === this.scenes.length - 1) { this.playing = false; return; } this.go(this.i + 1); }, this.seconds * 1000); },
@@ -23,7 +24,7 @@
     x-on:livewire:navigating.window="$refs.audio.pause(); clearTimeout(timer)">
     <div class="relative aspect-video w-full overflow-hidden rounded-xl border border-primary/40 bg-[#030712] shadow-[0_0_40px_rgba(6,182,212,.15)]">
         <template x-for="(scene, n) in scenes" :key="n">
-            <img :src="'{{ asset('img/prologo') }}/c' + (n + 1) + '.webp'" alt="" loading="lazy"
+            <img :src="images[n]" alt="" loading="lazy"
                 class="absolute inset-0 size-full object-cover transition-opacity duration-1000"
                 :class="n === i ? 'opacity-100 prologue-kenburns' : 'opacity-0'">
         </template>
@@ -69,14 +70,14 @@
     </div>
 
     <div class="flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
-        <img src="{{ asset('img/personajes/gheco.webp') }}" alt="" class="size-10 shrink-0 rounded-full object-cover">
+        <img src="{{ img_url('img/personajes/gheco.webp') }}" alt="" class="size-10 shrink-0 rounded-full object-cover">
         <p class="text-sm text-ink"><span class="font-medium text-primary-bright">Gheco:</span> <span x-text="'«' + scenes[i].gheco + '»'"></span></p>
     </div>
 
     <div class="grid grid-cols-6 gap-2">
         <template x-for="(scene, n) in scenes" :key="'t' + n">
             <button type="button" x-on:click="go(n)" class="overflow-hidden rounded-lg border-2 transition" :class="n === i ? 'border-primary-bright' : 'border-transparent opacity-60 hover:opacity-100'" :aria-label="'Toma ' + (n + 1)">
-                <img :src="'{{ asset('img/prologo') }}/c' + (n + 1) + '.webp'" alt="" class="aspect-video w-full object-cover" loading="lazy">
+                <img :src="images[n]" alt="" class="aspect-video w-full object-cover" loading="lazy">
             </button>
         </template>
     </div>

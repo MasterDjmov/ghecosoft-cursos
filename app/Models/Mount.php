@@ -29,7 +29,7 @@ class Mount extends Model
 
     public static function imageUrl(string $species, int $level): string
     {
-        return asset('img/monturas/'.$species.'/n'.$level.'.webp');
+        return img_url('img/monturas/'.$species.'/n'.$level.'.webp');
     }
 
     public function user(): BelongsTo

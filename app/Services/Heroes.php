@@ -59,7 +59,7 @@ class Heroes
 
     public static function lookUrl(array $protagonist, int $look): string
     {
-        return asset('img/protagonistas/'.$protagonist['slug'].'/'.$look.'.webp');
+        return img_url('img/protagonistas/'.$protagonist['slug'].'/'.$look.'.webp');
     }
 
     /**
@@ -85,7 +85,7 @@ class Heroes
             'form' => $current['form'],
             'label' => $current['label'],
             'says' => $current['says'],
-            'image' => asset('img/mascotas/'.Str::slug($this->protagonist($course)['pet']['name']).'/'.$current['form'].'.webp'),
+            'image' => img_url('img/mascotas/'.Str::slug($this->protagonist($course)['pet']['name']).'/'.$current['form'].'.webp'),
             'done' => $done,
             // Justo llegó a esta forma con el último episodio (no la primera).
             'grewNow' => $current['at'] > 0 && $done === $current['at'],

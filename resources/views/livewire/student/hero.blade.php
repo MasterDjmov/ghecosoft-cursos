@@ -18,7 +18,7 @@
     @if (! $hero)
         {{-- Tomá el control: el aspecto y los 24 puntos. --}}
         <div class="panel flex items-start gap-4 p-4" data-test="hero-intro">
-            <img src="{{ asset('img/personajes/profe.webp') }}" alt="" class="size-14 shrink-0 rounded-full border border-secondary/40 object-cover">
+            <img src="{{ img_url('img/personajes/profe.webp') }}" alt="" class="size-14 shrink-0 rounded-full border border-secondary/40 object-cover">
             <div class="flex flex-col gap-1 text-sm">
                 <p class="font-medium text-white">El Profe</p>
                 <p class="text-ink">—Cada mundo tiene su protagonista, y vos lo manejás. El <strong>aspecto</strong> es cosmético: lo podés cambiar cuando quieras. Los <strong>atributos</strong> sí cuentan en las expediciones y las peleas, y quedan fijos: después solo se suben con <strong>oro</strong>, que ganás superando micro-misiones.</p>

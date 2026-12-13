@@ -14,7 +14,7 @@
             $welcomeParagraphs = preg_split('/\n\s*\n/', \App\Support\Welcome::text(auth()->user()));
         @endphp
         <section class="panel relative flex flex-col gap-4 border-primary/50 p-5 sm:flex-row sm:items-start sm:p-6" data-test="welcome-card">
-            <img src="/img/personajes/gheco.webp" alt="" class="size-20 shrink-0 self-center rounded-xl sm:self-start">
+            <img src="{{ img_url('img/personajes/gheco.webp') }}" alt="" class="size-20 shrink-0 self-center rounded-xl sm:self-start">
             <div class="flex min-w-0 flex-1 flex-col gap-3">
                 <h2 class="font-display text-lg font-semibold text-white">Te damos la bienvenida a {{ config('app.name') }}</h2>
                 <div class="flex flex-col gap-2 text-ink">

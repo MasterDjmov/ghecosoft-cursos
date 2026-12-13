@@ -185,6 +185,6 @@ class Encyclopedia
 
     private static function image(string $name): ?string
     {
-        return is_file(public_path("img/enciclopedia/{$name}.webp")) ? asset("img/enciclopedia/{$name}.webp") : null;
+        return is_file(public_path("img/enciclopedia/{$name}.webp")) ? img_url("img/enciclopedia/{$name}.webp") : null;
     }
 }

@@ -62,7 +62,7 @@ class LandingController
         $general = $keys->map(function (string $key) use ($glossary, $beasts) {
             $term = $glossary->resolve($key);
             $name = Str::ucfirst($term['singular']);
-            $image = isset(self::IMAGES[$key]) ? asset('img/personajes/'.self::IMAGES[$key].'.webp')
+            $image = isset(self::IMAGES[$key]) ? img_url('img/personajes/'.self::IMAGES[$key].'.webp')
                 : ($term['icon_path'] ? Storage::disk('public')->url($term['icon_path']) : null);
 
             return [...((! $beasts || $this->hasPortrait($name, $key) ? $this->face($name, $key) : null) ?? ['image' => $image, 'bust' => false]), 'name' => $name, 'role' => $term['short_description'] ?: (self::ROLES[$key] ?? null)];
@@ -107,11 +107,11 @@ class LandingController
         // si no, la cara cuadrada de la Enciclopedia.
         $medallion = 'img/enciclopedia/'.(self::FACES[$key] ?? Str::slug($name)).'-medallon.webp';
         if (is_file(public_path($medallion))) {
-            return ['image' => asset($medallion), 'bust' => false, 'medallion' => true];
+            return ['image' => img_url($medallion), 'bust' => false, 'medallion' => true];
         }
         $portrait = $this->portraitPath($name, $key);
         if (is_file(public_path($portrait))) {
-            return ['image' => asset($portrait), 'bust' => false];
+            return ['image' => img_url($portrait), 'bust' => false];
         }
         $hero = collect(config('game.protagonists'))->firstWhere('name', $name);
         if ($hero && is_file(public_path('img/protagonistas/'.$hero['slug'].'/1.webp'))) {
@@ -119,7 +119,7 @@ class LandingController
         }
         $body = 'img/enciclopedia/'.(self::FACES[$key] ?? Str::slug($name)).'-cuerpo.webp';
 
-        return is_file(public_path($body)) ? ['image' => asset($body), 'bust' => true] : null;
+        return is_file(public_path($body)) ? ['image' => img_url($body), 'bust' => true] : null;
     }
 
     /**

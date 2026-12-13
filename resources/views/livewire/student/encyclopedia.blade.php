@@ -9,7 +9,7 @@
 @endphp
 <div class="relative min-h-full">
     {{-- La biblioteca limpia (sin letras) ocupa toda el área de fondo en todas las pantallas; la portada va encima. --}}
-    <div class="pointer-events-none fixed inset-0 -z-10" style="background: url('{{ asset('img/enciclopedia/fondo-biblioteca.webp') }}') center / cover no-repeat"></div>
+    <div class="pointer-events-none fixed inset-0 -z-10" style="background: url('{{ img_url('img/enciclopedia/fondo-biblioteca.webp') }}') center / cover no-repeat"></div>
     <div @class(['pointer-events-none fixed inset-0 -z-10 bg-gradient-to-b', 'from-[#05070d]/55 via-[#05070d]/35 to-[#05070d]/70' => $section === '', 'from-[#05070d]/70 via-[#05070d]/60 to-[#05070d]/80' => $section !== ''])></div>
 
     <div @class(['mx-auto flex w-full flex-col gap-6 p-4 sm:p-8', 'max-w-6xl' => $section !== ''])>
@@ -22,7 +22,7 @@
 
             {{-- Portada: las tarjetas pintadas son los botones (en la compu). --}}
             <div class="relative hidden overflow-hidden rounded-xl border border-outline shadow-2xl md:block" data-test="encyclopedia-cover">
-                <img src="{{ asset('img/enciclopedia/portada.webp') }}" alt="La Gran Enciclopedia del Código" class="block w-full">
+                <img src="{{ img_url('img/enciclopedia/portada.webp') }}" alt="La Gran Enciclopedia del Código" class="block w-full">
                 @foreach ($spots as $key => [$left, $top])
                     @php($ready = in_array($key, Page::SECTIONS_READY, true))
                     <button type="button" @disabled(! $ready) wire:click="show('{{ $key }}')" title="{{ Page::SECTIONS[$key] }}{{ $ready ? '' : ' · próximamente' }}"
@@ -38,7 +38,7 @@
             </div>
 
             {{-- En el celular: la portada de adorno y las secciones en botones. --}}
-            <img src="{{ asset('img/enciclopedia/portada.webp') }}" alt="" class="block w-full rounded-xl border border-outline md:hidden">
+            <img src="{{ img_url('img/enciclopedia/portada.webp') }}" alt="" class="block w-full rounded-xl border border-outline md:hidden">
             <div class="grid grid-cols-2 gap-3 md:hidden">
                 @foreach (Page::SECTIONS as $key => $title)
                     @php($ready = in_array($key, Page::SECTIONS_READY, true))

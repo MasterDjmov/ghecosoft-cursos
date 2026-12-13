@@ -137,7 +137,7 @@
 
                     @if ($texts['hint'])
                         <aside class="flex items-start gap-3 rounded-lg border border-primary-bright/30 bg-primary/10 p-4" data-test="step-hint">
-                            <img src="{{ asset('img/personajes/gheco.webp') }}" alt="Gheco" class="size-12 shrink-0 rounded-full border border-primary-bright/50 bg-surface-lowest object-cover">
+                            <img src="{{ img_url('img/personajes/gheco.webp') }}" alt="Gheco" class="size-12 shrink-0 rounded-full border border-primary-bright/50 bg-surface-lowest object-cover">
                             <div class="flex min-w-0 flex-col gap-1">
                                 <p class="tech-label text-primary-bright">Gheco sugiere</p>
                                 <div class="markdown text-sm text-ink">{!! $texts['hint'] !!}</div>
@@ -174,7 +174,7 @@
                         @endif
                         @if ($texts['hint'])
                             <aside class="flex items-start gap-3 rounded-lg border border-primary-bright/30 bg-primary/10 p-4" data-test="step-hint">
-                                <img src="{{ asset('img/personajes/gheco.webp') }}" alt="Gheco" class="size-12 shrink-0 rounded-full border border-primary-bright/50 bg-surface-lowest object-cover">
+                                <img src="{{ img_url('img/personajes/gheco.webp') }}" alt="Gheco" class="size-12 shrink-0 rounded-full border border-primary-bright/50 bg-surface-lowest object-cover">
                                 <div class="flex min-w-0 flex-col gap-1">
                                     <p class="tech-label text-primary-bright">Gheco sugiere</p>
                                     <div class="markdown text-sm text-ink">{!! $texts['hint'] !!}</div>

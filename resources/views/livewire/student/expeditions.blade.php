@@ -52,7 +52,7 @@
 
     @if (! $open)
         <div class="panel flex items-start gap-4 p-4" data-test="expeditions-locked">
-            <img src="{{ asset('img/personajes/profe.webp') }}" alt="" class="size-14 shrink-0 rounded-full border border-secondary/40 object-cover">
+            <img src="{{ img_url('img/personajes/profe.webp') }}" alt="" class="size-14 shrink-0 rounded-full border border-secondary/40 object-cover">
             <div class="flex flex-col gap-1 text-sm">
                 <p class="font-medium text-white">El Profe</p>
                 <p class="text-ink">—Todavía es temprano para salir a explorar. Las expediciones se abren cuando completes <strong>«{{ $opensAfter }}»</strong>. Ahí te muestro los establos y el mapa.</p>

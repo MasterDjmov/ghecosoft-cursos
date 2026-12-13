@@ -3,13 +3,14 @@
 @php
     $log = $fight->log ?? [];
     $rewards = $fight->rewards ?? [];
+    $enemyImages = collect($log)->pluck('img')->filter()->unique()->mapWithKeys(fn ($code) => [$code => img_url('img/personajes/'.$code.'.webp')]);
     $colors = ['narr' => 'text-ink-muted', 'event' => 'text-secondary-bright', 'appear' => 'text-warning', 'hit' => 'text-white', 'spell' => 'text-primary-bright',
         'crit' => 'text-amber-300 font-semibold', 'miss' => 'text-ink-muted', 'enemy' => 'text-danger', 'dodge' => 'text-success', 'potion' => 'text-success', 'revive' => 'text-violet-300 font-semibold',
         'down' => 'text-success font-semibold', 'victory' => 'text-success font-semibold', 'defeat' => 'text-danger font-semibold'];
 @endphp
 <section class="panel flex flex-col gap-4 p-4" data-test="expedition-fight" wire:key="fight-{{ $fight->id }}-{{ $replay ?? 0 }}"
     x-data="{
-        log: @js($log), shown: 0, timer: null,
+        log: @js($log), images: @js($enemyImages), shown: 0, timer: null,
         get now() { return this.log[Math.max(0, this.shown - 1)] ?? {} },
         get done() { return this.shown >= this.log.length },
         play() { clearInterval(this.timer); this.timer = setInterval(() => { if (this.done) { clearInterval(this.timer); return; } this.shown++; this.$nextTick(() => this.$refs.list?.scrollTo({ top: 99999, behavior: 'smooth' })); }, 750); },
@@ -34,7 +35,7 @@
                 <div class="flex justify-between text-xs"><span class="text-white capitalize" x-text="now.enemy"></span><span class="font-mono text-danger" x-text="(now.ehp ?? 0) + ' / ' + (now.emax ?? 0)"></span></div>
                 <div class="h-2.5 overflow-hidden rounded-full bg-surface-high"><div class="h-full rounded-full bg-danger transition-all duration-500" :style="'width:' + ((now.ehp ?? 0) / (now.emax || 1) * 100) + '%'"></div></div>
             </div>
-            <img :src="'{{ asset('img/personajes') }}/' + now.img + '.webp'" alt="" class="size-14 rounded-xl border border-danger/50 object-cover" :class="(now.ehp ?? 1) <= 0 ? 'grayscale opacity-50' : ''">
+            <img :src="images[now.img]" alt="" class="size-14 rounded-xl border border-danger/50 object-cover" :class="(now.ehp ?? 1) <= 0 ? 'grayscale opacity-50' : ''">
         </div>
     </div>
 

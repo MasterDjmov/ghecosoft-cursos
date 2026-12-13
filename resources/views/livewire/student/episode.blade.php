@@ -250,7 +250,7 @@
 
                             @if ($step['hint'])
                                 <aside class="flex items-start gap-3 rounded-lg border border-primary-bright/30 bg-primary/10 p-3" x-show="tries > 0 || type === 'read'">
-                                    <img src="{{ asset('img/personajes/gheco.webp') }}" alt="Gheco" class="size-10 shrink-0 rounded-full border border-primary-bright/50 bg-surface-lowest object-cover">
+                                    <img src="{{ img_url('img/personajes/gheco.webp') }}" alt="Gheco" class="size-10 shrink-0 rounded-full border border-primary-bright/50 bg-surface-lowest object-cover">
                                     <div class="flex min-w-0 flex-col gap-1">
                                         <p class="tech-label text-primary-bright">Gheco sugiere</p>
                                         <div class="markdown text-sm text-ink">{!! $step['hint'] !!}</div>

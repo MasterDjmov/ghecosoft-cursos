@@ -281,3 +281,76 @@ declare module '@react-navigation/native-stack' {
         Screen: <K extends keyof P & string>(props: { name: K; component: ComponentType<any>; options?: Options<P>; initialParams?: Partial<NonNullable<P[K]>> }) => ReactElement | null;
     };
 }
+
+// Las pruebas de una app (R04): la Testing Library de React Native, con el vitest de la caja (nativo/testing-library.js).
+declare module '@testing-library/react-native' {
+    import type { ReactElement } from 'react';
+    type Texto = string | RegExp;
+    type Opciones = { exact?: boolean };
+    type Rol = { name?: Texto; disabled?: boolean };
+    interface Consultas {
+        getByText(texto: Texto, opciones?: Opciones): HTMLElement;
+        getAllByText(texto: Texto, opciones?: Opciones): HTMLElement[];
+        queryByText(texto: Texto, opciones?: Opciones): HTMLElement | null;
+        queryAllByText(texto: Texto, opciones?: Opciones): HTMLElement[];
+        findByText(texto: Texto, opciones?: Opciones): Promise<HTMLElement>;
+        findAllByText(texto: Texto, opciones?: Opciones): Promise<HTMLElement[]>;
+        getByTestId(id: Texto): HTMLElement;
+        getAllByTestId(id: Texto): HTMLElement[];
+        queryByTestId(id: Texto): HTMLElement | null;
+        queryAllByTestId(id: Texto): HTMLElement[];
+        findByTestId(id: Texto): Promise<HTMLElement>;
+        findAllByTestId(id: Texto): Promise<HTMLElement[]>;
+        getByRole(rol: string, opciones?: Rol): HTMLElement;
+        getAllByRole(rol: string, opciones?: Rol): HTMLElement[];
+        queryByRole(rol: string, opciones?: Rol): HTMLElement | null;
+        queryAllByRole(rol: string, opciones?: Rol): HTMLElement[];
+        findByRole(rol: string, opciones?: Rol): Promise<HTMLElement>;
+        findAllByRole(rol: string, opciones?: Rol): Promise<HTMLElement[]>;
+        getByLabelText(texto: Texto, opciones?: Opciones): HTMLElement;
+        getAllByLabelText(texto: Texto, opciones?: Opciones): HTMLElement[];
+        queryByLabelText(texto: Texto, opciones?: Opciones): HTMLElement | null;
+        queryAllByLabelText(texto: Texto, opciones?: Opciones): HTMLElement[];
+        findByLabelText(texto: Texto, opciones?: Opciones): Promise<HTMLElement>;
+        findAllByLabelText(texto: Texto, opciones?: Opciones): Promise<HTMLElement[]>;
+        getByPlaceholderText(texto: Texto, opciones?: Opciones): HTMLElement;
+        getAllByPlaceholderText(texto: Texto, opciones?: Opciones): HTMLElement[];
+        queryByPlaceholderText(texto: Texto, opciones?: Opciones): HTMLElement | null;
+        queryAllByPlaceholderText(texto: Texto, opciones?: Opciones): HTMLElement[];
+        findByPlaceholderText(texto: Texto, opciones?: Opciones): Promise<HTMLElement>;
+        findAllByPlaceholderText(texto: Texto, opciones?: Opciones): Promise<HTMLElement[]>;
+        getByDisplayValue(texto: Texto, opciones?: Opciones): HTMLElement;
+        getAllByDisplayValue(texto: Texto, opciones?: Opciones): HTMLElement[];
+        queryByDisplayValue(texto: Texto, opciones?: Opciones): HTMLElement | null;
+        queryAllByDisplayValue(texto: Texto, opciones?: Opciones): HTMLElement[];
+        findByDisplayValue(texto: Texto, opciones?: Opciones): Promise<HTMLElement>;
+        findAllByDisplayValue(texto: Texto, opciones?: Opciones): Promise<HTMLElement[]>;
+    }
+    export const screen: Consultas;
+    export function render(elemento: ReactElement): Consultas & { unmount(): void; rerender(elemento: ReactElement): void; debug(): void };
+    export const fireEvent: {
+        (elemento: HTMLElement, evento: 'press' | 'changeText' | 'longPress', ...datos: unknown[]): void;
+        press(elemento: HTMLElement): void;
+        changeText(elemento: HTMLElement, texto: string): void;
+        longPress(elemento: HTMLElement): void;
+        scroll(elemento: HTMLElement, datos?: unknown): void;
+    };
+    export const userEvent: {
+        setup(): {
+            press(elemento: HTMLElement): Promise<void>;
+            type(elemento: HTMLElement, texto: string): Promise<void>;
+            clear(elemento: HTMLElement): Promise<void>;
+        };
+    };
+    export function waitFor<T>(fn: () => T | Promise<T>, opciones?: { timeout?: number }): Promise<T>;
+    export function within(elemento: HTMLElement): Consultas;
+    export function act(fn: () => void | Promise<void>): Promise<void>;
+    export function cleanup(): void;
+}
+
+// En un proyecto de Expo las pruebas corren con Jest: describe, it y expect se importan de '@jest/globals'.
+declare module '@jest/globals' {
+    export { describe, it, test, expect, beforeEach, afterEach } from 'vitest';
+    import type { Mock } from 'vitest';
+    export const jest: { fn<A extends unknown[] = any[], R = any>(impl?: (...args: A) => R): Mock<A, R> };
+}

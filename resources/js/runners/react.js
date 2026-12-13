@@ -30,6 +30,8 @@ import NATIVE_ROUTER from './js-sandbox/nativo/expo-router.js?raw';
 import NATIVE_SENSORS from './js-sandbox/nativo/expo-sensors.js?raw';
 import NATIVE_NAVIGATION from './js-sandbox/nativo/react-navigation.js?raw';
 import NATIVE_NAVIGATION_STACK from './js-sandbox/nativo/react-navigation-stack.js?raw';
+import NATIVE_TESTING from './js-sandbox/nativo/testing-library.js?raw';
+import NATIVE_JEST from './js-sandbox/nativo/jest-globals.js?raw';
 
 export const NATIVE_MODULES = {
     'react-native': NATIVE_RN,
@@ -47,6 +49,8 @@ export const NATIVE_MODULES = {
     'expo-sensors': NATIVE_SENSORS,
     '@react-navigation/native': NATIVE_NAVIGATION,
     '@react-navigation/native-stack': NATIVE_NAVIGATION_STACK,
+    '@testing-library/react-native': NATIVE_TESTING,
+    '@jest/globals': NATIVE_JEST,
 };
 
 const ROOT_PAGE = '<div id="root"></div>';
@@ -177,7 +181,7 @@ export function cssModule(name, css) {
  */
 export async function runReact(code, options = {}) {
     const started = performance.now();
-    const testing = /\bfrom\s+['"]vitest['"]/.test(code);
+    const testing = /\bfrom\s+['"](?:vitest|@jest\/globals)['"]/.test(code);
     const ext = options.jsx ? 'jsx' : 'tsx';
     // Expo Router (D133): las pantallas son los archivos de app/. El código del editor es una de ellas (`mainFile`, o
     // app/index.tsx si no está entre los otros archivos, o app/_layout.tsx) y la caja arma la entrada con todas.

@@ -43,6 +43,8 @@ declare module 'vitest' {
         toHaveClass(clase: string): void;
         toHaveFocus(): void;
         toBeVisible(): void;
+        toBeOnTheScreen(): void;
+        toHaveDisplayValue(valor: string | RegExp): void;
     }
 
     export function expect(valor: unknown): Matchers & { not: Matchers };

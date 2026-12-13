@@ -68,8 +68,10 @@ function traducir(error) {
     const message = String(error?.message ?? error);
     const first = message.split('\n')[0];
     const enPagina = () => {
-        const visible = (document.body.innerText ?? document.body.textContent ?? '').split(/\n+/).map((t) => t.trim()).filter(Boolean).join(' · ');
-        return visible ? `\nEn la página está: «${visible.length > 120 ? `${visible.slice(0, 120)}…` : visible}»` : '\nLa página está vacía (¿faltó el render?).';
+        // En React Native (R04), lo de la pantalla del celular, sin la hora ni los botones del costado.
+        const pagina = document.querySelector('.celular-pantalla #root') ?? document.body;
+        const visible = (pagina.innerText ?? pagina.textContent ?? '').split(/\n+/).map((t) => t.trim()).filter(Boolean).join(' · ');
+        return visible ? `\nEn la ${pagina === document.body ? 'página' : 'pantalla'} está: «${visible.length > 120 ? `${visible.slice(0, 120)}…` : visible}»` : `\nLa ${pagina === document.body ? 'página' : 'pantalla'} está vacía (¿faltó el render?).`;
     };
     let m;
     if ((m = first.match(/^Unable to find an accessible element with the role "([^"]+)"(?: and name `?"?([^"`]*)"?`?)?/))) {
@@ -164,6 +166,14 @@ const MATCHERS = {
         const tiene = el.hasAttribute(nombre);
         const ok = tiene && (valor === undefined || el.getAttribute(nombre) === String(valor));
         return [ok, tiene ? `${nombre} vale ${mostrar(el.getAttribute(nombre))} y se esperaba ${mostrar(valor)}` : `el elemento no tiene ${nombre}`, `el elemento tiene ${nombre}`];
+    },
+    // Los de React Native (R04 de React Native, como los de la Testing Library de React Native).
+    toBeOnTheScreen: (el) => [el instanceof Element && el.isConnected, 'el elemento no está en la pantalla', 'el elemento está en la pantalla'],
+    toHaveDisplayValue: (el, valor) => {
+        esElemento(el, 'toHaveDisplayValue');
+        const v = el.matches('input, textarea') ? el.value : (el.querySelector('input, textarea')?.value ?? '');
+        const ok = valor instanceof RegExp ? valor.test(v) : v === String(valor);
+        return [ok, `lo escrito es ${mostrar(v)} y se esperaba ${valor instanceof RegExp ? valor : mostrar(valor)}`, `lo escrito es ${mostrar(v)}`];
     },
     toHaveValue: (el, valor) => (esElemento(el, 'toHaveValue'), [String(el.value) === String(valor), `el valor es ${mostrar(el.value)} y se esperaba ${mostrar(valor)}`, `el valor es ${mostrar(el.value)}`]),
     toBeChecked: (el) => (esElemento(el, 'toBeChecked'), [el.checked === true || el.getAttribute('aria-checked') === 'true', 'el elemento no está marcado', 'el elemento está marcado']),

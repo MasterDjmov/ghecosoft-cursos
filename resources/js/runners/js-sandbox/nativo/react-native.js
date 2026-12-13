@@ -8,6 +8,14 @@ export * from 'caja-rnw';
 
 const C = window.__celular;
 
+// Animated con useNativeDriver: true (lo que se recomienda en un celular) en la web avisa que no hay módulo nativo y
+// anima igual con JavaScript. En un celular ese aviso no sale: acá tampoco.
+const warn = console.warn;
+console.warn = (...args) => {
+    if (/^Animated: `useNativeDriver` is not supported/.test(String(args[0]))) return;
+    warn(...args);
+};
+
 // Los componentes que se envuelven no aparecen dos veces en «Las piezas» (world.js saltea los marcados).
 const transparent = (component, name) => {
     component.displayName = name;

@@ -430,11 +430,15 @@ declare module 'react-native' {
             start(callback?: (result: { finished: boolean }) => void): void;
             stop(): void;
         }
+        type Point = { x: number; y: number };
         function timing(value: Value, config: { toValue: number; duration?: number; delay?: number; useNativeDriver: boolean }): CompositeAnimation;
-        function spring(value: Value, config: { toValue: number; useNativeDriver: boolean; friction?: number; tension?: number }): CompositeAnimation;
+        function timing(value: ValueXY, config: { toValue: Point; duration?: number; delay?: number; useNativeDriver: boolean }): CompositeAnimation;
+        function spring(value: Value, config: { toValue: number; useNativeDriver: boolean; friction?: number; tension?: number; bounciness?: number; speed?: number }): CompositeAnimation;
+        function spring(value: ValueXY, config: { toValue: Point; useNativeDriver: boolean; friction?: number; tension?: number; bounciness?: number; speed?: number }): CompositeAnimation;
         function sequence(animations: CompositeAnimation[]): CompositeAnimation;
         function parallel(animations: CompositeAnimation[]): CompositeAnimation;
-        function loop(animation: CompositeAnimation): CompositeAnimation;
+        function delay(time: number): CompositeAnimation;
+        function loop(animation: CompositeAnimation, config?: { iterations?: number; resetBeforeIteration?: boolean }): CompositeAnimation;
         class ValueXY {
             constructor(value?: { x: number; y: number });
             x: Value;
@@ -449,6 +453,7 @@ declare module 'react-native' {
         function event(argMapping: unknown[], config?: { useNativeDriver: boolean; listener?: (...args: any[]) => void }): (...args: any[]) => void;
         const View: ComponentType<Omit<ViewProps, 'style'> & { style?: any }>;
         const Text: ComponentType<Omit<TextProps, 'style'> & { style?: any }>;
+        const Image: ComponentType<any>;
     }
 
     export type { RefObject };

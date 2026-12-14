@@ -99,12 +99,14 @@ siempre, una página HTML). Pero el mismo PHP también corre en la **terminal**,
 cualquier otro lenguaje. En las primeras ramas vas a usar la terminal, que es más
 simple para aprender; en la tercera rama pasás a la web.
 
-#### Instalar PHP
-- **Windows**: instalá **XAMPP** (de *apachefriends.org*). Trae PHP, el servidor
+#### Requisitos: instalar PHP
+Para este curso **hace falta tener PHP en tu compu** (y, desde la cuarta rama, MariaDB o MySQL).
+- **Windows**: instalá **XAMPP** (de [apachefriends.org](https://www.apachefriends.org/es/)). Trae PHP, el servidor
   Apache, MariaDB y phpMyAdmin. PHP queda en `C:\xampp\php\php.exe`; para usarlo
   desde cualquier carpeta, agregá `C:\xampp\php` a la variable de entorno `PATH`.
 - **Linux (Ubuntu, Debian)**: `sudo apt install php-cli php-mbstring`.
 - **macOS**: con Homebrew, `brew install php`.
+- **Un editor:** [VS Code](https://code.visualstudio.com), en Windows y en Linux.
 
 Después, en una terminal:
 ```bash

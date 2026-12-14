@@ -113,17 +113,17 @@ Por dentro, `g++` hace tres pasos:
 Casi siempre se hacen los tres de una vez, pero conviene saber que existen: los
 errores de cada paso se ven distintos.
 
-#### Dónde escribir y compilar (Linux y Windows)
+#### Requisitos: dónde escribir y compilar (Linux y Windows)
 Tres caminos; elegí uno y usalo todo el curso (en la rama de Qt se suma Qt Creator).
 
 **1. ZinjaI** (el más simple, pensado para aprender; Linux y Windows). Bajalo de
-su página (`zinjai.sourceforge.net`): en Windows trae el compilador adentro; en
+su página ([zinjai.sourceforge.net](https://zinjai.sourceforge.net)): en Windows trae el compilador adentro; en
 Linux, instalá antes `g++` (`sudo apt install build-essential`). Archivo → Nuevo,
 escribís y **F9** compila y ejecuta. Para C++20, agregá `-std=c++20` en las
 opciones de compilación (si el compilador que trae es viejo y no lo reconoce,
 probá `-std=c++2a` o configurale el `g++` de MSYS2).
 
-**2. Code::Blocks** (Linux y Windows). En Windows, bajá el instalador que dice
+**2. Code::Blocks** (Linux y Windows). En Windows, de [codeblocks.org](https://www.codeblocks.org/downloads/binaries/), bajá el instalador que dice
 **mingw-setup**, de la versión **25.03 o más nueva**: trae un `g++` moderno (la
 20.03 trae `g++` 8, que no conoce C++20). En Linux: `sudo apt install codeblocks`.
 Archivo → Nuevo → Archivo vacío, guardalo como `main.cpp`. En *Settings → Compiler*
@@ -132,7 +132,7 @@ y **F9**.
 
 **3. VS Code con `g++` y la terminal.**
 - **Linux:** `sudo apt install build-essential` y listo: `g++ --version`.
-- **Windows:** instalá **MSYS2** (`msys2.org`), abrí la terminal **MSYS2 UCRT64**
+- **Windows:** instalá **MSYS2** ([msys2.org](https://www.msys2.org)), abrí la terminal **MSYS2 UCRT64**
   y escribí `pacman -S mingw-w64-ucrt-x86_64-gcc` (trae `gcc` y `g++`). Agregá
   `C:\msys64\ucrt64\bin` a la variable `Path` de Windows para que `g++` ande en
   cualquier terminal. Probá `g++ --version`.

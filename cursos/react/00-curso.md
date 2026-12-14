@@ -94,6 +94,29 @@ Sobre el hombro… bueno, sobre la mesa, al lado de la cabeza, se enciende un ge
 
 ### Explicación
 
+#### Requisitos: qué instalar en tu compu
+Para hacer el curso **no hace falta instalar nada**: todo corre en el navegador. Esto es **para practicar en tu compu** y armar tus propios proyectos.
+
+**1. Un editor:** [VS Code](https://code.visualstudio.com), en Windows y en Linux (en Windows, al instalar, marcá *Agregar a PATH* y *Abrir con Code*).
+
+**2. Node.js** (versión 22 o más nueva). Es el programa que corre JavaScript fuera del navegador; trae **npm** y **npx**, los comandos que bajan e instalan herramientas.
+- **Windows:** entrá a [nodejs.org](https://nodejs.org), bajá la versión **LTS** (el instalador `.msi`) e instalala dejando todo lo que viene marcado.
+- **Linux:** en [nodejs.org/es/download](https://nodejs.org/es/download) elegí Linux y **nvm**, y copiá en la terminal los comandos que aparecen. (Ojo: `sudo apt install nodejs` en Ubuntu instala una versión vieja que no alcanza.)
+- **Para comprobar que quedó:** abrí **PowerShell** (Windows) o la **terminal** (Linux) y escribí `node -v`. Tiene que aparecer `v22.…` o un número más alto.
+
+**Tu primer proyecto en la compu**, con **Vite** (la herramienta que traduce el `.tsx` y muestra la página), en PowerShell o en la terminal:
+
+```bash
+npm create vite@latest mi-ciudad -- --template react-ts
+cd mi-ciudad
+npm install
+npm run dev
+```
+
+- `npm create vite@latest mi-ciudad -- --template react-ts` arma la carpeta `mi-ciudad` con un proyecto de React y TypeScript.
+- `cd mi-ciudad` entra; `npm install` baja React y lo demás (la primera vez tarda y necesita internet).
+- `npm run dev` arranca la página y muestra una dirección (`http://localhost:5173/`): abrila en el navegador. Tu componente está en `src/App.tsx`; al guardar, la página se actualiza sola. Para cortar, `Ctrl+C`.
+
 #### Qué es React
 Una página web es un **árbol de etiquetas**: títulos, párrafos, botones. El navegador lo dibuja. Sin React, para cambiar algo hay que buscar la etiqueta y cambiarla a mano, una por una (es lo que se hace en la Feria con `document.querySelector`). Con muchos cambios, siempre se olvida alguna.
 
@@ -140,17 +163,7 @@ Los **paréntesis** después del `return` permiten escribir el JSX en varias lí
 
 #### Dónde corre
 - **Acá, en la plataforma:** cada editor tiene el botón **Ejecutar**. La primera vez baja React y el compilador (unos segundos); después es instantáneo. Si hay un error, no se dibuja nada y te lo explica con su línea. Si no hay, tu componente se dibuja en el **tablero**, que también muestra el árbol de piezas.
-- **En tu compu**, con **Node.js** y **Vite** (la herramienta que traduce el `.tsx` y muestra la página):
-  - **Windows:** instalá Node LTS desde *nodejs.org*.
-  - **Linux (Ubuntu, Debian):** `sudo apt install nodejs npm`.
-  - Después, en una terminal (igual en Windows y en Linux):
-    ```bash
-    npm create vite@latest mi-ciudad -- --template react-ts
-    cd mi-ciudad
-    npm install
-    npm run dev
-    ```
-  - Vite muestra una dirección (`http://localhost:5173/`): abrila en el navegador. Tu componente está en `src/App.tsx`; cuando guardás un cambio, la página se actualiza sola. Para cortar, `Ctrl+C` en la terminal.
+- **En tu compu:** ver **Requisitos**, al principio de esta explicación.
 
 > En tu compu hay dos archivos más: `index.html` (la página, con un `<div id="root">` vacío) y `src/main.tsx` (le dice a React **dónde** dibujar y **qué** dibujar, con `createRoot`). Acá la caja hace eso por vos: solo escribís el componente.
 

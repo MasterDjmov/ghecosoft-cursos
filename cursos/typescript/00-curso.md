@@ -91,6 +91,32 @@ Adentro, todo está parado. En el centro, un planetario mecánico del tamaño de
 
 ### Explicación
 
+#### Requisitos: qué instalar en tu compu
+Para hacer el curso **no hace falta instalar nada**: todo corre en el navegador. Esto es **para practicar en tu compu** y armar tus propios proyectos.
+
+**1. Un editor:** [VS Code](https://code.visualstudio.com), en Windows y en Linux (en Windows, al instalar, marcá *Agregar a PATH* y *Abrir con Code*).
+
+**2. Node.js** (versión 22 o más nueva). Es el programa que corre JavaScript fuera del navegador; trae **npm** y **npx**, los comandos que bajan e instalan herramientas.
+- **Windows:** entrá a [nodejs.org](https://nodejs.org), bajá la versión **LTS** (el instalador `.msi`) e instalala dejando todo lo que viene marcado.
+- **Linux:** en [nodejs.org/es/download](https://nodejs.org/es/download) elegí Linux y **nvm**, y copiá en la terminal los comandos que aparecen. (Ojo: `sudo apt install nodejs` en Ubuntu instala una versión vieja que no alcanza.)
+- **Para comprobar que quedó:** abrí **PowerShell** (Windows) o la **terminal** (Linux) y escribí `node -v`. Tiene que aparecer `v22.…` o un número más alto.
+
+**Tu primer proyecto en la compu**, en PowerShell o en la terminal:
+
+```bash
+mkdir mirador
+cd mirador
+npm init -y
+npm install -D typescript
+npx tsc --init
+```
+
+- `mkdir mirador` y `cd mirador` crean la carpeta del proyecto y entran.
+- `npm init -y` crea `package.json`, la ficha del proyecto.
+- `npm install -D typescript` baja el compilador de TypeScript a la carpeta `node_modules`.
+- `npx tsc --init` crea `tsconfig.json`, la configuración (con el modo estricto prendido).
+- Escribí un `hola.ts`; `npx tsc` lo compila a `hola.js` y `node hola.js` lo ejecuta.
+
 #### Qué es TypeScript
 **TypeScript es JavaScript con tipos.** Escribís el mismo JavaScript de siempre, pero podés decir de qué **tipo** es cada dato:
 
@@ -138,11 +164,7 @@ Anotá cuando el tipo no se ve a simple vista; cuando se ve, dejá que TypeScrip
 
 #### Dónde corre
 - **Acá, en la plataforma:** cada editor tiene el botón **Ejecutar**. La primera vez baja el compilador (unos segundos); después es instantáneo. Si hay errores de tipos, el programa no corre y te los explica. Si no hay, corre en la **caja**, igual que JavaScript.
-- **En tu compu**, con **Node.js** (el mismo de JavaScript):
-  - **Windows:** instalá Node LTS desde *nodejs.org*.
-  - **Linux (Ubuntu, Debian):** `sudo apt install nodejs npm`.
-  - Después, en una carpeta de tu proyecto: `npm install -D typescript` y `npx tsc --init` (crea el archivo de configuración, `tsconfig.json`).
-  - `npx tsc` compila todos los `.ts` a `.js`, y `node archivo.js` los ejecuta. Es igual en Windows y en Linux.
+- **En tu compu:** ver **Requisitos**, al principio de esta explicación.
 - **El modo estricto:** en la plataforma, TypeScript corre siempre en modo **estricto** (`"strict": true`), que es el que recomienda todo el mundo. `tsc --init` también lo deja prendido.
 
 ### Código de ejemplo

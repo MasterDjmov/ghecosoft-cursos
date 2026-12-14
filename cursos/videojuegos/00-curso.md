@@ -183,7 +183,9 @@ return 0;
 - **Comprobar** (en las micro-misiones) lo prueba el **robot de Arcadia**: juega solo, con las teclas que dice la prueba, y mira la pantalla al final (el título, un color, dónde está algo, los textos, si el juego terminó). Lo que vio se compara con lo esperado.
 - **Cerrar el juego** es como tocar la cruz de la ventana.
 
-#### Y en tu compu
+#### Requisitos: jugar y compilar en tu compu
+Para hacer el curso **alcanza con el navegador**. Esto es para jugar y compilar tus juegos en tu compu.
+
 El mismo archivo compila con SDL3 de verdad. Lo más fácil: **Para la compu**, arriba del juego, te baja un `.zip` con tu
 juego, SDL3 y sus bibliotecas (no hay que instalarlas) y un lanzador que lo compila y lo abre:
 - **Windows:** descomprimí el `.zip` (botón derecho → Extraer todo) y hacé doble clic en **Jugar.bat**. Usa el `gcc` de

@@ -81,9 +81,23 @@ números en **hexadecimal**, como los muestra el tablero.
 
 ### Antes de empezar
 
-Nada: este es el punto de partida. Todo se hace acá, en el navegador.
+Nada: este es el punto de partida. Todo se hace acá, en el navegador. Si además querés probar en tu compu, abajo, en **Requisitos**, está qué instalar.
 
 ### Explicación
+
+#### Requisitos: qué instalar en tu compu
+Para hacer el curso **no hace falta instalar nada**: el emulador del 8086 corre en el navegador, con el tablero de registros, banderas y memoria. Esto es **para practicar también en tu compu**, con el programa que se usa en muchas cátedras.
+
+**emu8086** (un emulador del 8086 para Windows). Es un programa viejo que ya no tiene página oficial: **el instalador te lo pasa el profe**.
+- **Windows:** instalalo como viene (siguiente, siguiente). Queda en el menú de inicio como *emu8086*.
+- **Linux:** corre con **Wine** (`sudo apt install wine`): instalalo con `wine instalador.exe` y abrilo desde el menú de aplicaciones.
+- **Para comprobar que quedó:** abrilo; tiene que aparecer la ventana del editor.
+
+**Tu primer programa en emu8086:**
+1. Tocá **new** y elegí **empty workspace** (un archivo vacío).
+2. Pegá el código de una micro-misión (la misma forma de este curso, con `.model small`, `.data`, `.code` y `end main`, corre igual ahí).
+3. Tocá **emulate**: se abre la ventana del emulador. Con **run** lo ejecutás entero y con **single step**, de a una orden, como el *Paso* de acá.
+
 
 #### Una orden por renglón
 Un programa en ensamblador es una lista de **órdenes**, una por renglón. El procesador (el Gólem) las ejecuta

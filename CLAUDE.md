@@ -47,6 +47,7 @@ Plataforma de cursos de programación de uso personal (un docente, alumnos por c
 - Commits chicos y descriptivos por funcionalidad.
 - Interfaz en **español rioplatense** ("Continuá", "Entregá tu tarea"); código, nombres de rutas, clases y columnas en **inglés**. URIs visibles en español.
 - Si una decisión cambia, actualizar PLAN.md (tabla de decisiones) en el mismo commit.
+- **Requisitos de instalación, en todos los cursos** (pedido del docente, 2026-12-14): la Clase 0 de cada curso tiene un bloque `#### Requisitos` bien claro, marcado como requisito: qué bajar, de dónde (el enlace oficial), cómo comprobar que quedó (`node -v`, `gcc --version`…) y cómo crear el primer proyecto (el comando de la consola o el instalador), en Linux y en Windows. Aunque todo corra en el navegador, se dice qué hace falta para practicar en la compu propia.
 - **Todo se diseña para cualquier lenguaje** (D39): Python es el primer curso, pero secciones, prácticas, Sendas, monedas, jefes, importador e historia no pueden depender de Python (salvo el ejecutor del navegador).
 
 ## Reglas que no se rompen

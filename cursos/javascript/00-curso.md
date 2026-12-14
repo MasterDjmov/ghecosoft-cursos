@@ -94,6 +94,21 @@ Nada: este es el primer nodo. Solo necesitás una compu y ganas.
 
 ### Explicación
 
+#### Requisitos: qué instalar en tu compu
+Para hacer el curso **no hace falta instalar nada**: todo corre en el navegador. Esto es **para practicar en tu compu** y armar tus propios proyectos.
+
+**1. Un editor:** [VS Code](https://code.visualstudio.com), en Windows y en Linux (en Windows, al instalar, marcá *Agregar a PATH* y *Abrir con Code*).
+
+**2. Node.js** (versión 22 o más nueva). Es el programa que corre JavaScript fuera del navegador; trae **npm** y **npx**, los comandos que bajan e instalan herramientas.
+- **Windows:** entrá a [nodejs.org](https://nodejs.org), bajá la versión **LTS** (el instalador `.msi`) e instalala dejando todo lo que viene marcado.
+- **Linux:** en [nodejs.org/es/download](https://nodejs.org/es/download) elegí Linux y **nvm**, y copiá en la terminal los comandos que aparecen. (Ojo: `sudo apt install nodejs` en Ubuntu instala una versión vieja que no alcanza.)
+- **Para comprobar que quedó:** abrí **PowerShell** (Windows) o la **terminal** (Linux) y escribí `node -v`. Tiene que aparecer `v22.…` o un número más alto.
+
+**Tu primer programa en la compu:**
+1. Creá una carpeta, por ejemplo `feria`, y abrila con VS Code.
+2. Adentro, un archivo `hola.js` con la línea `console.log('Hola');`.
+3. En la terminal de VS Code (*Terminal → Nuevo terminal*), escribí `node hola.js`: aparece `Hola`.
+
 #### Qué es JavaScript
 JavaScript es **el lenguaje de los navegadores**. Todas las páginas que reaccionan (un botón que abre un menú, un mapa que se mueve, un juego en el navegador) lo usan. Es un lenguaje **interpretado**: escribís el programa en texto y el navegador lo lee y lo ejecuta de arriba hacia abajo, sin compilar aparte.
 
@@ -102,10 +117,7 @@ No tiene nada que ver con Java, salvo el nombre (fue una movida de marketing de 
 #### Dónde corre
 - **Acá, en la plataforma:** cada editor tiene el botón **Ejecutar**. Tu código corre en tu navegador, dentro de una **caja**: no tiene internet, no ve tu sesión y todo lo que toca (el reloj, las cookies, el almacenamiento, el servidor) es de mentira. Debajo del editor está la **Salida** y el **Tablero**, donde ves lo que guarda y lo que pide.
 - **En cualquier navegador:** apretá **F12** (o *Ctrl + Mayús + J*) y elegí la pestaña **Consola**. Ahí podés escribir JavaScript y verlo andar. Es lo mismo en Windows y en Linux.
-- **En la terminal, con Node.js** (opcional, para más adelante):
-  - **Windows:** bajá el instalador LTS de *nodejs.org* y dejá todo como viene.
-  - **Linux (Ubuntu, Debian):** `sudo apt install nodejs`.
-  - Después, en una terminal: `node -v` tiene que responder la versión (por ejemplo `v20.18.0`), y `node hola.js` ejecuta un archivo.
+- **En la terminal, con Node.js** (opcional): ver **Requisitos**, al principio de esta explicación.
 
 #### Tu primer programa
 ```javascript

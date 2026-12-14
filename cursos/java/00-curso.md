@@ -102,9 +102,13 @@ Por eso el mismo `.class` corre en Linux, Windows y macOS sin cambios.
 | **`java`** | lanza la JVM y ejecuta el programa |
 | **JVM** | la máquina virtual que corre el bytecode |
 
-Para instalarlo en Linux: `sudo apt install openjdk-17-jdk`. En Windows o macOS,
-bajá el instalador del JDK 17 (o más nuevo) de *Adoptium* (Temurin). Después, en
-una terminal:
+#### Requisitos: instalar el JDK
+Para este curso **hace falta tener Java en tu compu**: los programas se compilan y se prueban ahí.
+- **Windows:** entrá a [adoptium.net](https://adoptium.net/es/), bajá el **JDK 17 o más nuevo** (Temurin, el instalador `.msi`) e instalalo; marcá la opción que agrega Java al `PATH`.
+- **Linux (Ubuntu, Debian):** `sudo apt install openjdk-17-jdk`.
+- **Un editor:** [VS Code](https://code.visualstudio.com) con el *Extension Pack for Java*, o el que use tu cátedra.
+
+**Para comprobar que quedó**, abrí **PowerShell** (Windows) o la **terminal** (Linux):
 ```bash
 java -version
 javac -version

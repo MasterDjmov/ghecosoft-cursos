@@ -99,9 +99,32 @@ Al lado de Ceci, un chico con un tambor le sonríe. Se llama **Bemol**, y sobre 
 
 ### Antes de empezar
 
-Nada. Este curso arranca de cero.
+Nada. Este curso arranca de cero. Si además querés programar en tu compu, abajo, en **Requisitos**, está qué instalar.
 
 ### Explicación
+
+#### Requisitos: qué instalar en tu compu
+Para hacer el curso **no hace falta instalar nada**: todo corre en el navegador. Esto es **para practicar en tu compu**: el mismo código corre igual.
+
+**1. El SDK de .NET 10** (el compilador de C# y lo que hace falta para ejecutar).
+- **Windows:** entrá a [dotnet.microsoft.com/download](https://dotnet.microsoft.com/es-es/download), bajá el **SDK de .NET 10** para Windows (el instalador) e instalalo como viene.
+- **Linux:** en la misma página, elegí tu distribución: ahí están los comandos para instalarlo (en Ubuntu, con `apt`).
+- **Para comprobar que quedó:** abrí **PowerShell** (Windows) o la **terminal** (Linux) y escribí `dotnet --version`. Tiene que aparecer un número que empiece con `10.`.
+
+**2. Un editor:** [VS Code](https://code.visualstudio.com) con la extensión **C# Dev Kit** (de Microsoft), en Windows y en Linux. En Windows también sirve **Visual Studio Community** (gratis).
+
+**Tu primer proyecto en la compu**, en PowerShell o en la terminal:
+
+```bash
+dotnet new console -o MiPrograma
+cd MiPrograma
+dotnet run
+```
+
+- `dotnet new console -o MiPrograma` crea una carpeta `MiPrograma` con un programa de consola listo (`Program.cs`).
+- `cd MiPrograma` entra a esa carpeta.
+- `dotnet run` lo compila y lo ejecuta: aparece `Hello, World!`. Cambiá lo que dice `Program.cs` y volvé a escribir `dotnet run`.
+
 
 #### ¿Qué es un programa?
 

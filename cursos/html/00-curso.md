@@ -117,8 +117,8 @@ Dentro de la apertura van los **atributos**: `nombre="valor"` (`lang="es"`).
 - **Inspector (DevTools)**: clic derecho → *Inspeccionar* (o F12). Muestra el árbol de etiquetas. Con el ícono de celular (Ctrl+Shift+M) se ve la página **en tamaño celular**: lo vamos a usar todo el curso.
 - **Validador**: revisa que el HTML esté bien escrito. Copiá tu código, abrí [validator.w3.org](https://validator.w3.org/#validate_by_input), pegalo en *Validate by Direct Input* y tocá *Check*. Si dice *No errors*, el plomo está bien soldado.
 
-#### Trabajar en tu compu (Linux y Windows)
-Todo el curso se puede hacer en la plataforma. Si además querés armar tus páginas en tu compu:
+#### Requisitos: qué instalar en tu compu (Linux y Windows)
+Para hacer el curso **no hace falta instalar nada**: todo se hace en la plataforma. Esto es **para armar tus páginas en tu compu**: un editor y un navegador (Chrome o Firefox). Para comprobar que quedó, abrí VS Code y creá la carpeta del proyecto como dice la tabla:
 
 | | Windows | Linux |
 |---|---|---|

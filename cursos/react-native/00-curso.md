@@ -101,7 +101,19 @@ Una app de **React Native** es React: piezas, props, estado y hooks. Lo que camb
 #### Expo y Expo Go
 **Expo** es un conjunto de herramientas que arma el proyecto de React Native por vos: no hace falta instalar Android Studio ni nada de iPhone para empezar. **Expo Go** es una app gratis que se baja en el celular (de Google Play o del App Store): escanea un código QR que muestra la compu y abre tu app en el celular, al instante.
 
-Para tus proyectos, en la compu (Windows o Linux) hace falta **Node.js**. Con eso:
+#### Requisitos: qué instalar para llevar la app al celular
+Para hacer las micro-misiones **no hace falta instalar nada**: todo corre en el navegador. Esto es **para cuando quieras abrir tu app en tu propio celular** (con el botón **Llevala a tu celular**) o crear un proyecto tuyo. Son dos cosas:
+
+**1. Node.js en la compu** (versión 22 o más nueva). Node.js es el programa que hace andar las herramientas de Expo en tu compu; trae **npm** y **npx**, los comandos que bajan e instalan lo que el proyecto necesita.
+- **Windows:** entrá a [nodejs.org](https://nodejs.org), bajá la versión **LTS** (el instalador `.msi`) e instalala dejando todo lo que viene marcado.
+- **Linux:** en [nodejs.org/es/download](https://nodejs.org/es/download) elegí Linux y **nvm**, y copiá en la terminal los comandos que aparecen. (Ojo: `sudo apt install nodejs` en Ubuntu instala una versión vieja que no alcanza.)
+- **Para comprobar que quedó:** abrí **PowerShell** (Windows) o la **terminal** (Linux) y escribí `node -v`. Tiene que aparecer un número como `v22.…` o más alto.
+
+**2. Expo Go en el celular** (gratis). Es la app que abre tu proyecto en el celular sin publicarlo.
+- **Android:** buscá **Expo Go** en Google Play. **iPhone:** en el App Store. También está en [expo.dev/go](https://expo.dev/go).
+- La compu y el celular tienen que estar **en la misma red wifi**.
+
+**Para crear un proyecto tuyo**, con todo eso instalado, en PowerShell o en la terminal:
 
 ```bash
 npx create-expo-app@latest mi-app
@@ -109,7 +121,11 @@ cd mi-app
 npx expo start
 ```
 
-`npx expo start` muestra el QR. Lo escaneás con Expo Go (en Android) o con la cámara (en iPhone), y listo. En Windows se escribe en **PowerShell**; en Linux, en la **terminal**. La compu y el celular tienen que estar en la misma red wifi.
+- `npx create-expo-app@latest mi-app` arma una carpeta `mi-app` con un proyecto de React Native listo (la primera vez tarda unos minutos y necesita internet).
+- `cd mi-app` entra a esa carpeta.
+- `npx expo start` arranca el proyecto y muestra un **código QR**. Lo escaneás con Expo Go (en Android) o con la cámara (en iPhone), y la app se abre en tu celular.
+
+Si la red de la escuela no deja conectar el celular con la compu, probá `npx expo start --tunnel`.
 
 #### El Espejo
 Acá no hace falta nada de eso: la app corre en el **Espejo**, un celular Android de mentira, al lado del editor. Tiene botón **◁ Atrás**, **⟳ Girar** y **📶 Señal**, y simula la cámara, la ubicación y los sensores. Más adelante, con **Llevala a tu celular**, te bajás el proyecto armado para abrirlo con Expo Go.

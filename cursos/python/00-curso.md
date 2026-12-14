@@ -77,9 +77,25 @@ Del agua sale caminando una mujer de pelo verde, con un vestido de escamas esmer
 
 ### Antes de empezar
 
-Nada: este es el punto de partida. En la plataforma podés ejecutar Python directamente en el navegador. Si además querés tenerlo en tu compu, instalá Python 3 (en Ubuntu ya viene: probá `python3 --version`).
+Nada: este es el punto de partida. En la plataforma podés ejecutar Python directamente en el navegador. Si además querés tenerlo en tu compu, abajo, en **Requisitos**, está qué instalar.
 
 ### Explicación
+
+#### Requisitos: qué instalar en tu compu
+Para hacer el curso **no hace falta instalar nada**: todo corre en el navegador. Esto es **para practicar en tu compu** y para los proyectos de más adelante.
+
+**1. Python 3** (el intérprete).
+- **Windows:** entrá a [python.org/downloads](https://www.python.org/downloads/), bajá el instalador y, **antes de tocar Instalar, marcá la casilla «Add python.exe to PATH»** (si no, la consola no lo encuentra).
+- **Linux (Ubuntu, Debian):** ya viene instalado. Si no está: `sudo apt install python3`.
+- **Para comprobar que quedó:** abrí **PowerShell** (Windows) o la **terminal** (Linux) y escribí `python --version` (Windows) o `python3 --version` (Linux). Tiene que aparecer algo como `Python 3.12…`.
+
+**2. Un editor.** Python trae uno simple, **IDLE** (buscalo en el menú de inicio). Más adelante podés usar [VS Code](https://code.visualstudio.com) con la extensión **Python** (de Microsoft).
+
+**Tu primer programa en la compu:**
+1. Creá una carpeta, por ejemplo `mis-programas`.
+2. Adentro, un archivo `hola.py` con la línea `print("Hola")` (en IDLE: *File → New File*, y guardalo ahí).
+3. En la consola, entrá a la carpeta (`cd mis-programas`) y ejecutalo: `python hola.py` (Windows) o `python3 hola.py` (Linux). En IDLE alcanza con apretar **F5**.
+
 
 #### Qué es Python y qué es "ejecutar"
 

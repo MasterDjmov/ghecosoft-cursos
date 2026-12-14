@@ -21,9 +21,10 @@ declare module 'expo-status-bar' {
     import type { ComponentType } from 'react';
 
     export type StatusBarStyle = 'auto' | 'inverted' | 'light' | 'dark';
-    export const StatusBar: ComponentType<{ style?: StatusBarStyle; backgroundColor?: string; hidden?: boolean; translucent?: boolean; animated?: boolean }>;
+    // Como en el SDK 58: la app ocupa toda la pantalla y la barra es transparente (se ve el fondo de la app detrás),
+    // así que ya no tiene backgroundColor ni translucent.
+    export const StatusBar: ComponentType<{ style?: StatusBarStyle; hidden?: boolean; animated?: boolean }>;
     export function setStatusBarStyle(style: StatusBarStyle): void;
-    export function setStatusBarBackgroundColor(color: string): void;
     export function setStatusBarHidden(hidden: boolean): void;
 }
 
@@ -146,7 +147,7 @@ declare module 'expo-notifications' {
     export interface PermissionResponse { status: 'granted' | 'denied' | 'undetermined'; granted: boolean; canAskAgain: boolean; expires: 'never' | number }
     export interface NotificationContentInput { title?: string; body?: string; data?: Record<string, unknown>; sound?: boolean | string }
     export type NotificationTriggerInput = null | { type?: SchedulableTriggerInputTypes | 'timeInterval' | 'date'; seconds?: number; date?: Date | number; repeats?: boolean; channelId?: string };
-    export interface Notification { request: { identifier: string; content: { title: string; body: string; data: Record<string, unknown> } }; date: number }
+    export interface Notification { request: { identifier: string; content: { title: string; body: string; data?: Record<string, unknown> } }; date: number }
     export function requestPermissionsAsync(): Promise<PermissionResponse>;
     export function getPermissionsAsync(): Promise<PermissionResponse>;
     export function setNotificationHandler(handler: { handleNotification: (notification: Notification) => Promise<{ shouldShowBanner?: boolean; shouldShowList?: boolean; shouldPlaySound?: boolean; shouldSetBadge?: boolean; shouldShowAlert?: boolean }> } | null): void;

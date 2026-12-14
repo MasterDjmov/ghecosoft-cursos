@@ -531,29 +531,29 @@ export default function App() {
 ```meta
 lugar: La Isla de los Telares
 personajes: Vex, Gheco, Mareo, Ola
-carta: StatusBar a fondo | style="light" o "dark" · backgroundColor: el fondo de la barra (Android) · junto con la zona segura
+carta: StatusBar a fondo | la barra es transparente: detrás se ve el fondo de tu pantalla · style elige el color de las letras: "light" (claras) o "dark" (oscuras)
 recompensa: xp 10, oro 10, monedas 5
 ```
 
 #### Escena
-Ola quiere que la barra de arriba de su espejo sea del mismo azul oscuro que la pantalla, con la hora en blanco.
+Ola pintó su espejo de azul oscuro de punta a punta, pero arriba no se ve la hora: las letras de la barra son oscuras sobre el azul.
 
 #### Gheco sugiere
-El `StatusBar` de Expo tiene más opciones:
+En los celulares de ahora, la app ocupa **toda la pantalla**, también detrás de la barra de arriba. La barra es **transparente**: no tiene fondo propio, se ve el fondo de tu pantalla. Por eso, lo único que elegís es el color de **las letras** (la hora, la señal, la batería):
 
-- `style="light"`: letras claras;
-- `backgroundColor="#0f172a"`: el **fondo** de la barra (en Android).
+- `style="light"`: letras claras, para un fondo oscuro;
+- `style="dark"`: letras oscuras, para un fondo claro.
 
 ```tsx
-<StatusBar style="light" backgroundColor="#0f172a" />
+<StatusBar style="light" />
 ```
 
 #### Desafío
-Poné la barra con letras claras y fondo `#0f172a`.
+La pantalla de Ola es azul oscuro (`#0f172a`): poné la barra con letras claras.
 
 #### Pasos
-1. Completá el `StatusBar` con `style="light"` y `backgroundColor="#0f172a"`.
-2. Tocá **Ejecutar** y mirá la barra.
+1. Cambiá `style="dark"` por `style="light"` en el `StatusBar`.
+2. Tocá **Ejecutar** y mirá la hora arriba.
 
 #### Estado
 ```
@@ -570,7 +570,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, padding: 16, backgroundColor: '#0f172a' }}>
-        <StatusBar />
+        <StatusBar style="dark" />
         <Text style={{ fontSize: 20, color: '#fdba74' }}>La red de Ola</Text>
       </SafeAreaView>
     </SafeAreaProvider>
@@ -581,7 +581,7 @@ export default function App() {
 #### Salida esperada
 ```
 ── Estado ──
-barra: texto claro, fondo #0f172a
+barra: texto claro
 ```
 
 #### Solución
@@ -594,7 +594,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, padding: 16, backgroundColor: '#0f172a' }}>
-        <StatusBar style="light" backgroundColor="#0f172a" />
+        <StatusBar style="light" />
         <Text style={{ fontSize: 20, color: '#fdba74' }}>La red de Ola</Text>
       </SafeAreaView>
     </SafeAreaProvider>

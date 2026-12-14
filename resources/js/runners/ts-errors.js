@@ -20,6 +20,7 @@ const EXPLAIN = {
     TS1382: ['Slime', 'hay un `>` suelto en el JSX. Si era un comentario de HTML (`<!-- … -->`), en JSX se escribe `{/* … */}`.'],
     TS2613: ['Esqueleto', 'ese archivo no tiene `export default`: lo que exporta con nombre se importa entre llaves (`import { Brazo } from …`).'],
     TS7031: ['Ogro', 'esa prop no tiene tipo: poné el tipo de las props después de las llaves (`{ nombre }: FichaProps`).'],
+    TS2749: ['Esqueleto', 'eso es un valor (un componente o una función), no un tipo: no va entre `<` y `>`.'],
     TS2786: ['Esqueleto', 'eso no se puede usar como componente: un componente es una función con mayúscula que devuelve JSX.'],
     TS2604: ['Esqueleto', 'eso no se puede usar como etiqueta: ¿lo importaste bien?'],
     TS2746: ['Goblin', 'ese componente recibe un solo hijo y le pasaste varios.'],
@@ -90,6 +91,9 @@ const EXPLAIN = {
 function special(d) {
     if (d.code === 'TS2339' && d.message.includes('JSX.IntrinsicElements')) {
         return ['Esqueleto', 'esa etiqueta no existe en HTML. Si es un componente tuyo, su nombre va con mayúscula (`Ojo`, no `ojo`).'];
+    }
+    if (d.code === 'TS2749' && /TextInput/.test(d.message)) {
+        return ['Esqueleto', '`TextInput` es el componente, no un tipo: para el `ref` de un campo, usá `useRef<TextInputInstance>(null)` (y sumá `type TextInputInstance` al `import` de `react-native`).'];
     }
     if (d.code === 'TS2322' && /^El tipo 'void'/.test(d.message) && /EventHandler/.test(d.message)) {
         return ['Troll', 'le pasaste lo que la función **devuelve** (nada), no la función: sacale los paréntesis (`onClick={encender}`) o envolvela en una flecha (`onClick={() => encender()}`).'];

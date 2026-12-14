@@ -677,10 +677,10 @@ En el celular no hay teclado: aparece uno en la pantalla, y tapa la mitad de aba
 Lo que se escribe es **texto**, aunque el teclado sea de números: `Number(texto)` lo pasa a número.
 
 #### El campo siguiente
-Con `useRef` se guarda el campo, y `.focus()` lo activa (como si lo tocaran):
+Con `useRef` se guarda el campo, y `.focus()` lo activa (como si lo tocaran). El tipo de lo que se guarda es **`TextInputInstance`** (el campo ya dibujado, con sus métodos `focus()`, `blur()` y `clear()`), que se importa de `react-native` con la palabra `type` adelante: `import { TextInput, type TextInputInstance } from 'react-native'`. Ojo: `useRef<TextInput>` no compila, porque `TextInput` es el componente, no un tipo.
 
 ```tsx
-const direccion = useRef<TextInput>(null);
+const direccion = useRef<TextInputInstance>(null);
 <TextInput returnKeyType="next" onSubmitEditing={() => direccion.current?.focus()} />
 <TextInput ref={direccion} />
 ```
@@ -692,12 +692,12 @@ const direccion = useRef<TextInput>(null);
 
 ```tsx
 import { useRef, useState } from 'react';
-import { View, Text, TextInput } from 'react-native';
+import { View, Text, TextInput, type TextInputInstance } from 'react-native';
 
 export default function Pedido() {
   const [nombre, setNombre] = useState('');
   const [cantidad, setCantidad] = useState('');
-  const campoCantidad = useRef<TextInput>(null);
+  const campoCantidad = useRef<TextInputInstance>(null);
 
   return (
     <View style={{ padding: 24, gap: 12 }}>
@@ -996,7 +996,7 @@ export default function App() {
 ```meta
 lugar: El Mercado Flotante, el bote de Doña Nácar
 personajes: Vex, Gheco, Ola
-carta: useRef y focus | const siguiente = useRef<TextInput>(null) · ref={siguiente} · siguiente.current?.focus() lo activa
+carta: useRef y focus | const siguiente = useRef<TextInputInstance>(null) · ref={siguiente} · siguiente.current?.focus() lo activa
 recompensa: xp 10, oro 10, monedas 5
 ```
 
@@ -1007,13 +1007,13 @@ Ola hace un pedido: nombre y bote. Escribe su nombre, toca la tecla del teclado�
 Con `useRef` guardás un campo, y `.focus()` lo **activa**, como si lo tocaran. Con `returnKeyType="next"`, la tecla dice *Siguiente*:
 
 ```tsx
-const bote = useRef<TextInput>(null);
+const bote = useRef<TextInputInstance>(null);
 
 <TextInput returnKeyType="next" onSubmitEditing={() => bote.current?.focus()} />
 <TextInput ref={bote} />
 ```
 
-El `?.` es por si todavía no está.
+El `?.` es por si todavía no está. `TextInputInstance` es el tipo del campo ya dibujado (el que tiene `focus()`); en el código ya está importado: `import { View, TextInput, type TextInputInstance } from 'react-native'`.
 
 #### Desafío
 Hacé que la tecla del teclado pase del nombre al bote.
@@ -1037,12 +1037,12 @@ foco
 #### Código inicial
 ```tsx
 import { useRef, useState } from 'react';
-import { View, TextInput } from 'react-native';
+import { View, TextInput, type TextInputInstance } from 'react-native';
 
 export default function App() {
   const [nombre, setNombre] = useState('');
   const [barca, setBarca] = useState('');
-  const bote = useRef<TextInput>(null);
+  const bote = useRef<TextInputInstance>(null);
 
   return (
     <View style={{ padding: 24, gap: 12 }}>
@@ -1062,12 +1062,12 @@ foco: input#bote
 #### Solución
 ```tsx
 import { useRef, useState } from 'react';
-import { View, TextInput } from 'react-native';
+import { View, TextInput, type TextInputInstance } from 'react-native';
 
 export default function App() {
   const [nombre, setNombre] = useState('');
   const [barca, setBarca] = useState('');
-  const bote = useRef<TextInput>(null);
+  const bote = useRef<TextInputInstance>(null);
 
   return (
     <View style={{ padding: 24, gap: 12 }}>
@@ -1245,14 +1245,14 @@ tecla Enter
 #### Código inicial
 ```tsx
 import { useRef, useState } from 'react';
-import { View, Text, TextInput } from 'react-native';
+import { View, Text, TextInput, type TextInputInstance } from 'react-native';
 
 export default function App() {
   const [cosa, setCosa] = useState('');
   const [cuantas, setCuantas] = useState('');
   const [libro, setLibro] = useState<string[]>([]);
   const [error, setError] = useState('');
-  const campoCantidad = useRef<TextInput>(null);
+  const campoCantidad = useRef<TextInputInstance>(null);
 
   function anotar() {
     if (cosa.trim() === '' || Number(cuantas) <= 0) {
@@ -1285,14 +1285,14 @@ export default function App() {
 #### Solución
 ```tsx
 import { useRef, useState } from 'react';
-import { View, Text, TextInput } from 'react-native';
+import { View, Text, TextInput, type TextInputInstance } from 'react-native';
 
 export default function App() {
   const [cosa, setCosa] = useState('');
   const [cuantas, setCuantas] = useState('');
   const [libro, setLibro] = useState<string[]>([]);
   const [error, setError] = useState('');
-  const campoCantidad = useRef<TextInput>(null);
+  const campoCantidad = useRef<TextInputInstance>(null);
 
   function anotar() {
     if (cosa.trim() === '' || Number(cuantas) <= 0) {

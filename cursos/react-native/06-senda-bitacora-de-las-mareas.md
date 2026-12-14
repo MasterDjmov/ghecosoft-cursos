@@ -1619,7 +1619,7 @@ await Notifications.scheduleNotificationAsync({
 });
 ```
 
-Al llegar, se leen en `aviso.request.content.data.faro`.
+Al llegar, se leen en `aviso.request.content.data?.faro` (con `?.`, porque un aviso puede llegar sin `data`).
 
 #### Muchos avisos: un `for`
 Para programar uno por faro, se recorre la lista con un **`for … of`**. Como cada aviso se programa con `await`, van uno detrás del otro:
@@ -1650,7 +1650,7 @@ export default function Mareas() {
 
   useEffect(() => {
     const escucha = Notifications.addNotificationReceivedListener((aviso) => {
-      setUltima(`Marea en el ${aviso.request.content.data.faro}`);
+      setUltima(`Marea en el ${aviso.request.content.data?.faro}`);
     });
     return () => escucha.remove();
   }, []);
@@ -2100,7 +2100,7 @@ export default function Bitacora() {
 ```meta
 lugar: El Faro del Muelle, la sala de la linterna
 personajes: Vex, Gheco, Bruma
-carta: datos en el aviso | content: { title, body, data: { faro: faro.nombre } } · al llegar, aviso.request.content.data.faro
+carta: datos en el aviso | content: { title, body, data: { faro: faro.nombre } } · al llegar, aviso.request.content.data?.faro
 recompensa: xp 15, monedas 5
 ```
 
@@ -2114,10 +2114,10 @@ El aviso puede llevar **datos escondidos** en `data`, que no se ven pero la app 
 content: { title: 'Marea alta', data: { faro: faro.nombre } },
 ```
 
-Y en la escucha se leen en `aviso.request.content.data.faro`:
+Y en la escucha se leen en `aviso.request.content.data?.faro`. El `?.` es porque un aviso puede llegar **sin** `data`: si no la trae, da `undefined` en vez de romperse.
 
 ```tsx
-texto: `Marea en el ${aviso.request.content.data.faro}`
+texto: `Marea en el ${aviso.request.content.data?.faro}`
 ```
 
 #### Desafío
@@ -2214,7 +2214,7 @@ export default function Bitacora() {
 
   useEffect(() => {
     const escucha = Notifications.addNotificationReceivedListener((aviso) => {
-      setEntradas((antes) => [{ id: antes.length + 1, texto: `Marea en el ${aviso.request.content.data.faro}` }, ...antes]);
+      setEntradas((antes) => [{ id: antes.length + 1, texto: `Marea en el ${aviso.request.content.data?.faro}` }, ...antes]);
     });
     return () => escucha.remove();
   }, []);

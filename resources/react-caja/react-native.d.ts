@@ -228,15 +228,17 @@ declare module 'react-native' {
         autoCorrect?: boolean;
         keyboardType?: 'default' | 'numeric' | 'number-pad' | 'decimal-pad' | 'email-address' | 'phone-pad' | 'url';
         returnKeyType?: 'done' | 'go' | 'next' | 'search' | 'send';
-        ref?: Ref<TextInput>;
+        ref?: Ref<TextInputInstance>;
     }
-    // Una clase, como en React Native: así `useRef<TextInput>(null)` sirve de tipo y de valor.
-    export class TextInput extends Component<TextInputProps> {
+    // Como en React Native 0.88: TextInput es el componente y TextInputInstance, lo que queda en su ref
+    // (`useRef<TextInputInstance>(null)`); `useRef<TextInput>` no compila, igual que en un proyecto de Expo.
+    export interface TextInputInstance {
         focus(): void;
         blur(): void;
         clear(): void;
         isFocused(): boolean;
     }
+    export const TextInput: ComponentType<TextInputProps>;
 
     export interface SwitchProps extends AccessibilityProps {
         value?: boolean;

@@ -198,6 +198,7 @@ No son parte de la historia: son **vos**. El Mundo del Código vive en la mente 
 - **Relaciones:** vive dentro de Axón; Gheco la guía; Kira la visita desde las Forjas y se vuelve su amiga.
 - **Cómo llega:** un rayo del vitral del portal bajó por las chimeneas de las Forjas, entró por una grieta en el pecho de Axón y la encendió.
 - **Pieza del misterio:** el rayo vino del vitral del portal: alguien lo encendió desde el otro lado, apuntando al Gólem.
+- **Cómo evoluciona:** en Ensamblador 32 bits sale del Gólem como Nova de Cobre (capa corta, placas de cobre y el Guantelete de la Forja con 8 luces y sus primeros nanobots); en 64 bits, Supernova (abrigo largo de luz, núcleo en el pecho, visor y un anillo de 16 nanobots; el guantelete pasa a blanco). Detalle en [LINEA-DE-TIEMPO.md](LINEA-DE-TIEMPO.md).
 - **Primera aparición:** Ensamblador, Clase 0.
 - **Imágenes:** cuerpo entero (Stitch `66dcc917…`), retrato circular (`be0d6929…`) y 6 aspectos.
 

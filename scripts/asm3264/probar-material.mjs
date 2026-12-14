@@ -12,6 +12,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { LinuxProcess, Folder } from '../../resources/js/runners/x86/linux.js';
+import { assemble } from '../../resources/js/runners/x86/assembler.js';
 
 const MATERIAL = join(homedir(), 'Programas/Cursos/FullCursos/28-Ensamblador-32-64');
 const PARTS = { 1: '1-x86-32-La-Forja', 2: '2-x86-64-Supernova', 3: '3-Bibliotecas-Ventanas-Ganchos', 4: '4-SIMD-y-el-Juego' };
@@ -48,6 +49,7 @@ function programs() {
     return list;
 }
 
+const hexdump = (b, at) => [...b.subarray(Math.max(0, at - 4), at + 8)].map((x) => x.toString(16).padStart(2, '0')).join(' ');
 let ok = 0;
 let bad = 0;
 let skipped = 0;
@@ -60,7 +62,33 @@ for (const p of programs()) {
         bad++;
         continue;
     }
-    const image = new Uint8Array(readFileSync(bin));
+    let image = new Uint8Array(readFileSync(bin));
+    if (!useFasm) {
+        // Nuestro ensamblador: los archivos se leen del material (el include es relativo a cada archivo).
+        let res;
+        try {
+            res = assemble(readFileSync(p.asm, 'utf8'), {
+                name: p.asm,
+                files: (f) => (existsSync(f) ? readFileSync(f, 'utf8') : null),
+            });
+        } catch (e) {
+            if (e.detail?.why === '64') { skipped++; continue; }
+            bad++;
+            const l = e.loc ? `${e.loc.file.split('/').slice(-2).join('/')}:${e.loc.line} «${e.loc.text}»${e.loc.inner ? ` (adentro: ${e.loc.inner.file.split('/').pop()}:${e.loc.inner.line} «${e.loc.inner.text}»)` : ''}` : '';
+            console.log(`  ✘ ${p.id}: nuestro ensamblador dice «${e.message}» en ${l}`);
+            if (verbose && e.code === 'internal') console.log(e.stack);
+            continue;
+        }
+        const ours = res.image;
+        if (ours.length !== image.length || ours.some((b, k) => b !== image[k])) {
+            const k = ours.findIndex((b, j) => b !== image[j]);
+            const at = k < 0 ? Math.min(ours.length, image.length) : k;
+            console.log(`  ✘ ${p.id}: los bytes no son los de fasm2 (${ours.length} contra ${image.length}; primera diferencia en 0x${at.toString(16)}: ${hexdump(ours, at)} / fasm2: ${hexdump(image, at)})`);
+            bad++;
+            continue;
+        }
+        image = ours;
+    }
     const cwd = dirname(p.asm);
     const folder = new Folder({}, cwd);
     folder.loader = (f) => (existsSync(f) && !f.endsWith('/') ? new Uint8Array(readFileSync(f)) : null);

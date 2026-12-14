@@ -1,0 +1,213 @@
+# Curso de Ensamblador 32/64 bits (D139) — propuesta 1, a revisar
+
+Pedido del docente (2026-12-14): armar el curso que sigue al 8086 mientras Stitch no tenga cuota; las imágenes
+van al final. Material: `/home/djmov/Programas/Cursos/FullCursos/28-Ensamblador-32-64/` (solo lectura). Su
+`PLAN.md` tiene el temario de 49 ejemplos en 5 partes y las decisiones del docente del 2026-11-21. Las
+partes 1 y 2 están hechas y la 3 casi. La 4 y la 5 están planificadas.
+
+**Estado:** nada programado. Este documento dice qué se haría y pregunta lo que falta decidir (§ 8). No se
+arranca la fase 2 sin el OK del docente.
+
+## 1. Lo que ya está decidido (del material y de la línea de tiempo)
+
+| Tema | Decisión | De dónde sale |
+|---|---|---|
+| Protagonista | **Nova**, en dos etapas: **Nova de Cobre** (32 bits, con el Guantelete de la Forja) y **Supernova** (64 bits, con núcleo, visor y el anillo de 16 nanobots) | [historias/LINEA-DE-TIEMPO.md](historias/LINEA-DE-TIEMPO.md), 2026-12-14 |
+| 32 / 64 | **32 bits solo lo necesario, prioridad a 64.** La parte 1 es el puente desde el 8086; desde la parte 2, todo es x86-64 | FullCursos PLAN § 6 |
+| Ensamblador | **fasm** (la sintaxis de fasm 1.73 y fasm2), como el material | FullCursos PLAN § 2 |
+| Sistemas | **Windows y Linux a la par**: cada ejemplo, en los dos | FullCursos PLAN § 1 |
+| Pedagogía | no omitir conceptos (cada nodo con **«Del 8086 a acá»**) y no dar por sentada ninguna tarea | FullCursos PLAN § 1b |
+| Requisito | haber cursado **Ensamblador 8086** (requisito entre cursos de D126, `course_prerequisites`) | — |
+| Corrección | **solo micro-misiones** que se comprueban solas, como el 8086 (`Language::isSelfChecked`): el formato que validaron los alumnos | D110 |
+| Cruces | Vex (React) visita el «Panel de Nova» (la app de ventanas); Nova pasa por Ciudad Arcadia con «Junta las gemas» | LINEA-DE-TIEMPO |
+
+## 2. La idea técnica: un emulador propio, como el del 8086
+
+El código del alumno **nunca** corre en el servidor, y tampoco hace falta correr x86 de verdad: se hace lo
+mismo que en D110. Se usa un **ensamblador y un emulador propios en JavaScript**, en el navegador, con un
+**sistema operativo de mentira** adentro.
+
+- **El ensamblador:** solo la parte de fasm que usa el curso.
+  - Los formatos: `format ELF executable 3`, `ELF64`, `PE console`, `PE64 console` y `PE GUI`. También
+    `entry`, `segment` y `section`.
+  - Los datos: `db` a `dq`, `rb` a `rq`, `=`, `$` y `equ`.
+  - Las direcciones: `[base + índice*escala + desp]`, `dword [x]` y las relativas a `rip`.
+  - Las macros del material ya vienen armadas por dentro: `include 'win32a.inc'`, `import`, `invoke`,
+    `cinvoke`, `proc` / `endp` / `locals` y `fastcall`. Lo mismo el `grimorio/` y la `plataforma/` del
+    curso. El alumno escribe lo mismo que en su compu.
+  - El `macro` / `struc` / `if` / `repeat` del alumno (ejemplo 13) se suma cuando llegue ese nodo.
+- **La CPU:**
+  - El modo usuario de 32 bits (IA-32) y el de 64 (x86-64): los registros, las banderas y las órdenes
+    enteras que usa el material, con `setcc`, `cmovcc`, `movzx` / `movsx` y las de cadena.
+  - Después, la parte de SSE / AVX y CPUID que pide la parte 4.
+  - Los 64 bits se cuentan con `BigInt` o con dos mitades; eso se decide al programarlo.
+  - El emulador del 8086 queda **intacto**: el núcleo nuevo es aparte, para no romper un curso que está en
+    producción.
+- **El sistema de mentira:**
+  - **Linux:** `int 0x80` (32 bits) y `syscall` (64 bits) con sus números de verdad, para `read`,
+    `write`, `exit`, `open`, `close` y `brk`. Tiene una carpeta vacía en memoria, como la de C.
+  - **Windows:** `kernel32`, `user32` y `msvcrt` de mentira (`GetStdHandle`, `WriteFile`, `ReadConsole`,
+    `ExitProcess`, `MessageBoxA`, `printf`…), con la convención de cada uno.
+  - Si en 64 bits falta el *shadow space* o la pila no está alineada a 16, **falla como en la PC real**,
+    con el mensaje explicado. Es el Troll de la Pila, de verdad.
+- **El tablero de Nova**, que crece desde el del Gólem:
+  - **Registros:** 8 en 32 bits y 16 en 64. Los 16 de 64 son **los 16 nanobots del anillo** de
+    Supernova, cada uno con su nombre real (RAX…R15). Los de 32 son las 8 luces del guantelete.
+  - **Banderas, memoria plana por secciones y la pila**, como en el 8086. Lo que cambia se ilumina, y se
+    puede ir paso a paso.
+  - **Consola** y las **ventanitas de MessageBox**.
+  - **La bitácora del sistema (lo nuevo):** cada llamada al sistema o a una DLL queda anotada como la
+    muestra `strace`, por ejemplo `write(1, "Nova: mi primer…", 36) = 36`. Son los «puentes» que enseña
+    la mentora (§ 5).
+- **Se comprueba como en el 8086,** con `#### Salida esperada` y `#### Estado esperado` (los registros y la
+  memoria al terminar).
+- **Prueba de aceptación, como en D110:** el material trae 107 programas de Linux (partes 1 y 2) con su
+  `.salida.txt`. El emulador tiene que dar la misma salida en todos (`scripts/asm3264/probar-material.mjs`).
+  Los de Windows se comparan donde tienen salida.
+
+**Lo que el navegador no puede hacer:** una DLL usada desde C#, X11, arrancar una PC desde un pendrive. Eso va
+en **«Para la compu»**, un `.zip` con fasm 1.73 para Windows y Linux, el programa, sus lanzadores y los pasos.
+Es lo mismo que ya hacen Videojuegos y React. En el navegador se ve **lo mismo, simulado**:
+
+- la tabla de importaciones;
+- una ventana Win32 sencilla (botones, campos de texto, GDI y un temporizador) dibujada en un lienzo;
+- un SDL chico de mentira para «Junta las gemas»;
+- el arranque, con el 8086 que ya existe para el sector de arranque y los registros de sistema (`CR0`,
+  `EFER`, la GDT, las tablas de páginas) a la vista en el tablero.
+
+## 3. El curso en la plataforma
+
+Las 5 partes del material pasan a ser 5 regiones. Cada ejemplo es un nodo, partido en más nodos si se complica
+(regla de pedagogía sencilla). Cada nodo tiene micro-misiones con «Necesito ayuda» (`#### Pasos`).
+
+| Región | Del material | Nova | Jefes (del material) |
+|---|---|---|---|
+| **R00 · Clase 0: La Forja** | 01 | sale del Gólem; Axón le forja el guantelete | — |
+| **R01 · Los Anillos de Silicio** (32 bits) | 02–16 | Nova de Cobre | el Slime de los Anillos, el Troll de la Pila Torcida, el Dragón de las Dos Caras |
+| **R02 · Supernova** (el salto a 64) | 17–22 | pasa a Supernova | el Ogro de la Pila Desalineada |
+| **R03 · La Red de los Reinos** | 23–31 y 34–35 | Supernova; visita de Vex | el Liche de las Importaciones, el Gólem Congelado de las Ventanas |
+| **R04 · Los Poderes de la Estrella** | 36–41 | Supernova; visita a Arcadia (Kira) | la Hidra Vectorial, el Dragón Supernova |
+| **R05 · El Despertar** | 42–49 | la etapa 4, todavía sin diseño | el Guardián del Anillo 0, el Dragón del Despertar |
+| **Senda de los Ganchos** (optativa, ver § 8) | 32–33 | — | el Espectro Intruso |
+
+Cuenta estimada: unos 50 nodos y 250 micro-misiones (el 8086 tiene 27 y 143). Es el curso más largo, y por eso
+la pregunta 2 de § 8.
+
+**La Clase 0 con su `#### Requisitos`** (regla del 2026-12-14):
+
+- **Bajar fasm.**
+  - Windows: el zip de <https://flatassembler.net/download.php>, más el paso de sumarlo al PATH.
+  - Linux: `fasm` del mismo lugar, o `sudo apt install fasm`.
+- **Comprobar que quedó:** `fasm` sin nada muestra su versión.
+- **El primer programa:** crear la carpeta y `hola.asm`, después `fasm hola.asm` y ejecutarlo (`./hola` o
+  `hola.exe`), en los dos sistemas.
+- **Opcional, para ver la CPU de verdad:** x64dbg en Windows y `gdb` en Linux.
+- **Aclarar que es opcional:** todas las micro-misiones corren en el navegador. Lo de la compu es para los
+  trofeos de «Para la compu».
+
+## 4. Fases
+
+| Fase | Qué | Se prueba con |
+|---|---|---|
+| 1 | Este documento y la historia (§ 5); las respuestas del docente | su lectura |
+| 2 | Ensamblador fasm, CPU de 32 bits y Linux de mentira; el tablero nuevo | `probar-material.mjs`: los programas de Linux de la parte 1 |
+| 3 | El Windows de 32 bits de mentira (consola y MessageBox); la herramienta libre *Herramientas → La Forja* | los programas de Windows de la parte 1 |
+| 4 | Clase 0 y R01 en `cursos/ensamblador-32-64/` | `probar-curso` + `app:simulate-course` |
+| 5 | La CPU de 64 bits, las dos convenciones con sus fallas reales; R02 | la parte 2 del material |
+| 6 | Las bibliotecas y las ventanas de mentira; R03 (y la Senda, si va) | la parte 3 |
+| 7 | SSE, CPUID y el SDL de mentira; R04 | la parte 4 |
+| 8 | El arranque (modo real con el 8086, modo protegido y modo largo); R05 | la parte 5, cuando esté en FullCursos |
+| 9 | «Para la compu» (el `.zip` con fasm) | Linux y Wine, como `probar-zip` de Videojuegos |
+| 10 | **Imágenes, con cuota de Stitch:** hojas de Nova de Cobre, Supernova y la mentora; jefes, escenas, mapa, ítems, aspectos con marco y medallón (D137), afiche | la revisión del docente |
+
+Las partes 4 y 5 del material todavía están planificadas en FullCursos. Las fases 7 y 8 esperan a que estén
+escritas allá.
+
+## 5. La historia (borrador)
+
+Dos fuentes no coinciden, y la propuesta las junta:
+
+- **FullCursos** dice que la región es **la Constelación de Silicio** y que la mentora es **Sinapsis**, «la
+  evolución de Axón», hecha de filamentos de luz cian.
+- **La línea de tiempo** dice que **Axón** le forja a Nova el guantelete con su propio metal al dejarla
+  salir.
+
+**Propuesta: las dos cosas son el mismo momento.**
+
+**La Clase 0.** Axón funde su último bronce para forjarle el guantelete a Nova. Al hacerlo, deja de ser un
+cuerpo y queda como luz: **Axón se vuelve Sinapsis**.
+
+> «Antes yo llevaba una orden por una sola fibra. Ahora salto de una a otra: te enseño los puentes.»
+
+Sinapsis acompaña a Nova en todo el curso. Axón «de bronce» aparece en el recuerdo en cada «Del 8086 a
+acá».
+
+**Cada región:**
+
+- **R01.** Los anillos de la Constelación son los anillos de protección. Nova vive en el anillo 3 y para
+  todo tiene que pedir permiso: las llamadas al sistema. El guantelete prende una luz por cada registro
+  que aprende.
+- **R02.** El salto a 64 bits es su **Supernova**: cambia de cuerpo, aparecen el núcleo y el visor, y las
+  8 luces pasan a ser **16 nanobots** en órbita. Ocho son registros nuevos (R8–R15) y despiertan uno por
+  uno, a medida que los usa.
+- **R03.** Recorre los reinos y sus bibliotecas: el libro flotante es la tabla de importaciones. Arma el
+  «Panel de Nova» con ventanas, y **Vex** viene a ayudar, porque de pantallas sabe ella.
+- **R04.** Descubre sus poderes (SIMD: 16 cosas a la vez) y pasa por **Ciudad Arcadia**, donde Kira la
+  desafía a «Junta las gemas».
+- **R05.** Toca el anillo 0 y enciende una máquina ella sola: **El Despertar**. Su forma final queda para
+  diseñar.
+
+**El bestiario sigue el del material,** con los mensajes reales de fasm explicados:
+
+| Criatura | Qué error es | Ejemplos |
+|---|---|---|
+| Slime | la sintaxis | — |
+| Goblin | los tamaños | *operand sizes do not match* |
+| Esqueleto | un nombre que no existe | *undefined symbol* |
+| Orco | salirse de la memoria | *segmentation fault*, *access violation* |
+| Ogro | la lógica | las banderas o la convención mal usadas |
+| Troll | la pila | desbalanceada, desalineada o sin *shadow space* |
+| Dragón | el jefe de cada región | — |
+
+Cuando el docente responda § 8, la historia va a [historias/ensamblador-32-64.md](historias/) con sus
+personajes en PERSONAJES.md, y se recorre la lista de [ALTA-DE-CURSOS-Y-PERSONAJES.md](ALTA-DE-CURSOS-Y-PERSONAJES.md).
+
+## 6. Lo que se reutiliza
+
+- **El tablero:** `<x-asm-board>` y la sesión paso a paso de `runners/asm8086/session.js`, con la ventana
+  flotante incluida.
+- **La comprobación:** `App\Support\AsmState`, ampliado a los registros de 32 y 64 bits.
+- **Los cursos que se comprueban solos y las consultas desde la micro-misión** con la solución al lado
+  (D110). Las ayudas de D123.
+- **La carpeta de mentira de C** (D98) y las ventanas flotantes de Herramientas.
+- **El `.zip` de «Para la compu»:** `sdl-zip.js` y `react-zip.js` sirven de molde.
+
+## 7. Riesgos
+
+- **El tamaño:** es el emulador más grande de la plataforma. Por eso las fases van por partes y cada una se
+  prueba contra los programas del material antes de escribir los nodos.
+- **Las macros de fasm:** se arman por dentro las del material y no el lenguaje de macros completo. Si un
+  alumno copia un ejemplo de internet con macros raras, el mensaje tiene que decir que eso corre en su compu
+  con «Para la compu».
+- **Los antivirus:** los `.exe` del alumno en Windows llevan `prolijo.inc`, la decisión del material, para
+  que nadie tenga que apagar el antivirus.
+
+## 8. Preguntas para el docente
+
+1. **Nombres.** ¿Va **la Constelación de Silicio** para la región y **Sinapsis** para la mentora, con Axón
+   transformándose en ella al forjar el guantelete (§ 5)?
+2. **Uno o dos cursos.** ¿Un curso con las 6 regiones, o dos?
+   - Propuesta: un curso, «Ensamblador 32/64», con R00–R04.
+   - **El Despertar** (R05) quedaría para después, como su propio curso corto o como región que se suma
+     cuando esté en FullCursos.
+3. **Ganchos.** ¿La parte de ganchos (32–33) entra?
+   - Propuesta: una **Senda optativa** solo con interceptar **en el propio programa**, dentro del
+     emulador.
+   - **La inyección en otro proceso (33) quedaría fuera de la plataforma,** por los alumnos chicos.
+     Leer un binario hecho para la clase (34) sí queda en R03.
+4. **La moneda.** El 8086 usa **chispas**. Propuesta: **fotones**, la luz de Nova, que ahora es estrella.
+   Como todo curso que se comprueba solo, no abre nodos.
+5. **Los trofeos reales** (la DLL usada desde C#, el pendrive que arranca). Hay dos caminos:
+   - **(a)** Que sean solo una guía en «Para la compu», sin entrega. Esta es la propuesta, para no romper
+     «solo micro-misiones».
+   - **(b)** Que sean un encargo optativo que corrige el docente.

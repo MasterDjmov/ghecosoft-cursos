@@ -1,0 +1,84 @@
+# Historia del curso de Ensamblador 32/64: La Constelación de Silicio (D139)
+
+Borrador 1 (2026-12-14), con las decisiones del docente del mismo día. Sigue a
+[ensamblador.md](ensamblador.md) (el 8086) y al cap. 28 de FullCursos. La evolución de Nova está en
+[LINEA-DE-TIEMPO.md](LINEA-DE-TIEMPO.md). El curso lo cursan **adultos** (recibidos y universitarios): el
+tono puede ser más técnico que en el 8086, pero cada palabra nueva se sigue explicando la primera vez.
+
+## La premisa
+
+Al final del 8086, Axón dio su primer paso en siglos y Nova descubrió que podía proyectarse fuera del bronce.
+El rayo que la encendió vino del vitral del portal, y sigue brillando hacia arriba. Nova quiere seguirlo, pero
+una proyección no puede irse lejos del Gólem: se apaga.
+
+**La Forja (Clase 0).** Axón entiende lo que pasa. Funde su último bronce, lo mezcla con el cobre de las
+Forjas y le forja a Nova un **guantelete** con 8 lucecitas apagadas, una por cada registro de 32 bits. Con
+el guantelete, Nova tiene por primera vez **un cuerpo propio**: pisa el piso. Es **Nova de Cobre**.
+
+Al darle el metal, Axón deja de ser un cuerpo. Lo que queda es una red de filamentos de luz cian que toma
+forma cuando habla: **Axón se vuelve Sinapsis**.
+
+> «Antes yo llevaba una orden por una sola fibra. Ahora salto de una a otra: te enseño los puentes.»
+
+Sinapsis sigue a Nova por el rayo hasta **la Constelación de Silicio**: un cielo de máquinas conectadas
+donde los datos viajan como luces entre estrellas. Cuando hace falta recordar el 8086, Sinapsis vuelve a
+hablar como Axón («Del 8086 a acá»).
+
+**Gheco** viaja en el hombro de Nova y sigue siendo el puente con los otros cursos: «este `call` con la pila
+preparada es lo que hace C cada vez que llamás a una función».
+
+## Personajes
+
+| Personaje | Quién es | Aspecto (para las hojas y las escenas) |
+|---|---|---|
+| **Nova de Cobre** (R00–R01) | Nova con su primer cuerpo. Habla con más seguridad que en el 8086, pero se sigue asombrando: «¡Se prendió la luz de EAX!» | Etapa 2 de [LINEA-DE-TIEMPO.md](LINEA-DE-TIEMPO.md): capa corta y técnica, túnica cerrada sobre calzas, placas de cobre en hombros y pecho con neón cian; el **Guantelete de la Forja** en un brazo, con 8 luces; de él salen sus primeros 2 o 3 nanobots (dronecitos). Pelo dorado que flota, ojos cian, cuello alto |
+| **Supernova** (R02–R04) | Nova después del salto a 64 bits: más grande, más rápida, más tranquila | Etapa 3: abrigo largo con paneles y circuitos de luz, neón blanco azulado, **núcleo** brillante en el pecho, **visor** liviano en los dos ojos y el **anillo orbital** de 16 nanobots en la cintura (RAX…R15); el guantelete mejorado, blanco y con 16 luces |
+| **Nova del Despertar** (R05) | La que enciende una máquina desde cero, sin pedirle permiso a nadie | Etapa 4: a diseñar cuando se escriba R05 («su luz se ve antes que su cuerpo») |
+| **Sinapsis** (mentora) | Axón transformado: ya no obedece, **conecta**. Enseña los puentes entre el programa, las bibliotecas y el sistema. Conserva la seriedad de Axón: «Yo no adivino» sigue siendo su lema, y suma «Una orden ya no viaja sola: cruza puentes» | Una figura alta hecha de filamentos de luz cian, como una red de neuronas que se arma en forma de gólem cuando habla; en el centro, un núcleo de bronce chiquito, lo último que queda de Axón. Sin cara: un único ojo redondo de luz, como el de Axón |
+| **Gheco** | El guía de todos los cursos | La hoja oficial (ver la memoria del proyecto: «Gheco siempre el mismo») |
+| **Vex** (visita, R03) | La androide de React: viene al Panel de Nova porque de pantallas sabe ella | Su hoja de React |
+| **Kira** (visita, R04) | La heroína de Arcadia: desafía a Nova a «Junta las gemas» | Su hoja de Videojuegos (con el joystick en el brazo) |
+
+## Las regiones
+
+| Región | Qué pasa | Metáfora | Jefes |
+|---|---|---|---|
+| **R00 · La Forja** | Axón forja el guantelete y se vuelve Sinapsis; Nova instala sus herramientas (fasm) y escribe el primer programa en los dos sistemas | la forja es donde se arman las herramientas | — |
+| **R01 · Los Anillos de Silicio** | Nova aprende a moverse en su cuerpo de 32 bits: registros, memoria plana, sistema, pila, convenciones, un mismo programa para dos sistemas | los **anillos** son los anillos de protección: Nova vive en el anillo 3 y para todo pide permiso al sistema (cada llamada al sistema es una luz que cruza hacia el anillo 0 y vuelve) | el Slime de los Anillos, el Troll de la Pila Torcida, el Dragón de las Dos Caras |
+| **R02 · Supernova** | el salto a 64 bits: Nova cambia de cuerpo; las 8 luces del guantelete pasan a ser **16 nanobots**; los 8 nuevos (R8–R15) despiertan uno por uno a medida que los usa | el modo largo es la explosión de una estrella | el Ogro de la Pila Desalineada |
+| **R03 · La Red de los Reinos** | Nova visita los reinos y sus bibliotecas, arma ventanas y aprende los ganchos | el **libro flotante** es la tabla de importaciones; una llamada a una DLL es un paquete de luz que va a la biblioteca y vuelve; los mensajes de una ventana son una cola de luces que llega al `WndProc`; un gancho es desviar esa luz, y Nova aprende a hacerlo para entender cómo trabajan los depuradores y los antivirus, y cómo se defiende un programa | el Liche de las Importaciones, el Gólem Congelado de las Ventanas, el Espectro Intruso |
+| **R04 · Los Poderes de la Estrella** | SIMD (16 cosas a la vez), CPUID, punto flotante y el juego | Nova consulta sus poderes; su primera obra es un juego | la Hidra Vectorial, el Dragón Supernova |
+| **R05 · El Despertar** | sin sistema operativo: el sector de arranque, el modo protegido, el modo largo, UEFI y el pendrive | Nova toca el anillo 0 y enciende una máquina ella sola | el Guardián del Anillo 0, el Dragón del Despertar |
+
+## El bestiario (con los mensajes reales de fasm)
+
+| Criatura | En ensamblador de 32/64 |
+|---|---|
+| Slime | sintaxis: `illegal instruction`, `invalid argument`, comillas o corchetes que faltan |
+| Goblin | tamaños: `operand sizes do not match`, `operand size not specified` |
+| Esqueleto | `undefined symbol`: etiquetas, variables o importaciones que no existen |
+| Orco | salirse de la memoria: *segmentation fault* en Linux, *access violation* en Windows |
+| Ogro | la lógica: banderas mal leídas, con o sin signo, la convención de llamada mal respetada |
+| Troll | la pila: desbalanceada, desalineada a 16, sin *shadow space* |
+| Dragón | los jefes de cada región |
+
+## La moneda
+
+**Fotones**: la luz de Nova, que ahora es estrella. Como en todo curso que se comprueba solo, no abren nodos
+(los nodos se abren al completar el anterior).
+
+## Lugares (para la tienda, las expediciones y el mapa, a definir con las imágenes)
+
+- **La Forja**, al pie del Gólem: el yunque donde Axón fundió su bronce.
+- **La Estación del Rayo**: el primer puerto de la Constelación, con su taberna (tabernas y puertos siembran
+  héroes futuros).
+- **Los Anillos**: tres anillos de luz alrededor del Núcleo del Sistema; los guardias del anillo 0.
+- **La Biblioteca Flotante** y los **Reinos** (kernel32, user32, msvcrt, la libc).
+- **El Observatorio de los Poderes** (CPUID, SIMD).
+- **La Puerta del Despertar**: una máquina apagada que espera ser encendida.
+
+## Lo que queda abierto
+
+- El aspecto de Nova en El Despertar (etapa 4).
+- Los nombres de la tabernera y de la jefa del Gremio de la Constelación.
+- Su temporada en las Crónicas en Inglés (ver [ALTA-DE-CURSOS-Y-PERSONAJES.md](../ALTA-DE-CURSOS-Y-PERSONAJES.md)).

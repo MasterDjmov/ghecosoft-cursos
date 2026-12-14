@@ -1,12 +1,17 @@
-# Curso de Ensamblador 32/64 bits (D139) — propuesta 1, a revisar
+# Curso de Ensamblador 32/64 bits (D139)
 
 Pedido del docente (2026-12-14): armar el curso que sigue al 8086 mientras Stitch no tenga cuota; las imágenes
 van al final. Material: `/home/djmov/Programas/Cursos/FullCursos/28-Ensamblador-32-64/` (solo lectura). Su
 `PLAN.md` tiene el temario de 49 ejemplos en 5 partes y las decisiones del docente del 2026-11-21. Las
 partes 1 y 2 están hechas y la 3 casi. La 4 y la 5 están planificadas.
 
-**Estado:** nada programado. Este documento dice qué se haría y pregunta lo que falta decidir (§ 8). No se
-arranca la fase 2 sin el OK del docente.
+**Estado (2026-12-14):** fase 1 cerrada: el docente respondió las preguntas (§ 8) y la historia está en
+[historias/ensamblador-32-64.md](historias/ensamblador-32-64.md). Sigue la fase 2 (el emulador de 32 bits con Linux).
+
+**Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
+universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,
+explicado de forma pedagógica, lineal y clara, y cada prueba fuera del navegador (la DLL, el pendrive que
+arranca la PC) con su **paso a paso completo** para que cada uno la pueda hacer en su compu.
 
 ## 1. Lo que ya está decidido (del material y de la línea de tiempo)
 
@@ -85,13 +90,22 @@ Las 5 partes del material pasan a ser 5 regiones. Cada ejemplo es un nodo, parti
 | **R00 · Clase 0: La Forja** | 01 | sale del Gólem; Axón le forja el guantelete | — |
 | **R01 · Los Anillos de Silicio** (32 bits) | 02–16 | Nova de Cobre | el Slime de los Anillos, el Troll de la Pila Torcida, el Dragón de las Dos Caras |
 | **R02 · Supernova** (el salto a 64) | 17–22 | pasa a Supernova | el Ogro de la Pila Desalineada |
-| **R03 · La Red de los Reinos** | 23–31 y 34–35 | Supernova; visita de Vex | el Liche de las Importaciones, el Gólem Congelado de las Ventanas |
+| **R03 · La Red de los Reinos** | 23–35 | Supernova; visita de Vex | el Liche de las Importaciones, el Gólem Congelado de las Ventanas, el Espectro Intruso (ganchos) |
 | **R04 · Los Poderes de la Estrella** | 36–41 | Supernova; visita a Arcadia (Kira) | la Hidra Vectorial, el Dragón Supernova |
 | **R05 · El Despertar** | 42–49 | la etapa 4, todavía sin diseño | el Guardián del Anillo 0, el Dragón del Despertar |
-| **Senda de los Ganchos** (optativa, ver § 8) | 32–33 | — | el Espectro Intruso |
 
-Cuenta estimada: unos 50 nodos y 250 micro-misiones (el 8086 tiene 27 y 143). Es el curso más largo, y por eso
-la pregunta 2 de § 8.
+Cuenta estimada: unos 50 nodos y 250 micro-misiones (el 8086 tiene 27 y 143). Es el curso más largo, y va
+**entero, en un solo curso** (las 6 regiones, en orden): El Despertar se escribe cuando esté en FullCursos.
+
+**Los ganchos (32–34), lineales en R03:** interceptar en el propio programa (IAT / `LD_PRELOAD`), inyectar
+en **otro proceso propio** (`CreateRemoteThread` + `LoadLibrary`, `ptrace`) y leer un binario hecho para la
+clase. Siempre sobre programas del curso, en el emulador o en una VM, con el enfoque del material: así
+trabajan los depuradores, los mods y los antivirus, y así se detecta y se defiende un programa.
+
+**Las pruebas fuera del navegador** (la DLL desde C++, C# y Python; la ventana real; el `.exe` sin que salte
+el antivirus; el pendrive con UEFI) van como **guía con el paso a paso completo**, en Windows y en Linux: qué
+bajar, qué comando, qué tiene que aparecer y qué hacer si no aparece (incluido cómo preparar el pendrive sin
+borrar otro disco por error y cómo probarlo antes en QEMU). Se cierra con «Continuar»: no hay entrega.
 
 **La Clase 0 con su `#### Requisitos`** (regla del 2026-12-14):
 
@@ -114,7 +128,7 @@ la pregunta 2 de § 8.
 | 3 | El Windows de 32 bits de mentira (consola y MessageBox); la herramienta libre *Herramientas → La Forja* | los programas de Windows de la parte 1 |
 | 4 | Clase 0 y R01 en `cursos/ensamblador-32-64/` | `probar-curso` + `app:simulate-course` |
 | 5 | La CPU de 64 bits, las dos convenciones con sus fallas reales; R02 | la parte 2 del material |
-| 6 | Las bibliotecas y las ventanas de mentira; R03 (y la Senda, si va) | la parte 3 |
+| 6 | Las bibliotecas, las ventanas y los ganchos de mentira (interceptar, inyectar en un proceso propio dentro del emulador, leer un binario); R03 | la parte 3 |
 | 7 | SSE, CPUID y el SDL de mentira; R04 | la parte 4 |
 | 8 | El arranque (modo real con el 8086, modo protegido y modo largo); R05 | la parte 5, cuando esté en FullCursos |
 | 9 | «Para la compu» (el `.zip` con fasm) | Linux y Wine, como `probar-zip` de Videojuegos |
@@ -192,22 +206,12 @@ personajes en PERSONAJES.md, y se recorre la lista de [ALTA-DE-CURSOS-Y-PERSONAJ
 - **Los antivirus:** los `.exe` del alumno en Windows llevan `prolijo.inc`, la decisión del material, para
   que nadie tenga que apagar el antivirus.
 
-## 8. Preguntas para el docente
+## 8. Decisiones del docente (2026-12-14)
 
-1. **Nombres.** ¿Va **la Constelación de Silicio** para la región y **Sinapsis** para la mentora, con Axón
-   transformándose en ella al forjar el guantelete (§ 5)?
-2. **Uno o dos cursos.** ¿Un curso con las 6 regiones, o dos?
-   - Propuesta: un curso, «Ensamblador 32/64», con R00–R04.
-   - **El Despertar** (R05) quedaría para después, como su propio curso corto o como región que se suma
-     cuando esté en FullCursos.
-3. **Ganchos.** ¿La parte de ganchos (32–33) entra?
-   - Propuesta: una **Senda optativa** solo con interceptar **en el propio programa**, dentro del
-     emulador.
-   - **La inyección en otro proceso (33) quedaría fuera de la plataforma,** por los alumnos chicos.
-     Leer un binario hecho para la clase (34) sí queda en R03.
-4. **La moneda.** El 8086 usa **chispas**. Propuesta: **fotones**, la luz de Nova, que ahora es estrella.
-   Como todo curso que se comprueba solo, no abre nodos.
-5. **Los trofeos reales** (la DLL usada desde C#, el pendrive que arranca). Hay dos caminos:
-   - **(a)** Que sean solo una guía en «Para la compu», sin entrega. Esta es la propuesta, para no romper
-     «solo micro-misiones».
-   - **(b)** Que sean un encargo optativo que corrige el docente.
+| Pregunta | Decisión |
+|---|---|
+| Nombres | **la Constelación de Silicio** y **Sinapsis**: Axón se transforma en ella al forjarle el guantelete a Nova |
+| Uno o dos cursos | **uno, con todo el contenido** (R00–R05). Lo cursan adultos (recibidos y universitarios) |
+| Ganchos | **entran enteros, en el camino lineal de R03**, con inyección en un proceso propio: pedagógico, claro y todo explicado |
+| Moneda | **fotones** |
+| Trofeos reales | **guía con el paso a paso completo** para probarlo en la compu, y «Continuar»; sin entrega |

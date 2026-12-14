@@ -609,6 +609,57 @@ return [
                 ],
             ],
         ],
+        // React Native (docs/historias/react-native.md, D133): Vex vuelve completa salvo el hueco del pecho y recorre el
+        // Archipiélago de los Espejos. Sus 6 aspectos cuentan cómo se arma el espejo de bolsillo, un hilo por isla.
+        'react-native' => [
+            'name' => 'Vex',
+            'slug' => 'vex-archipielago',
+            'title' => 'La androide del espejo',
+            // Su ficha de la Enciclopedia es la de Prismalia (la misma Vex).
+            'own_sheet' => false,
+            'looks' => [
+                1 => 'Marco Vacío',
+                2 => 'El Vidrio',
+                3 => 'El Tacto',
+                4 => 'La Memoria',
+                5 => 'El Latido',
+                6 => 'Vex Completa',
+            ],
+            // El bote de Doña Nácar, en el Mercado Flotante (R02-N01).
+            'shop' => ['name' => 'El bote de Doña Nácar', 'keeper' => 'Doña Nácar', 'portrait' => 'img/personajes/nacar.webp', 'figure' => 'img/personajes/nacar-cuerpo.webp',
+                'greeting' => '—Subí, nena, que el bote no se hunde. Una perla se mira a la luz… y el precio, también.'],
+            // El Archipiélago: los lugares siguen el recorrido de Vex, del Faro del Muelle a la Isla del Dragón.
+            'expeditions' => [
+                'opens_after' => 'R01-N04',
+                'map' => 'img/mundos/archipielago/mapa.webp',
+                'places' => [
+                    ['code' => 'faro-del-muelle', 'name' => 'El Faro del Muelle', 'node' => 'R00-N01', 'level' => 1, 'creatures' => ['slime'], 'x' => 18, 'y' => 80,
+                        'text' => 'Donde amarran las barcas que bajan de Prismalia. Entre las tablas del muelle, algún slime de espuma.'],
+                    ['code' => 'telares-al-aire-libre', 'name' => 'Los Telares al Aire Libre', 'node' => 'R01-N01', 'level' => 2, 'creatures' => ['slime', 'goblin'], 'x' => 34, 'y' => 66,
+                        'text' => 'Telares gigantes de madera y redes de luz tendidas entre postes. Los goblins pescadores enredan los hilos.'],
+                    ['code' => 'porton-del-golem', 'name' => 'El Portón del Gólem', 'node' => 'R01-N05', 'level' => 3, 'creatures' => ['goblin'], 'x' => 26, 'y' => 52,
+                        'text' => 'El Gólem de Cristal, quieto y prolijo, hace de portón de la isla. A veces se le sale un pedacito.'],
+                    ['code' => 'mercado-flotante', 'name' => 'El Mercado Flotante', 'node' => 'R02-N01', 'level' => 4, 'creatures' => ['goblin', 'esqueleto'], 'x' => 50, 'y' => 72,
+                        'text' => 'Botes atados unos a otros, con toldos de colores. Doña Nácar sabe el precio de cada perla de memoria.'],
+                    ['code' => 'muelle-de-las-listas', 'name' => 'El Muelle de las Listas', 'node' => 'R02-N03', 'level' => 5, 'creatures' => ['esqueleto', 'orco'], 'x' => 62, 'y' => 62,
+                        'text' => 'Una fila de botes que no se termina nunca. Los orcos remeros mezclan los que no tienen nombre.'],
+                    ['code' => 'nido-de-la-hidra', 'name' => 'El Nido de la Hidra', 'node' => 'R02-N05', 'level' => 6, 'creatures' => ['orco', 'ogro'], 'x' => 72, 'y' => 74,
+                        'text' => 'Debajo del mercado, la Hidra duerme con sus cinco cabezas. Que nadie toque nada de más.'],
+                    ['code' => 'puentes-de-niebla', 'name' => 'Los Puentes de Niebla', 'node' => 'R03-N01', 'level' => 7, 'creatures' => ['ogro', 'esqueleto'], 'x' => 46, 'y' => 44,
+                        'text' => 'Puentes de cuerda que se pierden en la niebla. A mitad de camino, el espejo se queda sin señal.'],
+                    ['code' => 'isla-de-los-mensajes', 'name' => 'La Isla de los Mensajes', 'node' => 'R03-N04', 'level' => 8, 'creatures' => ['ogro', 'troll'], 'x' => 58, 'y' => 36,
+                        'text' => 'Donde Bruma deja lo que no pudo entregar. Los ogros cambian los mensajes de lugar a escondidas.'],
+                    ['code' => 'roca-de-la-sirena', 'name' => 'La Roca de la Sirena', 'node' => 'R03-N06', 'level' => 9, 'creatures' => ['troll', 'ogro'], 'x' => 70, 'y' => 30,
+                        'text' => 'Una roca en medio de la niebla. Ahora que alguien le contesta, la Sirena canta bajito.'],
+                    ['code' => 'playa-de-las-escamas', 'name' => 'La Playa de las Escamas', 'node' => 'R04-N01', 'level' => 10, 'creatures' => ['troll', 'ogro'], 'x' => 80, 'y' => 46,
+                        'text' => 'Arena oscura llena de escamas de espejo grandes como platos. Cada una muestra algo distinto.'],
+                    ['code' => 'sendero-de-los-permisos', 'name' => 'El Sendero de los Permisos', 'node' => 'R04-N05', 'level' => 11, 'creatures' => ['ogro', 'dragon'], 'x' => 84, 'y' => 30,
+                        'text' => 'El camino que sube a la montaña. Hay que pedir permiso para pasar cada tranquera.'],
+                    ['code' => 'cumbre-del-dragon', 'name' => 'La Cumbre del Dragón', 'node' => 'R04-N08', 'level' => 12, 'creatures' => ['dragon', 'ogro'], 'x' => 78, 'y' => 14,
+                        'text' => 'El nido del Dragón del Archipiélago, entre las nubes. Las escamas que se le caen todavía brillan.'],
+                ],
+            ],
+        ],
         'asm' => [
             'name' => 'Nova',
             'slug' => 'nova',
@@ -776,6 +827,11 @@ return [
         ['code' => 'vara-dentada', 'gives' => ['vara-dentada' => 1], 'needs' => ['vara-de-luz' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],
         ['code' => 'campera-forrada', 'gives' => ['campera-forrada' => 1], 'needs' => ['campera-de-neon' => 1, 'musgo-de-troll' => 3, 'baba-de-slime' => 4], 'minutes' => 15, 'min_level' => 6],
         ['code' => 'arco-de-garras', 'gives' => ['arco-de-garras' => 1], 'needs' => ['arco-de-neon' => 1, 'garra-de-ogro' => 4, 'escama-de-dragon' => 2], 'minutes' => 30, 'min_level' => 10],
+        // El Archipiélago (React Native): los mismos materiales, con los ítems del bote de Doña Nácar.
+        ['code' => 'te-de-algas-doble', 'gives' => ['te-de-algas' => 2], 'needs' => ['baba-de-slime' => 3], 'minutes' => 5, 'min_level' => 1],
+        ['code' => 'remo-dentado', 'gives' => ['remo-dentado' => 1], 'needs' => ['remo-de-faro' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],
+        ['code' => 'pulover-forrado', 'gives' => ['pulover-forrado' => 1], 'needs' => ['pulover-de-red' => 1, 'musgo-de-troll' => 3, 'baba-de-slime' => 4], 'minutes' => 15, 'min_level' => 6],
+        ['code' => 'arpon-de-garras', 'gives' => ['arpon-de-garras' => 1], 'needs' => ['arpon-de-nacar' => 1, 'garra-de-ogro' => 4, 'escama-de-dragon' => 2], 'minutes' => 30, 'min_level' => 10],
         // El Corazón del Gólem (Ensamblador): los mismos materiales, con los ítems de la taberna del pie.
         ['code' => 'aceite-doble', 'gives' => ['aceite-de-rodilla' => 2], 'needs' => ['baba-de-slime' => 3], 'minutes' => 5, 'min_level' => 1],
         ['code' => 'llave-dentada', 'gives' => ['llave-dentada' => 1], 'needs' => ['llave-de-palanca' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],

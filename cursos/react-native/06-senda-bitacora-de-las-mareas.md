@@ -2923,6 +2923,7 @@ lugar: El Faro del Muelle, la cumbre de la linterna, al amanecer
 personajes: Vex, Gheco, Anselmo, Bruma, la Gran Marea
 carta: la bitácora entera | anotar con foto → guardar → mandar al Puerto (o dejar pendiente) → avisar · todo lo de la Senda, en una sola acción
 recompensa: xp 50, oro 50, monedas 1
+item: Faro de Bolsillo
 ```
 
 #### Escena

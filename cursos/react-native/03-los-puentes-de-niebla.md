@@ -4421,6 +4421,7 @@ personajes: Vex, Gheco, Bruma, Elefa, Reacta
 criatura: dragon
 carta: pendientes + NetInfo | sin señal, el mensaje va a la bolsa (AsyncStorage) · NetInfo.addEventListener lo manda cuando vuelve la señal
 recompensa: xp 25, oro 20, monedas 5
+item: Caracola de la Sirena
 ```
 
 #### Escena

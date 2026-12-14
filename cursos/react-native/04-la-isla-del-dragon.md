@@ -5595,6 +5595,7 @@ lugar: La Isla del Dragón, la cumbre
 personajes: Vex, Gheco, Reacta, el Dragón del Archipiélago
 carta: la prueba final | render, fireEvent.press, getByText, jest.fn y toHaveBeenCalledTimes · una prueba que demuestra que la app hace lo que dice
 recompensa: xp 25, oro 20, monedas 5
+item: Escama de Espejo
 ```
 
 #### Escena

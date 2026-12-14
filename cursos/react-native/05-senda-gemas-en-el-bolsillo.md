@@ -2828,6 +2828,7 @@ lugar: La Isla del Dragón, la orilla, al amanecer
 personajes: Vex, Gheco, Kira, el Pulpo de las Gemas Locas
 carta: la partida entera | tocar → juntar → vibrar → guardar el récord → decirlo · todo junto, cada cosa en su lugar
 recompensa: xp 50, oro 50, monedas 1
+item: Gema del Pulpo
 ```
 
 #### Escena

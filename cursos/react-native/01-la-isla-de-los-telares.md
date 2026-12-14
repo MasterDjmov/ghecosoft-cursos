@@ -2914,6 +2914,7 @@ personajes: Vex, Gheco, Reacta, Mareo, Ola, Anselmo
 criatura: dragon
 carta: Todo junto | zona segura, girar, Flexbox, imagen y Modal · onRequestClose para que atrás cierre
 recompensa: xp 25, oro 20, monedas 5
+item: Esquirla Quieta
 ```
 
 #### Escena

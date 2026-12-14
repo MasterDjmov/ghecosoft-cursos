@@ -3230,6 +3230,7 @@ personajes: Vex, Gheco, Doña Nácar, Mareo, Ola, Reacta
 criatura: dragon
 carta: Todo junto | FlatList que se recarga (refreshing, onRefresh) y carga más (onEndReached) · sin pedir de más
 recompensa: xp 25, oro 20, monedas 5
+item: Escama Dormida
 ```
 
 #### Escena

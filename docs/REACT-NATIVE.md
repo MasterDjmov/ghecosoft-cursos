@@ -98,13 +98,17 @@ El código del alumno **nunca** corre en el servidor.
 - **Alcance en PDF:** las capturas de las 26 muestras que dibujan algo (`cursos/react-native/salidas/`, con el celular de mentira); `salidas.mjs` ahora entiende los archivos en carpetas (`app/mapa.tsx`, Expo Router) y la `#### Pantalla`, y deja sin captura las micro-misiones de pruebas (Jest, Vitest): ahí el alcance muestra la lista de ✓.
 - **Universo:** su propio color en el mapa 3D (`UniverseGraph::SLUG_COLORS`; con el de su lenguaje salía igual que React).
 
-Falta (la cuota diaria de Stitch se terminó el 2026-12-14): el mapa (`img/mundos/archipielago/mapa.webp`, 1376×768, con los lugares donde dicen `x`/`y` de `config/game.php`), el fondo del Archipiélago (`mundo_reacta`, en `marca/`), las imágenes de los 22 ítems (`cursos/react-native/items/<código>.webp`), las 184 escenas y el afiche. Después, `proximamente: no` en `00-curso.md` y, después de `deploy.sh --cursos`, una sola vez en el servidor:
+- **Mapa:** `img/mundos/archipielago/mapa.webp` (Stitch escribió los porcentajes encima: se borraron rellenando con el agua de alrededor), y los 12 lugares de `config/game.php` movidos a donde quedó cada uno en el dibujo.
+
+Falta: el fondo del Archipiélago (`mundo_reacta`, en `marca/`), las imágenes de los 22 ítems (`cursos/react-native/items/<código>.webp`), las 184 escenas y el afiche. Después, `proximamente: no` en `00-curso.md` y, después de `deploy.sh --cursos`, una sola vez en el servidor:
 
 ```bash
 ssh ghecosoft-prod 'cd ~/gamificado.lariojaclick.ar && php artisan app:game-items && php artisan app:course-brand react-native cursos/react-native/marca && php artisan app:glossary-portraits cursos/react-native/marca --apply && php artisan app:glossary-portraits cursos/react-native/marca/figuras --figuras --apply && php artisan app:item-images cursos/react-native/items --apply'
 ```
 
 Y en *Admin → Cursos*, prenderle «Publicado».
+
+Para Stitch: «generar desde texto» responde «The caller does not have permission» aunque quede cuota; editar una pantalla que ya existe (el logo, con «IMAGEN NUEVA… solo como referencia de colores») sí anda. No poner coordenadas en el pedido: las escribe en la imagen.
 
 ## 3. Las micro-misiones
 

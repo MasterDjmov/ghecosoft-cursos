@@ -95,7 +95,16 @@ El código del alumno **nunca** corre en el servidor.
 - **Marca:** logo y perla (`cursos/react-native/marca/`, `app:course-brand`), el retrato de Reacta y su figura para Mis Crónicas (`app:glossary-portraits … [--figuras]`).
 - **Juego:** Vex jugable en el Archipiélago (`protagonists.react-native`, slug `vex-archipielago`, sus 6 aspectos con marcos de las islas: Marco Vacío, El Vidrio, El Tacto, La Memoria, El Latido y Vex Completa); el bote de Doña Nácar con 13 ítems, 3 de taller y 4 recetas (`GameItems`, `config/game.php`); los premios de los 6 jefes (`item:` en su última micro-misión); las expediciones por 12 lugares.
 
-Falta: el mapa (`img/mundos/archipielago/mapa.webp`), el fondo del Archipiélago (`mundo_reacta`), las imágenes de los 22 ítems, las 184 escenas, el afiche y, para publicarlo, `proximamente: no` y el comando de producción (como React).
+- **Alcance en PDF:** las capturas de las 26 muestras que dibujan algo (`cursos/react-native/salidas/`, con el celular de mentira); `salidas.mjs` ahora entiende los archivos en carpetas (`app/mapa.tsx`, Expo Router) y la `#### Pantalla`, y deja sin captura las micro-misiones de pruebas (Jest, Vitest): ahí el alcance muestra la lista de ✓.
+- **Universo:** su propio color en el mapa 3D (`UniverseGraph::SLUG_COLORS`; con el de su lenguaje salía igual que React).
+
+Falta (la cuota diaria de Stitch se terminó el 2026-12-14): el mapa (`img/mundos/archipielago/mapa.webp`, 1376×768, con los lugares donde dicen `x`/`y` de `config/game.php`), el fondo del Archipiélago (`mundo_reacta`, en `marca/`), las imágenes de los 22 ítems (`cursos/react-native/items/<código>.webp`), las 184 escenas y el afiche. Después, `proximamente: no` en `00-curso.md` y, después de `deploy.sh --cursos`, una sola vez en el servidor:
+
+```bash
+ssh ghecosoft-prod 'cd ~/gamificado.lariojaclick.ar && php artisan app:game-items && php artisan app:course-brand react-native cursos/react-native/marca && php artisan app:glossary-portraits cursos/react-native/marca --apply && php artisan app:glossary-portraits cursos/react-native/marca/figuras --figuras --apply && php artisan app:item-images cursos/react-native/items --apply'
+```
+
+Y en *Admin → Cursos*, prenderle «Publicado».
 
 ## 3. Las micro-misiones
 
@@ -161,14 +170,14 @@ Cada una, 4 nodos con jefe al final, 5 micro-misiones por nodo, y se paga con pe
 | Contenido y temas | `cursos/react-native/`; los temas de React Native en `cursos/temas.md` (`react.native` ya existe) |
 | Requisito | React en `course_prerequisites` (D126) |
 | Seeder y deploy | el seeder local; `deploy.sh --cursos`; el paquete de React Native ya lo arma `build-react-toolchain.mjs` |
-| Landing, universo, enciclopedia, monedas | logo y perla; el Archipiélago en `WORLDS`; el color en `UniverseGraph` |
+| Landing, universo, enciclopedia, monedas | hecho (fase 5): logo y perla; el Archipiélago en `WORLDS`; su color en `UniverseGraph::SLUG_COLORS` |
 | Juego | Vex en `protagonists` para `react-native` (sus 6 aspectos con el espejo), Vatio sigue, ítems de las islas con imagen, tienda, expediciones y mapa |
 | Personajes | fichas en PERSONAJES.md (Reacta, la gente de las islas, los jefes); la región en NOVELA-GRAFICA.md |
 | Imágenes (Stitch) | proyecto nuevo del Archipiélago, con las hojas de Vex, Vatio, Gheco (el oficial), Elefa, Ada y Arcadia; hojas de Reacta, la gente y los jefes; logo, perla, aspectos, ítems, mapa y una escena por micro-misión (unas 210, con las Sendas) |
 | Mis Crónicas | una crónica por nodo y la pieza del portal |
 | Referencias | `### Referencias` en cada nodo (React Native y Expo, en español cuando haya) |
 | Propaganda | su afiche con el molde de C# |
-| Inglés | su temporada en Primaria y Secundaria, con Ada |
+| Inglés | pendiente (fase 6): su temporada en Primaria y Secundaria, con Ada |
 | Simulación | `app:simulate-course react-native` |
 
 ## 8. Por fases (frenando en cada una)

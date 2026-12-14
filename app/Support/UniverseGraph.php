@@ -19,11 +19,14 @@ use Illuminate\Support\Collection;
  */
 class UniverseGraph
 {
-    /** Color de cada lenguaje en el mapa (los cursos se reconocen por color). */
+    /** Color de cada lenguaje en el mapa (los cursos se reconocen por color); un curso puede tener el suyo (SLUG_COLORS). */
     private const COLORS = [
         'python' => '#facc15', 'c' => '#60a5fa', 'cpp' => '#a78bfa', 'java' => '#f97316', 'csharp' => '#c084fc', 'php' => '#818cf8',
         'javascript' => '#fde047', 'typescript' => '#38bdf8', 'sql' => '#34d399', 'arduino' => '#2dd4bf', 'html' => '#e879f9', 'asm' => '#f59e0b', 'react' => '#22d3ee', 'other' => '#cbd5e1',
     ];
+
+    /** Los cursos que comparten lenguaje con otro (React Native escribe React) y necesitan su propio color. */
+    private const SLUG_COLORS = ['react-native' => '#fda4af'];
 
     /** Colores de las familias de temas, en el orden del catálogo. */
     private const FAMILY_COLORS = ['#f472b6', '#22d3ee', '#a3e635', '#fb923c', '#c084fc', '#facc15', '#34d399', '#f87171', '#60a5fa',
@@ -52,7 +55,7 @@ class UniverseGraph
                 'language' => $course->language->label(),
                 'short' => $course->language->short(),
                 'logo' => $course->logoUrl(),
-                'color' => self::COLORS[$course->language->value] ?? self::COLORS['other'],
+                'color' => self::SLUG_COLORS[$course->slug] ?? self::COLORS[$course->language->value] ?? self::COLORS['other'],
                 'upcoming' => $course->isUpcoming(),
                 'published' => $course->is_published,
                 'nodes' => $byCourse->get($course->id, collect())->count(),

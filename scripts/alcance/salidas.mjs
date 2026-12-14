@@ -73,7 +73,7 @@ if (slug === 'videojuegos') {
 } else {
     const { compileFiles } = typescript ? await import('../ts-micro/compilador.mjs') : {};
     const { splitFiles, cajaFiles } = typescript ? await import('../../resources/js/runners/ts-files.js') : {};
-    const FIELD = { 'solución': 'solution', 'página': 'page', eventos: 'events', estado: 'checks', almacenamiento: 'storage', entrada: 'stdin', archivos: 'files', compilador: 'compiler', tsconfig: 'tsconfig', ruta: 'route' };
+    const FIELD = { 'solución': 'solution', 'página': 'page', eventos: 'events', estado: 'checks', almacenamiento: 'storage', entrada: 'stdin', archivos: 'files', compilador: 'compiler', tsconfig: 'tsconfig', ruta: 'route', pantalla: 'main' };
     const block = (text) => {
         const fenced = text.match(/^\s*(`{3,}|~{3,})[\w+-]*[ \t]*\n([\s\S]*?)\n[ \t]*\1\s*$/);
         return fenced ? fenced[2] : text.trim();
@@ -98,7 +98,7 @@ if (slug === 'videojuegos') {
     };
     const filesOf = (text) => {
         const files = {};
-        for (const m of String(text ?? '').matchAll(/^\s*([\w.-]+\.(?:[jt]sx?|css)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n([\s\S]*?)\n\s*\2\s*$/gm)) files[m[1]] = m[3];
+        for (const m of String(text ?? '').matchAll(/^\s*((?:[\w.()\[\]+-]+\/)*[\w.()\[\]+-]+\.(?:[jt]sx?|css)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n([\s\S]*?)\n\s*\2\s*$/gm)) files[m[1]] = m[3];
         return files;
     };
     const storageOf = (text) => {
@@ -145,13 +145,14 @@ if (slug === 'videojuegos') {
             continue;
         }
         // Lo que solo escribe en la consola no tiene página para mostrar (ni lo que solo revisa los tipos).
-        const drawsPage = react || ((Boolean(f.page) || /\bdocument\b|<canvas|<body/.test(f.solution)) && !f.compiler);
+        // Las de pruebas (Vitest, Jest) tampoco: su resultado es la lista de ✓ de la consola.
+        const drawsPage = (react && !/from '(?:vitest|@jest\/globals)'/.test(f.solution)) || (!react && (Boolean(f.page) || /\bdocument\b|<canvas|<body/.test(f.solution)) && !f.compiler);
         if (!drawsPage) {
             console.log(`  · ${code}: escribe en la consola, sin captura`);
             continue;
         }
         const { storage, cookies } = storageOf(f.storage);
-        const result = await run(f.solution, { page: f.page, events: f.events, checks: f.checks, stdin: f.stdin, storage, cookies, files: filesOf(f.files), tsconfig: f.tsconfig, ...(f.route ? { route: f.route } : {}) });
+        const result = await run(f.solution, { page: f.page, events: f.events, checks: f.checks, stdin: f.stdin, storage, cookies, files: filesOf(f.files), tsconfig: f.tsconfig, ...(f.route ? { route: f.route } : {}), ...(f.main ? { mainFile: f.main.trim() } : {}) });
         if (result?.error) {
             console.log(`  ✗ ${code}: la solución falla: ${String(result.error).slice(0, 200)}`);
             bad++;

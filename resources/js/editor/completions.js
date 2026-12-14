@@ -124,6 +124,18 @@ const LISTS = {
         ...words('function', 'useState useEffect useRef useReducer useContext useMemo useCallback createContext create persist useNavigate useParams'),
         ...words('keyword', 'import from export default return const function className onClick onChange key props children'),
     ],
+    x86: [
+        ...snippets([
+            ['programa', 'el esqueleto (Linux, 32 bits)', "format ELF executable 3\nentry inicio\n\nsegment readable executable\ninicio:\n        ${}\n\nfin:\n        mov     eax, 1                  ; exit(0)\n        xor     ebx, ebx\n        int     0x80\n\nsegment readable writeable\n"],
+            ['write', 'write(1, texto, largo)', 'mov     eax, 4\nmov     ebx, 1\nmov     ecx, ${texto}\nmov     edx, ${largo}\nint     0x80'],
+            ['grimorio', 'las rutinas del grimorio', "include '../../grimorio/linux32.inc'"],
+            ['proc', 'una rutina con proc', 'proc ${nombre} ${a}, ${b}\n        mov     eax, [${a}]\n        ret\nendp'],
+        ]),
+        ...words('keyword', 'mov movzx movsx lea add sub inc dec imul mul idiv div neg cmp test and or xor not shl shr sar rol ror jmp je jne jg jl jge jle ja jb jae jbe jz jnz js jns loop call ret push pop pushad popad cdq setl setg sete cmovl cmovg rep repne stosb lodsb scasb movsb int xchg bswap nop'),
+        ...words('variable', 'eax ebx ecx edx esi edi ebp esp ax bx cx dx al ah bl bh cl ch dl dh'),
+        ...words('type', 'format entry segment readable writeable executable include db dw dd dq rb rd dup byte word dword macro end local if else repeat equ proc endp locals endl stdcall ccall'),
+        ...words('function', 'imprimir_cadena nueva_linea imprimir_hex imprimir_dec imprimir_dec_signo leer_linea salir abrir_archivo leer_archivo cerrar_archivo'),
+    ],
     asm: [
         ...snippets([
             ['programa', 'el esqueleto', '.model small\n.stack 100h\n.data\n    ${}\n.code\nmain proc\n    mov ax, @data\n    mov ds, ax\n\n    \n\nfin:\n    mov ax, 4C00h\n    int 21h\nmain endp\nend main'],

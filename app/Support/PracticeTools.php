@@ -6,6 +6,7 @@ use App\Enums\Language;
 use App\Livewire\Student\GameTool;
 use App\Livewire\Student\JsTool;
 use App\Livewire\Student\ReactTool;
+use App\Livewire\Student\X86Tool;
 use App\Models\Course;
 use App\Models\User;
 
@@ -229,6 +230,10 @@ class PracticeTools
         }
         if (Course::where('language', Language::Asm)->get()->contains(fn (Course $course) => $user->can('useAsmTool', $course))) {
             $tools[] = ['key' => 'asm-tool', 'label' => 'Gólem 8086', 'icon' => 'cpu-chip', 'url' => route('student.asm-tool'), 'route' => 'student.asm-tool', 'window' => true];
+        }
+        // D139: La Forja (x86 de 32/64 bits), con el abono de un curso de Ensamblador x86; el staff, siempre (aunque el curso no exista todavía).
+        if (X86Tool::allowed($user)) {
+            $tools[] = ['key' => 'x86-tool', 'label' => 'La Forja (x86)', 'icon' => 'cpu-chip', 'url' => route('student.x86-tool'), 'route' => 'student.x86-tool', 'window' => true];
         }
         // D126, fase 1: el prototipo de los juegos con SDL3 (por ahora, solo el staff).
         if (GameTool::allowed($user)) {

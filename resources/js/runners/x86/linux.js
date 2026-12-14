@@ -165,7 +165,14 @@ export class LinuxProcess {
         const cpu = this.cpu;
         cpu.tickLimit = cpu.ticks + limit;
         try {
-            while (cpu.ticks < cpu.tickLimit) cpu.step();
+            if (this.snapAt === undefined) while (cpu.ticks < cpu.tickLimit) cpu.step();
+            else {
+                while (cpu.ticks < cpu.tickLimit) {
+                    // D139: como en el Gólem, al llegar a «fin:» se guarda cómo quedaron registros y banderas.
+                    if (cpu.eip === this.snapAt && !this.snapshot) this.snapshot = { r: Uint32Array.from(cpu.r), eflags: cpu.eflags, eip: cpu.eip };
+                    cpu.step();
+                }
+            }
         } catch (e) {
             if (e instanceof Exit) {
                 this.exitCode = e.code & 0xff;

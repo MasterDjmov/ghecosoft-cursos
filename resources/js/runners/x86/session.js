@@ -1,0 +1,454 @@
+// El tablero de Nova (D139): una ejecución de x86 que se puede mirar por dentro. Tiene la misma forma que la
+// sesión del Gólem (runners/asm8086/session.js), así el código del tablero en app.js sirve para los dos: corre
+// por tandas sin trabar la página, avanza de a una orden, salta una rutina entera, espera el teclado y arma lo
+// que se ve: registros, banderas, consola, memoria, pila y la bitácora de llamadas al sistema.
+
+import { build, describeError, faultMessage, stateReport, hex, LIMIT } from './index.js';
+import { LinuxProcess, Folder } from './linux.js';
+import { REG32 } from './cpu.js';
+
+export const REGISTER_ORDER = ['eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', 'ebp', 'esp'];
+export const FLAG_ORDER = ['zf', 'sf', 'cf', 'of', 'pf', 'af', 'df'];
+
+export const FLAG_INFO = {
+    zf: 'Cero: se prende si el resultado dio 0. Después de cmp, si los dos eran iguales.',
+    sf: 'Signo: copia el bit más alto del resultado. Mirado con signo, 1 es negativo.',
+    cf: 'Acarreo: se prende si la cuenta sin signo se pasó («me llevo uno») o tuvo que pedir prestado. Ahí cae también el bit que sale al correr.',
+    of: 'Desborde: se prende si la cuenta con signo se pasó de rango (dos positivos que dan negativo, o al revés).',
+    pf: 'Paridad: 1 si el byte bajo del resultado tiene una cantidad par de unos.',
+    af: 'Acarreo auxiliar: del bit 3 al 4 (lo usan las cuentas en BCD).',
+    df: 'Dirección: 0, las órdenes de cadena (movsb, stosb…) avanzan; 1, retroceden.',
+};
+
+// Qué banderas mira cada condición (para decir por qué saltó o no).
+const CONDITIONS = [
+    ['OF = 1', ['of']], ['OF = 0', ['of']], ['CF = 1', ['cf']], ['CF = 0', ['cf']], ['ZF = 1', ['zf']], ['ZF = 0', ['zf']],
+    ['CF = 1 o ZF = 1', ['cf', 'zf']], ['CF = 0 y ZF = 0', ['cf', 'zf']], ['SF = 1', ['sf']], ['SF = 0', ['sf']],
+    ['PF = 1', ['pf']], ['PF = 0', ['pf']], ['SF ≠ OF', ['sf', 'of']], ['SF = OF', ['sf', 'of']],
+    ['ZF = 1 o SF ≠ OF', ['zf', 'sf', 'of']], ['ZF = 0 y SF = OF', ['zf', 'sf', 'of']],
+];
+
+const ANSI = { 30: '#64748b', 31: '#f87171', 32: '#4ade80', 33: '#fde047', 34: '#60a5fa', 35: '#e879f9', 36: '#22d3ee', 37: '#ffffff' };
+const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const nibbles = (v, bits) => (v >>> 0).toString(2).padStart(bits, '0').replace(/(.{4})(?=.)/g, '$1 ');
+
+export class X86Session {
+    constructor(code, { stdin = '', checks = '' } = {}) {
+        this.code = code;
+        this.stdin = stdin;
+        this.checks = checks;
+        this.proc = null;
+        this.error = null;
+        this.stopped = false;
+        this.explain = null;
+        this.pulse = {};
+        this.trail = [];
+        this.changed = { regs: new Set(), flags: new Set(), mem: new Set() };
+        this.logSeen = 0;
+        this.memoryBase = null;
+        this.memoryManual = false;
+    }
+
+    /** Ensambla y carga. Devuelve null si anduvo, o el error explicado. */
+    start() {
+        try {
+            this.program = build(this.code);
+        } catch (e) {
+            this.error = describeError(e);
+            return this.error;
+        }
+        try {
+            this.proc = new LinuxProcess(this.program.image, { stdin: this.stdin, eof: false, terminal: true, name: './main', folder: new Folder() });
+        } catch (e) {
+            const why = e.message === 'exec-format' ? `Linux no acepta el ejecutable: ${e.detail}.` : e.message === 'elf64' ? 'Los 64 bits llegan en la región Supernova.' : e.message;
+            this.error = { line: null, message: why, raw: '', real: '', creature: 'ogre' };
+            return this.error;
+        }
+        const fin = this.program.symbols.find((s) => s.name === 'fin');
+        if (fin) this.proc.snapAt = fin.addr;
+        this.lines = this.program.lineMap.map((e) => ({ ...e, addr: Number(e.addr) })).sort((a, b) => a.addr - b.addr);
+        this.labels = [...this.program.symbols].sort((a, b) => a.addr - b.addr);
+        this.dataNames = new Map(this.program.symbols.filter((s) => s.size).map((s) => [s.addr, s]));
+        return null;
+    }
+
+    /** El contador de órdenes (para «Listo en N órdenes»). */
+    get machine() {
+        return this.proc ? { steps: this.proc.cpu.ticks } : null;
+    }
+
+    get waiting() {
+        return this.status === 'input' ? 'line' : null;
+    }
+
+    /** El renglón del programa (o del grimorio) donde está una dirección. */
+    entryAt(addr) {
+        let lo = 0;
+        let hi = this.lines.length - 1;
+        while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            const e = this.lines[mid];
+            if (addr < e.addr) hi = mid - 1;
+            else if (addr >= e.addr + e.size) lo = mid + 1;
+            else return e;
+        }
+        return null;
+    }
+
+    /** La etiqueta más cercana antes de una dirección: «imprimir_cadena», «inicio+12». */
+    placeName(addr) {
+        let best = null;
+        for (const s of this.labels) {
+            if (s.addr <= addr && !s.size) best = s;
+            if (s.addr > addr) break;
+        }
+        if (!best) return hex(addr);
+        return addr === best.addr ? best.name : `${best.name}+${addr - best.addr}`;
+    }
+
+    inMain(e) {
+        return e && e.file === 'main.asm';
+    }
+
+    currentLine() {
+        const e = this.entryAt(this.proc?.cpu.eip);
+        return this.inMain(e) ? (e.inner && e.innerFile === 'main.asm' ? e.inner : e.line) : null;
+    }
+
+    /** Si la próxima orden es un call, su dirección de vuelta (para «Saltar la rutina»). */
+    nextCall() {
+        const cpu = this.proc.cpu;
+        try {
+            const b = this.proc.mem.read8(cpu.eip);
+            if (b === 0xe8) return cpu.eip + 5;
+            if (b === 0xff) {
+                const e = this.entryAt(cpu.eip);
+                if (e && /^\s*call\b/i.test(e.text)) return cpu.eip + e.size;
+            }
+        } catch {
+            return null;
+        }
+        return null;
+    }
+
+    snapshot() {
+        const cpu = this.proc.cpu;
+        return { r: Uint32Array.from(cpu.r), flags: Object.fromEntries(FLAG_ORDER.map((f) => [f, cpu[f]])), eip: cpu.eip, out: this.proc.output.length, log: this.proc.log.length };
+    }
+
+    /** Una orden. Devuelve 'ok', 'halt' o 'input'. */
+    step() {
+        if (this.status === 'exit' || this.status === 'fault') return 'halt';
+        const before = this.snapshot();
+        const entry = this.entryAt(before.eip);
+        const writes = new Map();
+        this.proc.mem.watch = (addr, size) => {
+            for (let i = 0; i < size; i++) if (!writes.has(addr + i)) writes.set(addr + i, null);
+        };
+        // Lo de antes de cada byte que se va a escribir (se mira antes, con el permiso de lectura).
+        const mem = this.proc.mem;
+        const origWrite = mem.write.bind(mem);
+        mem.write = (addr, size, v) => {
+            for (let i = 0; i < size; i++) {
+                const a = (addr + i) >>> 0;
+                if (!writes.has(a)) writes.set(a, mem.peek(a));
+            }
+            origWrite(addr, size, v);
+        };
+        try {
+            this.status = this.proc.run(1);
+        } finally {
+            delete mem.write;
+            mem.watch = null;
+        }
+        if (this.status === 'input') {
+            this.explain = null;
+            return 'input';
+        }
+        this.describe(entry, before, writes);
+        return this.status === 'running' ? 'ok' : 'halt';
+    }
+
+    /** Ejecuta la rutina entera del call que sigue y frena al volver. */
+    async stepOver(onTick = () => {}) {
+        const back = this.nextCall();
+        if (back === null) return this.step();
+        const before = this.snapshot();
+        const entry = this.entryAt(before.eip);
+        const sp = this.proc.cpu.r[4];
+        let n = 0;
+        while (!this.stopped) {
+            this.status = this.proc.run(1);
+            if (this.status !== 'running') break;
+            if (this.proc.cpu.eip === back && this.proc.cpu.r[4] >= sp) break;
+            if (++n % 50_000 === 0) {
+                onTick();
+                await new Promise((r) => setTimeout(r, 0));
+            }
+            if (n > LIMIT) return 'loop';
+        }
+        if (this.status === 'input') return 'input';
+        this.describe(entry, before, new Map(), true);
+        return this.status === 'running' ? 'ok' : 'halt';
+    }
+
+    describe(entry, before, writes, over = false) {
+        const cpu = this.proc.cpu;
+        const regs = [];
+        this.changed = { regs: new Set(), flags: new Set(), mem: new Set(writes.keys()) };
+        REG32.forEach((name, n) => {
+            if (cpu.r[n] !== before.r[n]) {
+                this.changed.regs.add(name);
+                regs.push({ name: name.toUpperCase(), from: hex(before.r[n]), to: hex(cpu.r[n]) });
+            }
+        });
+        const flags = [];
+        for (const f of FLAG_ORDER) {
+            if (cpu[f] !== before.flags[f]) {
+                this.changed.flags.add(f);
+                flags.push(`${f.toUpperCase()} ${before.flags[f]} → ${cpu[f]}`);
+            }
+        }
+        const writeList = [];
+        const seen = new Set();
+        for (const [a, old] of writes) {
+            if (a >= cpu.r[4] - 64 && a < cpu.r[4] + 256 && a >= 0xbf000000) continue; // la pila se ve en su pestaña
+            const s = this.nameOf(a);
+            const key = s ? s.name : a;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            writeList.push({ address: hex(a), name: s?.label ?? null, from: old === null ? '··' : hex(old, 2), value: hex(this.proc.mem.peek(a) ?? 0, 2) });
+            if (writeList.length >= 6) break;
+        }
+        const calls = this.proc.log.slice(before.log).map((l) => logText(l));
+        const printed = this.proc.output.length > before.out;
+        let flow = null;
+        const text = entry?.text ?? '';
+        const mnem = (/^\s*(?:[\w.?@]+:\s*)?([a-z]+)/i.exec(text)?.[1] ?? '').toLowerCase();
+        const fell = before.eip + (entry?.size ?? 0);
+        if (/^j|^loop|^call|^ret/.test(mnem) && !over) {
+            const jumped = cpu.eip !== fell;
+            const cc = /^j(n?[a-z]+)$/.exec(mnem);
+            let why = '';
+            const ccIndex = condIndex(mnem);
+            if (ccIndex !== null) {
+                const [cond, fl] = CONDITIONS[ccIndex];
+                why = ` (mira ${cond}: ${fl.map((f) => `${f.toUpperCase()} = ${before.flags[f]}`).join(', ')})`;
+            }
+            if (mnem.startsWith('call')) flow = { jumped: true, text: `llamó a ${this.placeName(cpu.eip)}: guardó en la pila la vuelta (${hex(fell)})` };
+            else if (mnem.startsWith('ret')) flow = { jumped: true, text: `volvió a ${this.placeName(cpu.eip)} (sacó la dirección de la pila)` };
+            else if (cc || mnem === 'jmp' || mnem.startsWith('loop')) flow = { jumped, text: jumped ? `saltó a ${this.placeName(cpu.eip)}${why}` : `no saltó: sigue abajo${why}` };
+        }
+        let bytes = '';
+        try {
+            if (entry) bytes = [...this.proc.mem.bytes(entry.addr, entry.size)].map((b) => hex(b, 2)).join(' ');
+        } catch {
+            bytes = '';
+        }
+        const library = entry && !this.inMain(entry) ? entry.file.replace(/^(\.\.\/)+/, '') : null;
+        this.explain = {
+            text: over ? `${text}  (la rutina entera)` : text,
+            library,
+            regs,
+            writes: writeList,
+            flags,
+            flow,
+            calls,
+            printed,
+            bytes,
+            address: entry ? hex(entry.addr) : null,
+        };
+        this.pulse = { console: printed, memory: writeList.length > 0, stack: cpu.r[4] !== before.r[4], system: calls.length > 0 };
+        if (entry) {
+            this.trail.push({ n: (this.trail.at(-1)?.n ?? 0) + 1, line: this.inMain(entry) ? entry.line : null, text, where: library ? `${library}: ${this.placeName(entry.addr)}` : null, jump: flow?.jumped ? this.placeName(cpu.eip) : null });
+            if (this.trail.length > 40) this.trail.shift();
+        }
+    }
+
+    nameOf(addr) {
+        let best = null;
+        for (const s of this.labels) {
+            if (s.addr > addr) break;
+            if (s.size) best = s;
+        }
+        if (!best) return null;
+        return { name: best.name, label: addr === best.addr ? best.name : `${best.name}+${addr - best.addr}` };
+    }
+
+    async runToEnd(onTick = () => {}) {
+        const limit = LIMIT;
+        while (!this.stopped) {
+            const start = this.proc.cpu.ticks;
+            this.status = this.proc.run(100_000);
+            if (this.status !== 'running') break;
+            if (this.proc.cpu.ticks > limit) return 'loop';
+            onTick();
+            await new Promise((r) => setTimeout(r, 0));
+            if (this.proc.cpu.ticks === start) break;
+        }
+        if (this.stopped) {
+            this.stopped = false;
+            return 'stopped';
+        }
+        this.explain = null;
+        this.pulse = { console: this.proc.output.length > 0, system: true };
+        return this.status === 'input' ? 'input' : 'halt';
+    }
+
+    stop() {
+        this.stopped = true;
+    }
+
+    feed(text) {
+        this.proc.feed(text);
+        this.status = 'running';
+    }
+
+    /** Lo que mostró el programa y, si la micro-misión lo pide, el estado. */
+    result() {
+        const out = this.proc.text;
+        const report = this.checks ? stateReport(this.proc, this.checks, this.program) : '';
+        return report ? (out ? `${out.replace(/\n$/, '')}\n${report}` : report) : out;
+    }
+
+    endMessage() {
+        if (this.status === 'fault') return faultMessage(this.proc.fault);
+        return null;
+    }
+
+    // ── Lo que dibuja el tablero ─────────────────────────────────────────────────────────────────────────
+
+    view() {
+        const cpu = this.proc.cpu;
+        const registers = REGISTER_ORDER.map((name) => {
+            const n = REG32.indexOf(name);
+            const v = cpu.r[n];
+            const r = { name: name.toUpperCase(), value: hex(v), dec: String(v), signed: v | 0, bin: nibbles(v, 32), changed: this.changed.regs.has(name) };
+            if (n < 4) {
+                const x = name[1].toUpperCase();
+                r.parts = `${x}X ${hex(v & 0xffff, 4)} · ${x}H ${hex((v >>> 8) & 0xff, 2)} · ${x}L ${hex(v & 0xff, 2)}`;
+            } else r.parts = `${name.slice(1).toUpperCase()} ${hex(v & 0xffff, 4)}`;
+            return r;
+        });
+        const entry = this.entryAt(cpu.eip);
+        registers.push({ name: 'EIP', value: hex(cpu.eip), dec: String(cpu.eip), signed: cpu.eip | 0, bin: nibbles(cpu.eip, 32), changed: false, parts: this.placeName(cpu.eip) });
+        const flags = FLAG_ORDER.map((f) => ({ name: f.toUpperCase(), key: f, value: cpu[f], changed: this.changed.flags.has(f), info: FLAG_INFO[f] }));
+        return {
+            registers,
+            flags,
+            eflags: hex(cpu.eflags),
+            line: this.currentLine(),
+            where: entry && !this.inMain(entry) ? `${entry.file.replace(/^(\.\.\/)+/, '')} · ${this.placeName(cpu.eip)}` : null,
+            next: entry?.text ?? null,
+            canStepOver: this.status !== 'exit' && this.status !== 'fault' && this.nextCall() !== null,
+            consoleHtml: this.consoleHtml(),
+            memory: this.memory(),
+            stack: this.stack(),
+            log: this.proc.log.slice(-40).map((l, i, all) => ({ text: logText(l), fresh: this.proc.log.length - all.length + i >= this.logSeen })),
+            logTotal: this.proc.log.length,
+            explain: this.explain,
+            pulse: this.pulse,
+            trail: [...this.trail].reverse(),
+            exitCode: this.status === 'exit' || this.status === 'fault' ? this.proc.exitCode : null,
+            ended: this.status === 'exit' || this.status === 'fault',
+        };
+    }
+
+    markLogSeen() {
+        this.logSeen = this.proc.log.length;
+    }
+
+    consoleHtml() {
+        const text = this.proc.text;
+        let html = '';
+        let color = null;
+        const parts = text.split(/\x1b\[([0-9;]*)m/);
+        parts.forEach((p, i) => {
+            if (i % 2 === 1) {
+                const codes = p.split(';').map(Number);
+                color = null;
+                for (const c of codes) if (ANSI[c]) color = ANSI[c];
+                return;
+            }
+            if (!p) return;
+            html += color ? `<span style="color:${color}">${escapeHtml(p)}</span>` : escapeHtml(p);
+        });
+        return html;
+    }
+
+    /** Las variables del programa: cada segmento de datos, renglones de 16 bytes con los nombres. */
+    memory(rows = 8) {
+        const mem = this.proc.mem;
+        const segs = this.program.segments.filter((s) => s.flags & 2);
+        const out = [];
+        for (const s of segs) {
+            const vars = this.labels.filter((l) => l.size && l.addr >= s.vaddr && l.addr < s.vaddr + s.size);
+            const start = s.vaddr - (s.vaddr % 16);
+            const lines = [];
+            for (let a = start; a < s.vaddr + s.size && lines.length < rows * 4; a += 16) {
+                const cells = [];
+                let ascii = '';
+                for (let k = 0; k < 16; k++) {
+                    const addr = a + k;
+                    const inside = addr >= s.vaddr && addr < s.vaddr + s.size;
+                    const v = inside ? mem.peek(addr) : null;
+                    cells.push({ v: v === null ? '  ' : hex(v, 2), changed: this.changed.mem.has(addr), start: this.dataNames.has(addr) ? this.dataNames.get(addr).name : null });
+                    ascii += v !== null && v >= 32 && v < 127 ? String.fromCharCode(v) : '·';
+                }
+                lines.push({ addr: hex(a), cells, ascii });
+            }
+            out.push({ name: `segmento de datos en ${hex(s.vaddr)}`, lines, vars: vars.map((v) => ({ name: v.name, addr: hex(v.addr), size: v.size, value: this.varValue(v) })) });
+        }
+        return out;
+    }
+
+    varValue(v) {
+        try {
+            const size = v.size === 1 || v.size === 2 || v.size === 4 ? v.size : 1;
+            const raw = this.proc.mem.read(v.addr, size);
+            const extra = size === 1 && raw >= 32 && raw < 127 ? ` '${String.fromCharCode(raw)}'` : '';
+            return `${hex(raw, size * 2)}h = ${raw}${extra}`;
+        } catch {
+            return '?';
+        }
+    }
+
+    /** La pila: desde ESP hacia arriba, de a 4 bytes, con lo que parece una dirección de vuelta. */
+    stack(max = 12) {
+        const cpu = this.proc.cpu;
+        const out = [];
+        for (let k = 0; k < max; k++) {
+            const a = (cpu.r[4] + k * 4) >>> 0;
+            let v;
+            try {
+                v = this.proc.mem.read(a, 4);
+            } catch {
+                break;
+            }
+            const code = this.entryAt(v);
+            out.push({
+                addr: hex(a),
+                value: hex(v),
+                esp: k === 0,
+                ebp: a === cpu.r[5],
+                note: code ? `vuelta a ${this.placeName(v)}` : null,
+            });
+        }
+        return out;
+    }
+}
+
+function condIndex(mnem) {
+    const map = { o: 0, no: 1, b: 2, c: 2, nae: 2, ae: 3, nb: 3, nc: 3, e: 4, z: 4, ne: 5, nz: 5, be: 6, na: 6, a: 7, nbe: 7, s: 8, ns: 9, p: 10, pe: 10, np: 11, po: 11, l: 12, nge: 12, ge: 13, nl: 13, le: 14, ng: 14, g: 15, nle: 15 };
+    const m = /^j(.+)$/.exec(mnem);
+    if (m && m[1] in map) return map[m[1]];
+    return null;
+}
+
+/** Un renglón de la bitácora, como lo muestra strace: write(1, "Hola\n", 5) = 5 */
+export function logText(l) {
+    const ret = l.ret === null ? '?' : l.ret < 0 ? `${l.ret} (${ERRNO[-l.ret] ?? 'error'})` : String(l.ret);
+    return `${l.name}(${l.args.join(', ')}) = ${ret}`;
+}
+
+const ERRNO = { 2: 'ENOENT: no existe', 9: 'EBADF: número de archivo malo', 14: 'EFAULT: dirección mala', 17: 'EEXIST: ya existe', 22: 'EINVAL: valor inválido', 25: 'ENOTTY: no es una terminal', 29: 'ESPIPE', 38: 'ENOSYS: no existe esa llamada' };

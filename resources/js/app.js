@@ -351,6 +351,8 @@ document.addEventListener('alpine:init', () => {
                 autocomplete: Boolean(config.autocomplete),
                 onChange: (code) => {
                     this.code = code;
+                    // Ensamblador: si el programa cambia a mitad del paso a paso, lo que estaba en pausa ya no es este código.
+                    if (!this.running && (this.asmMode === 'stepping' || this.asmMode === 'waiting')) this.asmStop();
                     // La página se vuelve a dibujar sola mientras se escribe (con una pausa corta).
                     if (isHtml) {
                         clearTimeout(this.renderTimer);
@@ -372,7 +374,7 @@ document.addEventListener('alpine:init', () => {
 
         async run() {
             if (config.language === 'html') return this.renderHtml();
-            if (config.language === 'asm') return this.asmRun();
+            if (config.language === 'asm' || config.language === 'x86') return this.asmRun();
             if (config.game) return this.gameRun();
             if (this.running || config.runnable === false) return;
             this.running = true;
@@ -761,9 +763,20 @@ document.addEventListener('alpine:init', () => {
 
         // ---------------- Ensamblador 8086: el tablero del Gólem (D110)
 
+        // D139: el mismo tablero sirve para Nova (x86 de 32/64 bits): cambia la sesión y quién trabaja.
+        get asmWho() {
+            return config.language === 'x86' ? 'Nova' : 'El Gólem';
+        },
+
         async asmBegin() {
-            const { AsmSession } = await import('./runners/asm8086/session.js');
-            const session = new AsmSession(this.code, { stdin: this.stdin, checks: config.checks ?? '' });
+            let session;
+            if (config.language === 'x86') {
+                const { X86Session } = await import('./runners/x86/session.js');
+                session = new X86Session(this.code, { stdin: this.stdin, checks: config.checks ?? '' });
+            } else {
+                const { AsmSession } = await import('./runners/asm8086/session.js');
+                session = new AsmSession(this.code, { stdin: this.stdin, checks: config.checks ?? '' });
+            }
             asmSessions.set(this.asmId, session);
             this.matches = null;
             this.mismatch = null;
@@ -777,7 +790,7 @@ document.addEventListener('alpine:init', () => {
                 this.asm = null;
                 this.error = true;
                 this.output = `Línea ${problem.line ?? '?'}: ${problem.message}\n(${problem.raw})`;
-                this.status = 'El Gólem no entendió una orden';
+                this.status = config.language === 'x86' ? 'fasm no entendió una orden' : 'El Gólem no entendió una orden';
                 this.asmMode = 'idle';
                 this.editor?.markLine(problem.line);
                 return null;
@@ -801,7 +814,7 @@ document.addEventListener('alpine:init', () => {
             this.running = true;
             this.asmContinuous = true;
             this.asmMode = 'running';
-            this.status = 'El Gólem está trabajando…';
+            this.status = `${this.asmWho} está trabajando…`;
             this.editor?.markLine(null);
             const result = await session.runToEnd(() => this.asmRefresh());
             this.running = false;
@@ -829,7 +842,7 @@ document.addEventListener('alpine:init', () => {
             if (result === 'input') {
                 this.asmMode = 'waiting';
                 this.asmWaiting = session.waiting;
-                this.status = session.waiting === 'line' ? 'El Gólem espera que escribas una línea y Enter' : 'El Gólem espera una tecla';
+                this.status = session.waiting === 'line' ? `${this.asmWho} espera que escribas una línea y Enter` : `${this.asmWho} espera una tecla`;
                 this.$nextTick(() => this.$refs.asmKey?.focus());
                 return;
             }
@@ -853,10 +866,11 @@ document.addEventListener('alpine:init', () => {
             this.editor?.markLine(null);
             const output = session.result();
             this.output = output || '(sin salida)';
-            const end = loop ? 'El Gólem se quedó dando vueltas: el programa no terminó (¿un bucle sin salida?)' : session.endMessage();
+            const end = loop ? `${this.asmWho} se quedó dando vueltas: el programa no terminó (¿un bucle sin salida?)` : session.endMessage();
             this.asmEnd = end;
             this.error = Boolean(end);
-            this.status = end ? 'El Gólem se detuvo con un problema' : `Listo en ${session.machine.steps} órdenes`;
+            const code = this.asm?.exitCode;
+            this.status = end ? `${this.asmWho} se detuvo con un problema` : `Listo en ${session.machine.steps} órdenes${code ? ` · terminó con el código ${code}` : ''}`;
             if (!end && config.expected) {
                 const { describeDifference } = await import('./runners/compare.js');
                 this.mismatch = this.asmDifference(config.expected, output) ?? describeDifference(config.expected, output);
@@ -878,6 +892,22 @@ document.addEventListener('alpine:init', () => {
                 }
             }
             return null;
+        },
+
+        /** D139: «Saltar la rutina»: ejecuta el call entero (el grimorio, por ejemplo) y frena al volver. */
+        async asmStepOver() {
+            const session = asmSessions.get(this.asmId);
+            if (!session?.stepOver || this.asmMode !== 'stepping' || this.running) return;
+            this.running = true;
+            this.asmContinuous = false;
+            const result = await session.stepOver(() => this.asmRefresh());
+            this.running = false;
+            this.asmAfter(session, result, true);
+        },
+
+        /** D139: la bitácora del sistema ya se miró (deja de resaltar lo nuevo). */
+        asmLogSeen() {
+            asmSessions.get(this.asmId)?.markLogSeen?.();
         },
 
         asmSend() {

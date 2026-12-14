@@ -34,7 +34,7 @@
     $isHtml = $language === 'html';
     // Un ejemplo de varios archivos (`dado.h` + su bloque, `dado.c`…): una solapa por archivo (D116). Se ejecuta solo si
     // hay un único archivo del lenguaje del curso (los otros son tablas, configuración o la terminal).
-    $fenced = $files && ! $isHtml && $language !== 'asm' ? \App\Support\CodeFiles::split((string) $code, $language, $name, $extension) : null;
+    $fenced = $files && ! $isHtml && ! in_array($language, ['asm', 'x86'], true) ? \App\Support\CodeFiles::split((string) $code, $language, $name, $extension) : null;
     if ($fenced) {
         $canRun = $canRun && $fenced['run'] !== null;
         $fenced['files'] = array_map(fn ($f) => [
@@ -62,7 +62,7 @@
         'code' => (string) $code, 'stdin' => (string) $stdin, 'expected' => (string) $expected, 'language' => $language,
         'readOnly' => $readOnly, 'runnable' => $canRun, 'tab' => ($showStdin ?? false) ? 'input' : 'output',
         'pyodideUrl' => config('services.pyodide.url'), 'javaRunnerUrl' => config('services.java_runner.url'), 'javaHelpUrl' => $javaHelpUrl, 'timeout' => config('services.pyodide.timeout_ms'),
-        'references' => (object) array_filter($references), 'checks' => ($isHtml || $language === 'asm') && filled($checks) ? (string) $checks : null,
+        'references' => (object) array_filter($references), 'checks' => ($isHtml || in_array($language, ['asm', 'x86'], true)) && filled($checks) ? (string) $checks : null,
         'jsMission' => (object) $jsMission, 'jsHasPage' => $jsHasPage, 'fenced' => $fenced,
         'keep' => $keep ? 'practice:'.auth()->id().':'.$keep : null, 'autocomplete' => $autocomplete, 'game' => $game,
         'gameTest' => $gameTest ? ['events' => (string) ($gameTest['events'] ?? ''), 'checks' => array_values($gameTest['checks'] ?? [])] : null,
@@ -100,7 +100,7 @@
                         <flux:icon name="arrow-down-tray" variant="micro" /> <span class="hidden sm:inline">Bajar</span>
                     </button>
                 @endif
-                @if ($canRun && $language !== 'asm')
+                @if ($canRun && ! in_array($language, ['asm', 'x86'], true))
                     <button type="button" x-on:click="run" x-bind:disabled="running" title="Ejecutar (Ctrl+Enter)"
                         class="{{ $barButton }} bg-primary/15 text-primary-bright hover:bg-primary/25">
                         <flux:icon name="play" variant="micro" /> <span class="hidden sm:inline" x-text="running ? 'Ejecutando…' : '{{ $isHtml ? 'Ver' : ($game ? 'Jugar' : 'Ejecutar') }}'">{{ $isHtml ? 'Ver' : ($game ? 'Jugar' : 'Ejecutar') }}</span>
@@ -146,6 +146,8 @@
             <x-game-board class="border-t border-outline" :name="$name.'.c'" />
         @elseif ($canRun && $language === 'asm')
             <x-asm-board class="border-t border-outline" />
+        @elseif ($canRun && $language === 'x86')
+            <x-x86-board class="border-t border-outline" />
         @elseif ($canRun)
             <x-code-console class="border-t border-outline" />
         @endif

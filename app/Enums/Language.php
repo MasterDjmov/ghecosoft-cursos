@@ -22,6 +22,9 @@ enum Language: string
     case English = 'english';
     // D110: Ensamblador 8086, con el ensamblador y el emulador propios (resources/js/runners/asm8086), en el navegador.
     case Asm = 'asm';
+    // D139: Ensamblador x86 de 32 y 64 bits (fasm), con el ensamblador, la CPU y el Linux de mentira propios
+    // (resources/js/runners/x86), en el navegador.
+    case X86 = 'x86';
     case Other = 'other';
 
     /** Abreviatura para íconos chicos. */
@@ -41,6 +44,7 @@ enum Language: string
             self::Arduino => 'Ino',
             self::English => 'EN',
             self::Asm => 'ASM',
+            self::X86 => 'x86',
             self::C => 'C',
             self::Other => '</>',
         };
@@ -63,6 +67,7 @@ enum Language: string
             self::Arduino => 'Arduino',
             self::English => 'Inglés',
             self::Asm => 'Ensamblador 8086',
+            self::X86 => 'Ensamblador x86 (32/64)',
             self::Other => 'Otro',
         };
     }
@@ -81,7 +86,7 @@ enum Language: string
      */
     public function runsForStudents(): bool
     {
-        return in_array($this, [self::Python, self::Html, self::Sql, self::C, self::Cpp, self::Php, self::Asm, self::JavaScript, self::TypeScript, self::React, self::Csharp], true);
+        return in_array($this, [self::Python, self::Html, self::Sql, self::C, self::Cpp, self::Php, self::Asm, self::X86, self::JavaScript, self::TypeScript, self::React, self::Csharp], true);
     }
 
     /**
@@ -106,7 +111,13 @@ enum Language: string
      */
     public function isSelfChecked(): bool
     {
-        return $this === self::English || $this === self::Asm;
+        return $this === self::English || $this->isAssembler();
+    }
+
+    /** Los ensambladores (D110 y D139): el tablero en vez de la consola, el «Estado esperado» y el abono de la herramienta. */
+    public function isAssembler(): bool
+    {
+        return $this === self::Asm || $this === self::X86;
     }
 
     /**
@@ -129,6 +140,7 @@ enum Language: string
             self::Arduino => 'ino',
             self::Other, self::English => 'txt',
             self::Csharp => 'cs',
+            self::X86 => 'asm',
             default => $this->value,
         };
     }

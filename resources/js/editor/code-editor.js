@@ -76,8 +76,34 @@ const asm8086 = StreamLanguage.define({
     languageData: { commentTokens: { line: ';' } },
 });
 
+// Ensamblador x86 de 32/64 bits con la sintaxis de fasm (D139): registros de 8 a 64 bits, directivas y macros.
+const X86_REGISTERS = /^(e?[abcd]x|[abcd][lh]|e?(si|di|bp|sp)|r([abcd]x|si|di|bp|sp|ip|[89]|1[0-5])[dwb]?|[sd]il|[bs]pl|eip|[c-gs]s)\b/i;
+const X86_KEYWORDS = /^(format|entry|segment|section|readable|writeable|writable|executable|include|macro|end|local|if|else|repeat|while|equ|define|db|dw|dd|dq|du|rb|rw|rd|rq|dup|byte|word|dword|qword|proc|endp|uses|locals|endl|stdcall|ccall|invoke|cinvoke|use16|use32|use64|org|align|label|elf|elf64|pe|pe64|console|gui|binary|executable)\b/i;
+const x86fasm = StreamLanguage.define({
+    name: 'fasm',
+    startState: () => ({ start: true }),
+    token(stream, state) {
+        if (stream.sol()) state.start = true;
+        if (stream.eatSpace()) return null;
+        if (stream.match(/^;.*/)) return 'comment';
+        if (stream.match(/^'(?:[^']|'')*'?/) || stream.match(/^"(?:[^"]|"")*"?/)) return 'string';
+        if (stream.match(/^(0x[0-9a-f]+|[0-9][0-9a-f]*[hbqo]?)\b/i)) return 'number';
+        if (stream.match(X86_REGISTERS)) return 'variableName.standard';
+        if (stream.match(X86_KEYWORDS)) return 'keyword';
+        if (stream.match(/^[a-z_.@?][\w.@?]*:/i)) { state.start = false; return 'variableName.definition'; }
+        if (stream.match(/^[a-z_.@?$][\w.@?]*/i)) {
+            const first = state.start;
+            state.start = false;
+            return first ? 'function' : 'variableName';
+        }
+        stream.next();
+        return 'operator';
+    },
+    languageData: { commentTokens: { line: ';' } },
+});
+
 // C, C++ y Arduino comparten resaltado; los demás lenguajes se ven sin colores por ahora.
-const LANGUAGES = { python: () => python(), c: () => cpp(), cpp: () => cpp(), arduino: () => cpp(), java: () => java(), csharp: () => java(), php: () => php(), html: () => html(), css: () => css(), sql: () => sql(), asm: () => asm8086, javascript: () => javascript(), typescript: () => javascript({ typescript: true }), react: () => javascript({ typescript: true, jsx: true }) };
+const LANGUAGES = { python: () => python(), c: () => cpp(), cpp: () => cpp(), arduino: () => cpp(), java: () => java(), csharp: () => java(), php: () => php(), html: () => html(), css: () => css(), sql: () => sql(), asm: () => asm8086, x86: () => x86fasm, javascript: () => javascript(), typescript: () => javascript({ typescript: true }), react: () => javascript({ typescript: true, jsx: true }) };
 
 // La línea que se ejecuta ahora (el paso a paso del tablero del Gólem, D110).
 const setActiveLine = StateEffect.define();

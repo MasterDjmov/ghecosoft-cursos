@@ -6,7 +6,11 @@ van al final. Material: `/home/djmov/Programas/Cursos/FullCursos/28-Ensamblador-
 partes 1 y 2 están hechas y la 3 casi. La 4 y la 5 están planificadas.
 
 **Estado (2026-12-14):** fase 1 cerrada: el docente respondió las preguntas (§ 8) y la historia está en
-[historias/ensamblador-32-64.md](historias/ensamblador-32-64.md). Sigue la fase 2 (el emulador de 32 bits con Linux).
+[historias/ensamblador-32-64.md](historias/ensamblador-32-64.md). **Fase 2 hecha, a probar:** nuestro fasm
+(`resources/js/runners/x86/`: los 70 programas de Linux de la parte 1 salen byte a byte iguales a fasm2 y dan su salida),
+la CPU de 32 bits, el Linux de mentira con la bitácora, el tablero de Nova (`<x-x86-board>`) y la herramienta libre
+*Herramientas → La Forja* (`X86Tool`, que se adelantó de la fase 3). Sigue la fase 3 (el Windows de 32 bits), con el OK
+del docente.
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,
@@ -124,8 +128,8 @@ borrar otro disco por error y cómo probarlo antes en QEMU). Se cierra con «Con
 | Fase | Qué | Se prueba con |
 |---|---|---|
 | 1 | Este documento y la historia (§ 5); las respuestas del docente | su lectura |
-| 2 | Ensamblador fasm, CPU de 32 bits y Linux de mentira; el tablero nuevo | `probar-material.mjs`: los programas de Linux de la parte 1 |
-| 3 | El Windows de 32 bits de mentira (consola y MessageBox); la herramienta libre *Herramientas → La Forja* | los programas de Windows de la parte 1 |
+| 2 ✓ | Ensamblador fasm, CPU de 32 bits y Linux de mentira; el tablero nuevo y la herramienta libre *Herramientas → La Forja* | `probar-material.mjs`: los programas de Linux de la parte 1 (70/70, byte a byte); `probar-tablero.mjs` en Chrome |
+| 3 | El Windows de 32 bits de mentira (consola y MessageBox) | los programas de Windows de la parte 1 |
 | 4 | Clase 0 y R01 en `cursos/ensamblador-32-64/` | `probar-curso` + `app:simulate-course` |
 | 5 | La CPU de 64 bits, las dos convenciones con sus fallas reales; R02 | la parte 2 del material |
 | 6 | Las bibliotecas, las ventanas y los ganchos de mentira (interceptar, inyectar en un proceso propio dentro del emulador, leer un binario); R03 | la parte 3 |

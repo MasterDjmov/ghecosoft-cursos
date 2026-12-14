@@ -58,6 +58,7 @@ use App\Livewire\Student\Stables;
 use App\Livewire\Student\Universe as StudentUniverse;
 use App\Livewire\Student\Workshop as StudentWorkshop;
 use App\Livewire\Student\Worlds;
+use App\Livewire\Student\X86Tool;
 use Illuminate\Support\Facades\Route;
 
 // Portada pública (a quien ya entró lo manda a su inicio).
@@ -123,6 +124,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::livewire('herramientas/tabla-ascii', AsciiTool::class)->name('student.ascii');
     Route::livewire('herramientas/ejecutor-java', StudentJavaRunner::class)->name('student.java-runner');
     Route::livewire('herramientas/golem-8086', AsmTool::class)->name('student.asm-tool');
+    Route::livewire('herramientas/la-forja', X86Tool::class)->name('student.x86-tool');
     Route::livewire('herramientas/caja-de-la-feria', JsTool::class)->name('student.js-tool');
     Route::livewire('herramientas/taller-de-vex', ReactTool::class)->name('student.react-tool');
     Route::livewire('herramientas/arcadia', GameTool::class)->name('student.game-tool');

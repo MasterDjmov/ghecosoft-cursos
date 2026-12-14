@@ -1,0 +1,149 @@
+{{-- Los paneles del tablero de Nova (D139): qué hizo la última orden, registros y banderas, consola, memoria, pila,
+     la bitácora del sistema y el camino. Se usan dos veces: en el tablero y en la ventana flotante (cada una con su pestaña). --}}
+@props(['dock' => false])
+@php
+    $p = $dock ? 'asmDockPanel' : 'asmPanel';
+    $t = $dock ? 'dock-' : '';
+@endphp
+{{-- Qué hizo la última orden, en criollo --}}
+<div x-show="asm?.explain && {{ $p }} !== 'input'" x-cloak class="mb-3 rounded-md border border-cyan-400/40 bg-cyan-400/5 px-3 py-2 text-xs" data-test="{{ $t }}x86-explain">
+    <div class="mb-1 flex flex-wrap items-start gap-2">
+        <p class="text-ink-muted">La última orden: <code class="font-mono text-cyan-300" x-text="asm?.explain?.text"></code>
+            <span x-show="asm?.explain?.library" class="text-ink-muted" x-text="` (adentro de ${asm?.explain?.library})`"></span></p>
+        <button type="button" x-on:click="asmTech = ! asmTech" class="ms-auto shrink-0 cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-semibold transition"
+            x-bind:class="asmTech ? 'border-secondary/50 bg-secondary/20 text-secondary-bright' : 'border-cyan-400/70 bg-cyan-400/10 text-cyan-300 hover:bg-cyan-400/20'" data-test="{{ $t }}x86-tech-toggle">
+            <span x-text="asmTech ? 'Ocultar el código máquina' : 'Código máquina'">Código máquina</span>
+        </button>
+    </div>
+    <p class="mb-1 flex items-start gap-1.5 text-ink" x-show="asm?.explain?.flow">
+        <span class="font-mono" x-bind:class="asm?.explain?.flow?.jumped ? 'text-secondary-bright' : 'text-ink-muted'" x-text="asm?.explain?.flow?.jumped ? '↪' : '↓'"></span>
+        <span x-text="asm?.explain?.flow?.text"></span>
+    </p>
+    <ul class="flex flex-col gap-0.5 font-mono text-[11px] text-ink">
+        <template x-for="r in asm?.explain?.regs ?? []" :key="r.name">
+            <li><span class="text-cyan-300" x-text="r.name"></span>: <span x-text="r.from"></span>h → <span class="font-semibold" x-text="r.to"></span>h</li>
+        </template>
+        <template x-for="c in asm?.explain?.writes ?? []" :key="'w' + c.address">
+            <li class="text-yellow-300">escribió en <span x-text="c.name ?? c.address + 'h'"></span>: <span x-text="c.from"></span>h → <span class="font-semibold" x-text="c.value"></span>h</li>
+        </template>
+        <template x-for="(c, i) in asm?.explain?.calls ?? []" :key="'c' + i">
+            <li class="text-success">le pidió al sistema: <span x-text="c"></span></li>
+        </template>
+        <li x-show="asm?.explain?.printed" class="text-success">escribió en la consola</li>
+        <li x-show="asm?.explain?.flags?.length" class="text-ink-muted" x-text="'banderas: ' + (asm?.explain?.flags ?? []).join(' · ')"></li>
+        <li x-show="asm?.explain && ! asm.explain.flow && ! asm.explain.regs.length && ! asm.explain.writes.length && ! asm.explain.calls.length && ! asm.explain.printed && ! asm.explain.flags.length" class="text-ink-muted">no cambió nada a la vista (solo avanzó EIP)</li>
+    </ul>
+    <p x-show="asmTech && asm?.explain?.bytes" x-cloak class="mt-2 border-t border-cyan-400/20 pt-2 font-mono text-[11px] text-ink" data-test="{{ $t }}x86-bytes">
+        en <span x-text="asm?.explain?.address"></span>h, el código máquina: <span class="rounded bg-surface-high px-1 text-yellow-300" x-text="asm?.explain?.bytes"></span>
+        <span class="font-sans text-ink-muted">· los mismos bytes que arma fasm; los números van al final, con el byte bajo primero (little endian)</span>
+    </p>
+</div>
+
+{{-- Registros (las luces del guantelete) y banderas --}}
+<div x-show="asm && {{ $p }} === 'registers'" x-cloak class="flex flex-col gap-3" data-test="{{ $t }}x86-registers">
+    <p x-show="asm?.where" class="font-mono text-[11px] text-ink-muted">ahora adentro de <span class="text-secondary-bright" x-text="asm?.where"></span></p>
+    <div class="grid grid-cols-1 gap-1.5 @md:grid-cols-2 @3xl:grid-cols-3">
+        <template x-for="r in asm?.registers ?? []" :key="r.name">
+            <button type="button" x-on:click="asmReg = asmReg === r.name ? null : r.name" title="Tocá para verlo en decimal y en binario"
+                class="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-start font-mono text-xs transition-colors duration-300"
+                x-bind:class="[r.changed ? 'bg-cyan-300 text-black' : 'bg-surface-high text-ink', asmReg === r.name ? 'ring-2 ring-secondary-bright' : '']">
+                <span class="opacity-70" x-text="r.name"></span>
+                <span class="truncate text-[10px] opacity-60" x-text="r.parts"></span>
+                <span class="font-semibold" x-text="r.value"></span>
+            </button>
+        </template>
+    </div>
+    <template x-for="r in (asm?.registers ?? []).filter((r) => r.name === asmReg)" :key="r.name">
+        <div class="rounded-md border border-secondary/40 bg-secondary/5 px-3 py-2 font-mono text-xs text-ink">
+            <p><span class="text-secondary-bright" x-text="r.name"></span> = <span x-text="r.value"></span>h = <span x-text="r.dec"></span> en decimal<span x-show="r.signed < 0" x-text="` (con signo: ${r.signed})`"></span></p>
+            <p class="mt-1 break-all">binario: <span x-text="r.bin"></span></p>
+            <p class="mt-0.5 text-[11px] text-ink-muted" x-text="r.parts"></p>
+        </div>
+    </template>
+    <div class="flex flex-wrap gap-1.5">
+        <template x-for="f in asm?.flags ?? []" :key="f.name">
+            <button type="button" x-on:click="asmFlag = asmFlag === f.name ? null : f.name"
+                class="rounded-md px-2 py-1 font-mono text-xs transition-colors duration-300"
+                x-bind:class="[f.changed ? 'bg-yellow-400 text-black' : (f.value ? 'bg-primary/25 text-primary-bright' : 'bg-surface-high text-ink-muted'), asmFlag === f.name ? 'ring-2 ring-secondary-bright' : '']">
+                <span x-text="f.name"></span> <span class="font-semibold" x-text="f.value"></span>
+            </button>
+        </template>
+        <span class="self-center font-mono text-[11px] text-ink-muted" x-text="`EFLAGS = ${asm?.eflags}h`"></span>
+    </div>
+    <template x-for="f in (asm?.flags ?? []).filter((f) => f.name === asmFlag)" :key="f.name">
+        <p class="text-xs text-ink"><span class="font-mono text-secondary-bright" x-text="f.name"></span>: <span x-text="f.info"></span></p>
+    </template>
+</div>
+
+{{-- La consola (stdout y stderr, con sus colores) --}}
+<div x-show="asm && {{ $p }} === 'screen'" x-cloak data-test="{{ $t }}x86-console">
+    <pre class="min-h-16 overflow-x-auto rounded-md bg-black p-3 font-mono text-sm leading-snug whitespace-pre-wrap text-slate-200" x-html="asm?.consoleHtml || ''"></pre>
+    <p class="mt-1 text-xs text-ink-muted" x-show="asm && ! asm.consoleHtml">Todavía no mostró nada.</p>
+</div>
+
+{{-- La memoria: los segmentos de datos, con los nombres de las variables --}}
+<div x-show="asm && {{ $p }} === 'memory'" x-cloak class="flex flex-col gap-3" data-test="{{ $t }}x86-memory">
+    <template x-for="seg in asm?.memory ?? []" :key="seg.name">
+        <div class="flex flex-col gap-2">
+            <p class="text-xs text-ink-muted" x-text="seg.name"></p>
+            <div class="flex flex-wrap gap-1.5" x-show="seg.vars.length">
+                <template x-for="v in seg.vars" :key="v.name">
+                    <span class="rounded bg-surface-high px-1.5 py-0.5 font-mono text-[11px] text-ink"><span class="text-secondary-bright" x-text="v.name"></span> <span class="text-ink-muted" x-text="`(${v.addr}h, ${['', 'byte', 'word', '', 'dword'][v.size] || v.size + ' bytes'})`"></span> = <span x-text="v.value"></span></span>
+                </template>
+            </div>
+            <div class="overflow-x-auto font-mono text-[11px] leading-5">
+                <template x-for="row in seg.lines" :key="row.addr">
+                    <div class="flex gap-2 whitespace-nowrap">
+                        <span class="text-ink-muted" x-text="row.addr"></span>
+                        <span class="flex gap-1">
+                            <template x-for="(c, i) in row.cells" :key="i">
+                                <span x-bind:class="c.changed ? 'rounded bg-yellow-400 text-black' : (c.start ? 'text-secondary-bright' : 'text-ink')" x-bind:title="c.start" x-text="c.v"></span>
+                            </template>
+                        </span>
+                        <span class="text-ink-muted" x-text="row.ascii"></span>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </template>
+    <p class="text-xs text-ink-muted" x-show="asm && ! (asm.memory ?? []).length">El programa no tiene segmento de datos (segment readable writeable).</p>
+</div>
+
+{{-- La pila --}}
+<div x-show="asm && {{ $p }} === 'stack'" x-cloak class="font-mono text-xs" data-test="{{ $t }}x86-stack">
+    <p class="mb-2 font-sans text-xs text-ink-muted">Arriba de todo, lo último que se apiló (donde apunta ESP). La pila crece hacia las direcciones bajas.</p>
+    <template x-for="s in asm?.stack ?? []" :key="s.addr">
+        <div class="flex items-center gap-3 rounded px-2 py-0.5" x-bind:class="s.esp ? 'bg-primary/15' : ''">
+            <span class="w-20 text-ink-muted" x-text="s.addr"></span>
+            <span class="text-ink" x-text="s.value"></span>
+            <span class="text-[11px] text-primary-bright" x-show="s.esp">← ESP</span>
+            <span class="text-[11px] text-secondary-bright" x-show="s.ebp">← EBP</span>
+            <span class="text-[11px] text-ink-muted" x-show="s.note" x-text="s.note"></span>
+        </div>
+    </template>
+</div>
+
+{{-- La bitácora del sistema: cada pedido que cruzó al anillo 0, como lo muestra strace --}}
+<div x-show="asm && {{ $p }} === 'system'" x-cloak data-test="{{ $t }}x86-system" x-effect="if ({{ $p }} === 'system') asmLogSeen()">
+    <p class="mb-2 text-xs text-ink-muted">Cada vez que el programa le pide algo al sistema (int 0x80), queda anotado acá: qué pidió y qué le contestó. Es lo que muestra <code>strace</code> en Linux.</p>
+    <ol class="flex flex-col gap-0.5 font-mono text-[11px]">
+        <template x-for="(l, i) in asm?.log ?? []" :key="i">
+            <li x-bind:class="l.fresh ? 'text-success' : 'text-ink'" x-text="l.text"></li>
+        </template>
+    </ol>
+    <p class="text-xs text-ink-muted" x-show="asm && ! (asm.log ?? []).length">Todavía no le pidió nada al sistema.</p>
+</div>
+
+{{-- El camino: las últimas órdenes del paso a paso --}}
+<div x-show="asm && {{ $p }} === 'flow'" x-cloak class="font-mono text-[11px]" data-test="{{ $t }}x86-flow">
+    <template x-for="s in asm?.trail ?? []" :key="s.n">
+        <div class="flex gap-2">
+            <span class="w-8 text-end text-ink-muted" x-text="s.n"></span>
+            <span class="w-12 text-ink-muted" x-text="s.line ? `L${s.line}` : '·'"></span>
+            <span class="text-ink" x-text="s.text"></span>
+            <span class="text-ink-muted" x-show="s.where" x-text="`(${s.where})`"></span>
+            <span class="text-secondary-bright" x-show="s.jump" x-text="`↪ ${s.jump}`"></span>
+        </div>
+    </template>
+    <p class="font-sans text-xs text-ink-muted" x-show="asm && ! (asm.trail ?? []).length">Con Paso a paso, acá queda el camino que hizo el programa.</p>
+</div>

@@ -1,0 +1,144 @@
+{{-- El tablero de Nova (D139): la consola del ensamblador x86 de 32/64 bits. Vive dentro de un x-data="codeRunner(...)"
+     y usa el mismo estado que el tablero del Gólem (asm, asmMode, asmError, output, status…): cambia la sesión
+     (runners/x86/session.js) y lo que se ve: registros de 32 bits, banderas, consola, memoria, pila y la bitácora del sistema. --}}
+@php
+    $btn = 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-40';
+    $tab = '-mb-px border-b-2 px-2.5 py-2 text-xs font-medium whitespace-nowrap transition';
+    $tabs = ['registers' => 'Registros · banderas', 'screen' => 'Consola', 'memory' => 'Memoria', 'stack' => 'Pila', 'system' => 'Sistema', 'flow' => 'Camino'];
+@endphp
+<div {{ $attributes->class('@container flex flex-col bg-[#04070f]') }} data-test="x86-board">
+    <div class="flex flex-wrap items-center gap-1.5 border-b border-outline/60 px-2 py-1.5"
+        x-init="let below = false, near = false;
+            const update = () => { asmNear = near; asmDock = below && near };
+            new IntersectionObserver(([e]) => { below = ! e.isIntersecting && e.boundingClientRect.top > 0; update() }).observe($el);
+            new IntersectionObserver(([e]) => { near = e.isIntersecting; update() }).observe($el.closest('[x-data]') ?? $el)">
+        <button type="button" x-on:click="asmRun" x-bind:disabled="running" class="{{ $btn }} bg-primary/15 text-primary-bright hover:bg-primary/25" data-test="x86-run">
+            <flux:icon name="play" variant="micro" /> <span x-text="asmMode === 'stepping' ? 'Seguir hasta el final' : 'Ejecutar'">Ejecutar</span>
+        </button>
+        <button type="button" x-on:click="asmStep" x-bind:disabled="running || asmMode === 'waiting'" class="{{ $btn }} bg-warning/15 text-warning hover:bg-warning/25" data-test="x86-step"
+            title="Ejecuta una sola orden y muestra qué cambió">
+            <flux:icon name="forward" variant="micro" /> <span x-text="asmMode === 'stepping' ? 'Una orden más' : 'Paso a paso'">Paso a paso</span>
+        </button>
+        <button type="button" x-on:click="asmStepOver" x-show="asmMode === 'stepping' && asm?.canStepOver" x-cloak x-bind:disabled="running" class="{{ $btn }} bg-secondary/15 text-secondary-bright hover:bg-secondary/25" data-test="x86-step-over"
+            title="Ejecuta la rutina entera del call (por ejemplo, la del grimorio) y frena al volver">
+            <flux:icon name="arrow-uturn-right" variant="micro" /> Saltar la rutina
+        </button>
+        <button type="button" x-on:click="asmStop" x-show="asmMode !== 'idle'" x-cloak class="{{ $btn }} text-ink-muted hover:bg-surface-high hover:text-ink" data-test="x86-stop">
+            <flux:icon name="stop" variant="micro" /> <span x-text="running ? 'Pausar' : 'Reiniciar'">Reiniciar</span>
+        </button>
+        <span class="ms-auto truncate ps-2 font-mono text-[11px]" x-bind:class="error ? 'text-danger' : 'text-ink-muted'" x-text="status"></span>
+        <button type="button" x-on:click="asmDockPinned = ! asmDockPinned; asmDockOpen = false" class="{{ $btn }} border border-outline text-ink-muted hover:text-ink"
+            x-bind:class="asmDockPinned && 'border-primary/60 text-primary-bright'" x-bind:aria-pressed="asmDockPinned" data-test="x86-dock-pin"
+            title="Sacar el tablero a una ventana flotante, para ir paso a paso mirando el código">
+            <flux:icon name="arrow-top-right-on-square" variant="micro" /> <span x-text="asmDockPinned ? 'Quitar flotante' : 'Flotante'">Flotante</span>
+        </button>
+    </div>
+
+    {{-- La ventana flotante: los mismos botones, la línea que sigue y los registros que acaban de cambiar. --}}
+    <template x-teleport="body">
+    <div x-show="asmDock || (asmDockPinned && asmNear)" x-cloak x-transition.opacity
+        class="fixed inset-x-2 bottom-2 z-40 mx-auto flex max-w-3xl flex-col gap-1.5 rounded-xl border border-cyan-400/40 bg-[#04070f]/95 p-2 shadow-2xl shadow-black/60 backdrop-blur sm:inset-x-4"
+        x-bind:class="asmDockOpen && 'lg:inset-x-auto lg:end-3 lg:top-20 lg:bottom-3 lg:w-[27rem] lg:max-w-none'" data-test="x86-dock">
+        <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" x-on:click="asmRun" x-bind:disabled="running" class="{{ $btn }} bg-primary/15 text-primary-bright hover:bg-primary/25">
+                <flux:icon name="play" variant="micro" /> <span x-text="asmMode === 'stepping' ? 'Seguir hasta el final' : 'Ejecutar'">Ejecutar</span>
+            </button>
+            <button type="button" x-on:click="asmStep" x-bind:disabled="running || asmMode === 'waiting'" class="{{ $btn }} bg-warning/15 text-warning hover:bg-warning/25">
+                <flux:icon name="forward" variant="micro" /> <span x-text="asmMode === 'stepping' ? 'Una orden más' : 'Paso a paso'">Paso a paso</span>
+            </button>
+            <button type="button" x-on:click="asmStepOver" x-show="asmMode === 'stepping' && asm?.canStepOver" x-cloak x-bind:disabled="running" class="{{ $btn }} bg-secondary/15 text-secondary-bright hover:bg-secondary/25">
+                <flux:icon name="arrow-uturn-right" variant="micro" /> Saltar la rutina
+            </button>
+            <button type="button" x-on:click="asmStop" x-show="asmMode !== 'idle'" x-cloak class="{{ $btn }} text-ink-muted hover:bg-surface-high hover:text-ink">
+                <flux:icon name="stop" variant="micro" /> <span x-text="running ? 'Pausar' : 'Reiniciar'">Reiniciar</span>
+            </button>
+            <span class="font-mono text-[11px] text-warning" x-show="asm?.line" x-cloak x-text="`línea ${asm?.line}`"></span>
+            <span class="ms-auto min-w-0 truncate font-mono text-[11px]" x-bind:class="error ? 'text-danger' : 'text-ink-muted'" x-text="status"></span>
+            <button type="button" x-on:click="asmDockOpen = ! asmDockOpen" class="{{ $btn }} border border-outline text-ink-muted hover:text-ink">
+                <flux:icon name="chevron-up" variant="micro" class="transition" x-bind:class="asmDockOpen && 'rotate-180'" />
+                <span x-text="asmDockOpen ? 'Menos' : 'Más'">Más</span>
+            </button>
+            <button type="button" x-show="asmDockPinned" x-cloak x-on:click="asmDockPinned = false; asmDockOpen = false" class="{{ $btn }} text-ink-muted hover:bg-surface-high hover:text-ink" aria-label="Cerrar la ventana flotante">
+                <flux:icon name="x-mark" variant="micro" />
+            </button>
+        </div>
+        <div x-show="asmDockOpen" x-cloak class="flex min-h-0 flex-1 flex-col">
+            <div class="flex items-center gap-1 overflow-x-auto border-b border-outline/60 [scrollbar-width:none]" role="tablist">
+                @foreach ($tabs as $key => $label)
+                    <button type="button" role="tab" x-on:click="asmDockPanel = '{{ $key }}'" x-bind:aria-selected="asmDockPanel === '{{ $key }}'" class="{{ $tab }}"
+                        x-bind:class="asmDockPanel === '{{ $key }}' ? 'border-cyan-300 text-ink' : 'border-transparent text-ink-muted hover:text-ink'">{{ \Illuminate\Support\Str::before($label, ' ·') }}</button>
+                @endforeach
+            </div>
+            <div class="@container max-h-[45vh] overflow-y-auto pt-2 lg:max-h-none lg:flex-1">
+                <x-x86-board-panels dock />
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11px]" x-show="asm && ! asmDockOpen" x-cloak>
+            <template x-for="r in (asm?.registers ?? []).filter((r) => r.name !== 'EIP')" :key="r.name">
+                <span x-bind:class="r.changed ? 'text-cyan-300' : 'text-ink-muted'"><span x-text="r.name"></span>=<span x-text="r.value"></span></span>
+            </template>
+            <template x-for="f in (asm?.flags ?? []).filter((f) => ['ZF', 'SF', 'CF', 'OF'].includes(f.name))" :key="f.name">
+                <span x-bind:class="f.changed ? 'text-warning' : 'text-ink-muted'"><span x-text="f.name"></span>=<span x-text="f.value"></span></span>
+            </template>
+        </div>
+        <p class="truncate font-mono text-[11px] text-ink" x-show="asm?.next && ! asmDockOpen && asmMode === 'stepping'" x-cloak x-text="`sigue: ${asm?.next}`"></p>
+    </div>
+    </template>
+
+    {{-- El error de fasm, con su criatura, el mensaje en criollo y el real --}}
+    <div x-show="asmError" x-cloak class="flex items-start gap-3 border-b border-danger/30 bg-danger/10 px-3 py-2.5 text-sm" data-test="x86-error">
+        <flux:icon name="bug-ant" class="mt-0.5 size-5 shrink-0 text-danger" />
+        <div class="min-w-0">
+            <p class="font-medium text-danger">
+                <span x-text="{ slime: 'Un slime', goblin: 'Un goblin', skeleton: 'Un esqueleto', orc: 'Un orco', ogre: 'Un ogro', troll: 'Un troll' }[asmError?.creature] ?? 'Un slime'"></span>
+                <span x-show="asmError?.line" x-text="`en la línea ${asmError?.line}`"></span>
+                <span x-show="asmError?.file" x-text="`en ${asmError?.file}`"></span>
+            </p>
+            <p class="text-ink" x-text="asmError?.message"></p>
+            <p class="mt-1 font-mono text-[11px] text-ink-muted" x-show="asmError?.raw" x-text="asmError?.raw"></p>
+            <p class="mt-0.5 font-mono text-[11px] text-ink-muted" x-show="asmError?.real" x-text="`fasm: ${asmError?.real}`"></p>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-1 overflow-x-auto border-b border-outline/60 px-2 [scrollbar-width:none]" role="tablist">
+        @foreach ($tabs as $key => $label)
+            <button type="button" role="tab" x-on:click="asmPanel = '{{ $key }}'" x-bind:aria-selected="asmPanel === '{{ $key }}'" class="{{ $tab }}"
+                x-bind:class="asmPanel === '{{ $key }}' ? 'border-cyan-300 text-ink' : 'border-transparent text-ink-muted hover:text-ink'" data-test="x86-tab-{{ $key }}">
+                <span class="relative">{{ $label }}
+                    <span class="absolute -end-2 -top-1 flex size-2" x-show="asm?.pulse?.['{{ $key }}'] && asmPanel !== '{{ $key }}'" x-cloak>
+                        <span class="absolute inline-flex size-full animate-ping rounded-full bg-cyan-300 opacity-75 [animation-iteration-count:4]"></span>
+                        <span class="relative inline-flex size-2 rounded-full bg-cyan-300"></span>
+                    </span>
+                </span>
+            </button>
+        @endforeach
+        <button type="button" role="tab" x-on:click="asmPanel = 'input'" x-bind:aria-selected="asmPanel === 'input'" class="{{ $tab }} flex items-center gap-1.5"
+            x-bind:class="asmPanel === 'input' ? 'border-cyan-300 text-ink' : 'border-transparent text-ink-muted hover:text-ink'">
+            Entrada <span class="size-1.5 rounded-full bg-primary-bright" x-show="stdin.trim() !== ''" x-cloak></span>
+        </button>
+    </div>
+
+    <div class="p-3">
+        <p class="text-xs text-ink-muted" x-show="! asm && ! asmError && output === null">
+            Tocá <strong class="text-ink">Ejecutar</strong> para correr todo el programa, o <strong class="text-warning">Paso a paso</strong> para ver
+            cómo cada orden prende las luces del guantelete de Nova (los registros). Corre acá, en un Linux de mentira: lo que escribís también ensambla con fasm en tu compu.
+        </p>
+
+        <x-x86-board-panels />
+
+        <div x-show="asmPanel === 'input'" x-cloak>
+            <textarea x-model="stdin" rows="3" spellcheck="false" aria-label="Entrada"
+                class="w-full rounded-md border border-outline bg-surface-lowest p-2 font-mono text-sm text-ink focus:ring-2 focus:ring-accent focus:outline-none"></textarea>
+            <p class="text-xs text-ink-muted">Lo que el programa va a leer del teclado (con read): una línea por renglón. Si se acaba, Nova te lo pide.</p>
+        </div>
+
+        <form x-show="asmMode === 'waiting'" x-cloak class="mt-3 flex items-center gap-2 rounded-md border border-warning/40 bg-warning/10 p-2" x-on:submit.prevent="asmSend" data-test="x86-input">
+            <flux:icon name="key" variant="micro" class="text-warning" />
+            <span class="text-xs text-warning">Escribí y apretá Enter:</span>
+            <input x-ref="asmKey" x-model="asmKey" class="min-w-0 flex-1 rounded border border-outline bg-surface-lowest px-2 py-1 font-mono text-sm text-ink">
+        </form>
+
+        <p class="mt-2 text-xs text-danger" x-show="asmEnd" x-cloak x-text="asmEnd"></p>
+        <p class="mt-2 text-xs text-success" x-show="matches === true" x-cloak>✓ Coincide con lo esperado.</p>
+    </div>
+</div>

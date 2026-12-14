@@ -1,0 +1,191 @@
+// Prueba en Chrome del tablero de Nova y de La Forja (D139, fase 2), sin ventana y contra la plataforma local:
+//   php artisan serve --port=8123   (con los assets compilados)
+//   node scripts/asm3264/probar-tablero.mjs [carpeta-para-capturas]
+// Entra como admin a Herramientas → La Forja, ejecuta los ejemplos, va paso a paso, salta la rutina, mira la memoria,
+// la pila y la bitácora del sistema, le da entrada por teclado y provoca un error de ensamblado y un segfault.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import WebSocket from 'ws';
+
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8123';
+const shots = process.argv[2];
+if (shots) fs.mkdirSync(shots, { recursive: true });
+const work = fs.mkdtempSync(path.join(process.env.TMPDIR ?? '/tmp', 'forja-'));
+const chrome = spawn(process.env.CHROME ?? '/usr/bin/google-chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${path.join(work, 'perfil')}`, '--no-first-run', '--window-size=1400,1100', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const wsUrl = await new Promise((resolve, reject) => {
+    chrome.stderr.on('data', (d) => { const m = String(d).match(/ws:\/\/[^\s]+/); if (m) resolve(m[0]); });
+    setTimeout(() => reject(new Error('Chrome no arrancó')), 15000);
+});
+const browser = new WebSocket(wsUrl);
+await new Promise((r) => browser.on('open', r));
+let id = 0;
+const pending = new Map();
+const errors = [];
+browser.on('message', (m) => {
+    const d = JSON.parse(m);
+    if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); }
+    if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text);
+});
+const send = (method, params = {}, sessionId) => new Promise((r) => { const i = ++id; pending.set(i, r); browser.send(JSON.stringify({ id: i, method, params, sessionId })); });
+const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
+const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
+const page = (method, params) => send(method, params, sessionId);
+await page('Page.enable');
+await page('Runtime.enable');
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const js = async (expression) => {
+    const answer = await page('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (answer.result?.exceptionDetails) throw new Error(`${expression}\n${answer.result.exceptionDetails.exception?.description}`);
+    return answer.result.result?.value;
+};
+const until = async (expression, ms = 20000) => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+        if (await js(expression).catch(() => false)) return;
+        await sleep(150);
+    }
+    throw new Error(`No se cumplió: ${expression}`);
+};
+const go = async (url) => {
+    await page('Page.navigate', { url: BASE + url });
+    await sleep(300);
+    await until('document.readyState === "complete"');
+    await sleep(500);
+};
+const shot = async (name) => {
+    if (!shots) return;
+    await js(`(${BOARD})?.querySelector("[data-test=x86-tab-registers]")?.scrollIntoView({ block: 'start' })`).catch(() => {});
+    await sleep(200);
+    const { result } = await page('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+    fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from(result.data, 'base64'));
+};
+
+let fails = 0;
+const check = (name, got, want = true) => {
+    const ok = want instanceof RegExp ? want.test(String(got)) : JSON.stringify(got) === JSON.stringify(want);
+    if (!ok) fails++;
+    console.log(`${ok ? '✓' : '✗'} ${name}${ok ? '' : `: dio ${JSON.stringify(got)}, se esperaba ${want instanceof RegExp ? want : JSON.stringify(want)}`}`);
+};
+
+// El tablero visible (el del ejemplo abierto) y sus datos de Alpine.
+const BOARD = '[...document.querySelectorAll("[data-test=x86-board]")].find((b) => b.offsetParent)';
+const data = (expr) => js(`(() => { const d = Alpine.$data(${BOARD}); return ${expr}; })()`);
+const click = (test) => js(`(${BOARD}).querySelector("[data-test=${test}]").click()`);
+const idle = async () => { await sleep(200); await until(`!Alpine.$data(${BOARD}).running && ["done", "idle", "waiting", "stepping"].includes(Alpine.$data(${BOARD}).asmMode) && (Alpine.$data(${BOARD}).asm || Alpine.$data(${BOARD}).asmError)`, 30000); };
+const setCode = (code) => js(`(() => { const d = Alpine.$data(${BOARD}); d.editor.setDoc(${JSON.stringify(code)}); })()`);
+
+try {
+    await go('/login');
+    await until('document.querySelector("input[type=password]")');
+    await js(`(() => { const set = (s, v) => { const f = document.querySelector(s); f.value = v; f.dispatchEvent(new Event('input', { bubbles: true })); }; set('input[name=username], input[type=text], input[name=email]', 'admin'); set('input[type=password]', 'admin123'); document.querySelector('form button[type=submit]').click(); })()`);
+    await until('!location.pathname.includes("login")');
+
+    await go('/herramientas/la-forja');
+    await until(`window.Alpine && ${BOARD}`);
+    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 4);
+
+    // 1. Hola: ejecutar de un tirón.
+    await click('x86-run');
+    await idle();
+    check('Hola: sale el saludo en la consola', await data('d.asm?.consoleHtml ?? ""'), /Nova/);
+    check('Hola: sin error', await data('d.asmError'), null);
+    check('Hola: la bitácora anota write y exit', await data('(d.asm?.log ?? []).map((l) => l.text).join(" | ")'), /write[\s\S]*exit/);
+    await shot('1-hola');
+
+    // 2. Grimorio: paso a paso y «Saltar la rutina».
+    await js('document.querySelector("[data-test=x86-example-grimorio]").click()');
+    await sleep(400);
+    await click('x86-step');
+    await until(`Alpine.$data(${BOARD}).asmMode === "stepping"`);
+    await click('x86-step');
+    await sleep(100);
+    check('paso a paso: explica la orden', await data('!!d.asm?.explain'), true);
+    let saltos = 0;
+    for (let i = 0; i < 40 && !(await data('d.asm?.canStepOver')); i++) { await click('x86-step'); await sleep(60); }
+    if (await data('d.asm?.canStepOver')) {
+        const antes = await data('d.asm.line');
+        await click('x86-step-over');
+        await idle();
+        saltos = 1;
+        check('«Saltar la rutina» sigue en la línea de abajo', await data('d.asm.line') > antes, true);
+    }
+    check('el grimorio tiene un call para saltar', saltos, 1);
+    await shot('2-grimorio-paso');
+
+    // 3. Registros: la memoria muestra las variables.
+    await js('document.querySelector("[data-test=x86-example-registros]").click()');
+    await sleep(400);
+    await click('x86-run');
+    await idle();
+    check('Registros: la memoria tiene variables', await data('(d.asm?.memory ?? []).flatMap((s) => s.vars ?? []).length > 0'), true);
+    await click('x86-tab-memory');
+    await shot('3-registros-memoria');
+
+    // 4. Pila.
+    await js('document.querySelector("[data-test=x86-example-pila]").click()');
+    await sleep(400);
+    await click('x86-step');
+    for (let i = 0; i < 6; i++) { await click('x86-step'); await sleep(60); }
+    check('Pila: la pila tiene filas', await data('(d.asm?.stack ?? []).length > 0'), true);
+    await click('x86-tab-stack');
+    await shot('4-pila');
+
+    // 5. Entrada por teclado: read bloquea y espera.
+    await setCode(`format ELF executable 3
+entry inicio
+segment readable executable
+inicio:
+    mov eax, 3
+    mov ebx, 0
+    mov ecx, buf
+    mov edx, 16
+    int 0x80
+    mov edx, eax
+    mov eax, 4
+    mov ebx, 1
+    mov ecx, buf
+    int 0x80
+    mov eax, 1
+    xor ebx, ebx
+    int 0x80
+segment readable writeable
+buf rb 16
+`);
+    await sleep(300);
+    await click('x86-run');
+    await until(`Alpine.$data(${BOARD}).asmMode === "waiting"`, 15000).catch(async (e) => { console.log(await data('JSON.stringify({ mode: d.asmMode, status: d.status, err: d.asmError, out: d.output, code: d.code.slice(0, 60), log: d.asm?.log })')); throw e; });
+    check('read espera la entrada', await data('d.asmMode'), 'waiting');
+    check('la bitácora no anota el read hasta que vuelve', await data('(d.asm?.log ?? []).length'), 0);
+    await js(`(() => { const f = (${BOARD}).querySelector("[data-test=x86-input] input"); f.value = "geco"; f.dispatchEvent(new Event("input", { bubbles: true })); (${BOARD}).querySelector("[data-test=x86-input]").requestSubmit(); })()`);
+    await idle();
+    await sleep(300);
+    check('el programa devuelve lo que se escribió', await data('d.output'), 'geco\n');
+
+    // 6. Errores: de ensamblado (una criatura con la línea) y en ejecución (segfault).
+    await setCode('format ELF executable 3\nentry inicio\nsegment readable executable\ninicio:\n    mov eax, nada\n');
+    await sleep(300);
+    await click('x86-run');
+    await idle();
+    check('error de ensamblado: lo muestra', await data('JSON.stringify(d.asmError)'), /nada/);
+    check('error de ensamblado: con su línea', await data('d.asmError?.line'), 5);
+    await shot('6-error');
+    await setCode('format ELF executable 3\nentry inicio\nsegment readable executable\ninicio:\n    mov eax, [0]\n');
+    await sleep(300);
+    await click('x86-run');
+    await idle();
+    console.log('  ' + await data('d.asmEnd'));
+    check('segfault: lo explica', await data('d.asmEnd'), /segment|memoria/i);
+    await shot('7-segfault');
+} catch (error) {
+    fails++;
+    console.log(`✗ ${error.message}`);
+}
+for (const e of errors) { fails++; console.log(`✗ error en la página: ${e}`); }
+browser.close();
+chrome.kill();
+await sleep(500);
+fs.rmSync(work, { recursive: true, force: true, maxRetries: 5 });
+console.log(fails ? `\n${fails} con problemas` : '\nTodo bien');
+process.exit(fails ? 1 : 0);

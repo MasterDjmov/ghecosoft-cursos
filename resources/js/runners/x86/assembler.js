@@ -233,6 +233,7 @@ class Assembler {
         }
         // Todavía no existe: puede estar más abajo. Se sigue con un valor de prueba y se avisa al final.
         this.unknownUsed = true;
+        this.lineUnknown = true;
         if (!this.firstUndefined) this.firstUndefined = this.fail(new AsmError('undefined', `symbol '${name}' is undefined or out of scope.`, { symbol: name }), this.curLine);
         this.used.add(this.fullName(name));
         const l = Lin.of(this.here);
@@ -263,7 +264,7 @@ class Assembler {
         if (this.seg.empty) this.seg.empty = false;
         if (line && bytes.length) {
             const o = line.origin;
-            this.lineMap.push({ addr: this.here, size: bytes.length, file: o.file, line: o.line, inner: line !== o ? line.line : null, innerFile: line !== o ? line.file : null });
+            this.lineMap.push({ addr: this.here, size: bytes.length, file: o.file, line: o.line, text: line.text.trim(), inner: line !== o ? line.line : null, innerFile: line !== o ? line.file : null });
         }
         for (const b of bytes) this.seg.bytes.push(b);
         this.seg.init = this.seg.bytes.length;
@@ -557,14 +558,23 @@ class Assembler {
             for (const r of parts[0].trim().split(/\s+/)) this.instruction(m, r, line);
             return;
         }
-        const ops = parts.map((p) => parseOperand(p, (toks, o) => this.ev(toks, o)));
+        this.lineUnknown = false;
         const site = this.site++;
-        const bytes = encode(m, ops, {
-            addr: this.here,
-            site,
-            isLong: (s) => this.longSites.has(s),
-            setLong: (s) => { this.longSites.add(s); this.changed = true; },
-        });
+        let bytes;
+        try {
+            const ops = parts.map((p) => parseOperand(p, (toks, o) => this.ev(toks, o)));
+            bytes = encode(m, ops, {
+                addr: this.here,
+                site,
+                isLong: (s) => this.longSites.has(s),
+                setLong: (s) => { this.longSites.add(s); this.changed = true; },
+            });
+        } catch (e) {
+            // Como fasm: si la orden usa un nombre que todavía no tiene valor (está más abajo), el error puede
+            // desaparecer en la pasada siguiente. Se reserva un lugar y se vuelve a probar.
+            if (!this.lineUnknown || !(e instanceof AsmError)) throw e;
+            bytes = [0x90];
+        }
         this.emit(bytes, line);
     }
 

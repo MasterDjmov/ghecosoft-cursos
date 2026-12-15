@@ -1,5 +1,5 @@
 // Copia el grimorio y la capa de plataforma del cap. 28 de FullCursos a resources/js/runners/x86/includes.js
-// (D139): lo que el alumno incluye con include '../../grimorio/linux32.inc' en el tablero. Correrlo cuando
+// (D139): lo que el alumno incluye con include '../../grimorio/linux32.inc' (o win32.inc) en el tablero. Correrlo cuando
 // cambien esos archivos en el material.
 //
 //   node scripts/asm3264/armar-includes.mjs
@@ -13,6 +13,8 @@ const FILES = {
     'grimorio/linux32.inc': '1-x86-32-La-Forja/grimorio/linux32.inc',
     'plataforma/linux32.inc': '1-x86-32-La-Forja/plataforma/linux32.inc',
     'plataforma/comun.inc': '1-x86-32-La-Forja/plataforma/comun.inc',
+    'grimorio/win32.inc': '1-x86-32-La-Forja/grimorio/win32.inc',
+    'plataforma/windows32.inc': '1-x86-32-La-Forja/plataforma/windows32.inc',
 };
 const out = {};
 for (const [key, rel] of Object.entries(FILES)) out[key] = readFileSync(join(MATERIAL, rel), 'utf8').replace(/\r/g, '');

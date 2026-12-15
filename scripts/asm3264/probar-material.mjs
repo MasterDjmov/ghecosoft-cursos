@@ -12,6 +12,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { LinuxProcess, Folder } from '../../resources/js/runners/x86/linux.js';
+import { WindowsProcess } from '../../resources/js/runners/x86/windows.js';
 import { assemble } from '../../resources/js/runners/x86/assembler.js';
 
 const MATERIAL = join(homedir(), 'Programas/Cursos/FullCursos/28-Ensamblador-32-64');
@@ -30,7 +31,7 @@ function programs() {
     const root = join(MATERIAL, part);
     const list = [];
     for (const ej of readdirSync(root).filter((d) => /^\d\d-/.test(d)).sort()) {
-        for (const sub of ['linux', 'soluciones']) {
+        for (const sub of ['linux', 'windows', 'soluciones']) {
             const dir = join(root, ej, sub);
             if (!existsSync(dir)) continue;
             for (const f of readdirSync(dir).filter((x) => x.endsWith('.asm')).sort()) {
@@ -38,11 +39,13 @@ function programs() {
                 const src = readFileSync(asm, 'utf8');
                 let fmt = (src.match(/^\s*format\s+([^\n;]*)/im)?.[1] ?? '').toLowerCase();
                 if (/plataforma\/linux(32|64)\.inc/.test(src) || /^; verificar: linux/m.test(src)) fmt = 'elf';
+                if (/plataforma\/windows32\.inc/.test(src)) fmt = 'pe console';
+                if (/plataforma\/windows64\.inc/.test(src)) fmt = 'pe64';
                 if (/^; (enlazar|biblioteca|programa):/m.test(src)) continue;
-                if (!fmt.includes('elf')) continue;
+                if (!fmt.includes('elf') && !/^pe\b/.test(fmt) && fmt !== 'pe64') continue;
                 const id = `${ej}/${sub}/${f}`;
                 if (filter && !id.includes(filter)) continue;
-                list.push({ id, asm, base: asm.slice(0, -4) });
+                list.push({ id, asm, base: asm.slice(0, -4), windows: fmt.startsWith('pe'), gui: /^pe\s+gui/.test(fmt) });
             }
         }
     }
@@ -69,6 +72,8 @@ for (const p of programs()) {
         try {
             res = assemble(readFileSync(p.asm, 'utf8'), {
                 name: p.asm,
+                // la fecha del .exe de fasm2, para que la cabecera (y su suma de control) sea la misma
+                stamp: p.windows && image.length > 0x8c ? new DataView(image.buffer, image.byteOffset).getUint32(0x88, true) : undefined,
                 files: (f) => (existsSync(f) ? readFileSync(f, 'utf8') : null),
             });
         } catch (e) {
@@ -98,9 +103,10 @@ for (const p of programs()) {
     const expected = read(p.base + '.salida.txt')?.toString().replace(/\r/g, '');
     let proc;
     try {
-        proc = new LinuxProcess(image, { stdin: new Uint8Array(stdin), args: argv, folder, name: bin, now: Date.UTC(2026, 11, 14) });
+        const opts = { stdin: new Uint8Array(stdin), args: argv, folder, name: bin, now: Date.UTC(2026, 11, 14) };
+        proc = p.windows ? new WindowsProcess(image, opts) : new LinuxProcess(image, opts);
     } catch (e) {
-        if (e.message === 'elf64') {
+        if (e.message === 'elf64' || e.message === 'pe64') {
             skipped++;
             if (verbose) console.log(`  ·  ${p.id}: 64 bits (fase 5)`);
             continue;
@@ -116,10 +122,11 @@ for (const p of programs()) {
         total += 1_000_000;
     }
     const text = proc.text.replace(/\r/g, '');
-    const code = proc.exitCode;
+    const code = proc.exitCode === null ? null : proc.exitCode & 0xff; // como lo ve la consola (wine, $?)
     const problems = [];
     if (status === 'running') problems.push('no terminó (bucle eterno)');
     if (status === 'input') problems.push('se quedó esperando entrada');
+    if (status === 'dialog') problems.push('se quedó esperando una MessageBox');
     if (status === 'fault') problems.push(`falla ${proc.fault.signal} (${proc.fault.kind}${proc.fault.detail ? ': ' + proc.fault.detail : ''}) en 0x${proc.fault.addr?.toString(16)}`);
     if (code !== null && code !== expectedCode) problems.push(`código ${code} (se esperaba ${expectedCode})`);
     // Como verificar.sh: "$(...)" se come los saltos de renglón del final.

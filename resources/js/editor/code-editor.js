@@ -78,7 +78,7 @@ const asm8086 = StreamLanguage.define({
 
 // Ensamblador x86 de 32/64 bits con la sintaxis de fasm (D139): registros de 8 a 64 bits, directivas y macros.
 const X86_REGISTERS = /^(e?[abcd]x|[abcd][lh]|e?(si|di|bp|sp)|r([abcd]x|si|di|bp|sp|ip|[89]|1[0-5])[dwb]?|[sd]il|[bs]pl|eip|[c-gs]s)\b/i;
-const X86_KEYWORDS = /^(format|entry|segment|section|readable|writeable|writable|executable|include|macro|end|local|if|else|repeat|while|equ|define|db|dw|dd|dq|du|rb|rw|rd|rq|dup|byte|word|dword|qword|proc|endp|uses|locals|endl|stdcall|ccall|invoke|cinvoke|use16|use32|use64|org|align|label|elf|elf64|pe|pe64|console|gui|binary|executable)\b/i;
+const X86_KEYWORDS = /^(format|entry|segment|section|readable|writeable|writable|executable|include|macro|end|local|if|else|repeat|while|equ|define|db|dw|dd|dq|du|rb|rw|rd|rq|dup|byte|word|dword|qword|proc|endp|uses|locals|endl|stdcall|ccall|invoke|cinvoke|use16|use32|use64|org|align|label|elf|elf64|pe|pe64|console|gui|binary|code|data|import|library)\b/i;
 const x86fasm = StreamLanguage.define({
     name: 'fasm',
     startState: () => ({ start: true }),

@@ -1,10 +1,12 @@
 // El ensamblador de la Constelación (D139): la parte de fasm (fasm 1.73 y fasm2) que usa el curso, con el
 // mismo resultado byte a byte. Varias pasadas hasta que las etiquetas no cambian (como fasm), macros de fasm2
 // (macro / end macro, local), if / else, repeat, while, equ, y las macros de proc32.inc armadas por dentro
-// (proc, locals, uses, stdcall, ccall). Arma el ejecutable: ELF de 32 bits o binario.
+// (proc, locals, uses, stdcall, ccall) y de win32a.inc (library, import, api y las constantes de Windows). Arma el
+// ejecutable: ELF de 32 bits, PE de 32 bits (como format/pe.inc de fasm2) o binario.
 
 import { AsmError, Lin, REGS, SIZES, evaluate, evaluateCondition, splitArgs, stripComment, tokenize, parseNumber, stringValue } from './expr.js';
 import { encode, isInstruction, parseOperand, le } from './encoder.js';
+import { EQUATES, API } from './windows-api.js';
 
 export { AsmError };
 
@@ -12,8 +14,27 @@ const MAX_PASSES = 24;
 const DATA = { db: 1, dw: 2, du: 2, dd: 4, dp: 6, df: 6, dq: 8, dt: 10 };
 const RESERVE = { rb: 1, rw: 2, rd: 4, rp: 6, rf: 6, rq: 8, rt: 10 };
 const ELF_BASE = 0x08048000n;
-// Lo que el alumno incluye y ya viene armado por dentro.
-const BUILTIN_INCLUDES = new Set(['macro/proc32.inc']);
+const PE_BASE = 0x400000n;
+// Lo que el alumno incluye y ya viene armado por dentro (null: no hace falta nada más).
+const BUILTIN_INCLUDES = {
+    'macro/proc32.inc': null,
+    'macro/import32.inc': null,
+    'win32a.inc': '__builtin win32a',
+    'api/kernel32.inc': '__builtin api kernel32',
+    'api/user32.inc': '__builtin api user32',
+};
+// El talón de DOS que fasm2 pone adelante de todo .exe («This program cannot be run in DOS mode.»).
+const DOS_STUB = [
+    0x4d, 0x5a, 0x80, 0x00, 0x01, 0x00, 0x00, 0x00, 0x04, 0x00, 0x10, 0x00, 0xff, 0xff, 0x00, 0x00,
+    0x40, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00,
+    0x0e, 0x1f, 0xba, 0x0e, 0x00, 0xb4, 0x09, 0xcd, 0x21, 0xb8, 0x01, 0x4c, 0xcd, 0x21,
+    ...new TextEncoder().encode('This program cannot be run in DOS mode.\r\n$'),
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+];
+const SCN = { readable: 0x40000000, writeable: 0x80000000, writable: 0x80000000, executable: 0x20000000, discardable: 0x02000000, shareable: 0x10000000, code: 0x20, data: 0x40, udata: 0x80 };
+const alignUp = (v, a) => Math.ceil(v / a) * a;
 
 /** Un renglón del programa con su origen (para los errores y para marcar la línea en el tablero). */
 class Line {
@@ -42,8 +63,10 @@ export function assemble(source, opts = {}) {
 }
 
 class Assembler {
-    constructor({ name = 'main.asm', files = () => null } = {}) {
+    constructor({ name = 'main.asm', files = () => null, stamp } = {}) {
         this.name = name;
+        // La fecha del .exe (TimeDateStamp): la hora de ahora, como fasm, o la que se pida (para comparar con fasm2).
+        this.stamp = stamp ?? Math.floor(Date.now() / 1000);
         this.files = files;
         this.prev = new Map(); // los símbolos de la pasada anterior
         this.prevUsed = new Set();
@@ -58,11 +81,12 @@ class Assembler {
             this.pass = pass;
             this.phnumUsed = this.prevPhnum ?? 1;
             result = this.onePass(lines);
-            const stable = pass > 1 && !this.changed && this.segments.length === this.phnumUsed;
+            const count = this.format === 'pe' ? this.pe.table.length : this.segments.length;
+            const stable = pass > 1 && !this.changed && count === this.phnumUsed;
             this.prev = this.sym;
             this.prevUsed = this.used;
             this.prevAnon = this.anon;
-            this.prevPhnum = this.segments.length;
+            this.prevPhnum = count;
             if (stable) break;
             if (pass === MAX_PASSES) throw this.fail(new AsmError('passes', 'code cannot be generated.'), lines[lines.length - 1]);
         }
@@ -88,7 +112,12 @@ class Assembler {
             const m = /^\s*include\s+(['"])(.*)\1\s*$/i.exec(t);
             if (m) {
                 const path = this.resolve(file, m[2]);
-                if (BUILTIN_INCLUDES.has(m[2].replace(/\\/g, '/').toLowerCase())) { i = n; continue; }
+                const key = m[2].replace(/\\/g, '/').toLowerCase();
+                if (key in BUILTIN_INCLUDES) {
+                    if (BUILTIN_INCLUDES[key]) out.push(new Line(BUILTIN_INCLUDES[key], file, i + 1));
+                    i = n;
+                    continue;
+                }
                 const content = this.files(path) ?? this.files(m[2]);
                 if (content === null || content === undefined) {
                     throw this.fail(new AsmError('include', `source file '${m[2]}' not found.`, { file: m[2] }), line);
@@ -146,6 +175,8 @@ class Assembler {
         this.segments = [];
         this.lineMap = [];
         this.proc = null;
+        this.win32 = false;
+        this.pe = null;
         this.newFormat('binary');
         this.exec(lines);
         if (this.proc) throw this.fail(new AsmError('missing-end', 'missing end directive.'), lines[lines.length - 1]);
@@ -165,6 +196,20 @@ class Assembler {
             this.seg.bytes.fill(0);
             this.segments.push(this.seg);
             this.seg.empty = true;
+        } else if (kind === 'pe') {
+            // Como format/pe.inc: talón de DOS, cabecera PE, tabla de secciones (con la cantidad de la pasada
+            // anterior) y la primera sección (.flat, si nadie pide otra) en la página que sigue.
+            this.bits = 32;
+            const nsec = Math.max(1, this.phnumUsed ?? 1);
+            const headersEnd = 0x80 + 24 + 0xe0 + 40 * nsec;
+            const sizeOfHeaders = alignUp(headersEnd, 0x200);
+            const firstRva = alignUp(headersEnd, 0x1000);
+            this.pe = {
+                ...opts, nsec, sizeOfHeaders, firstRva, table: [], defined: false, dirs: Array.from({ length: 16 }, () => ({ rva: 0, size: 0 })),
+                open: [], codeSize: 0, codeBase: 0, dataSize: 0, dataBase: 0, bssSize: 0, fileOffset: sizeOfHeaders,
+            };
+            this.seg = { name: '.flat', chars: 0xe0000000, flags: 7, fileOff: sizeOfHeaders, vaddr: opts.base + BigInt(firstRva), bytes: [], init: 0 };
+            this.segments.push(this.seg);
         } else {
             this.bits = 16;
             this.seg = { flags: 7, fileOff: 0, vaddr: 0n, bytes: [], init: 0 };
@@ -231,6 +276,8 @@ class Assembler {
                 return this.withSize(prev);
             }
         }
+        // Las constantes de win32a.inc (STD_OUTPUT_HANDLE, MB_OK…)
+        if (this.win32 && Object.hasOwn(EQUATES, name)) return Lin.of(BigInt(EQUATES[name]));
         // Todavía no existe: puede estar más abajo. Se sigue con un valor de prueba y se avisa al final.
         this.unknownUsed = true;
         this.lineUnknown = true;
@@ -270,6 +317,12 @@ class Assembler {
         this.seg.init = this.seg.bytes.length;
     }
 
+    // align de fasm2: «rb» hasta el próximo múltiplo (ceros en el archivo si después viene algo).
+    alignTo(a) {
+        const pad = Number((BigInt(a) - (this.here % BigInt(a))) % BigInt(a));
+        this.reserve(pad);
+    }
+
     reserve(count, fill = 0) {
         if (count < 0) throw new AsmError('value', 'value out of range.');
         if (count > 64 * 1024 * 1024) throw new AsmError('memory', 'out of memory.');
@@ -279,6 +332,8 @@ class Assembler {
     // ── Ejecutar renglones ───────────────────────────────────────────────────────────────────────────────
 
     substitute(text) {
+        // RVA x (format/pe.inc): la dirección relativa a la base de la imagen
+        if (this.format === 'pe' && /\brva\b/i.test(text)) text = replaceIdents(text, (id) => (id.toLowerCase() === 'rva' ? `-${this.pe.base} +` : undefined));
         if (!this.equs.size) return text;
         return replaceIdents(text, (id) => this.equs.get(id));
     }
@@ -347,7 +402,7 @@ class Assembler {
     cond(text) {
         const toks = tokenize(this.substitute(text));
         return evaluateCondition(toks, (n) => this.lookup(n), { here: this.here, base: this.seg.vaddr }, {
-            defined: (n) => this.sym.has(this.fullName(n)) || this.prev.has(this.fullName(n)),
+            defined: (n) => this.sym.has(this.fullName(n)) || this.prev.has(this.fullName(n)) || (this.win32 && Object.hasOwn(EQUATES, n)),
             used: (n) => this.pass === 1 || this.prevUsed.has(this.fullName(n)) || this.used.has(this.fullName(n)),
         });
     }
@@ -478,6 +533,16 @@ class Assembler {
             return;
         }
         if (low === 'segment') return this.segmentDirective(rest(), line);
+        if (low === 'section') return this.sectionDirective(rest(), line);
+        if (low === '__builtin') return this.builtinInclude(rest(), line);
+        if (this.win32 && low === 'library') return this.libraryBuiltin(rest(), line);
+        if (this.win32 && low === 'import') {
+            const args = splitArgs(rest());
+            const pairs = [];
+            for (let k = 1; k < args.length; k += 2) pairs.push([args[k].trim(), (args[k + 1] ?? '').trim()]);
+            return this.importBuiltin(args[0].trim(), pairs, line);
+        }
+        if (this.win32 && low === 'api') return this.apiBuiltin(splitArgs(rest()).map((a) => a.trim()), line);
         if (low === 'use32') { this.bits = 32; return; }
         if (low === 'use16') { this.bits = 16; return; }
         if (low === 'use64') throw new AsmError('illegal', 'illegal instruction.', { why: '64' });
@@ -497,8 +562,7 @@ class Assembler {
         if (low === 'align') {
             const a = Number(this.num(rest()).k);
             if (a <= 0 || (a & (a - 1))) throw new AsmError('value', 'value out of range.');
-            const pad = Number((BigInt(a) - (this.here % BigInt(a))) % BigInt(a));
-            this.reserve(pad, 0x90);
+            this.alignTo(a);
             return;
         }
         if (low === 'display') {
@@ -631,9 +695,159 @@ class Assembler {
             return;
         }
         if (words[0] === 'elf64' || words[0] === 'pe64') throw new AsmError('format', 'format not supported yet.', { why: '64' });
-        if (words[0] === 'pe' || words[0] === 'ms' || words[0] === 'coff' || words[0] === 'mz') throw new AsmError('format', 'format not supported yet.', { why: 'windows' });
+        if (words[0] === 'pe') return this.newFormat('pe', this.peSettings(words.slice(1)));
+        if (words[0] === 'ms' || words[0] === 'coff' || words[0] === 'mz') throw new AsmError('format', 'format not supported yet.', { why: 'object' });
         if (words[0] === 'elf') throw new AsmError('format', 'format not supported yet.', { why: 'object' });
         throw new AsmError('format', 'invalid argument.');
+    }
+
+    // format PE [GUI|console] [4.0] [NX] [large] [at base]: como format.inc de fasm2
+    peSettings(words) {
+        const set = { base: PE_BASE, subsystem: 3, major: 3, minor: 10, chars: 0x0002 | 0x0100 | 0x0004 | 0x0008, dllChars: 0 };
+        for (let k = 0; k < words.length; k++) {
+            const w = words[k];
+            if (w === 'gui') set.subsystem = 2;
+            else if (w === 'console') set.subsystem = 3;
+            else if (w === 'nx') set.dllChars |= 0x100;
+            else if (w === 'large') set.chars |= 0x20;
+            else if (w === 'dll') throw new AsmError('format', 'format not supported yet.', { why: 'dll' });
+            else if (w === 'at' && words[k + 1]) set.base = this.num(words[++k]).k;
+            else if (/^\d+\.\d+$/.test(w)) [set.major, set.minor] = w.split('.').map(Number);
+            else throw new AsmError('format', 'invalid argument.');
+        }
+        set.chars |= 0x0001; // sin reubicaciones (IMAGE_FILE_RELOCS_STRIPPED)
+        return set;
+    }
+
+    // section '.text' code readable executable (format/pe.inc)
+    sectionDirective(args) {
+        if (this.format !== 'pe') throw new AsmError('illegal', 'illegal instruction.');
+        const toks = tokenize(args);
+        if (!toks.length || toks[0].t !== 'str') throw new AsmError('invalid-arg', 'invalid argument.');
+        const next = this.closeSection();
+        this.pe.defined = true;
+        const seg = { name: toks[0].v, chars: 0, flags: 0, fileOff: this.pe.fileOffset, vaddr: next, bytes: [], init: 0 };
+        for (const t of toks.slice(1)) {
+            const w = t.t === 'id' ? t.v.toLowerCase() : '';
+            if (w in SCN) seg.chars |= SCN[w];
+            else if (w === 'import' || w === 'export') {
+                const d = w === 'import' ? 1 : 0;
+                if (this.pe.dirs[d].rva) throw new AsmError('pe', 'data already defined.');
+                this.pe.dirs[d].rva = Number(next - this.pe.base);
+                this.pe.open.push(d);
+            } else throw new AsmError('pe', `unknown attribute "${t.v ?? t.raw}".`, { why: w === 'resource' || w === 'fixups' ? 'pe-later' : null });
+        }
+        seg.flags = (seg.chars & 0x40000000 ? 4 : 0) | (seg.chars & 0x80000000 ? 2 : 0) | (seg.chars & 0x20000000 ? 1 : 0);
+        this.seg = seg;
+        this.segments.push(seg);
+    }
+
+    /** Cierra la sección abierta (el «section» sin nombre de format/pe.inc) y devuelve dónde empieza la siguiente. */
+    closeSection() {
+        const pe = this.pe;
+        const s = this.seg;
+        for (const d of pe.open) pe.dirs[d].size = Number(this.here - pe.base) - pe.dirs[d].rva;
+        pe.open = [];
+        s.vsize = s.bytes.length;
+        s.raw = alignUp(s.init, 0x200);
+        if (s.vsize > 0 && s.raw === 0) s.chars |= 0x80;
+        const rva = Number(s.vaddr - pe.base);
+        if (s.chars & 0x20 && s.raw > 0) {
+            if (!pe.codeSize) pe.codeBase = rva;
+            pe.codeSize += s.raw;
+        }
+        if (s.chars & 0x40 && s.raw > 0) {
+            if (!pe.dataSize) pe.dataBase = rva;
+            pe.dataSize += s.raw;
+        }
+        if (s.chars & 0x80) pe.bssSize += s.vsize;
+        if (pe.defined || s.vsize > 0) pe.table.push(s);
+        pe.fileOffset = s.fileOff + s.raw;
+        return (this.here + 0xfffn) & ~0xfffn;
+    }
+
+    // ── win32a.inc armado por dentro ─────────────────────────────────────────────────────────────────────
+
+    builtinInclude(what, line) {
+        const [kind, dll] = what.split(/\s+/);
+        if (kind === 'win32a') {
+            this.win32 = true;
+            return;
+        }
+        if (kind === 'api') {
+            if (!this.win32) throw new AsmError('illegal', 'illegal instruction.', { word: 'import' });
+            const list = API[dll];
+            this.importBuiltin(dll, list.imports.map((p) => (Array.isArray(p) ? [p[0], `'${p[1]}'`] : [p, `'${p}'`])), line);
+            this.apiBuiltin(list.api, line);
+        }
+    }
+
+    isUsed(name) {
+        const full = this.fullName(name);
+        return this.pass === 1 || this.prevUsed.has(full) || this.used.has(full);
+    }
+
+    symValue(name) {
+        const e = this.sym.get(name) ?? this.prev.get(name);
+        return e ? e.v.k : null;
+    }
+
+    // library kernel32, 'KERNEL32.DLL', user32, 'USER32.DLL' (macro/import32.inc)
+    libraryBuiltin(argText, line) {
+        const args = splitArgs(argText).map((a) => a.trim());
+        if (!args.length || args.length % 2) throw new AsmError('invalid-arg', 'invalid argument.');
+        const base = this.pe ? this.pe.base : 0n;
+        const pairs = [];
+        for (let k = 0; k < args.length; k += 2) pairs.push([args[k], args[k + 1]]);
+        this.define('PE.Imports', this.here, { line });
+        const redundant = (n) => (this.symValue(`${n}.redundant`) ?? 0n) !== 0n;
+        for (const [n] of pairs) {
+            if (!redundant(n)) this.data(4, `${n}.lookup-${base}, 0, 0, ${n}.str-${base}, ${n}.address-${base}`, false, line);
+            this.define(`${n}.referred`, 1n, { label: false, redefinable: true, line });
+        }
+        this.data(4, '0, 0, 0, 0, 0', false, line);
+        for (const [n, str] of pairs) {
+            if (redundant(n)) continue;
+            this.define(`${n}.str`, this.here, { size: 1, line });
+            this.data(1, `${str}, 0`, false, line);
+            this.alignTo(2);
+        }
+    }
+
+    // import kernel32, WriteFile, 'WriteFile', … : solo las funciones que el programa usa
+    importBuiltin(name, pairs, line) {
+        const base = this.pe ? this.pe.base : 0n;
+        this.alignTo(4);
+        if (this.symValue(`${name}.referred`) === null) return;
+        const used = pairs.filter(([label]) => this.isUsed(label));
+        const isStr = (s) => /^['"]/.test(s);
+        const value = (label, str) => (isStr(str) ? `${name}.${label}-${base}` : `80000000h+${str}`);
+        this.define(`${name}.lookup`, this.here, { line });
+        for (const [label, str] of used) this.data(4, value(label, str), false, line);
+        const redundant = used.length === 0;
+        this.define(`${name}.redundant`, redundant ? 1n : 0n, { label: false, redefinable: true, line });
+        if (!redundant) this.data(4, '0', false, line);
+        this.define(`${name}.address`, this.here, { line });
+        for (const [label, str] of used) {
+            this.define(label, this.here, { size: 4, line });
+            this.data(4, value(label, str), false, line);
+        }
+        if (!redundant) this.data(4, '0', false, line);
+        for (const [label, str] of used) {
+            if (!isStr(str)) continue;
+            this.define(`${name}.${label}`, this.here, { size: 2, line });
+            this.data(2, '0', false, line);
+            this.data(1, `${str}, 0`, false, line);
+            this.alignTo(2);
+        }
+    }
+
+    // api MessageBox, … : MessageBox es la versión «A» (MessageBoxA)
+    apiBuiltin(names, line) {
+        for (const n of names) {
+            if (!this.isUsed(n)) continue;
+            this.define(n, this.lookup(`${n}A`), { size: 4, line });
+        }
     }
 
     segmentDirective(args) {
@@ -661,6 +875,7 @@ class Assembler {
     // ── El resultado ─────────────────────────────────────────────────────────────────────────────────────
 
     output() {
+        if (this.format === 'pe') return this.outputPe();
         if (this.format === 'binary') {
             const seg = this.segments[0];
             const image = new Uint8Array(seg.bytes.slice(0, seg.init));
@@ -700,6 +915,84 @@ class Assembler {
             lineMap: this.lineMap,
             symbols: this.symbolList(),
             segments: segs.map((s) => ({ vaddr: Number(s.vaddr), size: s.bytes.length, flags: s.flags })),
+            display: this.displayed ?? '',
+        };
+    }
+
+    outputPe() {
+        const pe = this.pe;
+        const end = this.closeSection();
+        const table = pe.table;
+        const last = table[table.length - 1];
+        const total = last ? last.fileOff + last.raw : pe.sizeOfHeaders;
+        const tableEnd = 0x178 + 40 * Math.max(table.length, pe.nsec);
+        const out = new Uint8Array(Math.max(total, tableEnd));
+        const dv = new DataView(out.buffer);
+        out.set(DOS_STUB, 0);
+        out.set([0x50, 0x45, 0, 0], 0x80);
+        dv.setUint16(0x84, 0x14c, true);
+        dv.setUint16(0x86, table.length, true);
+        dv.setUint32(0x88, this.stamp >>> 0, true);
+        dv.setUint16(0x94, 0xe0, true);
+        dv.setUint16(0x96, pe.chars, true);
+        const o = 0x98;
+        dv.setUint16(o, 0x10b, true);
+        out[o + 2] = 2;
+        dv.setUint32(o + 4, pe.codeSize, true);
+        dv.setUint32(o + 8, pe.dataSize, true);
+        dv.setUint32(o + 12, pe.bssSize, true);
+        const entry = this.entry ? Number(this.entry.k - pe.base) : pe.firstRva;
+        dv.setUint32(o + 16, entry >>> 0, true);
+        dv.setUint32(o + 20, pe.codeBase, true);
+        dv.setUint32(o + 24, pe.dataBase, true);
+        dv.setUint32(o + 28, Number(pe.base), true);
+        dv.setUint32(o + 32, 0x1000, true);
+        dv.setUint32(o + 36, 0x200, true);
+        dv.setUint16(o + 40, 1, true);
+        dv.setUint16(o + 48, pe.major, true);
+        dv.setUint16(o + 50, pe.minor, true);
+        dv.setUint32(o + 56, Number(end - pe.base), true);
+        dv.setUint32(o + 60, pe.sizeOfHeaders, true);
+        dv.setUint16(o + 68, pe.subsystem, true);
+        dv.setUint16(o + 70, pe.dllChars, true);
+        dv.setUint32(o + 72, 0x1000, true);
+        dv.setUint32(o + 76, 0x1000, true);
+        dv.setUint32(o + 80, 0x10000, true);
+        dv.setUint32(o + 92, 16, true);
+        pe.dirs.forEach((d, k) => {
+            dv.setUint32(o + 96 + 8 * k, d.rva, true);
+            dv.setUint32(o + 100 + 8 * k, d.size, true);
+        });
+        table.forEach((s, k) => {
+            const t = 0x178 + 40 * k;
+            out.set(new TextEncoder().encode(s.name).slice(0, 8), t);
+            dv.setUint32(t + 8, s.vsize, true);
+            dv.setUint32(t + 12, Number(s.vaddr - pe.base), true);
+            dv.setUint32(t + 16, s.raw, true);
+            dv.setUint32(t + 20, s.raw ? s.fileOff : s.fileOff, true);
+            dv.setUint32(t + 36, s.chars >>> 0, true);
+        });
+        for (const s of table) out.set(s.bytes.slice(0, s.init), s.fileOff);
+        // La suma de control de format/pe.inc: palabras de 16 bits con el acarreo vuelto a sumar, más el largo.
+        let sum = 0;
+        for (let k = 0; k + 1 < total; k += 2) {
+            sum += out[k] | (out[k + 1] << 8);
+            if (sum > 0xffff) sum = (sum & 0xffff) + (sum >>> 16);
+        }
+        if (total & 1) {
+            sum += out[total - 1];
+            if (sum > 0xffff) sum = (sum & 0xffff) + (sum >>> 16);
+        }
+        dv.setUint32(o + 64, (sum + total) >>> 0, true);
+        return {
+            format: 'pe32',
+            image: out.slice(0, Math.max(total, 0)),
+            entry: Number(pe.base) + entry,
+            imageBase: Number(pe.base),
+            subsystem: pe.subsystem,
+            lineMap: this.lineMap,
+            symbols: this.symbolList(),
+            segments: table.map((s) => ({ vaddr: Number(s.vaddr), size: s.vsize, flags: s.flags, name: s.name })),
             display: this.displayed ?? '',
         };
     }

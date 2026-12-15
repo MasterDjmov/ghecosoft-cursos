@@ -2,7 +2,8 @@
 //   php artisan serve --port=8123   (con los assets compilados)
 //   node scripts/asm3264/probar-tablero.mjs [carpeta-para-capturas]
 // Entra como admin a Herramientas → La Forja, ejecuta los ejemplos, va paso a paso, salta la rutina, mira la memoria,
-// la pila y la bitácora del sistema, le da entrada por teclado y provoca un error de ensamblado y un segfault.
+// la pila y la bitácora del sistema, le da entrada por teclado y provoca un error de ensamblado y un segfault. En
+// Windows (fase 3): la consola con ReadFile, la bitácora de KERNEL32 y la MessageBox que espera el botón.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -84,7 +85,7 @@ try {
 
     await go('/herramientas/la-forja');
     await until(`window.Alpine && ${BOARD}`);
-    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 4);
+    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 6);
 
     // 1. Hola: ejecutar de un tirón.
     await click('x86-run');
@@ -178,6 +179,47 @@ buf rb 16
     console.log('  ' + await data('d.asmEnd'));
     check('segfault: lo explica', await data('d.asmEnd'), /segment|memoria/i);
     await shot('7-segfault');
+
+    // 7. Windows: la consola (ReadFile espera un renglón; Enter llega como 13, 10) y la bitácora con KERNEL32.
+    await js('document.querySelector("[data-test=x86-example-windows]").click()');
+    await sleep(400);
+    await click('x86-run');
+    await until(`Alpine.$data(${BOARD}).asmMode === "waiting"`, 15000);
+    check('Windows: ReadFile espera el renglón', await data('d.asmWaiting'), 'line');
+    await js(`(() => { const f = (${BOARD}).querySelector("[data-test=x86-input] input"); f.value = "Kira"; f.dispatchEvent(new Event("input", { bubbles: true })); (${BOARD}).querySelector("[data-test=x86-input]").requestSubmit(); })()`);
+    await idle();
+    await sleep(300);
+    check('Windows: saluda con el nombre entero', await data('d.output'), 'Como te llamas? Bienvenida a la Constelacion, Kira.\n');
+    check('Windows: la bitácora anota las llamadas a KERNEL32', await data('(d.asm?.log ?? []).map((l) => l.text).join(" | ")'), /GetStdHandle\(STD_OUTPUT_HANDLE\) = 7[\s\S]*ReadFile\(3 \(teclado\), "Kira\\r\\n"[\s\S]*ExitProcess\(0\)/);
+    await click('x86-tab-system');
+    await shot('8-windows-sistema');
+
+    // 8. Windows: MessageBox muestra la ventana y espera el botón; «No» sigue por la otra rama.
+    await js('document.querySelector("[data-test=x86-example-ventana]").click()');
+    await sleep(400);
+    await click('x86-run');
+    await until(`Alpine.$data(${BOARD}).asmWaiting === "dialog"`, 15000);
+    await sleep(200);
+    check('la MessageBox se ve', await js(`(${BOARD}).querySelector("[data-test=x86-dialog]").offsetParent !== null`), true);
+    check('con su texto', await js(`(${BOARD}).querySelector("[data-test=x86-dialog]").textContent`), /Encendemos el guantelete\?/);
+    await shot('9-messagebox');
+    await js(`(${BOARD}).querySelector("[data-test=x86-dialog-7]").click()`);
+    await until(`Alpine.$data(${BOARD}).asmWaiting === "dialog"`, 15000);
+    await sleep(200);
+    check('«No» lleva a la otra ventana', await js(`(${BOARD}).querySelector("[data-test=x86-dialog]").textContent`), /sigue dormido/);
+    await js(`(${BOARD}).querySelector("[data-test=x86-dialog-1]").click()`);
+    await idle();
+    await sleep(300);
+    check('termina con el botón como código (IDOK = 1)', await data('d.asm?.exitCode'), 1);
+    check('la bitácora anota las dos MessageBox', await data('(d.asm?.log ?? []).filter((l) => l.text.startsWith("MessageBoxA")).length'), 2);
+
+    // 9. Paso a paso en Windows: el call a KERNEL32 se hace en un solo paso, con su explicación.
+    await js('document.querySelector("[data-test=x86-example-windows]").click()');
+    await sleep(400);
+    await click('x86-step');
+    await until(`Alpine.$data(${BOARD}).asmMode === "stepping"`);
+    for (let i = 0; i < 2; i++) { await click('x86-step'); await sleep(80); } // push STD_OUTPUT_HANDLE y el call
+    check('el paso explica el pedido a Windows', await data('d.asm?.explain?.flow?.text ?? ""'), /le pidió a Windows GetStdHandle/);
 } catch (error) {
     fails++;
     console.log(`✗ ${error.message}`);

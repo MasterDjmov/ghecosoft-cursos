@@ -5,8 +5,8 @@ use App\Models\SavedPractice;
 use App\Models\User;
 
 /*
- * D139: el ensamblador x86 de 32/64 bits corre en el navegador de quien ejecuta: nuestro fasm, la CPU y un Linux de
- * mentira (resources/js/runners/x86), sin enviar el código a ningún lado. Herramientas → La Forja: el staff siempre;
+ * D139: el ensamblador x86 de 32/64 bits corre en el navegador de quien ejecuta: nuestro fasm, la CPU y un Linux o un
+ * Windows de mentira (resources/js/runners/x86), sin enviar el código a ningún lado. Herramientas → La Forja: el staff siempre;
  * el alumno, con el abono de un curso de Ensamblador x86. El emulador se prueba con
  * node scripts/asm3264/probar-material.mjs (los programas del material, byte a byte contra fasm2).
  */
@@ -32,7 +32,9 @@ test('el staff entra a La Forja aunque no haya curso de x86, con el tablero de N
         ->assertOk()
         ->assertSee('La Forja')
         ->assertSee('data-test="x86-board"', false)
-        ->assertSee('data-test="x86-example-pila"', false);
+        ->assertSee('data-test="x86-example-pila"', false)
+        ->assertSee('data-test="x86-example-windows"', false)
+        ->assertSee('data-test="x86-example-ventana"', false);
 });
 
 test('un alumno sin abono de x86 no entra ni lo ve en el menú', function () {

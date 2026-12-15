@@ -3,8 +3,7 @@
 // por tandas sin trabar la página, avanza de a una orden, salta una rutina entera, espera el teclado y arma lo
 // que se ve: registros, banderas, consola, memoria, pila y la bitácora de llamadas al sistema.
 
-import { build, describeError, faultMessage, stateReport, hex, LIMIT } from './index.js';
-import { LinuxProcess, Folder } from './linux.js';
+import { build, describeError, faultMessage, stateReport, hex, LIMIT, createProcess, loadMessage } from './index.js';
 import { REG32 } from './cpu.js';
 
 export const REGISTER_ORDER = ['eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', 'ebp', 'esp'];
@@ -58,14 +57,12 @@ export class X86Session {
             return this.error;
         }
         try {
-            this.proc = new LinuxProcess(this.program.image, { stdin: this.stdin, eof: false, terminal: true, name: './main', folder: new Folder() });
+            this.proc = createProcess(this.program, { stdin: this.stdin, eof: false, terminal: true });
         } catch (e) {
-            const why = e.message === 'exec-format' ? `Linux no acepta el ejecutable: ${e.detail}.` : e.message === 'elf64' ? 'Los 64 bits llegan en la región Supernova.' : e.message;
-            this.error = { line: null, message: why, raw: '', real: '', creature: 'ogre' };
+            this.error = { line: null, message: loadMessage(e, this.program), raw: '', real: '', creature: 'ogre' };
             return this.error;
         }
-        const fin = this.program.symbols.find((s) => s.name === 'fin');
-        if (fin) this.proc.snapAt = fin.addr;
+        this.windows = this.proc.os === 'windows';
         this.lines = this.program.lineMap.map((e) => ({ ...e, addr: Number(e.addr) })).sort((a, b) => a.addr - b.addr);
         this.labels = [...this.program.symbols].sort((a, b) => a.addr - b.addr);
         this.dataNames = new Map(this.program.symbols.filter((s) => s.size).map((s) => [s.addr, s]));
@@ -78,7 +75,19 @@ export class X86Session {
     }
 
     get waiting() {
+        if (this.status === 'dialog') return 'dialog';
         return this.status === 'input' ? 'line' : null;
+    }
+
+    /** Windows: tocaron un botón de la MessageBox que estaba esperando. */
+    press(id) {
+        this.proc.press(id);
+        this.status = 'running';
+    }
+
+    /** Una dirección de KERNEL32 o USER32 (donde el programa le pide algo a Windows). */
+    apiAt(addr) {
+        return this.proc.thunks?.get(addr) ?? null;
     }
 
     /** El renglón del programa (o del grimorio) donde está una dirección. */
@@ -97,6 +106,8 @@ export class X86Session {
 
     /** La etiqueta más cercana antes de una dirección: «imprimir_cadena», «inicio+12». */
     placeName(addr) {
+        const api = this.apiAt(addr);
+        if (api) return `${api.dll.replace('.dll', '').toUpperCase()}.${api.name}`;
         let best = null;
         for (const s of this.labels) {
             if (s.addr <= addr && !s.size) best = s;
@@ -121,9 +132,10 @@ export class X86Session {
         try {
             const b = this.proc.mem.read8(cpu.eip);
             if (b === 0xe8) return cpu.eip + 5;
-            if (b === 0xff) {
+            // call [algo] (FF /2): también el de invoke, que llama a Windows
+            if (b === 0xff && ((this.proc.mem.read8(cpu.eip + 1) >> 3) & 7) === 2) {
                 const e = this.entryAt(cpu.eip);
-                if (e && /^\s*call\b/i.test(e.text)) return cpu.eip + e.size;
+                if (e) return cpu.eip + e.size;
             }
         } catch {
             return null;
@@ -155,17 +167,25 @@ export class X86Session {
             }
             origWrite(addr, size, v);
         };
+        // Si estaba esperando en una MessageBox, este paso es la vuelta de Windows.
+        let api = this.apiAt(before.eip);
         try {
             this.status = this.proc.run(1);
+            // Windows: no se entra a KERNEL32 de a una orden. El call y lo que hace Windows van en el mismo paso.
+            const next = this.status === 'running' ? this.apiAt(this.proc.cpu.eip) : null;
+            if (next) {
+                api = next;
+                this.status = this.proc.run(1);
+            }
         } finally {
             delete mem.write;
             mem.watch = null;
         }
-        if (this.status === 'input') {
+        if (this.status === 'input' || this.status === 'dialog') {
             this.explain = null;
             return 'input';
         }
-        this.describe(entry, before, writes);
+        this.describe(entry, before, writes, false, api);
         return this.status === 'running' ? 'ok' : 'halt';
     }
 
@@ -187,12 +207,12 @@ export class X86Session {
             }
             if (n > LIMIT) return 'loop';
         }
-        if (this.status === 'input') return 'input';
+        if (this.status === 'input' || this.status === 'dialog') return 'input';
         this.describe(entry, before, new Map(), true);
         return this.status === 'running' ? 'ok' : 'halt';
     }
 
-    describe(entry, before, writes, over = false) {
+    describe(entry, before, writes, over = false, api = null) {
         const cpu = this.proc.cpu;
         const regs = [];
         this.changed = { regs: new Set(), flags: new Set(), mem: new Set(writes.keys()) };
@@ -212,7 +232,7 @@ export class X86Session {
         const writeList = [];
         const seen = new Set();
         for (const [a, old] of writes) {
-            if (a >= cpu.r[4] - 64 && a < cpu.r[4] + 256 && a >= 0xbf000000) continue; // la pila se ve en su pestaña
+            if (a >= cpu.r[4] - 64 && a < cpu.r[4] + 256) continue; // la pila se ve en su pestaña
             const s = this.nameOf(a);
             const key = s ? s.name : a;
             if (seen.has(key)) continue;
@@ -223,10 +243,10 @@ export class X86Session {
         const calls = this.proc.log.slice(before.log).map((l) => logText(l));
         const printed = this.proc.output.length > before.out;
         let flow = null;
-        const text = entry?.text ?? '';
+        const text = entry?.text ?? (api ? `(Windows: ${api.name})` : '');
         const mnem = (/^\s*(?:[\w.?@]+:\s*)?([a-z]+)/i.exec(text)?.[1] ?? '').toLowerCase();
         const fell = before.eip + (entry?.size ?? 0);
-        if (/^j|^loop|^call|^ret/.test(mnem) && !over) {
+        if ((/^j|^loop|^call|^ret/.test(mnem) || api) && !over) {
             const jumped = cpu.eip !== fell;
             const cc = /^j(n?[a-z]+)$/.exec(mnem);
             let why = '';
@@ -235,7 +255,11 @@ export class X86Session {
                 const [cond, fl] = CONDITIONS[ccIndex];
                 why = ` (mira ${cond}: ${fl.map((f) => `${f.toUpperCase()} = ${before.flags[f]}`).join(', ')})`;
             }
-            if (mnem.startsWith('call')) flow = { jumped: true, text: `llamó a ${this.placeName(cpu.eip)}: guardó en la pila la vuelta (${hex(fell)})` };
+            if (api) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}): Windows sacó los argumentos de la pila (stdcall), dejó la respuesta en EAX y volvió acá abajo` };
+            else if (mnem === 'invoke' || mnem === 'stdcall' || mnem === 'ccall' || mnem === 'cinvoke') {
+                const target = this.proc.mem.peek(cpu.eip) === null ? null : cpu.eip;
+                flow = cpu.eip !== fell && target ? { jumped: true, text: `pasó a ${this.placeName(cpu.eip)}` } : null;
+            } else if (mnem.startsWith('call')) flow = { jumped: true, text: `llamó a ${this.placeName(cpu.eip)}: guardó en la pila la vuelta (${hex(fell)})` };
             else if (mnem.startsWith('ret')) flow = { jumped: true, text: `volvió a ${this.placeName(cpu.eip)} (sacó la dirección de la pila)` };
             else if (cc || mnem === 'jmp' || mnem.startsWith('loop')) flow = { jumped, text: jumped ? `saltó a ${this.placeName(cpu.eip)}${why}` : `no saltó: sigue abajo${why}` };
         }
@@ -292,7 +316,7 @@ export class X86Session {
         }
         this.explain = null;
         this.pulse = { console: this.proc.output.length > 0, system: true };
-        return this.status === 'input' ? 'input' : 'halt';
+        return this.status === 'input' || this.status === 'dialog' ? 'input' : 'halt';
     }
 
     stop() {
@@ -306,7 +330,8 @@ export class X86Session {
 
     /** Lo que mostró el programa y, si la micro-misión lo pide, el estado. */
     result() {
-        const out = this.proc.text;
+        // Se compara como texto: sin los colores de la consola ni el 13 de los renglones de Windows.
+        const out = this.proc.text.replace(/\x1b\[[0-9;]*m/g, '').replace(/\r\n/g, '\n');
         const report = this.checks ? stateReport(this.proc, this.checks, this.program) : '';
         return report ? (out ? `${out.replace(/\n$/, '')}\n${report}` : report) : out;
     }
@@ -331,6 +356,7 @@ export class X86Session {
             return r;
         });
         const entry = this.entryAt(cpu.eip);
+        const api = this.apiAt(cpu.eip);
         registers.push({ name: 'EIP', value: hex(cpu.eip), dec: String(cpu.eip), signed: cpu.eip | 0, bin: nibbles(cpu.eip, 32), changed: false, parts: this.placeName(cpu.eip) });
         const flags = FLAG_ORDER.map((f) => ({ name: f.toUpperCase(), key: f, value: cpu[f], changed: this.changed.flags.has(f), info: FLAG_INFO[f] }));
         return {
@@ -338,7 +364,7 @@ export class X86Session {
             flags,
             eflags: hex(cpu.eflags),
             line: this.currentLine(),
-            where: entry && !this.inMain(entry) ? `${entry.file.replace(/^(\.\.\/)+/, '')} · ${this.placeName(cpu.eip)}` : null,
+            where: api ? `${api.dll.toUpperCase()} · ${api.name}` : entry && !this.inMain(entry) ? `${entry.file.replace(/^(\.\.\/)+/, '')} · ${this.placeName(cpu.eip)}` : null,
             next: entry?.text ?? null,
             canStepOver: this.status !== 'exit' && this.status !== 'fault' && this.nextCall() !== null,
             consoleHtml: this.consoleHtml(),
@@ -350,7 +376,11 @@ export class X86Session {
             pulse: this.pulse,
             trail: [...this.trail].reverse(),
             exitCode: this.status === 'exit' || this.status === 'fault' ? this.proc.exitCode : null,
+            exitHex: this.windows && this.proc.exitCode > 0xffff ? `${hex(this.proc.exitCode)}h` : null,
             ended: this.status === 'exit' || this.status === 'fault',
+            os: this.windows ? 'windows' : 'linux',
+            dialog: this.proc.dialog ?? null,
+            dialogs: this.proc.dialogs ?? [],
         };
     }
 
@@ -359,7 +389,7 @@ export class X86Session {
     }
 
     consoleHtml() {
-        const text = this.proc.text;
+        const text = this.proc.text.replace(/\r/g, '');
         let html = '';
         let color = null;
         const parts = text.split(/\x1b\[([0-9;]*)m/);
@@ -397,7 +427,7 @@ export class X86Session {
                 }
                 lines.push({ addr: hex(a), cells, ascii });
             }
-            out.push({ name: `segmento de datos en ${hex(s.vaddr)}`, lines, vars: vars.map((v) => ({ name: v.name, addr: hex(v.addr), size: v.size, value: this.varValue(v) })) });
+            out.push({ name: s.name ? `sección ${s.name} en ${hex(s.vaddr)}` : `segmento de datos en ${hex(s.vaddr)}`, lines, vars: vars.map((v) => ({ name: v.name, addr: hex(v.addr), size: v.size, value: this.varValue(v) })) });
         }
         return out;
     }

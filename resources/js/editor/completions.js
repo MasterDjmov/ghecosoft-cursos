@@ -130,11 +130,15 @@ const LISTS = {
             ['write', 'write(1, texto, largo)', 'mov     eax, 4\nmov     ebx, 1\nmov     ecx, ${texto}\nmov     edx, ${largo}\nint     0x80'],
             ['grimorio', 'las rutinas del grimorio', "include '../../grimorio/linux32.inc'"],
             ['proc', 'una rutina con proc', 'proc ${nombre} ${a}, ${b}\n        mov     eax, [${a}]\n        ret\nendp'],
+            ['windows', 'el esqueleto (Windows, consola)', "format PE console 4.0\nentry inicio\ninclude 'win32a.inc'\n\nsection '.text' code readable executable\ninicio:\n        ${}\n        invoke  ExitProcess, 0\n\nsection '.data' data readable writeable\n\nsection '.idata' import data readable\nlibrary kernel32, 'KERNEL32.DLL'\ninclude 'api/kernel32.inc'\n"],
+            ['ventana', 'MessageBox (Windows)', 'invoke  MessageBox, 0, ${texto}, ${titulo}, MB_OK'],
         ]),
         ...words('keyword', 'mov movzx movsx lea add sub inc dec imul mul idiv div neg cmp test and or xor not shl shr sar rol ror jmp je jne jg jl jge jle ja jb jae jbe jz jnz js jns loop call ret push pop pushad popad cdq setl setg sete cmovl cmovg rep repne stosb lodsb scasb movsb int xchg bswap nop'),
         ...words('variable', 'eax ebx ecx edx esi edi ebp esp ax bx cx dx al ah bl bh cl ch dl dh'),
-        ...words('type', 'format entry segment readable writeable executable include db dw dd dq rb rd dup byte word dword macro end local if else repeat equ proc endp locals endl stdcall ccall'),
+        ...words('type', 'format entry segment section readable writeable executable code data import include db dw dd dq rb rd dup byte word dword macro end local if else repeat equ proc endp locals endl stdcall ccall invoke cinvoke library'),
         ...words('function', 'imprimir_cadena nueva_linea imprimir_hex imprimir_dec imprimir_dec_signo leer_linea salir abrir_archivo leer_archivo cerrar_archivo'),
+        ...words('function', 'GetStdHandle WriteFile ReadFile ExitProcess GetLastError CreateFile CloseHandle MessageBox wsprintf'),
+        ...words('constant', 'STD_OUTPUT_HANDLE STD_INPUT_HANDLE MB_OK MB_YESNO MB_ICONINFORMATION MB_ICONWARNING MB_ICONERROR MB_ICONQUESTION IDYES IDNO GENERIC_READ GENERIC_WRITE OPEN_EXISTING CREATE_ALWAYS'),
     ],
     asm: [
         ...snippets([

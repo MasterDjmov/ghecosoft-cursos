@@ -12,8 +12,8 @@ use Livewire\Component;
 
 /**
  * Herramientas → La Forja (D139): el tablero de Nova suelto, ensamblador x86 con la sintaxis de fasm, para practicar
- * fuera de las micro-misiones. Corre en el navegador (nuestro fasm, la CPU y un Linux de mentira: el código nunca va al
- * servidor). El staff la usa siempre (para probar antes de que exista el curso); el alumno, con el abono vigente de un
+ * fuera de las micro-misiones. Corre en el navegador (nuestro fasm, la CPU y un Linux o un Windows de mentira: el código
+ * nunca va al servidor). El staff la usa siempre (para probar antes de que exista el curso); el alumno, con el abono vigente de un
  * curso de Ensamblador x86 (CoursePolicy::useX86Tool). Se guarda en Mis prácticas (D124).
  */
 #[Title('La Forja')]
@@ -126,6 +126,86 @@ class X86Tool extends Component
                 endp
 
                 include '../../grimorio/linux32.inc'
+                ASM,
+        ],
+        'windows' => [
+            'title' => 'Windows: la consola',
+            'about' => 'En Windows no hay int 0x80: se le pide a KERNEL32.DLL con invoke (GetStdHandle, WriteFile, ReadFile). Escribí tu nombre en Entrada y mirá la pestaña Sistema.',
+            'code' => <<<'ASM'
+                ; Windows: ensamblar en la compu con  fasm2 main.asm main.exe   y ejecutar  main.exe
+                format PE console 4.0
+                entry inicio
+                include 'win32a.inc'
+
+                section '.text' code readable executable
+                inicio:
+                        invoke  GetStdHandle, STD_OUTPUT_HANDLE ; la "manija" de la pantalla
+                        mov     [pantalla], eax
+                        invoke  GetStdHandle, STD_INPUT_HANDLE  ; y la del teclado
+                        mov     [teclado], eax
+
+                        invoke  WriteFile, [pantalla], pregunta, largo_pregunta, cuantos, 0
+                        invoke  ReadFile, [teclado], nombre, 64, cuantos, 0
+                        mov     eax, [cuantos]
+                        sub     eax, 2                  ; sin el 13, 10 del Enter
+                        mov     [largo_nombre], eax
+
+                        invoke  WriteFile, [pantalla], saludo, largo_saludo, cuantos, 0
+                        invoke  WriteFile, [pantalla], nombre, [largo_nombre], cuantos, 0
+                        invoke  WriteFile, [pantalla], cierre, 3, cuantos, 0
+                        invoke  ExitProcess, 0
+
+                section '.data' data readable writeable
+                pantalla        dd 0
+                teclado         dd 0
+                cuantos         dd 0
+                largo_nombre    dd 0
+                pregunta        db 'Como te llamas? '
+                largo_pregunta  = $ - pregunta
+                saludo          db 'Bienvenida a la Constelacion, '
+                largo_saludo    = $ - saludo
+                cierre          db '.', 13, 10
+                nombre          rb 64
+
+                section '.idata' import data readable   ; lo que le pedimos a KERNEL32.DLL
+                library kernel32, 'KERNEL32.DLL'
+                import  kernel32, GetStdHandle, 'GetStdHandle', \
+                                  WriteFile,    'WriteFile', \
+                                  ReadFile,     'ReadFile', \
+                                  ExitProcess,  'ExitProcess'
+                ASM,
+        ],
+        'ventana' => [
+            'title' => 'Windows: una ventana',
+            'about' => 'MessageBox (de USER32.DLL) muestra una ventana y espera: el botón que toques vuelve en EAX (IDYES = 6, IDNO = 7) y acá es el código de salida.',
+            'code' => <<<'ASM'
+                ; Windows con ventanas: fasm2 main.asm main.exe
+                format PE GUI 4.0
+                entry inicio
+                include 'win32a.inc'
+
+                section '.text' code readable executable
+                inicio:
+                        invoke  MessageBox, 0, pregunta, titulo, MB_YESNO + MB_ICONQUESTION
+                        cmp     eax, IDYES
+                        jne     .no
+                        invoke  MessageBox, 0, encendido, titulo, MB_OK + MB_ICONINFORMATION
+                        jmp     .fin
+                .no:
+                        invoke  MessageBox, 0, dormido, titulo, MB_OK + MB_ICONWARNING
+                .fin:
+                        invoke  ExitProcess, eax        ; IDOK = 1
+
+                section '.data' data readable writeable
+                titulo    db 'Nova', 0
+                pregunta  db 'Encendemos el guantelete?', 0
+                encendido db 'Las 16 luces se prenden.', 0
+                dormido   db 'El guantelete sigue dormido.', 0
+
+                section '.idata' import data readable
+                library kernel32, 'KERNEL32.DLL', user32, 'USER32.DLL'
+                include 'api/kernel32.inc'
+                include 'api/user32.inc'
                 ASM,
         ],
     ];

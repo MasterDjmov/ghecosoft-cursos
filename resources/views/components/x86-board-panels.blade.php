@@ -106,7 +106,7 @@
             </div>
         </div>
     </template>
-    <p class="text-xs text-ink-muted" x-show="asm && ! (asm.memory ?? []).length">El programa no tiene segmento de datos (segment readable writeable).</p>
+    <p class="text-xs text-ink-muted" x-show="asm && ! (asm.memory ?? []).length"><span x-text="asm?.os === 'windows' ? 'El programa no tiene sección de datos (section \'.data\' data readable writeable).' : 'El programa no tiene segmento de datos (segment readable writeable).'"></span></p>
 </div>
 
 {{-- La pila --}}
@@ -125,7 +125,8 @@
 
 {{-- La bitácora del sistema: cada pedido que cruzó al anillo 0, como lo muestra strace --}}
 <div x-show="asm && {{ $p }} === 'system'" x-cloak data-test="{{ $t }}x86-system" x-effect="if ({{ $p }} === 'system') asmLogSeen()">
-    <p class="mb-2 text-xs text-ink-muted">Cada vez que el programa le pide algo al sistema (int 0x80), queda anotado acá: qué pidió y qué le contestó. Es lo que muestra <code>strace</code> en Linux.</p>
+    <p class="mb-2 text-xs text-ink-muted" x-show="asm?.os !== 'windows'">Cada vez que el programa le pide algo al sistema (int 0x80), queda anotado acá: qué pidió y qué le contestó. Es lo que muestra <code>strace</code> en Linux.</p>
+    <p class="mb-2 text-xs text-ink-muted" x-show="asm?.os === 'windows'" x-cloak>Cada vez que el programa le pide algo a Windows (una función de KERNEL32.DLL o USER32.DLL, con invoke), queda anotado acá: qué pidió y qué le contestó. Con FALSE, el número del error es el que da GetLastError.</p>
     <ol class="flex flex-col gap-0.5 font-mono text-[11px]">
         <template x-for="(l, i) in asm?.log ?? []" :key="i">
             <li x-bind:class="l.fresh ? 'text-success' : 'text-ink'" x-text="l.text"></li>

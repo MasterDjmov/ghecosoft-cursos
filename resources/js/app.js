@@ -842,7 +842,10 @@ document.addEventListener('alpine:init', () => {
             if (result === 'input') {
                 this.asmMode = 'waiting';
                 this.asmWaiting = session.waiting;
-                this.status = session.waiting === 'line' ? `${this.asmWho} espera que escribas una línea y Enter` : `${this.asmWho} espera una tecla`;
+                this.status = session.waiting === 'dialog'
+                    ? 'Windows muestra una ventana: el programa espera que toques un botón'
+                    : session.waiting === 'line' ? `${this.asmWho} espera que escribas una línea y Enter` : `${this.asmWho} espera una tecla`;
+                if (session.waiting === 'dialog') return;
                 this.$nextTick(() => this.$refs.asmKey?.focus());
                 return;
             }
@@ -918,6 +921,17 @@ document.addEventListener('alpine:init', () => {
             this.asmKey = '';
             this.asmWaiting = null;
             // Si venía corriendo, sigue; si era paso a paso, la próxima orden ya tiene la tecla.
+            if (this.asmContinuous) return this.asmRun();
+            this.asmMode = 'stepping';
+            this.asmStep();
+        },
+
+        /** D139: el botón que tocaron en la MessageBox de Windows (IDOK = 1, IDCANCEL = 2, IDYES = 6, IDNO = 7…). */
+        asmPress(id) {
+            const session = asmSessions.get(this.asmId);
+            if (!session || this.asmMode !== 'waiting' || this.asmWaiting !== 'dialog') return;
+            session.press(id);
+            this.asmWaiting = null;
             if (this.asmContinuous) return this.asmRun();
             this.asmMode = 'stepping';
             this.asmStep();

@@ -1,12 +1,13 @@
-// Ensamblador x86 de 32/64 bits en el navegador (D139): ensamblar con nuestro fasm, correr en el Linux de
-// mentira y armar el informe de una micro-misión. Nada sale del navegador: es un intérprete propio.
+// Ensamblador x86 de 32/64 bits en el navegador (D139): ensamblar con nuestro fasm, correr en el Linux o en el
+// Windows de mentira y armar el informe de una micro-misión. Nada sale del navegador: es un intérprete propio.
 
 import { assemble, AsmError } from './assembler.js';
 import { LinuxProcess, Folder } from './linux.js';
+import { WindowsProcess } from './windows.js';
 import { REG32, REG16, REG8, FLAG_BITS } from './cpu.js';
 import { INCLUDES } from './includes.js';
 
-export { assemble, AsmError, LinuxProcess, Folder };
+export { assemble, AsmError, LinuxProcess, WindowsProcess, Folder };
 
 export const LIMIT = 20_000_000;
 export const STATE_HEADER = '── Estado ──';
@@ -51,7 +52,9 @@ export function describeError(e) {
     let message = SPANISH[e.code] ?? e.message;
     if (e.code === 'undefined' && e.detail?.symbol) message = `«${e.detail.symbol}» no está definido (¿error de tipeo? ¿falta declararlo?)`;
     if (e.code === 'format' && e.detail?.why === '64') message = 'Los 64 bits llegan en la región Supernova: por ahora, el tablero corre programas de 32 bits';
-    if (e.code === 'format' && e.detail?.why === 'windows') message = 'Los programas de Windows llegan en la próxima fase: por ahora, el tablero corre programas de Linux';
+    if (e.code === 'format' && e.detail?.why === 'dll') message = 'Las DLL propias llegan en la región de las Bibliotecas: por ahora, el tablero arma programas (.exe)';
+    if (e.code === 'format' && e.detail?.why === 'object') message = 'Los archivos objeto (para enlazar con otro programa) se arman en la compu: el tablero corre ejecutables';
+    if (e.code === 'pe' && e.detail?.why === 'pe-later') message = 'Esa sección (recursos o reubicaciones) llega en la región de las Bibliotecas';
     if (e.code === 'illegal' && e.detail?.why === 'use16') message = 'El tablero corre código de 32 bits: poné use32 (o format ELF executable) antes de las órdenes';
     return { line, message, raw, real: `Error: ${e.message}`, creature: CREATURES[e.code] ?? 'slime', code: e.code, file: inMain ? null : loc.file };
 }
@@ -67,10 +70,35 @@ export function build(code) {
     return assemble(code, { name: 'main.asm', files: includeFile });
 }
 
+/**
+ * El proceso para un programa ya armado: Linux para un ELF, Windows para un .exe.
+ * @throws {Error} con el motivo en español si el sistema no lo acepta (loadMessage)
+ */
+export function createProcess(program, opts = {}) {
+    const windows = program.format === 'pe32';
+    const proc = windows
+        ? new WindowsProcess(program.image, { name: 'main.exe', folder: new Folder({}, '/C/Users/Nova'), ...opts })
+        : new LinuxProcess(program.image, { name: './main', folder: new Folder(), ...opts });
+    const fin = program.symbols.find((s) => s.name === 'fin');
+    if (fin) proc.snapAt = fin.addr;
+    return proc;
+}
+
+/** Por qué el sistema no quiso cargar el programa. */
+export function loadMessage(e, program) {
+    const os = program?.format === 'pe32' ? 'Windows' : 'Linux';
+    if (e.message === 'exec-format') return `${os} no acepta el ejecutable: ${e.detail}.`;
+    if (e.message === 'elf64' || e.message === 'pe64') return 'Los 64 bits llegan en la región Supernova.';
+    if (e.message === 'dll-missing') return `El programa necesita ${e.detail}, que el Windows de mentira todavía no tiene (por ahora: KERNEL32.DLL y USER32.DLL). En la compu, Windows diría que no encuentra esa DLL.`;
+    if (e.message === 'entry-missing') return `Windows no encuentra la función ${e.detail}: ¿está bien escrito el nombre entre comillas en el import? (En la compu: «No se encontró el punto de entrada del procedimiento».)`;
+    return String(e.message);
+}
+
 // ── Lo que dice el sistema cuando el programa se cae ────────────────────────────────────────────────────
 
 export function faultMessage(fault) {
     const at = fault.addr !== null && fault.addr !== undefined ? ` (dirección ${hex(fault.addr)})` : '';
+    if (fault.os === 'windows') return windowsFault(fault, at);
     switch (fault.kind) {
         case 'read': return `El Orco de la memoria: se leyó donde no hay nada${at}. Linux corta el programa: «Segmentation fault» (violación de segmento).`;
         case 'write': return `El Orco de la memoria: se escribió donde no hay nada${at}. Linux corta el programa: «Segmentation fault».`;
@@ -82,6 +110,24 @@ export function faultMessage(fault) {
         case 'interrupt': return `Esa interrupción no existe en Linux (${fault.detail}): en 32 bits se le habla al sistema con int 0x80. «Segmentation fault».`;
         case 'illegal': return `La CPU no entiende esos bytes como una orden${fault.detail ? ` (${fault.detail})` : ''}: «Illegal instruction».`;
         case 'trap': return 'Punto de parada (int3): sin un depurador, Linux corta el programa con «Trace/breakpoint trap».';
+    }
+    return fault.message;
+}
+
+function windowsFault(fault, at) {
+    const av = 'Windows corta el programa: «Access violation» (excepción C0000005h, y ese es el código de salida).';
+    switch (fault.kind) {
+        case 'read': return `El Orco de la memoria: se leyó donde no hay nada${at}. ${av}`;
+        case 'write': return `El Orco de la memoria: se escribió donde no hay nada${at}. ${av}`;
+        case 'write-ro': return `El Orco de la memoria: se escribió en una zona de solo lectura${at} (¿en la sección de código o en la .idata?). ${av}`;
+        case 'exec': case 'exec-nx': return `El Orco de la memoria: el programa saltó a una dirección que no es código${at}. ¿Un ret con la pila desbalanceada (stdcall saca los argumentos solo)? ${av}`;
+        case 'divide': return 'El Ogro de la división: dividiste por cero. Windows corta el programa: «Integer divide by zero» (C0000094h).';
+        case 'overflow': return 'El Ogro de la división: el cociente no entra en el registro (¿te faltó poner EDX en 0 o usar cdq?). Windows corta el programa: «Integer overflow» (C0000095h).';
+        case 'privileged': return 'Esa orden es del anillo 0 (el sistema): un programa común no la puede usar. «Privileged instruction» (C0000096h).';
+        case 'interrupt': return `En Windows no se le habla al sistema con interrupciones (${fault.detail}): se llama a una función de KERNEL32 con invoke. ${av}`;
+        case 'illegal': return `La CPU no entiende esos bytes como una orden${fault.detail ? ` (${fault.detail})` : ''}: «Illegal instruction» (C000001Dh).`;
+        case 'trap': return 'Punto de parada (int3): sin un depurador, Windows corta el programa con «Breakpoint» (80000003h).';
+        case 'api': return `La función ${fault.detail} existe en Windows, pero todavía no está en el Windows de mentira. Probala en la compu, o avisale al profe.`;
     }
     return fault.message;
 }
@@ -105,11 +151,9 @@ export function runX86(code, { stdin = '', checks = '', limit = LIMIT, timeout =
     }
     let proc;
     try {
-        proc = new LinuxProcess(program.image, { stdin, eof: true, name: './main', folder: new Folder() });
-        const fin = program.symbols.find((s) => s.name === 'fin');
-        if (fin) proc.snapAt = fin.addr;
+        proc = createProcess(program, { stdin, eof: true });
     } catch (e) {
-        return { output: '', error: e.message === 'exec-format' ? `Linux no acepta el ejecutable: ${e.detail}.` : String(e.message), ms: Date.now() - t0 };
+        return { output: '', error: loadMessage(e, program), ms: Date.now() - t0 };
     }
     let status = 'running';
     let done = 0;
@@ -118,7 +162,8 @@ export function runX86(code, { stdin = '', checks = '', limit = LIMIT, timeout =
         done += 200_000;
         if (Date.now() - t0 > timeout) break;
     }
-    const output = proc.text;
+    // En Windows los renglones terminan con 13, 10: se compara como en la consola, sin el 13.
+    const output = proc.os === 'windows' ? proc.text.replace(/\r\n/g, '\n') : proc.text;
     if (status === 'running') return { output, error: 'Nova se quedó dando vueltas: el programa no terminó (¿un bucle sin salida?)', timedOut: true, ms: Date.now() - t0 };
     const report = checks ? stateReport(proc, checks, program) : '';
     const full = report ? (output ? `${output.replace(/\n$/, '')}\n${report}` : report) : output;

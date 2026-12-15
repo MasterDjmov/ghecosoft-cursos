@@ -121,7 +121,7 @@
     <div class="p-3">
         <p class="text-xs text-ink-muted" x-show="! asm && ! asmError && output === null">
             Tocá <strong class="text-ink">Ejecutar</strong> para correr todo el programa, o <strong class="text-warning">Paso a paso</strong> para ver
-            cómo cada orden prende las luces del guantelete de Nova (los registros). Corre acá, en un Linux de mentira: lo que escribís también ensambla con fasm en tu compu.
+            cómo cada orden prende las luces del guantelete de Nova (los registros). Corre acá, en un Linux o un Windows de mentira (según el <code>format</code>): lo que escribís también ensambla con fasm en tu compu.
         </p>
 
         <x-x86-board-panels />
@@ -129,10 +129,32 @@
         <div x-show="asmPanel === 'input'" x-cloak>
             <textarea x-model="stdin" rows="3" spellcheck="false" aria-label="Entrada"
                 class="w-full rounded-md border border-outline bg-surface-lowest p-2 font-mono text-sm text-ink focus:ring-2 focus:ring-accent focus:outline-none"></textarea>
-            <p class="text-xs text-ink-muted">Lo que el programa va a leer del teclado (con read): una línea por renglón. Si se acaba, Nova te lo pide.</p>
+            <p class="text-xs text-ink-muted">Lo que el programa va a leer del teclado (con read en Linux, ReadFile en Windows): una línea por renglón. Si se acaba, Nova te lo pide.</p>
         </div>
 
-        <form x-show="asmMode === 'waiting'" x-cloak class="mt-3 flex items-center gap-2 rounded-md border border-warning/40 bg-warning/10 p-2" x-on:submit.prevent="asmSend" data-test="x86-input">
+        {{-- Windows: la MessageBox que espera un botón (el programa sigue con el que toques) --}}
+        <div x-show="asmMode === 'waiting' && asmWaiting === 'dialog' && asm?.dialog" x-cloak class="mt-3 flex justify-center" data-test="x86-dialog">
+            <div class="w-full max-w-sm overflow-hidden rounded-md border border-slate-400/60 bg-[#f3f3f3] text-slate-900 shadow-2xl" role="alertdialog" aria-modal="false" x-bind:aria-label="asm?.dialog?.title">
+                <div class="flex items-center justify-between bg-white px-3 py-1.5 text-xs">
+                    <span class="truncate" x-text="asm?.dialog?.title"></span>
+                    <span class="text-slate-500" aria-hidden="true">✕</span>
+                </div>
+                <div class="flex items-start gap-3 px-4 py-4 text-sm">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-base font-bold text-white" x-show="asm?.dialog?.icon"
+                        x-bind:class="{ error: 'bg-red-600', warning: 'bg-amber-500', question: 'bg-sky-600', information: 'bg-sky-600' }[asm?.dialog?.icon]"
+                        x-text="{ error: '✕', warning: '!', question: '?', information: 'i' }[asm?.dialog?.icon]"></span>
+                    <p class="min-w-0 whitespace-pre-wrap break-words pt-1" x-text="asm?.dialog?.text"></p>
+                </div>
+                <div class="flex justify-end gap-2 border-t border-slate-300 bg-[#e9e9e9] px-3 py-2">
+                    <template x-for="b in asm?.dialog?.buttons ?? []" :key="b.id">
+                        <button type="button" x-on:click="asmPress(b.id)" class="min-w-20 rounded border border-slate-400 bg-white px-3 py-1 text-sm hover:border-sky-600 hover:bg-sky-50 focus:outline-2 focus:outline-sky-600" x-text="b.label"
+                            x-bind:data-test="`x86-dialog-${b.id}`"></button>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <form x-show="asmMode === 'waiting' && asmWaiting !== 'dialog'" x-cloak class="mt-3 flex items-center gap-2 rounded-md border border-warning/40 bg-warning/10 p-2" x-on:submit.prevent="asmSend" data-test="x86-input">
             <flux:icon name="key" variant="micro" class="text-warning" />
             <span class="text-xs text-warning">Escribí y apretá Enter:</span>
             <input x-ref="asmKey" x-model="asmKey" class="min-w-0 flex-1 rounded border border-outline bg-surface-lowest px-2 py-1 font-mono text-sm text-ink">

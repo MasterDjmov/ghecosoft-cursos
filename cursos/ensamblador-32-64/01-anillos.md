@@ -4748,3 +4748,2354 @@ En el guantelete se prenden las ocho luces a la vez, por primera vez. Nova se ga
 #### Imagen
 - El corazón de un slime verde gigante, una burbuja que revienta en mil gotas brillantes, en el centro de un anillo de luz.
 - Nova de Cobre con el guantelete en alto, sus ocho luces encendidas a la vez; Sinapsis y Gheco celebran detrás.
+
+
+## R01-N08 · Decisiones y bucles: el guardián de las puertas
+
+```meta
+tipo: tema
+criatura: ogre
+padre: R01-N07
+precio: 0
+temas: prog.condicionales, prog.bucles, maq.saltos
+usa: maq.banderas, maq.registros, maq.direcciones, prog.salida
+```
+
+### Crónica
+
+Pasado el primer anillo, las pistas de luz de la Constelación se abren en cruces. En cada cruce hay un guardián de vidrio que mira la chispa que llega y decide por dónde sigue.
+
+—Es lo mismo que las compuertas del Gólem —dice Sinapsis—. Pero estos guardianes saben dos cosas nuevas: anotar lo que vieron sin desviar a nadie, y cambiar una carga sin moverse de su lugar.
+
+### Objetivos
+
+Comparar con `cmp` y decidir con los saltos condicionales, **con signo** (`jg`, `jl`) y **sin signo**
+(`ja`, `jb`). Armar en ensamblador un `if` / `else`, un `while`, un `do-while` y un `for`. Usar `loop` sin
+caer en su trampa (`jecxz`). Conocer lo nuevo desde el 8086: **`setcc`** (anotar el resultado de una
+comparación) y **`cmovcc`** (copiar solo si se cumple). Y empezar a usar el **grimorio de Nova** para
+mostrar números.
+
+### Antes de empezar
+
+- Las banderas ZF, SF, CF y OF y los números con y sin signo (los nodos de los registros y de la aritmética).
+- Las tablas con `[valores + ebx*4]` (el nodo de datos y direcciones).
+- Del 8086: `cmp`, los saltos condicionales, `loop` y `jcxz`.
+
+### Explicación
+
+#### Del 8086 a acá
+| | 8086 | 32 bits |
+|---|---|---|
+| `cmp a, b` | resta sin guardar y prende las banderas | igual |
+| saltos condicionales (`je`, `jg`…) | solo hasta 127 bytes: *Jump out of range* | **llegan a cualquier lado** (fasm elige la forma corta o la larga) |
+| `loop`, `jcxz` | con `CX`, solo saltos cortos | con **`ECX`** (`jecxz`), y **siguen siendo cortos** |
+| anotar el resultado de una comparación | había que saltar | **`setcc`** (desde el 386) |
+| copiar según una condición | había que saltar | **`cmovcc`** (en cualquier PC actual) |
+
+#### `cmp` y los saltos: con signo o sin signo
+`cmp eax, ebx` calcula `EAX − EBX`, **no guarda el resultado** y prende las banderas. Después, un salto
+condicional mira las banderas y decide: si se cumple su condición, salta a la etiqueta; si no, sigue con
+la orden de abajo.
+
+Hay **dos familias** de saltos, según cómo leas los números:
+
+| Condición | Sin signo | Con signo |
+|---|---|---|
+| igual | `je` (= `jz`) | `je` |
+| distinto | `jne` (= `jnz`) | `jne` |
+| mayor | **`ja`** (*above*, «arriba») | **`jg`** (*greater*, «mayor») |
+| mayor o igual | `jae` | `jge` |
+| menor | **`jb`** (*below*, «abajo») | **`jl`** (*less*, «menos») |
+| menor o igual | `jbe` | `jle` |
+
+Para acordarse: **a**bove y **b**elow son **sin** signo; **g**reater y **l**ess, **con** signo. Hay también
+saltos que miran una sola bandera: `js` / `jns` (el signo), `jc` / `jnc` (el acarreo) y `jo` / `jno` (el
+desborde).
+
+**El mismo `cmp`, dos respuestas.** Compará −3 con 42. Con signo, −3 es menor: `jl` salta. Sin signo, −3
+es `FFFFFFFDh` = 4.294.967.293, mucho más grande que 42: `ja` salta. La CPU hizo una sola resta; sos vos
+quien elige cómo leerla.
+
+#### Los patrones de siempre
+Ensamblador no tiene `if` ni `while`: se arman con `cmp`, saltos y etiquetas.
+
+**`if` / `else`.** Se salta con la condición **contraria**, para saltear el bloque del `if`:
+```asm
+        cmp     eax, 0
+        jle     sino            ; si NO es mayor que 0, ir al else
+        ...                     ; el bloque del if (EAX > 0)
+        jmp     fin_si          ; ¡no olvidar saltear el else!
+sino:   ...                     ; el bloque del else
+fin_si:
+```
+
+**`while (i < n)`.** La condición se mira **antes** de cada vuelta, así que puede no dar ninguna:
+```asm
+mientras:
+        cmp     ebx, n
+        jae     fin_mientras    ; si i >= n, salir
+        ...
+        inc     ebx             ; i++
+        jmp     mientras
+fin_mientras:
+```
+
+**`do { } while (i < n)`.** La condición se mira **al final**: da al menos una vuelta.
+```asm
+hacer:  ...
+        inc     ebx
+        cmp     ebx, n
+        jb      hacer
+```
+
+**`for (i = 1; i <= 10; i++)`** es un `while` con el contador preparado antes del bucle.
+
+#### `loop` y `jecxz`
+`loop etiqueta` resta 1 a **`ECX`** y salta si no llegó a 0, como en el 8086 con `CX`. Dos cuidados:
+
+1. **Con `ECX = 0` da 4.294.967.296 vueltas**: primero resta (queda `FFFFFFFFh`) y después pregunta.
+   Se protege con **`jecxz etiqueta`** («saltar si ECX es 0») antes del bucle.
+2. **`loop` y `jecxz` son saltos cortos** (hasta 127 bytes). Con un cuerpo largo vuelve el *jump out of
+   range* del 8086. La salida: `dec ecx` y `jnz`, que llegan a cualquier lado.
+
+> En las CPU de hoy, `loop` es más lento que `dec ecx` / `jnz`, y los compiladores casi no lo usan. Acá lo
+> usamos porque es claro y es el que ya conocés.
+
+#### `setcc`: anotar sin saltar
+`setg dl` pone **`DL = 1`** si la última comparación dio «mayor» (con signo) y **`DL = 0`** si no. Hay un
+`set` para cada condición de la tabla: `sete`, `setne`, `seta`, `setb`, `setl`… Siempre escribe **un
+solo byte**, así que va en un registro de 8 bits (`dl`, `al`…). Sirve para **contar** sin saltos:
+```asm
+        cmp     dword [valores + ebx*4], 0
+        setg    dl              ; DL = 1 si es positivo
+        movzx   edx, dl         ; agrandarlo a 32 bits
+        add     edi, edx        ; sumarlo al contador
+```
+
+#### `cmovcc`: copiar solo si se cumple
+`cmovg eax, edx` copia `EDX` en `EAX` **solo si** la comparación anterior dio «mayor» (con signo). Si no,
+no hace nada. Es un `if` de una línea sin salto:
+```asm
+        cmp     edx, eax
+        cmovg   eax, edx        ; if (edx > eax) eax = edx;
+```
+Hay uno para cada condición (`cmova`, `cmovb`, `cmove`…). No acepta un número fijo: `cmovg eax, 5` no
+existe.
+
+¿Para qué existen, si ya había saltos? La CPU moderna **adivina** hacia dónde va a ir cada salto para
+adelantar trabajo, y cuando se equivoca pierde tiempo. Sin salto, no hay nada que adivinar.
+
+#### El grimorio de Nova
+Mostrar un número con pedidos al sistema es largo: hay que pasarlo a dígitos uno por uno. Para no
+repetirlo en cada programa, Nova tiene un **grimorio**: un archivo con rutinas listas. Se incluye **al
+final** del programa:
+
+```asm
+include 'grimorio/linux32.inc'          ; en Windows: include 'grimorio/win32.inc'
+```
+
+Y se usa con **`call`**, que va a la rutina y, cuando termina, vuelve a la orden de abajo (cómo lo hace
+por dentro lo vemos en el nodo de la pila):
+
+| Rutina | Qué le das | Qué hace |
+|---|---|---|
+| `imprimir_cadena` | `ESI` = un texto terminado en 0 | lo muestra |
+| `nueva_linea` | — | baja de renglón |
+| `imprimir_dec` | `EAX` = un número sin signo | lo muestra: `1234` |
+| `imprimir_dec_signo` | `EAX` = un número con signo | lo muestra: `-1234` |
+| `salir` | `EBX` = el código de salida | termina el programa |
+
+Las rutinas **no cambian ningún registro**: después del `call`, todo sigue como estaba. Los textos que
+usan terminan en un **0** (`db 'Hola', 0`), porque así la rutina sabe dónde cortar.
+
+### Código de ejemplo
+
+```asm
+; El guardian de las puertas: clasifica una tabla, cuenta con setg, busca el maximo
+; con y sin signo, y hace una cuenta regresiva con loop.
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_titulo
+        call    imprimir_cadena
+
+        ; [1] while (i < CANTIDAD): clasificar cada valor
+        xor     ebx, ebx                ; EBX = i = 0
+mientras:
+        cmp     ebx, CANTIDAD
+        jae     fin_mientras            ; si i >= CANTIDAD, salir
+        mov     eax, [valores + ebx*4]
+        call    imprimir_dec_signo
+        mov     esi, t_dos_puntos
+        call    imprimir_cadena
+
+        cmp     eax, 0                  ; comparar CON SIGNO contra 0
+        jg      es_positivo
+        jl      es_negativo
+        mov     esi, t_cero             ; ni mayor ni menor: es cero
+        jmp     mostrar_signo
+es_positivo:
+        mov     esi, t_positivo
+        jmp     mostrar_signo
+es_negativo:
+        mov     esi, t_negativo
+mostrar_signo:
+        call    imprimir_cadena
+
+        test    eax, 1                  ; el bit 0: par (0) o impar (1)
+        jnz     es_impar
+        mov     esi, t_par
+        jmp     mostrar_paridad
+es_impar:
+        mov     esi, t_impar
+mostrar_paridad:
+        call    imprimir_cadena
+        inc     ebx                     ; i++
+        jmp     mientras
+fin_mientras:
+
+        ; [2] do-while + setg: contar los positivos sin saltos adentro
+        xor     edi, edi
+        xor     ebx, ebx
+contar:
+        cmp     dword [valores + ebx*4], 0
+        setg    dl
+        movzx   edx, dl
+        add     edi, edx
+        inc     ebx
+        cmp     ebx, CANTIDAD
+        jb      contar
+        mov     esi, t_positivos
+        call    imprimir_cadena
+        mov     eax, edi
+        call    imprimir_dec
+        call    nueva_linea
+
+        ; [3] el maximo CON signo, con cmovg
+        mov     eax, [valores]
+        mov     ebx, 1
+maximo_con_signo:
+        mov     edx, [valores + ebx*4]
+        cmp     edx, eax
+        cmovg   eax, edx
+        inc     ebx
+        cmp     ebx, CANTIDAD
+        jb      maximo_con_signo
+        mov     esi, t_max_signo
+        call    imprimir_cadena
+        call    imprimir_dec_signo
+        call    nueva_linea
+
+        ; [4] el mismo recorrido SIN signo, con cmova
+        mov     eax, [valores]
+        mov     ebx, 1
+maximo_sin_signo:
+        mov     edx, [valores + ebx*4]
+        cmp     edx, eax
+        cmova   eax, edx
+        inc     ebx
+        cmp     ebx, CANTIDAD
+        jb      maximo_sin_signo
+        mov     esi, t_max_sin
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+
+        ; [5] loop: resta 1 a ECX y salta mientras no llegue a 0
+        mov     esi, t_cuenta
+        call    imprimir_cadena
+        mov     ecx, 5
+cuenta_regresiva:
+        mov     eax, ecx
+        call    imprimir_dec
+        mov     esi, t_espacio
+        call    imprimir_cadena
+        loop    cuenta_regresiva
+        mov     esi, t_despegue
+        call    imprimir_cadena
+
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+valores     dd 15, -3, 0, 42, -100, 7
+CANTIDAD    = ($ - valores) / 4         ; 24 bytes / 4 = 6 valores
+t_titulo    db '== El guardian de las puertas ==', 10, 0
+t_dos_puntos db ': ', 0
+t_positivo  db 'positivo, ', 0
+t_negativo  db 'negativo, ', 0
+t_cero      db 'cero, ', 0
+t_par       db 'par', 10, 0
+t_impar     db 'impar', 10, 0
+t_positivos db 'Positivos (contados con setg): ', 0
+t_max_signo db 'Maximo con signo (cmovg): ', 0
+t_max_sin   db 'Maximo sin signo (cmova): ', 0
+t_cuenta    db 'Cuenta regresiva con loop: ', 0
+t_espacio   db ' ', 0
+t_despegue  db 'despegue!', 10, 0
+
+include 'grimorio/linux32.inc'
+```
+
+### Salida esperada
+
+```
+== El guardian de las puertas ==
+15: positivo, impar
+-3: negativo, impar
+0: cero, par
+42: positivo, par
+-100: negativo, par
+7: positivo, impar
+Positivos (contados con setg): 3
+Maximo con signo (cmovg): 42
+Maximo sin signo (cmova): 4294967293
+Cuenta regresiva con loop: 5 4 3 2 1 despegue!
+```
+
+### ¿Para qué sirve?
+
+Todo `if`, `while` y `for` de cualquier lenguaje termina siendo un `cmp` y un salto. En C, `if (a > b)` con
+`int` se compila a `cmp` + `jle` (la condición contraria); con `unsigned`, a `jbe`. Mezclar `int` y
+`unsigned` es justamente la trampa del `ja` y el `jg`. `int positivo = (x > 0);` se compila a un `setg`, y
+`m = (x > m) ? x : m;`, muchas veces, a un `cmovg`.
+
+### Errores habituales
+
+**Ogro: `ja` en lugar de `jg`** (o al revés). Con números negativos el resultado sale al revés: sin signo,
+−3 es «el más grande». Preguntate siempre: ¿estos números pueden ser negativos?
+
+**Ogro: el `jmp` que falta en el `if`.** Sin el `jmp fin_si` al final del bloque del `if`, la CPU sigue de
+largo y ejecuta **también** el `else`.
+
+**Troll: el `while` que no avanza.** Si te olvidás el `inc ebx`, la condición nunca cambia y el bucle no
+termina. En la terminal se corta con **Ctrl+C**; en el tablero, Nova avisa que se quedó dando vueltas.
+
+**Ogro: `loop` con `ECX = 0`.** No da cero vueltas: da 4.294.967.296, y el programa parece colgado.
+Protegelo con `jecxz`.
+
+**Goblin: `setg` en un registro de 32 bits** (`setg edx`): *invalid operand size*. `setcc` escribe un solo
+byte: va `setg dl` y después `movzx edx, dl`.
+
+**Orco: el *jump out of range* que sobrevivió.** Un `loop` con un cuerpo de más de 127 bytes no ensambla.
+Con `dec ecx` y `jnz` sí.
+
+### Prueba del sello
+
+- ¿Qué diferencia hay entre `ja` y `jg`? Dá dos números donde den resultados distintos.
+- En un `if` / `else`, ¿por qué se salta con la condición **contraria**?
+- ¿Qué diferencia hay entre un `while` y un `do-while`? ¿Cuál puede dar cero vueltas?
+- ¿Qué pasa con `loop` si `ECX` vale 0? ¿Cómo se evita?
+- ¿Qué hace `setg dl`? ¿Y `cmovg eax, edx`?
+
+### Micro-misión R01-N08-P1 · La puerta de los iguales
+
+```meta
+lugar: El cruce de los guardianes
+personajes: Nova, Sinapsis
+carta: je | cmp eax, 7 · je abrir · salta a «abrir» solo si eran iguales (ZF = 1)
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+El primer guardián solo deja pasar a la chispa que trae la clave 7. —Si es la clave —dice Sinapsis—, abre. Si no, ni se mueve.
+
+#### Gheco sugiere
+`cmp eax, 7` resta `EAX − 7` sin guardar nada: si eran iguales, la resta da 0 y se prende **ZF**. Después, **`je abrir`** (*jump if equal*, «saltar si es igual») salta a la etiqueta `abrir` solo si ZF = 1. Si no son iguales, sigue de largo con la orden de abajo.
+
+#### Desafío
+Completá el salto para que el guardián abra (`EBX = 1`) cuando la clave es 7.
+
+#### Pasos
+1. Buscá `___ abrir`.
+2. Cambiá `___` por `je`.
+3. Tocá **Ejecutar**: EBX = 1.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, 7                  ; la clave que trae la chispa
+        mov     ebx, 0                  ; 0 = la puerta sigue cerrada
+        cmp     eax, 7
+        ___     abrir
+        jmp     fin
+abrir:
+        mov     ebx, 1                  ; 1 = la puerta se abre
+
+fin:
+        mov     eax, 1
+        int     0x80
+```
+
+#### Estado esperado
+```
+EBX = 1
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, 7                  ; la clave que trae la chispa
+        mov     ebx, 0                  ; 0 = la puerta sigue cerrada
+        cmp     eax, 7
+        je      abrir
+        jmp     fin
+abrir:
+        mov     ebx, 1                  ; 1 = la puerta se abre
+
+fin:
+        mov     eax, 1
+        int     0x80
+```
+
+#### Al superarla
+El guardián de vidrio se corre a un costado. —Igual que en el Gólem —dice Nova.
+
+—Igual —dice Sinapsis—. Esperá a los siguientes.
+
+#### Imagen
+- Un guardián de vidrio en un cruce de pistas de luz, corriéndose para dejar pasar una chispa con un 7 de luz.
+- Nova de Cobre lo mira pasar; Sinapsis flota a su lado.
+
+### Micro-misión R01-N08-P2 · Con signo o sin signo
+
+```meta
+lugar: El cruce de los guardianes
+personajes: Nova, Gheco
+carta: jl y jb | jl = menor CON signo · jb = menor SIN signo · −3 < 42 con signo, pero sin signo −3 es enorme
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Este guardián deja pasar a las chispas más chicas que 42 —dice Gheco—. Llegó una de −3… y no la deja pasar.
+
+#### Gheco sugiere
+El programa usa **`jb`** (*below*), que compara **sin signo**: para él, −3 es `FFFFFFFDh`, un número enorme, así que no es menor que 42. Para comparar **con signo** va **`jl`** (*less*). La resta es la misma; lo que cambia es qué banderas mira el salto.
+
+#### Desafío
+Cambiá el salto para que compare con signo y la chispa de −3 pase (`EBX = 1`).
+
+#### Pasos
+1. Tocá **Ejecutar**: EBX queda en 0.
+2. Buscá `jb      pasa`.
+3. Cambiá `jb` por `jl` y tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, -3
+        mov     ebx, 0
+        cmp     eax, 42
+        jb      pasa                    ; ¿es menor que 42?
+        jmp     fin
+pasa:
+        mov     ebx, 1
+
+fin:
+        mov     eax, 1
+        int     0x80
+```
+
+#### Estado esperado
+```
+EBX = 1
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, -3
+        mov     ebx, 0
+        cmp     eax, 42
+        jl      pasa                    ; ¿es menor que 42?
+        jmp     fin
+pasa:
+        mov     ebx, 1
+
+fin:
+        mov     eax, 1
+        int     0x80
+```
+
+#### Al superarla
+—Abajo y arriba para los que no tienen signo —repite Gheco—; menor y mayor para los que sí.
+
+#### Imagen
+- Un guardián de vidrio con dos caras: una mira una regla con números negativos, la otra una regla que solo tiene positivos.
+- Gheco, con las antiparras levantadas, señala la cara de la regla con negativos.
+
+### Micro-misión R01-N08-P3 · El salto que faltaba
+
+```meta
+lugar: El cruce de los guardianes
+personajes: Nova, Sinapsis
+criatura: ogre
+carta: if / else | cmp + salto contrario al else · al final del if: jmp fin_si · sin ese jmp se ejecuta también el else
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Le di un 5 al guardián —dice Nova—. Tendría que decir «positivo»… y dice «no positivo».
+
+#### Gheco sugiere
+Seguí el programa con **Paso a paso**: como 5 > 0, el `jle` no salta y se ejecuta `mov ebx, 1`. Pero después la CPU **sigue de largo** y entra en el `else`, que pisa EBX con 2. Al final del bloque del `if` falta **`jmp fin_si`**, para saltear el `else`. Es el ogro del `jmp` olvidado.
+
+#### Desafío
+Agregá el `jmp` que falta para que con un 5 quede `EBX = 1`.
+
+#### Pasos
+1. Buscá `mov     ebx, 1` (el bloque del `if`).
+2. Abajo de esa línea, agregá `jmp fin_si`.
+3. Tocá **Ejecutar**: EBX = 1.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, 5
+        cmp     eax, 0
+        jle     sino                    ; si NO es mayor que 0, al else
+        mov     ebx, 1                  ; if: 1 = positivo
+sino:
+        mov     ebx, 2                  ; else: 2 = no positivo
+fin_si:
+
+fin:
+        mov     eax, 1
+        int     0x80
+```
+
+#### Estado esperado
+```
+EBX = 1
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, 5
+        cmp     eax, 0
+        jle     sino                    ; si NO es mayor que 0, al else
+        mov     ebx, 1                  ; if: 1 = positivo
+        jmp     fin_si
+sino:
+        mov     ebx, 2                  ; else: 2 = no positivo
+fin_si:
+
+fin:
+        mov     eax, 1
+        int     0x80
+```
+
+#### Al superarla
+—Un `if` sin su salto final no es un `if` —dice Sinapsis—: es todo junto.
+
+#### Imagen
+- Una pista de luz que se divide en dos; una chispa intenta recorrer las dos a la vez y se estira, confundida.
+- Nova de Cobre coloca una pasarela de luz que la lleva directo al final; Sinapsis asiente.
+
+### Micro-misión R01-N08-P4 · El while de la tabla
+
+```meta
+lugar: El cruce de los guardianes
+personajes: Nova, Gheco
+carta: while | cmp ebx, CANTIDAD · jae fin_mientras · la condición se mira antes de cada vuelta
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Los guardianes anotaron las cargas de las chispas en una tabla —dice Gheco—. ¿Cuánto suman todas?
+
+#### Gheco sugiere
+Es un **`while (i < CANTIDAD)`**: antes de cada vuelta se compara `EBX` (el índice) con `CANTIDAD`, y si ya llegó **o se pasó** se sale. «Mayor o igual» sin signo es **`jae`** (el índice nunca es negativo). Adentro, `add eax, [valores + ebx*4]` suma el valor número EBX (cada uno ocupa 4 bytes) e `inc ebx` avanza.
+
+#### Desafío
+Completá la condición del `while` para que sume toda la tabla: 15 − 3 + 0 + 42 − 100 + 7 = **−39**.
+
+#### Pasos
+1. Buscá `___     fin_mientras`.
+2. Cambiá `___` por `jae`.
+3. Tocá **Ejecutar**: EAX = −39 (`FFFFFFD9h`).
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     eax, eax                ; la suma empieza en 0
+        xor     ebx, ebx                ; i = 0
+mientras:
+        cmp     ebx, CANTIDAD
+        ___     fin_mientras            ; si i >= CANTIDAD, salir
+        add     eax, [valores + ebx*4]
+        inc     ebx                     ; i++
+        jmp     mientras
+fin_mientras:
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+valores     dd 15, -3, 0, 42, -100, 7
+CANTIDAD    = ($ - valores) / 4
+```
+
+#### Estado esperado
+```
+EAX = -39
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     eax, eax                ; la suma empieza en 0
+        xor     ebx, ebx                ; i = 0
+mientras:
+        cmp     ebx, CANTIDAD
+        jae     fin_mientras            ; si i >= CANTIDAD, salir
+        add     eax, [valores + ebx*4]
+        inc     ebx                     ; i++
+        jmp     mientras
+fin_mientras:
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+valores     dd 15, -3, 0, 42, -100, 7
+CANTIDAD    = ($ - valores) / 4
+```
+
+#### Al superarla
+—Menos treinta y nueve —dice Nova—. Hay más deudas que cargas.
+
+—Y si agregás un valor a la tabla —dice Gheco—, `CANTIDAD` se calcula sola: el bucle no se entera.
+
+#### Imagen
+- Una tabla de luz con seis casilleros, cada uno con una carga; una chispa recorre los casilleros de a uno.
+- Nova de Cobre suma con el guantelete; Gheco va tachando los casilleros recorridos.
+
+### Micro-misión R01-N08-P5 · Contar sin saltar
+
+```meta
+lugar: El cruce de los guardianes
+personajes: Nova, Sinapsis
+criatura: goblin
+carta: setg | setg dl · DL = 1 si dio mayor, 0 si no · siempre un byte: setg edx no existe
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Este guardián no desvía a nadie —dice Sinapsis—. Solo anota: una marca por cada chispa positiva.
+
+#### Gheco sugiere
+**`setg`** anota el resultado de la comparación: pone un **1** si dio «mayor» (con signo) y un **0** si no. Escribe **un solo byte**, por eso fasm se queja con *invalid operand size* si le das `edx` (4 bytes). Va **`setg dl`**, y después `movzx edx, dl` lo agranda a 32 bits para sumarlo al contador.
+
+#### Desafío
+Arreglá el `setg` para que el programa cuente los positivos de la tabla: `EDI = 3`.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé el error: marca la línea del `setg`.
+2. Cambiá `setg    edx` por `setg    dl`.
+3. Tocá **Ejecutar**: EDI = 3.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     edi, edi                ; el contador
+        xor     ebx, ebx                ; i = 0
+contar:
+        cmp     dword [valores + ebx*4], 0
+        setg    edx                     ; ¿era positivo?
+        movzx   edx, dl
+        add     edi, edx
+        inc     ebx
+        cmp     ebx, CANTIDAD
+        jb      contar                  ; do { } while (i < CANTIDAD)
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+valores     dd 15, -3, 0, 42, -100, 7
+CANTIDAD    = ($ - valores) / 4
+```
+
+#### Estado esperado
+```
+EDI = 3
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     edi, edi                ; el contador
+        xor     ebx, ebx                ; i = 0
+contar:
+        cmp     dword [valores + ebx*4], 0
+        setg    dl                      ; ¿era positivo?
+        movzx   edx, dl
+        add     edi, edx
+        inc     ebx
+        cmp     ebx, CANTIDAD
+        jb      contar                  ; do { } while (i < CANTIDAD)
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+valores     dd 15, -3, 0, 42, -100, 7
+CANTIDAD    = ($ - valores) / 4
+```
+
+#### Al superarla
+Tres marcas de luz brillan en el costado del guardián. —Contó sin desviar a nadie —dice Sinapsis—. Eso el Gólem no lo sabía hacer.
+
+Y fijate: este bucle es un **`do-while`**. La condición está al final, así que da al menos una vuelta.
+
+#### Imagen
+- Un guardián de vidrio con tres marcas de luz en el costado, mientras las chispas pasan sin detenerse.
+- Nova de Cobre observa; Sinapsis señala las marcas con un filamento.
+
+### Micro-misión R01-N08-P6 · El más grande
+
+```meta
+lugar: El cruce de los guardianes
+personajes: Nova, Gheco
+carta: cmovg | cmp edx, eax · cmovg eax, edx · copia solo si EDX era mayor (con signo) · un if sin salto
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—¿Cuál es la carga más grande de la tabla? —pregunta Gheco—. El guardián la quiere guardar en su cofre.
+
+#### Gheco sugiere
+Se empieza suponiendo que el primero es el más grande (`mov eax, [valores]`) y se recorre el resto. En cada vuelta, `cmp edx, eax` compara el valor nuevo con el mejor hasta ahora y **`cmovg eax, edx`** lo copia en EAX **solo si** era mayor, con signo. Es el `if (edx > eax) eax = edx;` en una sola orden.
+
+#### Desafío
+Completá la copia condicional para que EAX termine con el máximo: **42**.
+
+#### Pasos
+1. Buscá `___   eax, edx`.
+2. Cambiá `___` por `cmovg`.
+3. Tocá **Ejecutar**: EAX = 42 (`0000002Ah`).
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, [valores]          ; el primero es el maximo... por ahora
+        mov     ebx, 1
+maximo:
+        mov     edx, [valores + ebx*4]
+        cmp     edx, eax
+        ___   eax, edx                  ; si EDX > EAX (con signo): EAX = EDX
+        inc     ebx
+        cmp     ebx, CANTIDAD
+        jb      maximo
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+valores     dd 15, -3, 0, 42, -100, 7
+CANTIDAD    = ($ - valores) / 4
+```
+
+#### Estado esperado
+```
+EAX = 42
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, [valores]          ; el primero es el maximo... por ahora
+        mov     ebx, 1
+maximo:
+        mov     edx, [valores + ebx*4]
+        cmp     edx, eax
+        cmovg   eax, edx                ; si EDX > EAX (con signo): EAX = EDX
+        inc     ebx
+        cmp     ebx, CANTIDAD
+        jb      maximo
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+valores     dd 15, -3, 0, 42, -100, 7
+CANTIDAD    = ($ - valores) / 4
+```
+
+#### Al superarla
+El cofre del guardián se cierra con un 42 adentro. —Ni un solo salto en la comparación —dice Gheco—. La CPU no tuvo nada que adivinar.
+
+#### Imagen
+- Un cofre de cristal que se cierra con una chispa grande adentro, marcada con un 42 de luz.
+- Gheco, sentado sobre la tapa, satisfecho; Nova de Cobre sonríe.
+
+### Micro-misión R01-N08-P7 · La misma tabla, sin signo
+
+```meta
+lugar: El cruce de los guardianes
+personajes: Nova, Sinapsis
+criatura: ogre
+carta: cmova | el mismo recorrido con cmova (sin signo) · −3 = FFFFFFFDh es «el más grande» · elegí según tus números
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Otro guardián, al lado, hizo la misma cuenta —dice Sinapsis— y guardó otra chispa. ¿Se equivocó?
+
+#### Gheco sugiere
+No se equivocó: lee los números **sin signo**. Cambiá `cmovg` por **`cmova`** (*above*) y mirá qué queda: −3 es `FFFFFFFDh`, que sin signo es 4.294.967.293, el más grande de todos. Es el ogro del `ja` y el `jg`: el mismo `cmp`, otra respuesta.
+
+#### Desafío
+Cambiá la copia condicional a sin signo: EAX tiene que quedar en `FFFFFFFDh`.
+
+#### Pasos
+1. Buscá `cmovg   eax, edx`.
+2. Cambiá `cmovg` por `cmova`.
+3. Tocá **Ejecutar**: EAX = `FFFFFFFDh`.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, [valores]
+        mov     ebx, 1
+maximo:
+        mov     edx, [valores + ebx*4]
+        cmp     edx, eax
+        cmovg   eax, edx                ; ¿mayor con signo o sin signo?
+        inc     ebx
+        cmp     ebx, CANTIDAD
+        jb      maximo
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+valores     dd 15, -3, 0, 42, -100, 7
+CANTIDAD    = ($ - valores) / 4
+```
+
+#### Estado esperado
+```
+EAX = FFFFFFFDh
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, [valores]
+        mov     ebx, 1
+maximo:
+        mov     edx, [valores + ebx*4]
+        cmp     edx, eax
+        cmova   eax, edx                ; ¿mayor con signo o sin signo?
+        inc     ebx
+        cmp     ebx, CANTIDAD
+        jb      maximo
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+valores     dd 15, -3, 0, 42, -100, 7
+CANTIDAD    = ($ - valores) / 4
+```
+
+#### Al superarla
+—Los dos tenían razón —dice Nova—. Cada uno leyó los bits a su manera.
+
+—Por eso, antes de elegir el salto —dice Sinapsis—, preguntate si tus números pueden ser negativos.
+
+#### Imagen
+- Dos guardianes de vidrio lado a lado, cada uno con un cofre: uno guarda un 42, el otro una chispa rara, gigante y oscura.
+- Nova de Cobre los mira a los dos, entendiendo; Sinapsis entre ambos.
+
+### Micro-misión R01-N08-P8 · La suma con loop
+
+```meta
+lugar: El cruce de los guardianes
+personajes: Nova, Gheco
+carta: loop | loop suma · ECX = ECX − 1 · salta a «suma» si ECX no llegó a 0
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+—Sumá de 1 a 100 —dice Gheco—. Pero de atrás para adelante: 100 + 99 + 98… hasta el 1.
+
+#### Gheco sugiere
+**`loop suma`** resta 1 a **ECX** y, si no llegó a 0, salta a la etiqueta `suma`. Con `ECX = 100`, el cuerpo corre 100 veces: la primera con ECX = 100 y la última con ECX = 1. Por eso `add eax, ecx` suma 100 + 99 + … + 1.
+
+#### Desafío
+Completá el `loop` para que vuelva a la etiqueta `suma`: EAX tiene que quedar en **5050**.
+
+#### Pasos
+1. Buscá `loop    ___`.
+2. Cambiá `___` por `suma`.
+3. Tocá **Ejecutar**: EAX = 5050 (`000013BAh`).
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     eax, eax                ; la suma
+        mov     ecx, [n]                ; las vueltas
+suma:
+        add     eax, ecx
+        loop    ___
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+n       dd 100
+```
+
+#### Estado esperado
+```
+EAX = 5050
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     eax, eax                ; la suma
+        mov     ecx, [n]                ; las vueltas
+suma:
+        add     eax, ecx
+        loop    suma
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+n       dd 100
+```
+
+#### Al superarla
+—Cinco mil cincuenta —dice Nova—. Como la cuenta del chico Gauss.
+
+—Ahora probá con cero vueltas —dice Gheco, con una sonrisa que no le gusta nada a Nova.
+
+#### Imagen
+- Una escalera de luz con cien escalones que bajan, cada uno con su número; una chispa los recorre y va juntando su brillo.
+- Nova de Cobre arriba de la escalera; Gheco espía desde el último escalón.
+
+### Micro-misión R01-N08-P9 · Cero vueltas
+
+```meta
+lugar: El cruce de los guardianes
+personajes: Nova, Sinapsis
+criatura: ogre
+carta: jecxz | jecxz fin_suma · salta si ECX = 0 · ponelo antes del loop: con ECX = 0, loop da 4294967296 vueltas
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+Nova pone `n` en 0 y toca Ejecutar. El guardián empieza a dar vueltas y no para. —Se quedó girando —dice Sinapsis—. Con cero vueltas, `loop` da… todas.
+
+#### Gheco sugiere
+`loop` **primero resta y después pregunta**: con ECX = 0, la resta deja `FFFFFFFFh` y faltan más de cuatro mil millones de vueltas. Antes del bucle va **`jecxz fin_suma`** (*jump if ECX is zero*): si no hay vueltas que dar, saltea el bucle entero.
+
+#### Desafío
+Protegé el bucle con `jecxz` para que, con `n = 0`, termine enseguida con EAX = 0.
+
+#### Pasos
+1. Tocá **Ejecutar**: Nova avisa que se quedó dando vueltas.
+2. Arriba de la etiqueta `suma:` (abajo de `mov ecx, [n]`), agregá `jecxz fin_suma`.
+3. Tocá **Ejecutar**: EAX = 0.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     eax, eax                ; la suma
+        mov     ecx, [n]                ; las vueltas
+suma:
+        add     eax, ecx
+        loop    suma
+fin_suma:
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+n       dd 0
+```
+
+#### Estado esperado
+```
+EAX = 0
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     eax, eax                ; la suma
+        mov     ecx, [n]                ; las vueltas
+        jecxz   fin_suma                ; sin vueltas, saltear el bucle
+suma:
+        add     eax, ecx
+        loop    suma
+fin_suma:
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+n       dd 0
+```
+
+#### Al superarla
+El guardián se detiene en seco. —Cero es cero —dice Nova, aliviada.
+
+—Para `loop`, no —dice Sinapsis—. Por eso se le pone una guardia en la puerta.
+
+#### Imagen
+- Un guardián de vidrio girando como un trompo, con estelas de luz, que se detiene de golpe.
+- Nova de Cobre con la mano extendida, frenándolo; Sinapsis suspira aliviada.
+
+### Micro-misión R01-N08-P10 · La tabla del 7
+
+```meta
+lugar: La escuela del Gremio
+personajes: Nova, Gheco
+carta: for + grimorio | mov ebx, 1 · cmp ebx, 10 · ja fin_para · ... · inc ebx · jmp para · call imprimir_dec muestra EAX
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+La escuela del Gremio necesita la tabla del 7 para sus aprendices, del 1 al 10. —Y que se lea bien —dice Gheco—: `7 x 3 = 21`.
+
+#### Gheco sugiere
+Es un **`for (i = 1; i <= 10; i++)`**: `EBX` arranca en 1 y, antes de cada vuelta, si **es mayor que 10** se sale. «Mayor» sin signo es **`ja`**. Para mostrar los números se usa el **grimorio**: `call imprimir_dec` muestra el número que hay en EAX, `call imprimir_cadena` el texto que señala ESI y `call nueva_linea` baja de renglón. El grimorio no cambia ningún registro, así que EBX sigue contando.
+
+#### Desafío
+Completá la condición del `for` para que muestre la tabla del 7 del 1 al 10.
+
+#### Pasos
+1. Buscá `___     fin_para`.
+2. Cambiá `___` por `ja`.
+3. Tocá **Ejecutar**: diez renglones, del `7 x 1 = 7` al `7 x 10 = 70`.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     ebx, 1                  ; i = 1
+para:
+        cmp     ebx, 10
+        ___     fin_para                ; si i > 10, salir
+        mov     eax, 7
+        call    imprimir_dec
+        mov     esi, t_por
+        call    imprimir_cadena
+        mov     eax, ebx
+        call    imprimir_dec
+        mov     esi, t_igual
+        call    imprimir_cadena
+        imul    eax, ebx, 7             ; EAX = i * 7
+        call    imprimir_dec
+        call    nueva_linea
+        inc     ebx                     ; i++
+        jmp     para
+fin_para:
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+t_por       db ' x ', 0
+t_igual     db ' = ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Salida esperada
+```
+7 x 1 = 7
+7 x 2 = 14
+7 x 3 = 21
+7 x 4 = 28
+7 x 5 = 35
+7 x 6 = 42
+7 x 7 = 49
+7 x 8 = 56
+7 x 9 = 63
+7 x 10 = 70
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     ebx, 1                  ; i = 1
+para:
+        cmp     ebx, 10
+        ja      fin_para                ; si i > 10, salir
+        mov     eax, 7
+        call    imprimir_dec
+        mov     esi, t_por
+        call    imprimir_cadena
+        mov     eax, ebx
+        call    imprimir_dec
+        mov     esi, t_igual
+        call    imprimir_cadena
+        imul    eax, ebx, 7             ; EAX = i * 7
+        call    imprimir_dec
+        call    nueva_linea
+        inc     ebx                     ; i++
+        jmp     para
+fin_para:
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+t_por       db ' x ', 0
+t_igual     db ' = ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+Los aprendices del Gremio copian la tabla en sus pizarras de luz. —Con el grimorio, mostrar un número es una línea —dice Nova.
+
+—Una línea tuya —dice Gheco—. Adentro hay muchas más. Algún día las vas a abrir.
+
+#### Imagen
+- Un aula del Gremio con pizarras de luz, cada una con una fila de figuras geométricas en vez de números; aprendices de vidrio copiándolas.
+- Nova de Cobre frente a la clase con un libro de cobre abierto (el grimorio); Gheco sobre el escritorio.
+
+### Micro-misión R01-N08-P11 · La tabla en Windows
+
+```meta
+lugar: La escuela del Gremio
+personajes: Nova, Sinapsis
+carta: el grimorio en Windows | include 'win32a.inc' arriba · include 'grimorio/win32.inc' al final · las mismas rutinas, el mismo código
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—La escuela de la otra orilla usa Windows —dice Sinapsis—. ¿Le servirá la misma tabla?
+
+#### Gheco sugiere
+El grimorio tiene una versión para Windows con **las mismas rutinas**, así que el bucle no cambia: cambian el principio y el final. Arriba van `format PE console`, `include 'win32a.inc'` y la sección `.text`; los datos van en la sección `.data`, y al final, **`include 'grimorio/win32.inc'`**. No hace falta la sección `.idata`: el grimorio trae la suya.
+
+#### Desafío
+Completá el `include` del final con el grimorio de Windows para que muestre la tabla del 7 del 1 al 5.
+
+#### Pasos
+1. Buscá `include 'grimorio/___.inc'`.
+2. Cambiá `___` por `win32`.
+3. Tocá **Ejecutar**: cinco renglones, del `7 x 1 = 7` al `7 x 5 = 35`.
+
+#### Código inicial
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+section '.text' code readable executable
+inicio:
+        mov     ebx, 1                  ; i = 1
+para:
+        cmp     ebx, 5
+        ja      fin_para                ; si i > 5, salir
+        mov     eax, 7
+        call    imprimir_dec
+        mov     esi, t_por
+        call    imprimir_cadena
+        mov     eax, ebx
+        call    imprimir_dec
+        mov     esi, t_igual
+        call    imprimir_cadena
+        imul    eax, ebx, 7
+        call    imprimir_dec
+        call    nueva_linea
+        inc     ebx
+        jmp     para
+fin_para:
+        mov     ebx, 0
+        call    salir
+
+section '.data' data readable writeable
+t_por       db ' x ', 0
+t_igual     db ' = ', 0
+
+include 'grimorio/___.inc'
+```
+
+#### Salida esperada
+```
+7 x 1 = 7
+7 x 2 = 14
+7 x 3 = 21
+7 x 4 = 28
+7 x 5 = 35
+```
+
+#### Solución
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+section '.text' code readable executable
+inicio:
+        mov     ebx, 1                  ; i = 1
+para:
+        cmp     ebx, 5
+        ja      fin_para                ; si i > 5, salir
+        mov     eax, 7
+        call    imprimir_dec
+        mov     esi, t_por
+        call    imprimir_cadena
+        mov     eax, ebx
+        call    imprimir_dec
+        mov     esi, t_igual
+        call    imprimir_cadena
+        imul    eax, ebx, 7
+        call    imprimir_dec
+        call    nueva_linea
+        inc     ebx
+        jmp     para
+fin_para:
+        mov     ebx, 0
+        call    salir
+
+section '.data' data readable writeable
+t_por       db ' x ', 0
+t_igual     db ' = ', 0
+
+include 'grimorio/win32.inc'
+```
+
+#### Al superarla
+—El mismo bucle en las dos orillas —dice Nova.
+
+—Lo que cambia es cómo se le habla al sistema —dice Sinapsis—, y eso lo guarda el grimorio. Tu lógica es la misma.
+
+#### Imagen
+- Dos aulas en orillas opuestas de un río de luz, cada una con la misma pizarra de figuras; un puente de luz las une.
+- Nova de Cobre en el medio del puente con el grimorio de cobre; Sinapsis vuela sobre el río.
+
+
+## R01-N09 · Cadenas: el copista de la Constelación
+
+```meta
+tipo: tema
+criatura: troll
+padre: R01-N08
+precio: 0
+temas: prog.cadenas
+usa: maq.direcciones, maq.banderas, prog.bucles, prog.entrada, prog.salida
+```
+
+### Crónica
+
+En una torre de la Constelación trabaja el copista: copia, rellena, busca y compara textos larguísimos sin cansarse.
+
+—Tiene un secreto —dice Sinapsis—. No copia letra por letra con la mano. Le dice a la máquina «repetí esto», y la máquina lo hace sola. Hacia adelante… o hacia atrás, si alguien le cambió la flecha.
+
+### Objetivos
+
+Usar las **órdenes de cadena** con sus prefijos de repetición: copiar (`movsb`), rellenar (`stosb`),
+buscar (`scasb`), comparar (`cmpsb`) y recorrer de a una letra (`lodsb` y `stosb`). Medir el largo de
+un texto. Entender la **bandera de dirección** (`DF`) y por qué hay que dejarla siempre como estaba.
+
+### Antes de empezar
+
+- Los bucles y los saltos (el nodo anterior) y el grimorio de Nova.
+- Las direcciones y `lea` (el nodo de datos y direcciones).
+- Del 8086: las órdenes de cadena con `SI` y `DI`.
+
+### Explicación
+
+#### Del 8086 a acá
+Las órdenes de cadena son **las mismas** del 8086, con los registros de 32 bits:
+
+| | 8086 | 32 bits |
+|---|---|---|
+| origen | `DS:SI` | **`ESI`** |
+| destino | `ES:DI` | **`EDI`** (ya no hay que preparar `ES`: la memoria es plana) |
+| contador de `rep` | `CX` | **`ECX`** |
+| de a 4 bytes | — | `movsd`, `stosd`, `scasd`, `cmpsd`, `lodsd` |
+
+#### Las cinco órdenes
+Cada una hace **un** paso y después avanza sola sus punteros: 1 byte las terminadas en `b` (*byte*), 2
+las terminadas en `w` y 4 las terminadas en `d`:
+
+| Orden | Hace | Avanza |
+|---|---|---|
+| `movsb` | copia `[ESI]` en `[EDI]` | `ESI` y `EDI` |
+| `stosb` | escribe `AL` en `[EDI]` | `EDI` |
+| `lodsb` | lee `[ESI]` en `AL` | `ESI` |
+| `scasb` | compara `AL` con `[EDI]` y prende las banderas | `EDI` |
+| `cmpsb` | compara `[ESI]` con `[EDI]` y prende las banderas | `ESI` y `EDI` |
+
+Para acordarse: **S**I es la **s**alida de los datos (*source*, el origen) y **D**I el **d**estino.
+
+#### Los prefijos que repiten
+Delante de una orden de cadena, un **prefijo** la repite, usando `ECX` como contador:
+
+| Prefijo | Repite… | Se usa con |
+|---|---|---|
+| `rep` | `ECX` veces | `movsb`, `stosb` (copiar, rellenar) |
+| `repe` (= `repz`) | mientras sean **iguales** y `ECX` no llegue a 0 | `cmpsb` (comparar) |
+| `repne` (= `repnz`) | mientras sean **distintos** y `ECX` no llegue a 0 | `scasb` (buscar) |
+
+Cuando `repe` o `repne` terminan, hay que mirar **por qué**: por la condición (se encontró algo, o hubo
+una diferencia: lo dice `ZF`) o porque `ECX` llegó a 0.
+
+#### La bandera de dirección: `DF`
+- **`cld`** (*clear direction*): `DF = 0`, los punteros **suben**. Es lo normal.
+- **`std`** (*set direction*): `DF = 1`, los punteros **bajan**: se recorre hacia atrás.
+
+Linux y Windows esperan que **`DF` esté en 0** cada vez que se llama a una función. Si la cambiás con
+`std`, volvé a ponerla en 0 con `cld` **enseguida** después de usarla.
+
+#### El largo de un texto
+Así mide el grimorio un texto terminado en 0:
+```asm
+        mov     edi, frase
+        xor     eax, eax        ; AL = 0: buscar el 0 del final
+        mov     ecx, -1         ; "sin límite"
+        repne   scasb
+        not     ecx
+        dec     ecx             ; ECX = el largo
+```
+¿Por qué `not` y `dec`? `ECX` empieza en −1, y `scasb` le resta 1 por cada byte que revisa, **incluido el
+0**. Con un texto de *n* letras, revisa *n* + 1 bytes y `ECX` termina en −1 − (*n* + 1). **`not`** invierte
+todos los bits, que es lo mismo que cambiarle el signo y restarle 1: queda *n* + 1. El `dec` saca el 0.
+
+#### Mayúsculas
+Las letras minúsculas están 32 lugares después de las mayúsculas en la tabla ASCII (`'a'` es 97 y `'A'`,
+65). Para pasar a mayúscula se resta `'a' - 'A'` (= 32), pero solo si la letra está entre `'a'` y `'z'`.
+Las letras con tilde no están en ese tramo: por eso los textos del curso no las usan.
+
+### Código de ejemplo
+
+```asm
+; El copista de la Constelacion: largo, copia, relleno, comparacion, mayusculas y busqueda hacia atras.
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_titulo
+        call    imprimir_cadena
+        cld                             ; DF = 0: hacia adelante
+
+        ; [1] el largo: repne scasb busca el 0 del final
+        mov     edi, frase
+        xor     eax, eax
+        mov     ecx, -1
+        repne   scasb
+        not     ecx
+        dec     ecx
+        mov     [largo], ecx
+        mov     esi, t_largo
+        call    imprimir_cadena
+        mov     eax, ecx
+        call    imprimir_dec
+        call    nueva_linea
+
+        ; [2] copiar: rep movsb copia ECX bytes de [ESI] a [EDI]
+        mov     esi, frase
+        mov     edi, copia
+        mov     ecx, [largo]
+        inc     ecx                     ; +1 para llevarse tambien el 0
+        rep     movsb
+        mov     esi, t_copia
+        call    imprimir_cadena
+        mov     esi, copia
+        call    imprimir_cadena
+        call    nueva_linea
+
+        ; [3] rellenar: rep stosb escribe AL en ECX bytes desde [EDI]
+        mov     edi, linea
+        mov     al, '='
+        mov     ecx, 30
+        rep     stosb
+        mov     byte [edi], 0           ; EDI quedo justo despues: ahi va el 0
+        mov     esi, t_relleno
+        call    imprimir_cadena
+        mov     esi, linea
+        call    imprimir_cadena
+        call    nueva_linea
+
+        ; [4] comparar: repe cmpsb avanza mientras [ESI] = [EDI]
+        mov     esi, nombre_a
+        mov     edi, nombre_b
+        mov     ecx, 5                  ; 4 letras + el 0
+        repe    cmpsb
+        je      son_iguales
+        mov     eax, 5
+        sub     eax, ecx                ; cuantas comparo...
+        dec     eax                     ; ...la ultima fue la distinta
+        mov     esi, t_distintas
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+        jmp     paso5
+son_iguales:
+        mov     esi, t_iguales
+        call    imprimir_cadena
+
+        ; [5] de a una letra: lodsb lee, stosb escribe
+paso5:
+        mov     esi, minusculas
+        mov     edi, mayusculas
+letra:
+        lodsb                           ; AL = [ESI], ESI++
+        cmp     al, 'a'
+        jb      guardar
+        cmp     al, 'z'
+        ja      guardar
+        sub     al, 'a' - 'A'           ; minuscula -> mayuscula
+guardar:
+        stosb                           ; [EDI] = AL, EDI++
+        test    al, al
+        jnz     letra                   ; hasta copiar el 0
+        mov     esi, t_mayus
+        call    imprimir_cadena
+        mov     esi, mayusculas
+        call    imprimir_cadena
+        call    nueva_linea
+
+        ; [6] hacia ATRAS: con std, scasb resta 1 a EDI
+        mov     ecx, [largo]
+        lea     edi, [frase + ecx - 1]  ; la ultima letra
+        mov     al, ' '
+        std                             ; DF = 1: hacia atras
+        repne   scasb                   ; buscar el ultimo espacio
+        cld                             ; ¡volver a DF = 0 enseguida!
+        lea     ebx, [edi + 2]          ; EDI quedo una antes del espacio
+        mov     esi, t_ultima
+        call    imprimir_cadena
+        mov     esi, ebx
+        call    imprimir_cadena
+        call    nueva_linea
+
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+frase       db 'Constelacion de Silicio', 0
+nombre_a    db 'Nova', 0
+nombre_b    db 'Nove', 0
+minusculas  db 'hola nova, soy una chispa', 0
+largo       dd 0
+copia       rb 64
+linea       rb 32
+mayusculas  rb 64
+t_titulo    db '== El copista de la Constelacion ==', 10, 0
+t_largo     db '[1] largo de la frase (repne scasb): ', 0
+t_copia     db '[2] copia (rep movsb): ', 0
+t_relleno   db '[3] relleno (rep stosb): ', 0
+t_distintas db '[4] Nova contra Nove (repe cmpsb): distintas en la posicion ', 0
+t_iguales   db '[4] Nova contra Nove (repe cmpsb): iguales', 10, 0
+t_mayus     db '[5] mayusculas (lodsb / stosb): ', 0
+t_ultima    db '[6] ultima palabra, buscando hacia atras (std): ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+### Salida esperada
+
+```
+== El copista de la Constelacion ==
+[1] largo de la frase (repne scasb): 23
+[2] copia (rep movsb): Constelacion de Silicio
+[3] relleno (rep stosb): ==============================
+[4] Nova contra Nove (repe cmpsb): distintas en la posicion 3
+[5] mayusculas (lodsb / stosb): HOLA NOVA, SOY UNA CHISPA
+[6] ultima palabra, buscando hacia atras (std): Silicio
+```
+
+### ¿Para qué sirve?
+
+`strlen`, `strcpy`, `memset`, `memcmp` y `strchr` de C, en su versión más simple, son `repne scasb`,
+`rep movsb`, `rep stosb`, `repe cmpsb` y otra vez `repne scasb`. Las versiones de verdad usan trucos más
+rápidos (los vas a ver con SIMD), pero la idea es esta. Y `toupper()` de C, para letras sin tilde, es el
+`sub al, 32`.
+
+### Errores habituales
+
+**Troll: `std` sin su `cld`.** Si te olvidás de volver a `DF = 0`, el próximo `rep movsb` copia **para
+atrás**, encima de lo que haya antes del destino. Y si llamás al sistema con `DF = 1`, puede fallar de
+formas muy raras.
+
+**Orco: `ECX` sin cargar.** `rep movsb` con un valor viejo en `ECX` (por ejemplo `12345678h`) copia 305
+millones de bytes, hasta que se sale de la memoria: *Segmentation fault*.
+
+**Ogro: comparar de más.** `repe cmpsb` con `ECX = 32` para comparar textos de 5 letras **sigue
+comparando después del 0**, con lo que haya en la memoria a continuación, y una contraseña correcta sale
+«incorrecta». Se compara **el largo + 1** (con el 0).
+
+**Ogro: copiar sin el 0.** Si copiás solo el largo, la copia no lleva el 0 del final, y al mostrarla puede
+aparecer pegado lo que había antes en el destino.
+
+**Goblin: `ESI` y `EDI` al revés.** `movsb` copia **de** `ESI` **a** `EDI`. Si los cargás al revés, pisás
+el original con lo que haya en el destino.
+
+### Prueba del sello
+
+- ¿Qué registros usan `movsb`, `stosb` y `scasb`? ¿Cuál avanza en cada caso?
+- ¿Qué diferencia hay entre `rep`, `repe` y `repne`?
+- Después de un `repne scasb`, ¿cómo sabés si encontró lo que buscaba?
+- ¿Para qué sirve `DF`? ¿Por qué hay que volver a `cld` enseguida después de `std`?
+- ¿Por qué `repne scasb` con `ECX = −1`, `not` y `dec` da el largo de un texto?
+
+### Micro-misión R01-N09-P1 · Medir el nombre
+
+```meta
+lugar: La torre del copista
+personajes: Nova, Sinapsis
+carta: el largo con repne scasb | AL = 0, ECX = −1 · repne scasb busca el 0 · not ecx · dec ecx = el largo
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+El copista le pide a Nova que mida su nombre completo antes de copiarlo en el libro de la torre.
+
+#### Gheco sugiere
+**`scasb`** compara `AL` con el byte que señala `EDI` y avanza `EDI`. Con el prefijo **`repne`** se repite **mientras sean distintos**: con `AL = 0`, recorre el texto hasta encontrar el 0 del final. Por cada byte que revisa le resta 1 a `ECX`, así que después, `not ecx` y `dec ecx` dejan el largo.
+
+#### Desafío
+Completá el prefijo para que `ECX` termine con el largo de `'Nova de Cobre'`: **13**.
+
+#### Pasos
+1. Buscá `___   scasb`.
+2. Cambiá `___` por `repne`.
+3. Tocá **Ejecutar**: ECX = 13 (`0000000Dh`).
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     edi, nombre
+        xor     eax, eax                ; AL = 0: buscar el 0 del final
+        mov     ecx, -1                 ; sin limite
+        ___   scasb
+        not     ecx
+        dec     ecx                     ; ECX = el largo
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+nombre  db 'Nova de Cobre', 0
+```
+
+#### Estado esperado
+```
+ECX = 13
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     edi, nombre
+        xor     eax, eax                ; AL = 0: buscar el 0 del final
+        mov     ecx, -1                 ; sin limite
+        repne   scasb
+        not     ecx
+        dec     ecx                     ; ECX = el largo
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+nombre  db 'Nova de Cobre', 0
+```
+
+#### Al superarla
+—Trece —anota el copista—. Contando los espacios, que también son letras para la máquina.
+
+#### Imagen
+- Un copista de vidrio en una torre llena de rollos de luz, midiendo una cinta luminosa con una regla.
+- Nova de Cobre le dicta su nombre; Sinapsis flota cerca de un atril.
+
+### Micro-misión R01-N09-P2 · La copia de una vez
+
+```meta
+lugar: La torre del copista
+personajes: Nova, Gheco
+carta: rep movsb | ESI = origen · EDI = destino · ECX = cuántos bytes (con el 0) · rep movsb copia todo
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Copiá el nombre de la Constelación en el libro —dice Gheco—. Pero sin escribir letra por letra.
+
+#### Gheco sugiere
+**`movsb`** copia un byte de `[ESI]` a `[EDI]` y avanza los dos. Con **`rep`** delante, lo repite `ECX` veces. Acá `ECX = 13`: las 12 letras de `Constelacion` y el 0 del final, para que la copia también sepa dónde termina.
+
+#### Desafío
+Completá el prefijo para que la copia muestre `Constelacion`.
+
+#### Pasos
+1. Buscá `___     movsb`.
+2. Cambiá `___` por `rep`.
+3. Tocá **Ejecutar**: se ve `Constelacion`.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     esi, original           ; de donde
+        mov     edi, copia              ; a donde
+        mov     ecx, 13                 ; 12 letras + el 0
+        ___     movsb
+        mov     esi, copia
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+original    db 'Constelacion', 0
+copia       rb 32
+
+include 'grimorio/linux32.inc'
+```
+
+#### Salida esperada
+```
+Constelacion
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     esi, original           ; de donde
+        mov     edi, copia              ; a donde
+        mov     ecx, 13                 ; 12 letras + el 0
+        rep     movsb
+        mov     esi, copia
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+original    db 'Constelacion', 0
+copia       rb 32
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+La palabra aparece en el libro en un solo destello. —Ni una letra a mano —dice Gheco.
+
+#### Imagen
+- Un libro de luz abierto donde una palabra aparece de golpe, copiada desde un rollo luminoso.
+- Gheco sobre el libro, con las patitas levantadas para no tapar nada; Nova de Cobre lo mira.
+
+### Micro-misión R01-N09-P3 · De dónde y a dónde
+
+```meta
+lugar: La torre del copista
+personajes: Nova, Sinapsis
+criatura: goblin
+carta: ESI y EDI | movsb copia DE ESI A EDI · al revés, el original se pisa con el destino vacío
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Copié el nombre de Sinapsis —dice Nova— y en la copia no hay nada. Y el original… ¡se borró!
+
+#### Gheco sugiere
+`movsb` copia **de `ESI`** (el origen) **a `EDI`** (el destino). El programa los cargó al revés: copió el destino, que estaba vacío, **encima** del original. Es el goblin de los punteros cruzados: `ESI` tiene que señalar a `original` y `EDI` a `copia`.
+
+#### Desafío
+Corregí los punteros para que la copia muestre `Sinapsis`.
+
+#### Pasos
+1. Buscá `mov     esi, copia` y `mov     edi, original`.
+2. Cambiá la primera por `mov esi, original` y la segunda por `mov edi, copia`.
+3. Tocá **Ejecutar**: se ve `Sinapsis`.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     esi, copia
+        mov     edi, original
+        mov     ecx, 9                  ; 8 letras + el 0
+        rep     movsb
+        mov     esi, copia
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+original    db 'Sinapsis', 0
+copia       rb 16
+
+include 'grimorio/linux32.inc'
+```
+
+#### Salida esperada
+```
+Sinapsis
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     esi, original
+        mov     edi, copia
+        mov     ecx, 9                  ; 8 letras + el 0
+        rep     movsb
+        mov     esi, copia
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+original    db 'Sinapsis', 0
+copia       rb 16
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+—**S**I, la **s**alida; **D**I, el **d**estino —dice Sinapsis—. Que no se te crucen más.
+
+#### Imagen
+- Dos rollos de luz unidos por un chorro de letras que va en la dirección equivocada, vaciando el rollo lleno.
+- Nova de Cobre da vuelta el chorro con el guantelete; Sinapsis se agarra la cabeza con un filamento.
+
+### Micro-misión R01-N09-P4 · La línea de estrellas
+
+```meta
+lugar: La torre del copista
+personajes: Nova, Gheco
+carta: rep stosb | AL = el carácter · EDI = dónde · ECX = cuántos · después, EDI quedó justo detrás: ahí va el 0
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—El copista adorna cada capítulo con una línea de diez estrellas —dice Gheco—. Hacela vos.
+
+#### Gheco sugiere
+**`stosb`** escribe el byte de **`AL`** donde señala `EDI` y avanza. Con `rep`, lo repite `ECX` veces: rellena. Al terminar, `EDI` quedó justo detrás de lo último escrito, y ahí va el 0 que cierra el texto. Un carácter entre comillas simples, como `'*'`, es su número en la tabla ASCII.
+
+#### Desafío
+Completá el carácter de relleno para que se vean diez estrellas: `**********`.
+
+#### Pasos
+1. Buscá `mov     al, ___`.
+2. Cambiá `___` por `'*'` (con las comillas simples).
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     edi, linea
+        mov     al, ___                 ; el caracter de relleno
+        mov     ecx, 10                 ; cuantos
+        rep     stosb
+        mov     byte [edi], 0           ; cerrar el texto
+        mov     esi, linea
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+linea   rb 16
+
+include 'grimorio/linux32.inc'
+```
+
+#### Salida esperada
+```
+**********
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     edi, linea
+        mov     al, '*'                 ; el caracter de relleno
+        mov     ecx, 10                 ; cuantos
+        rep     stosb
+        mov     byte [edi], 0           ; cerrar el texto
+        mov     esi, linea
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+linea   rb 16
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+Diez estrellas de luz se ordenan en fila sobre la página. —El copista va a querer que le hagas todos los capítulos —dice Gheco.
+
+#### Imagen
+- Una página de luz con una fila de diez estrellas brillantes como guarda.
+- Gheco cuenta las estrellas con la cola; Nova de Cobre sonríe.
+
+### Micro-misión R01-N09-P5 · La puerta de la contraseña
+
+```meta
+lugar: La torre del copista
+personajes: Nova, Sinapsis
+criatura: ogre
+carta: repe cmpsb | ECX = el largo + 1 (con el 0) · si termina con ZF = 1, eran iguales · con ECX de más compara basura
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+La puerta de la biblioteca de la torre pide una contraseña. Nova escribe `cobre`, que es la correcta… y la puerta dice que no.
+
+#### Gheco sugiere
+**`repe cmpsb`** compara `[ESI]` con `[EDI]` y sigue **mientras sean iguales**, hasta que `ECX` llega a 0. El programa pone `ECX = 32`: después de las 5 letras y el 0, sigue comparando lo que haya en la memoria, que ya no es la contraseña. Es el ogro de comparar de más. Hay que comparar **el largo + 1**: las 5 letras de `cobre` y su 0. Si las dos terminan juntas, todo coincide y queda `ZF = 1`.
+
+#### Desafío
+Corregí cuántos bytes se comparan para que, con `cobre`, la puerta se abra.
+
+#### Pasos
+1. Tocá **Ejecutar**: la entrada es `cobre`, y dice «Contrasena incorrecta.».
+2. Buscá `mov     ecx, 32                 ; ¿cuantos bytes comparar?`.
+3. Cambiá `32` por `6` (5 letras + el 0) y tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_pregunta
+        call    imprimir_cadena
+        mov     edi, intento
+        mov     ecx, 32
+        call    leer_linea              ; lee un renglon (sin el Enter) y le pone su 0
+        cld
+        mov     esi, clave
+        mov     edi, intento
+        mov     ecx, 32                 ; ¿cuantos bytes comparar?
+        repe    cmpsb
+        jne     incorrecta              ; ZF = 0: hubo una diferencia
+        mov     esi, t_abre
+        jmp     mostrar
+incorrecta:
+        mov     esi, t_no
+mostrar:
+        call    imprimir_cadena
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+clave       db 'cobre', 0
+intento     rb 32
+t_pregunta  db 'Contrasena? ', 0
+t_abre      db 'La puerta se abre.', 10, 0
+t_no        db 'Contrasena incorrecta.', 10, 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Entrada
+```
+cobre
+```
+
+#### Salida esperada
+```
+Contrasena? La puerta se abre.
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_pregunta
+        call    imprimir_cadena
+        mov     edi, intento
+        mov     ecx, 32
+        call    leer_linea              ; lee un renglon (sin el Enter) y le pone su 0
+        cld
+        mov     esi, clave
+        mov     edi, intento
+        mov     ecx, 6                  ; ¿cuantos bytes comparar?
+        repe    cmpsb
+        jne     incorrecta              ; ZF = 0: hubo una diferencia
+        mov     esi, t_abre
+        jmp     mostrar
+incorrecta:
+        mov     esi, t_no
+mostrar:
+        call    imprimir_cadena
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+clave       db 'cobre', 0
+intento     rb 32
+t_pregunta  db 'Contrasena? ', 0
+t_abre      db 'La puerta se abre.', 10, 0
+t_no        db 'Contrasena incorrecta.', 10, 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+La puerta de la biblioteca se abre con un suspiro de luz. —Comparaba hasta lo que no era suyo —dice Sinapsis—. Ahora compara justo lo que tiene que comparar.
+
+Fijate también en **`leer_linea`**, del grimorio: le das en `EDI` dónde guardar y en `ECX` cuánto lugar hay, y lee un renglón del teclado sin el Enter, ya cerrado con su 0.
+
+#### Imagen
+- Una puerta redonda de vidrio en lo alto de la torre, abriéndose con un halo de luz; detrás, estantes con rollos.
+- Nova de Cobre frente a la puerta; Sinapsis ilumina el teclado de luz de la cerradura.
+
+### Micro-misión R01-N09-P6 · Todo en mayúsculas
+
+```meta
+lugar: La torre del copista
+personajes: Nova, Gheco
+carta: lodsb y stosb | lodsb: AL = [ESI], ESI++ · stosb: [EDI] = AL, EDI++ · minúscula − 32 = mayúscula
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Los títulos del libro van en mayúsculas —dice Gheco—. El copista los escribió todos en minúsculas.
+
+#### Gheco sugiere
+El bucle trae una letra con **`lodsb`** (la deja en `AL` y avanza `ESI`), la cambia si es minúscula y la deja en el destino con **`stosb`**. Entre `'a'` y `'A'` hay 32 lugares en la tabla ASCII, así que, para pasar a mayúscula, se le resta **32** (o, lo que es lo mismo, `'a' - 'A'`). El bucle termina cuando copia el 0.
+
+#### Desafío
+Completá la resta para que el título quede `NOVA DE COBRE`.
+
+#### Pasos
+1. Buscá `sub     al, ___`.
+2. Cambiá `___` por `32`.
+3. Tocá **Ejecutar**: `NOVA DE COBRE`.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     esi, titulo
+        mov     edi, mayusculas
+letra:
+        lodsb                           ; AL = [ESI], ESI++
+        cmp     al, 'a'
+        jb      guardar                 ; antes de la 'a': no es minuscula
+        cmp     al, 'z'
+        ja      guardar                 ; despues de la 'z': tampoco
+        sub     al, ___                 ; minuscula -> mayuscula
+guardar:
+        stosb                           ; [EDI] = AL, EDI++
+        test    al, al
+        jnz     letra                   ; hasta copiar el 0
+        mov     esi, mayusculas
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+titulo      db 'nova de cobre', 0
+mayusculas  rb 32
+
+include 'grimorio/linux32.inc'
+```
+
+#### Salida esperada
+```
+NOVA DE COBRE
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     esi, titulo
+        mov     edi, mayusculas
+letra:
+        lodsb                           ; AL = [ESI], ESI++
+        cmp     al, 'a'
+        jb      guardar                 ; antes de la 'a': no es minuscula
+        cmp     al, 'z'
+        ja      guardar                 ; despues de la 'z': tampoco
+        sub     al, 32                  ; minuscula -> mayuscula
+guardar:
+        stosb                           ; [EDI] = AL, EDI++
+        test    al, al
+        jnz     letra                   ; hasta copiar el 0
+        mov     esi, mayusculas
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+titulo      db 'nova de cobre', 0
+mayusculas  rb 32
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+—Los espacios quedaron igual —nota Nova.
+
+—Porque no están entre la `a` y la `z` —dice Gheco—. El bucle solo toca lo que tiene que tocar.
+
+#### Imagen
+- Letras de luz chiquitas que entran por un lado de una prensa de vidrio y salen grandes por el otro.
+- Gheco empuja la palanca de la prensa; Nova de Cobre recibe las letras grandes.
+
+### Micro-misión R01-N09-P7 · La flecha al revés
+
+```meta
+lugar: La torre del copista
+personajes: Nova, Sinapsis
+criatura: troll
+carta: std y cld | std: DF = 1, hacia atrás · cld: DF = 0, hacia adelante · después de std, cld enseguida
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+El copista busca la última palabra de una frase, recorriéndola para atrás. Encuentra la palabra… y deja la flecha de la torre dada vuelta.
+
+#### Gheco sugiere
+Con **`std`**, `DF = 1` y las órdenes de cadena **bajan**: `repne scasb` busca desde la última letra hacia atrás. Funciona, pero después **hay que volver a `DF = 0`** con **`cld`**: si no, la próxima copia sale para atrás, y el sistema espera encontrar `DF` en 0. Es el troll de la flecha dada vuelta.
+
+#### Desafío
+Agregá el `cld` que falta para que el programa termine con `DF = 0`. `DL` tiene que quedar con la primera letra de la última palabra.
+
+#### Pasos
+1. Tocá **Ejecutar** y mirá DF en el tablero: quedó en 1.
+2. Abajo de `repne   scasb`, agregá `cld`.
+3. Tocá **Ejecutar**: DF = 0.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        lea     edi, [frase + LARGO - 1] ; la ultima letra
+        mov     al, ' '
+        mov     ecx, LARGO
+        std                             ; DF = 1: hacia atras
+        repne   scasb                   ; buscar el ultimo espacio
+        mov     dl, [edi + 2]           ; la primera letra de la ultima palabra
+
+fin:
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+frase   db 'Constelacion de Silicio', 0
+LARGO   = $ - frase - 1
+```
+
+#### Estado esperado
+```
+DF = 0
+DL = 'S'
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        lea     edi, [frase + LARGO - 1] ; la ultima letra
+        mov     al, ' '
+        mov     ecx, LARGO
+        std                             ; DF = 1: hacia atras
+        repne   scasb                   ; buscar el ultimo espacio
+        cld                             ; ¡volver a DF = 0 enseguida!
+        mov     dl, [edi + 2]           ; la primera letra de la ultima palabra
+
+fin:
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+frase   db 'Constelacion de Silicio', 0
+LARGO   = $ - frase - 1
+```
+
+#### Al superarla
+La flecha de la torre vuelve a apuntar hacia adelante. —Y en `DL` quedó la `S` de Silicio —dice Sinapsis—: la primera letra de la última palabra. Como `scasb` resta 1 después de comparar, `EDI` quedó una antes del espacio; por eso el `+ 2`.
+
+#### Imagen
+- Una gran flecha de luz en la pared de la torre, girando para volver a apuntar hacia adelante.
+- Nova de Cobre empuja la flecha con el guantelete; Sinapsis señala una palabra iluminada en un rollo.
+
+### Micro-misión R01-N09-P8 · El censor del Gremio
+
+```meta
+lugar: La escuela del Gremio
+personajes: Nova, Gheco
+carta: buscar con repne scasb | AL = 'a' · repne scasb salta a la próxima 'a' · EDI quedó una después: [edi − 1]
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El censor del Gremio quiere tapar todas las letras `a` de un aviso con estrellas. —Sin revisar letra por letra a mano —dice Gheco.
+
+#### Gheco sugiere
+Con `AL = 'a'`, **`repne scasb`** avanza hasta la próxima `a` (o hasta que `ECX` llegue a 0). Si la encontró, `ZF = 1`, y como `scasb` avanza después de comparar, `EDI` quedó **una después** de la `a`: la `a` está en **`[edi - 1]`**. Ahí se escribe la estrella, y se sigue buscando mientras queden letras.
+
+#### Desafío
+Completá dónde se escribe la estrella para que el aviso quede censurado.
+
+#### Pasos
+1. Buscá `mov     byte [___], '*'`.
+2. Cambiá `___` por `edi - 1`.
+3. Tocá **Ejecutar**: `El t*ller *bre * l*s nueve`.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     edi, aviso              ; el largo del aviso, sin el 0
+        xor     eax, eax
+        mov     ecx, -1
+        repne   scasb
+        not     ecx
+        dec     ecx
+        mov     edi, aviso
+        mov     al, 'a'
+buscar:
+        repne   scasb                   ; la proxima 'a' (o se acaban las letras)
+        jne     listo                   ; ZF = 0: no habia mas
+        mov     byte [___], '*'         ; EDI quedo una despues de la 'a'
+        test    ecx, ecx
+        jnz     buscar                  ; quedan letras: seguir
+listo:
+        mov     esi, aviso
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+aviso   db 'El taller abre a las nueve', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Salida esperada
+```
+El t*ller *bre * l*s nueve
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cld
+        mov     edi, aviso              ; el largo del aviso, sin el 0
+        xor     eax, eax
+        mov     ecx, -1
+        repne   scasb
+        not     ecx
+        dec     ecx
+        mov     edi, aviso
+        mov     al, 'a'
+buscar:
+        repne   scasb                   ; la proxima 'a' (o se acaban las letras)
+        jne     listo                   ; ZF = 0: no habia mas
+        mov     byte [edi - 1], '*'     ; EDI quedo una despues de la 'a'
+        test    ecx, ecx
+        jnz     buscar                  ; quedan letras: seguir
+listo:
+        mov     esi, aviso
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+aviso   db 'El taller abre a las nueve', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+—Cinco `a`, cinco estrellas —dice Gheco—, y la máquina saltó de una a otra sola.
+
+El censor cuelga el aviso en la puerta del Gremio, todo estrellado.
+
+#### Imagen
+- Un cartel de luz en la puerta del Gremio con algunas figuras tapadas por estrellas brillantes.
+- Nova de Cobre pega la última estrella; Gheco, en su hombro, aplaude.

@@ -6363,6 +6363,8 @@ El copista le pide a Nova que mida su nombre completo antes de copiarlo en el li
 #### Gheco sugiere
 **`scasb`** compara `AL` con el byte que señala `EDI` y avanza `EDI`. Con el prefijo **`repne`** se repite **mientras sean distintos**: con `AL = 0`, recorre el texto hasta encontrar el 0 del final. Por cada byte que revisa le resta 1 a `ECX`, así que después, `not ecx` y `dec ecx` dejan el largo.
 
+El `cld` del principio pone la bandera de dirección en 0, para que las órdenes de cadena recorran **hacia adelante** (la vas a usar en «La flecha al revés»).
+
 #### Desafío
 Completá el prefijo para que `ECX` termine con el largo de `'Nova de Cobre'`: **13**.
 
@@ -6703,6 +6705,8 @@ La puerta de la biblioteca de la torre pide una contraseña. Nova escribe `cobre
 #### Gheco sugiere
 **`repe cmpsb`** compara `[ESI]` con `[EDI]` y sigue **mientras sean iguales**, hasta que `ECX` llega a 0. El programa pone `ECX = 32`: después de las 5 letras y el 0, sigue comparando lo que haya en la memoria, que ya no es la contraseña. Es el ogro de comparar de más. Hay que comparar **el largo + 1**: las 5 letras de `cobre` y su 0. Si las dos terminan juntas, todo coincide y queda `ZF = 1`.
 
+Después, **`jne incorrecta`** («saltar si no es igual») salta cuando quedó `ZF = 0`: hubo una diferencia.
+
 #### Desafío
 Corregí cuántos bytes se comparan para que, con `cobre`, la puerta se abra.
 
@@ -6818,6 +6822,8 @@ recompensa: xp 15, oro 15
 
 #### Gheco sugiere
 El bucle trae una letra con **`lodsb`** (la deja en `AL` y avanza `ESI`), la cambia si es minúscula y la deja en el destino con **`stosb`**. Entre `'a'` y `'A'` hay 32 lugares en la tabla ASCII, así que, para pasar a mayúscula, se le resta **32** (o, lo que es lo mismo, `'a' - 'A'`). El bucle termina cuando copia el 0.
+
+Al final de cada vuelta, `test al, al` y **`jnz letra`** («saltar si no es cero») vuelven a empezar mientras la letra copiada no sea el 0 del final.
 
 #### Desafío
 Completá la resta para que el título quede `NOVA DE COBRE`.
@@ -7099,3 +7105,4482 @@ El censor cuelga el aviso en la puerta del Gremio, todo estrellado.
 #### Imagen
 - Un cartel de luz en la puerta del Gremio con algunas figuras tapadas por estrellas brillantes.
 - Nova de Cobre pega la última estrella; Gheco, en su hombro, aplaude.
+
+
+## R01-N10 · Pila y procedimientos: la torre de las llamadas
+
+```meta
+tipo: tema
+criatura: troll
+padre: R01-N09
+precio: 0
+temas: maq.pila, prog.funciones, prog.recursion
+usa: maq.registros, maq.direcciones, maq.saltos, prog.salida
+```
+
+### Crónica
+
+En la espalda del Gólem había una torre de platos. Acá hay una torre de cristal que llega hasta el cielo, y cada vez que alguien llama a una rutina se le agrega un piso.
+
+—Cada piso tiene lo mismo —explica Sinapsis—: los datos que te pasaron, la dirección para volver y un rincón para tus cosas. Cuando terminás, desarmás tu piso. Si te olvidás de algo, el de abajo vuelve a cualquier lado.
+
+### Objetivos
+
+Entender **por dentro** cómo funcionan `call` y `ret`; pasar **datos por la pila**; armar el **marco** de
+una rutina con `EBP`; usar **variables locales**; ver qué pasa en la pila con la **recursión**, y saber qué
+registros hay que guardar.
+
+### Antes de empezar
+
+- `ESP` y `EBP`, y que cada `push` baja 4 (el nodo de los registros).
+- Los saltos y el grimorio (el nodo de decisiones y bucles).
+- Del 8086: `push`, `pop`, `call`, `ret` y la pila pareja.
+
+### Explicación
+
+#### Del 8086 a acá
+| | 8086 | 32 bits |
+|---|---|---|
+| `push` / `pop` | de a 2 bytes, con `SP` | de a **4** bytes, con `ESP` |
+| `call` | guarda `IP` (2 bytes) | guarda **`EIP`** (4 bytes) |
+| datos de una rutina | por registros | por registros **o por la pila** (lo que hacen C, Windows y Linux) |
+| `push 5` | no existía | **sí** existe |
+
+#### La pila, de nuevo
+La pila es un pedazo de memoria que se usa **de arriba hacia abajo**. `ESP` señala el **tope**, el último
+valor guardado:
+
+- **`push valor`**: baja `ESP` 4 bytes y guarda el valor ahí.
+- **`pop registro`**: copia el valor del tope en el registro y sube `ESP` 4 bytes.
+
+Lo último que entra es lo primero que sale, como en una torre de platos.
+
+#### `call` y `ret` por dentro
+- **`call rutina`** = `push` de la dirección de la **orden siguiente** + salto a `rutina`.
+- **`ret`** = `pop` de esa dirección + salto ahí.
+
+O sea, `call` deja en el tope de la pila **la dirección de vuelta**. Por eso, **cuando se ejecuta `ret`,
+en el tope tiene que estar esa dirección**. Si dejaste algo apilado de más, o sacaste de más, `ret` salta
+a cualquier lado.
+
+#### Pasar datos por la pila
+Los registros son pocos. La forma de C, de Windows y de Linux es **apilar los datos antes del `call`**:
+```asm
+        push    7               ; segundo dato
+        push    5               ; primer dato (el último apilado queda más cerca del tope)
+        call    sumar
+        add     esp, 8          ; quien apiló, limpia: 2 datos × 4 bytes
+```
+Se apilan **del último al primero**, así el primero queda más cerca. El `add esp, 8` los saca sin leerlos.
+
+#### El marco: `EBP` como punto fijo
+Adentro de la rutina, `ESP` se mueve con cada `push`. Para encontrar los datos siempre en el mismo lugar se
+usa **`EBP`** como punto fijo. Es el **marco** de la rutina (en inglés, *stack frame*):
+```asm
+sumar:  push    ebp             ; 1) guardar el EBP de quien llamó
+        mov     ebp, esp        ; 2) EBP = este punto de la pila
+        sub     esp, 4          ; 3) (si hace falta) lugar para variables locales
+        ...
+        mov     esp, ebp        ; 4) liberar las locales
+        pop     ebp             ; 5) devolver el EBP de quien llamó
+        ret
+```
+Con eso, la pila queda así:
+
+```
+  dirección      contenido
+  [ebp + 12]     segundo dato        (7)      ← lo apiló quien llamó
+  [ebp + 8]      primer dato         (5)      ← lo apiló quien llamó
+  [ebp + 4]      dirección de vuelta          ← la puso call
+  [ebp]          EBP de quien llamó           ← push ebp
+  [ebp - 4]      variable local 1             ← sub esp, 4
+  [ebp - 8]      variable local 2             ← (si hay)
+```
+Regla práctica: **los datos, en `[ebp + 8]`, `[ebp + 12]`, `[ebp + 16]`…; las locales, en `[ebp - 4]`,
+`[ebp - 8]`…** La orden `leave` hace los pasos 4 y 5 juntos.
+
+#### Variables locales
+Una variable local es **un pedazo de pila** que la rutina reserva al empezar (`sub esp, 4`) y libera al
+terminar (`mov esp, ebp`). No tiene nombre: es `[ebp - 4]`. Por eso **no sobrevive** a la rutina: la
+próxima llamada va a usar ese mismo lugar.
+
+#### Recursión: un piso por llamada
+Una rutina puede llamarse a sí misma (eso es la **recursión**) porque **cada llamada tiene su propio
+marco**, con sus datos y sus locales en otro lugar de la pila. `factorial(10)` llama a `factorial(9)`, que
+llama a `factorial(8)`… hasta `factorial(1)`, que ya no llama a nadie: es el **caso base**. En ese momento
+hay diez marcos apilados, de 12 bytes cada uno (el dato, la dirección de vuelta y el `EBP` guardado).
+
+La pila no es infinita: Linux le da 8 MB a cada programa. Una recursión sin caso base se la come entera.
+
+#### Guardar los registros que usás
+Si una rutina usa `EBX` para sus cuentas, el que la llamó pierde lo que tenía ahí. La regla de Linux y de
+Windows (la vemos entera en el nodo siguiente): una rutina puede pisar **`EAX`, `ECX` y `EDX`**, pero si
+usa **`EBX`, `ESI`, `EDI` o `EBP`**, los **guarda** con `push` al empezar y los recupera con `pop` al
+terminar, en el orden contrario.
+
+### Código de ejemplo
+
+```asm
+; La torre de las llamadas: datos por la pila, la direccion de vuelta, una local y la recursion.
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_titulo
+        call    imprimir_cadena
+
+        ; [1] pasar datos por la pila: se apilan, se llama y se limpia
+        push    7                       ; segundo dato
+        push    5                       ; primer dato
+        call    sumar                   ; EAX = 5 + 7
+        add     esp, 8                  ; sacar los 2 datos
+        mov     esi, t_sumar
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+
+        ; [2] call guarda la direccion de la orden siguiente
+        call    donde_vuelvo            ; EAX = la direccion que guardo call
+despues_del_call:
+        mov     esi, t_vuelta
+        call    imprimir_cadena
+        mov     esi, t_si
+        cmp     eax, despues_del_call
+        je      mostrar_vuelta
+        mov     esi, t_no
+mostrar_vuelta:
+        call    imprimir_cadena
+
+        ; [3] una variable local, debajo de EBP
+        push    4                       ; alto
+        push    6                       ; ancho
+        call    area                    ; EAX = area, EDX = perimetro
+        add     esp, 8
+        mov     esi, t_area
+        call    imprimir_cadena
+        call    imprimir_dec
+        mov     esi, t_perimetro
+        call    imprimir_cadena
+        mov     eax, edx
+        call    imprimir_dec
+        mov     esi, t_cierre
+        call    imprimir_cadena
+
+        ; [4] recursion: cada llamada tiene su propio pedazo de pila
+        mov     [esp_inicial], esp
+        push    10
+        call    factorial
+        add     esp, 4
+        mov     esi, t_factorial
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+        mov     esi, t_pila
+        call    imprimir_cadena
+        mov     eax, [esp_inicial]
+        sub     eax, [esp_minimo]       ; cuanto bajo ESP en la llamada mas profunda
+        call    imprimir_dec
+        mov     esi, t_bytes
+        call    imprimir_cadena
+
+        mov     ebx, 0
+        call    salir
+
+; sumar(a, b): devuelve a + b en EAX
+sumar:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]          ; primer dato
+        add     eax, [ebp + 12]         ; segundo dato
+        pop     ebp
+        ret
+
+; donde_vuelvo(): devuelve en EAX la direccion que guardo call
+donde_vuelvo:
+        mov     eax, [esp]              ; el tope de la pila
+        ret
+
+; area(ancho, alto): EAX = area; EDX = perimetro, calculado en una variable local
+area:
+        push    ebp
+        mov     ebp, esp
+        sub     esp, 4                  ; la local, en [ebp - 4]
+        mov     eax, [ebp + 8]
+        add     eax, [ebp + 12]
+        shl     eax, 1
+        mov     [ebp - 4], eax          ; perimetro = 2 * (ancho + alto)
+        mov     eax, [ebp + 8]
+        imul    eax, [ebp + 12]         ; area = ancho * alto
+        mov     edx, [ebp - 4]
+        mov     esp, ebp                ; liberar la local
+        pop     ebp
+        ret
+
+; factorial(n): n! recursivo; anota el ESP mas bajo al que llega
+factorial:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]
+        cmp     eax, 1
+        ja      factorial_sigue
+        mov     [esp_minimo], esp       ; caso base: la pila, en su punto mas bajo
+        mov     eax, 1
+        pop     ebp
+        ret
+factorial_sigue:
+        dec     eax
+        push    eax                     ; n - 1
+        call    factorial               ; EAX = (n - 1)!
+        add     esp, 4
+        imul    eax, [ebp + 8]          ; n * (n - 1)!
+        pop     ebp
+        ret
+
+segment readable writeable
+esp_inicial dd 0
+esp_minimo  dd 0
+t_titulo    db '== La torre de las llamadas ==', 10, 0
+t_sumar     db '[1] sumar(5, 7) con los datos en la pila: ', 0
+t_vuelta    db '[2] la direccion que guarda call es la de la instruccion siguiente: ', 0
+t_si        db 'si', 10, 0
+t_no        db 'no', 10, 0
+t_area      db '[3] area(6, 4): ', 0
+t_perimetro db '   (perimetro, guardado en la local [ebp-4]: ', 0
+t_cierre    db ')', 10, 0
+t_factorial db '[4] factorial(10), recursivo: ', 0
+t_pila      db '    pila usada en la llamada mas profunda: ', 0
+t_bytes     db ' bytes (12 por llamada)', 10, 0
+
+include 'grimorio/linux32.inc'
+```
+
+### Salida esperada
+
+```
+== La torre de las llamadas ==
+[1] sumar(5, 7) con los datos en la pila: 12
+[2] la direccion que guarda call es la de la instruccion siguiente: si
+[3] area(6, 4): 24   (perimetro, guardado en la local [ebp-4]: 20)
+[4] factorial(10), recursivo: 3628800
+    pila usada en la llamada mas profunda: 120 bytes (12 por llamada)
+```
+
+### ¿Para qué sirve?
+
+Una función de C compilada sin optimizar empieza con `push ebp` / `mov ebp, esp` y termina con `leave` /
+`ret`: es exactamente este marco, y sus variables locales son `[ebp - n]`. El *stack overflow* de una
+recursión infinita en C es el troll de este nodo; en Python aparece antes, como `RecursionError`, porque
+el intérprete corta a las 1000 llamadas. Y el depurador arma su lista de «quién llamó a quién» recorriendo
+estos marcos.
+
+### Errores habituales
+
+**Troll: el `pop ebp` que falta.** La rutina hace `push ebp` y termina con `ret` sin `pop ebp`. En el tope
+no está la dirección de vuelta sino el `EBP` guardado, y `ret` salta **ahí**: *Segmentation fault*.
+
+**Troll: recursión sin caso base.** Una rutina que se llama a sí misma sin condición de salida se come la
+pila: *Segmentation fault* (en Windows, *stack overflow*).
+
+**Troll: no limpiar la pila después del `call`.** Sin el `add esp, 8`, los datos quedan apilados. En un
+bucle la pila baja y baja, y un `ret` posterior saca un dato en lugar de la dirección de vuelta.
+
+**Ogro: los datos en el orden equivocado.** Se apilan del último al primero. Al revés, `resta(10, 3)` da
+−7.
+
+**Ogro: devolver la dirección de una local.** Es un lugar que se va a pisar en la próxima llamada.
+
+**Ogro: pisar `EBX` sin guardarlo.** El que llamó tenía algo en `EBX` y vuelve con otro valor. Guardalo con
+`push ebx` / `pop ebx`.
+
+### Prueba del sello
+
+- ¿Qué hace `call` con la pila? ¿Y `ret`?
+- Si apilaste dos datos antes del `call`, ¿dónde quedan, contados desde `EBP`?
+- ¿Para qué sirve `EBP` si ya existe `ESP`?
+- ¿Dónde vive una variable local? ¿Por qué no se puede usar después de que la rutina termina?
+- ¿Qué pasa si una recursión no tiene caso base?
+- ¿Qué registros puede pisar una rutina sin guardarlos?
+
+### Micro-misión R01-N10-P1 · Dar vuelta con la pila
+
+```meta
+lugar: La torre de las llamadas
+personajes: Nova, Sinapsis
+carta: push y pop | push: ESP − 4 y guarda · pop: lee el tope y ESP + 4 · lo último que entra sale primero
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+—Dos chispas, una en cada mano —dice Sinapsis—. Cambialas de mano usando solo la torre.
+
+#### Gheco sugiere
+`push eax` y `push ebx` apilan las dos: EBX queda **arriba**. El primer `pop` saca lo de arriba (lo que era de EBX) y lo deja en EAX. El segundo `pop` saca lo que era de EAX… y tiene que ir a **EBX**. Lo último que entra es lo primero que sale.
+
+#### Desafío
+Completá el último `pop` para que los valores queden cambiados: `EAX = 2` y `EBX = 1`.
+
+#### Pasos
+1. Buscá `pop     ___`.
+2. Cambiá `___` por `ebx`.
+3. Tocá **Paso a paso** y mirá cómo baja y sube ESP; después, **Ejecutar**.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, 1
+        mov     ebx, 2
+        push    eax                     ; la torre: 1
+        push    ebx                     ; la torre: 1, 2 (el 2 arriba)
+        pop     eax                     ; EAX = 2
+        pop     ___                     ; ¿a donde va el 1?
+
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Estado esperado
+```
+EAX = 2
+EBX = 1
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, 1
+        mov     ebx, 2
+        push    eax                     ; la torre: 1
+        push    ebx                     ; la torre: 1, 2 (el 2 arriba)
+        pop     eax                     ; EAX = 2
+        pop     ebx                     ; ¿a donde va el 1?
+
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Al superarla
+—Igual que la torre de platos del Gólem —dice Nova—, pero cada plato pesa cuatro bytes.
+
+#### Imagen
+- Una torre de cristal con dos discos de luz apilados, uno celeste y otro naranja.
+- Nova de Cobre saca el de arriba con el guantelete; Sinapsis señala el de abajo.
+
+### Micro-misión R01-N10-P2 · Los datos en la torre
+
+```meta
+lugar: La torre de las llamadas
+personajes: Nova, Gheco
+carta: datos por la pila | push 7 · push 5 · call sumar · add esp, 8 · adentro: [ebp + 8] el 1.º, [ebp + 12] el 2.º
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—La rutina `sumar` recibe sus dos números en la torre —dice Gheco—. Pero no sabe dónde buscar el primero.
+
+#### Gheco sugiere
+Después de `push ebp` y `mov ebp, esp`, la torre queda así: en `[ebp]` el EBP guardado, en `[ebp + 4]` la dirección de vuelta (la puso `call`), en **`[ebp + 8]` el primer dato** y en `[ebp + 12]` el segundo. Cada piso mide 4 bytes.
+
+Al terminar, **`ret`** saca la dirección de vuelta del tope de la torre y salta ahí, a la orden que sigue al `call`.
+
+#### Desafío
+Completá dónde está el primer dato para que `sumar(5, 7)` deje `EAX = 12`.
+
+#### Pasos
+1. Buscá `mov     eax, [ebp + ___]`.
+2. Cambiá `___` por `8`.
+3. Tocá **Ejecutar**: EAX = 12 (`0000000Ch`).
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    7                       ; segundo dato
+        push    5                       ; primer dato
+        call    sumar
+        add     esp, 8                  ; quien apilo, limpia
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; sumar(a, b): EAX = a + b
+sumar:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + ___]        ; primer dato
+        add     eax, [ebp + 12]         ; segundo dato
+        pop     ebp
+        ret
+```
+
+#### Estado esperado
+```
+EAX = 12
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    7                       ; segundo dato
+        push    5                       ; primer dato
+        call    sumar
+        add     esp, 8                  ; quien apilo, limpia
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; sumar(a, b): EAX = a + b
+sumar:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]          ; primer dato
+        add     eax, [ebp + 12]         ; segundo dato
+        pop     ebp
+        ret
+```
+
+#### Al superarla
+—Ocho pisos de bytes para abajo… digo, para arriba —se enreda Gheco—. Bueno: `ebp + 8`.
+
+#### Imagen
+- Un corte de la torre de cristal, con pisos rotulados por colores: dos datos arriba, una flecha de vuelta y un ancla de luz (EBP).
+- Gheco trepa por los pisos contando con los dedos; Nova de Cobre lo sigue con la mirada.
+
+### Micro-misión R01-N10-P3 · El piso olvidado
+
+```meta
+lugar: La torre de las llamadas
+personajes: Nova, Sinapsis
+criatura: troll
+carta: el pop ebp que falta | sin pop ebp, ret saca el EBP guardado en vez de la dirección de vuelta · salta a cualquier lado
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+El programa de Nova se cae apenas termina la rutina. Sobre la torre aparece un troll de piedra, riéndose. —Te olvidaste un piso —gruñe.
+
+#### Gheco sugiere
+La rutina empieza con `push ebp`, pero termina con `ret` **sin `pop ebp`**. Entonces, en el tope de la torre no está la dirección de vuelta sino el EBP guardado (que al arrancar vale 0), y `ret` salta a la dirección 0. Antes del `ret` tiene que ir **`pop ebp`**: cada `push` con su `pop`.
+
+#### Desafío
+Agregá el `pop ebp` que falta para que el programa vuelva bien con `EAX = 12`.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé el error.
+2. En `sumar`, arriba de `ret`, agregá `pop ebp`.
+3. Tocá **Ejecutar**: EAX = 12.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    7
+        push    5
+        call    sumar
+        add     esp, 8
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; sumar(a, b): EAX = a + b
+sumar:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]
+        add     eax, [ebp + 12]
+        ret
+```
+
+#### Estado esperado
+```
+EAX = 12
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    7
+        push    5
+        call    sumar
+        add     esp, 8
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; sumar(a, b): EAX = a + b
+sumar:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]
+        add     eax, [ebp + 12]
+        pop     ebp
+        ret
+```
+
+#### Al superarla
+El troll se encoge hasta quedar del tamaño de una piedrita. —Cada `push` con su `pop` —dice Sinapsis—. Es la única forma de bajar de la torre por la escalera correcta.
+
+#### Imagen
+- Un troll de piedra encaramado en la torre de cristal, encogiéndose hasta quedar diminuto.
+- Nova de Cobre coloca un disco de luz faltante en la torre; Sinapsis ilumina la escalera.
+
+### Micro-misión R01-N10-P4 · Un rincón propio
+
+```meta
+lugar: La torre de las llamadas
+personajes: Nova, Gheco
+carta: variable local | sub esp, 4 reserva [ebp − 4] · mov esp, ebp la libera · no sobrevive a la rutina
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—La rutina `area` necesita anotar el perímetro en algún lado mientras calcula el área —dice Gheco—. Sin pedirle una variable al segmento de datos.
+
+#### Gheco sugiere
+Una **variable local** es un pedazo de la torre que la rutina reserva para ella: **`sub esp, 4`** baja ESP 4 bytes y ese lugar queda en **`[ebp - 4]`**. Al final, `mov esp, ebp` lo libera. Sin la reserva, el `[ebp - 4]` sería un lugar que cualquier `push` pisaría.
+
+`shl eax, 1` corre los bits de EAX un lugar a la izquierda: lo **multiplica por 2**.
+
+#### Desafío
+Completá la reserva de la variable local para que `area(6, 4)` deje `EAX = 24` (el área) y `EDX = 20` (el perímetro).
+
+#### Pasos
+1. Buscá `sub     esp, ___`.
+2. Cambiá `___` por `4` (una variable de 4 bytes).
+3. Tocá **Ejecutar**: EAX = 24 y EDX = 20.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    4                       ; alto
+        push    6                       ; ancho
+        call    area
+        add     esp, 8
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; area(ancho, alto): EAX = area; EDX = perimetro (calculado en una local)
+area:
+        push    ebp
+        mov     ebp, esp
+        sub     esp, ___                ; lugar para la local [ebp - 4]
+        mov     eax, [ebp + 8]
+        add     eax, [ebp + 12]
+        shl     eax, 1
+        mov     [ebp - 4], eax          ; perimetro = 2 * (ancho + alto)
+        mov     eax, [ebp + 8]
+        imul    eax, [ebp + 12]         ; area = ancho * alto
+        mov     edx, [ebp - 4]
+        mov     esp, ebp                ; liberar la local
+        pop     ebp
+        ret
+```
+
+#### Estado esperado
+```
+EAX = 24
+EDX = 20
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    4                       ; alto
+        push    6                       ; ancho
+        call    area
+        add     esp, 8
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; area(ancho, alto): EAX = area; EDX = perimetro (calculado en una local)
+area:
+        push    ebp
+        mov     ebp, esp
+        sub     esp, 4                  ; lugar para la local [ebp - 4]
+        mov     eax, [ebp + 8]
+        add     eax, [ebp + 12]
+        shl     eax, 1
+        mov     [ebp - 4], eax          ; perimetro = 2 * (ancho + alto)
+        mov     eax, [ebp + 8]
+        imul    eax, [ebp + 12]         ; area = ancho * alto
+        mov     edx, [ebp - 4]
+        mov     esp, ebp                ; liberar la local
+        pop     ebp
+        ret
+```
+
+#### Al superarla
+—Un rincón que dura lo que dura la rutina —dice Nova—. Después, se lo queda la torre.
+
+#### Imagen
+- Un piso de la torre de cristal con un pequeño cajón de luz abierto, que guarda un número brillante.
+- Gheco espía adentro del cajón; Nova de Cobre mide un rectángulo de luz con las manos.
+
+### Micro-misión R01-N10-P5 · Al revés no da lo mismo
+
+```meta
+lugar: La torre de las llamadas
+personajes: Nova, Sinapsis
+criatura: ogre
+carta: el orden de los datos | se apilan del último al primero · resta(10, 3): push 3, push 10 · al revés da −7
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Quiero `resta(10, 3)` —dice Nova—, y me da −7.
+
+#### Gheco sugiere
+La rutina hace `[ebp + 8] − [ebp + 12]`: el primer dato menos el segundo. El primer dato es **el último que se apiló**, porque queda más cerca del tope. El programa apiló el 10 primero, así que el 3 quedó como primer dato. Para `resta(10, 3)` hay que apilar **primero el 3 y después el 10**.
+
+#### Desafío
+Cambiá el orden de los `push` para que `resta(10, 3)` deje `EAX = 7`.
+
+#### Pasos
+1. Tocá **Ejecutar**: EAX = −7.
+2. Buscá `push    10` y `push    3`, e intercambialos: primero `push 3` y después `push 10`.
+3. Tocá **Ejecutar**: EAX = 7.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    10
+        push    3
+        call    resta                   ; queremos resta(10, 3)
+        add     esp, 8
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; resta(a, b): EAX = a - b
+resta:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]          ; a
+        sub     eax, [ebp + 12]         ; - b
+        pop     ebp
+        ret
+```
+
+#### Estado esperado
+```
+EAX = 7
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    3
+        push    10
+        call    resta                   ; queremos resta(10, 3)
+        add     esp, 8
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; resta(a, b): EAX = a - b
+resta:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]          ; a
+        sub     eax, [ebp + 12]         ; - b
+        pop     ebp
+        ret
+```
+
+#### Al superarla
+—Del último al primero —repite Nova—. Así el primero queda a mano.
+
+#### Imagen
+- Dos discos de luz con un 10 y un 3 que cambian de lugar en la torre de cristal.
+- Nova de Cobre los acomoda con cuidado; Sinapsis asiente.
+
+### Micro-misión R01-N10-P6 · Lo que no era tuyo
+
+```meta
+lugar: La torre de las llamadas
+personajes: Nova, Gheco
+criatura: ogre
+carta: guardar EBX | la rutina puede pisar EAX, ECX y EDX · si usa EBX, ESI, EDI o EBP: push al entrar, pop al salir
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Le presté a la rutina mi EBX con 100 adentro —se queja Gheco— y me lo devolvió con otra cosa.
+
+#### Gheco sugiere
+La rutina `triple` usa EBX para su cuenta y no lo guarda. La regla: una rutina puede pisar EAX, ECX y EDX, pero **EBX, ESI, EDI y EBP son del que llamó**. Si la rutina los usa, los guarda con **`push ebx`** al empezar y los recupera con **`pop ebx`** antes de volver.
+
+#### Desafío
+Hacé que `triple` guarde y recupere EBX: al final tiene que quedar `EAX = 21` y `EBX = 100`.
+
+#### Pasos
+1. Tocá **Ejecutar** y mirá EBX: ya no es 100.
+2. Al empezar `triple` (abajo de `mov ebp, esp`), agregá `push ebx`.
+3. Antes de `pop ebp`, agregá `pop ebx`. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     ebx, 100                ; algo mio en EBX
+        push    7
+        call    triple                  ; EAX = 7 * 3
+        add     esp, 4
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; triple(n): EAX = n * 3
+triple:
+        push    ebp
+        mov     ebp, esp
+        mov     ebx, [ebp + 8]          ; usa EBX para la cuenta
+        lea     eax, [ebx + ebx*2]      ; EAX = n * 3
+        pop     ebp
+        ret
+```
+
+#### Estado esperado
+```
+EAX = 21
+EBX = 100
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     ebx, 100                ; algo mio en EBX
+        push    7
+        call    triple                  ; EAX = 7 * 3
+        add     esp, 4
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; triple(n): EAX = n * 3
+triple:
+        push    ebp
+        mov     ebp, esp
+        push    ebx                     ; EBX no es mio: guardarlo
+        mov     ebx, [ebp + 8]          ; usa EBX para la cuenta
+        lea     eax, [ebx + ebx*2]      ; EAX = n * 3
+        pop     ebx                     ; y devolverlo como estaba
+        pop     ebp
+        ret
+```
+
+#### Al superarla
+—Cien, como lo dejé —dice Gheco, contando—. Prestar está bien; devolver distinto, no.
+
+#### Imagen
+- Gheco recibe de vuelta una caja de luz con un 100, intacta; la rutina, un pequeño autómata de vidrio, le hace una reverencia.
+- Nova de Cobre sonríe detrás.
+
+### Micro-misión R01-N10-P7 · El factorial
+
+```meta
+lugar: La torre de las llamadas
+personajes: Nova, Sinapsis
+carta: recursión | factorial(n) = n × factorial(n − 1) · caso base: factorial(1) = 1 · cada llamada, su propio piso
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+La torre crece y crece: cada piso pregunta al de arriba, y el de arriba al siguiente. —Diez pisos —dice Sinapsis— para calcular un solo número.
+
+#### Gheco sugiere
+`factorial(n)` es `n × factorial(n − 1)`, y `factorial(1)` es 1: ese es el **caso base**, el piso que ya no pregunta. La rutina apila `n − 1` y **se llama a sí misma** con `call factorial`. Cada llamada tiene su propio marco, así que su `[ebp + 8]` es su propio `n`, aunque haya diez llamadas a la vez.
+
+#### Desafío
+Completá la llamada recursiva para que `factorial(10)` deje `EAX = 3628800`.
+
+#### Pasos
+1. Buscá `___     factorial`, en `factorial_sigue`.
+2. Cambiá `___` por `call`.
+3. Tocá **Ejecutar**: EAX = 3628800 (`00375F00h`). Con **Paso a paso**, mirá cómo crece la pila.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    10
+        call    factorial
+        add     esp, 4
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; factorial(n): n! recursivo
+factorial:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]          ; n
+        cmp     eax, 1
+        ja      factorial_sigue         ; n > 1: seguir preguntando
+        mov     eax, 1                  ; caso base: 1! = 1
+        pop     ebp
+        ret
+factorial_sigue:
+        dec     eax
+        push    eax                     ; n - 1
+        ___     factorial               ; EAX = (n - 1)!
+        add     esp, 4
+        imul    eax, [ebp + 8]          ; n * (n - 1)!
+        pop     ebp
+        ret
+```
+
+#### Estado esperado
+```
+EAX = 3628800
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    10
+        call    factorial
+        add     esp, 4
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; factorial(n): n! recursivo
+factorial:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]          ; n
+        cmp     eax, 1
+        ja      factorial_sigue         ; n > 1: seguir preguntando
+        mov     eax, 1                  ; caso base: 1! = 1
+        pop     ebp
+        ret
+factorial_sigue:
+        dec     eax
+        push    eax                     ; n - 1
+        call    factorial               ; EAX = (n - 1)!
+        add     esp, 4
+        imul    eax, [ebp + 8]          ; n * (n - 1)!
+        pop     ebp
+        ret
+```
+
+#### Al superarla
+La torre baja piso por piso, y cada uno multiplica al bajar. —Tres millones seiscientos veintiocho mil ochocientos —dice Nova—. Y la torre quedó como estaba.
+
+#### Imagen
+- Una torre de cristal altísima con diez pisos encendidos, cada uno con un número; una cascada de luz baja multiplicándose.
+- Nova de Cobre al pie de la torre, mirando hacia arriba; Sinapsis sube volando entre los pisos.
+
+### Micro-misión R01-N10-P8 · Fibonacci
+
+```meta
+lugar: La torre de las llamadas
+personajes: Nova, Gheco
+carta: dos llamadas | fib(n) = fib(n − 1) + fib(n − 2) · guardá el primer resultado en EBX (guardado con push) mientras pedís el segundo
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Cada conejo de luz tiene crías al mes siguiente —dice Gheco—. ¿Cuántas parejas hay al mes 15?
+
+#### Gheco sugiere
+`fib(n) = fib(n − 1) + fib(n − 2)`, con `fib(0) = 0` y `fib(1) = 1`. Hay **dos** llamadas: el resultado de la primera llega en EAX, pero la segunda también devuelve en EAX y lo pisaría. Por eso se **guarda en EBX** mientras se hace la segunda. Y como EBX es del que llamó (que también es `fib`), la rutina lo guarda con `push ebx` al entrar.
+
+#### Desafío
+Completá dónde se guarda el primer resultado para que `fib(15)` deje `EAX = 610`.
+
+#### Pasos
+1. Buscá `mov     ___, eax`.
+2. Cambiá `___` por `ebx`.
+3. Tocá **Ejecutar**: EAX = 610 (`00000262h`).
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    15
+        call    fib
+        add     esp, 4
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; fib(n): el numero de Fibonacci n, recursivo
+fib:
+        push    ebp
+        mov     ebp, esp
+        push    ebx                     ; lo vamos a usar: guardarlo
+        mov     eax, [ebp + 8]          ; n
+        cmp     eax, 2
+        jb      fib_fin                 ; fib(0) = 0 y fib(1) = 1: devuelve n
+        dec     eax
+        push    eax
+        call    fib                     ; EAX = fib(n - 1)
+        add     esp, 4
+        mov     ___, eax                ; guardarlo mientras se pide el otro
+        mov     eax, [ebp + 8]
+        sub     eax, 2
+        push    eax
+        call    fib                     ; EAX = fib(n - 2)
+        add     esp, 4
+        add     eax, ebx                ; fib(n - 1) + fib(n - 2)
+fib_fin:
+        pop     ebx
+        pop     ebp
+        ret
+```
+
+#### Estado esperado
+```
+EAX = 610
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    15
+        call    fib
+        add     esp, 4
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; fib(n): el numero de Fibonacci n, recursivo
+fib:
+        push    ebp
+        mov     ebp, esp
+        push    ebx                     ; lo vamos a usar: guardarlo
+        mov     eax, [ebp + 8]          ; n
+        cmp     eax, 2
+        jb      fib_fin                 ; fib(0) = 0 y fib(1) = 1: devuelve n
+        dec     eax
+        push    eax
+        call    fib                     ; EAX = fib(n - 1)
+        add     esp, 4
+        mov     ebx, eax                ; guardarlo mientras se pide el otro
+        mov     eax, [ebp + 8]
+        sub     eax, 2
+        push    eax
+        call    fib                     ; EAX = fib(n - 2)
+        add     esp, 4
+        add     eax, ebx                ; fib(n - 1) + fib(n - 2)
+fib_fin:
+        pop     ebx
+        pop     ebp
+        ret
+```
+
+#### Al superarla
+—Seiscientas diez parejas —dice Gheco— y unas dos mil llamadas para contarlas. Cada una devolvió el EBX como lo encontró, si no, nada habría dado bien.
+
+#### Imagen
+- Un campo de luz lleno de conejitos de vidrio brillante que se multiplican en espiral.
+- Gheco, abrumado, intenta contarlos; Nova de Cobre se ríe.
+
+### Micro-misión R01-N10-P9 · El cambista de Windows
+
+```meta
+lugar: La escuela del Gremio
+personajes: Nova, Sinapsis
+carta: una rutina que llama a otra | push dword [ebp + 8] apila un dato propio · cada rutina con su marco · en Windows, igual
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El cambista del Gremio, en la orilla de Windows, cambia oro por plata: 1 de oro son 12 de plata. —¿Cuánta plata son 3 de oro y 5 de plata? —pregunta.
+
+#### Gheco sugiere
+`plata_total(oro, plata)` llama a su vez a `multiplicar(oro, 12)`. Para pasarle el oro, lo apila con **`push dword [ebp + 8]`**: `push` también acepta un valor de la memoria, y `dword` dice que son 4 bytes. Cuando `multiplicar` vuelve, `plata_total` sigue teniendo su marco intacto: la plata sigue en **`[ebp + 12]`**. En Windows la pila funciona igual.
+
+#### Desafío
+Completá dónde está la plata para que el cambista diga `41`.
+
+#### Pasos
+1. Buscá `add     eax, [ebp + ___]`.
+2. Cambiá `___` por `12` (el segundo dato).
+3. Tocá **Ejecutar**: `3 de oro y 5 de plata son 41 de plata`.
+
+#### Código inicial
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+section '.text' code readable executable
+inicio:
+        push    5                       ; plata
+        push    3                       ; oro
+        call    plata_total
+        add     esp, 8
+        mov     esi, t_cuenta
+        call    imprimir_cadena
+        call    imprimir_dec
+        mov     esi, t_plata
+        call    imprimir_cadena
+        mov     ebx, 0
+        call    salir
+
+; plata_total(oro, plata): EAX = oro * 12 + plata
+plata_total:
+        push    ebp
+        mov     ebp, esp
+        push    12
+        push    dword [ebp + 8]         ; el oro
+        call    multiplicar             ; EAX = oro * 12
+        add     esp, 8
+        add     eax, [ebp + ___]        ; + la plata
+        pop     ebp
+        ret
+
+; multiplicar(a, b): EAX = a * b
+multiplicar:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]
+        imul    eax, [ebp + 12]
+        pop     ebp
+        ret
+
+section '.data' data readable writeable
+t_cuenta    db '3 de oro y 5 de plata son ', 0
+t_plata     db ' de plata', 10, 0
+
+include 'grimorio/win32.inc'
+```
+
+#### Salida esperada
+```
+3 de oro y 5 de plata son 41 de plata
+```
+
+#### Solución
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+section '.text' code readable executable
+inicio:
+        push    5                       ; plata
+        push    3                       ; oro
+        call    plata_total
+        add     esp, 8
+        mov     esi, t_cuenta
+        call    imprimir_cadena
+        call    imprimir_dec
+        mov     esi, t_plata
+        call    imprimir_cadena
+        mov     ebx, 0
+        call    salir
+
+; plata_total(oro, plata): EAX = oro * 12 + plata
+plata_total:
+        push    ebp
+        mov     ebp, esp
+        push    12
+        push    dword [ebp + 8]         ; el oro
+        call    multiplicar             ; EAX = oro * 12
+        add     esp, 8
+        add     eax, [ebp + 12]         ; + la plata
+        pop     ebp
+        ret
+
+; multiplicar(a, b): EAX = a * b
+multiplicar:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]
+        imul    eax, [ebp + 12]
+        pop     ebp
+        ret
+
+section '.data' data readable writeable
+t_cuenta    db '3 de oro y 5 de plata son ', 0
+t_plata     db ' de plata', 10, 0
+
+include 'grimorio/win32.inc'
+```
+
+#### Al superarla
+El cambista entrega cuarenta y una monedas de plata. —Dos pisos de torre —dice Sinapsis— y cada uno encontró sus datos donde los dejó.
+
+#### Imagen
+- Un mostrador de cambista en la orilla de Windows, con una balanza y pilas de monedas de oro y de plata de luz.
+- Nova de Cobre recibe las monedas; Sinapsis supervisa desde la balanza.
+
+
+## R01-N11 · Convenciones de llamada: el protocolo de los puentes
+
+```meta
+tipo: tema
+criatura: troll
+padre: R01-N10
+precio: 0
+temas: maq.convenciones
+usa: maq.pila, prog.funciones, maq.registros, prog.salida
+```
+
+### Crónica
+
+Dos reinos de la Constelación se pelean. En uno, el que manda una carta paga el regreso del mensajero; en el otro, lo paga el que la recibe. Si una carta cruza de un reino al otro y nadie se pone de acuerdo, el mensajero cobra dos veces… o ninguna.
+
+—Por eso existen los protocolos —dice Sinapsis—. No importa cuál elijas. Importa que los dos lados usen el mismo.
+
+### Objetivos
+
+Conocer las dos **convenciones de llamada** de 32 bits, **cdecl** y **stdcall**: quién limpia la pila, qué
+registros hay que devolver intactos y dónde vuelve el resultado. Y ver **por dentro** las macros de fasm
+`proc`, `stdcall`, `ccall` e `invoke`.
+
+### Antes de empezar
+
+- La pila, el marco con `EBP`, `call` y `ret` (el nodo anterior).
+- `invoke` con funciones de Windows (el primer programa de Windows y los pedidos al sistema).
+
+### Explicación
+
+#### ¿Qué es una convención de llamada?
+Es un **acuerdo** entre la rutina que llama y la rutina llamada sobre cuatro cosas:
+1. **Por dónde** van los datos (en 32 bits, por la pila, del último al primero).
+2. **Quién limpia** la pila al terminar.
+3. **Qué registros** puede pisar la rutina y cuáles tiene que devolver como estaban.
+4. **Dónde vuelve** el resultado.
+
+Si una rutina escrita con una convención se llama con otra, el programa se rompe.
+
+#### cdecl y stdcall
+| | **cdecl** (la de C) | **stdcall** (la de Windows) |
+|---|---|---|
+| Datos | por la pila, del último al primero | igual |
+| **Quién limpia** | **quien llama**: `add esp, N` después del `call` | **la rutina**: termina con **`ret N`** |
+| Cantidad variable de datos | **sí** (como `printf`) | no |
+| Quién la usa | C y sus bibliotecas, las bibliotecas de Linux | `KERNEL32.DLL`, `USER32.DLL` y casi toda la API de Windows |
+
+**`ret N`** hace lo mismo que `ret` y además suma `N` a `ESP`: saca la dirección de vuelta **y** los datos
+de una vez. Una rutina stdcall con dos datos de 4 bytes termina con `ret 8`.
+
+¿Por qué cdecl permite una cantidad variable de datos? Porque **solo quien llama sabe cuántos apiló**. La
+rutina no podría terminar con un `ret N` fijo si `N` cambia en cada llamada. Por eso `printf` es cdecl.
+
+#### Lo que comparten las dos
+| Registro | Regla |
+|---|---|
+| `EAX` | el **resultado** vuelve acá (si es de 64 bits, en `EDX:EAX`) |
+| `EAX`, `ECX`, `EDX` | la rutina **puede pisarlos**: si te importan, guardalos vos antes del `call` |
+| `EBX`, `ESI`, `EDI`, `EBP` | la rutina tiene que **devolverlos como estaban** |
+| `ESP` | tiene que quedar como estaba, con la limpieza que diga la convención |
+| `DF` | en 0 al llamar y al volver |
+
+Esta tabla explica muchas cosas que ya hiciste: por qué en Fibonacci se guarda `EBX`, y por qué después de
+un `invoke` no hay que confiar en lo que había en `ECX`.
+
+#### Las macros de fasm, por dentro
+`win32a.inc` (en Windows) y `macro/proc32.inc` (en Linux) traen **macros**: palabras que fasm reemplaza
+por varias órdenes antes de ensamblar. Escriben por vos lo que hiciste a mano en el nodo anterior.
+
+**Para llamar:**
+| Escribís | fasm genera |
+|---|---|
+| `stdcall restar, 10, 3` | `push 3` / `push 10` / `call restar` |
+| `ccall multiplicar, 6, 7` | `push 7` / `push 6` / `call multiplicar` / **`add esp, 8`** |
+| `invoke MessageBox, …` | como `stdcall`, pero `call [MessageBox]`: **con corchetes**, porque `MessageBox` es la casilla de la tabla de importaciones donde Windows anotó la dirección de la función |
+
+**Para definir:**
+```asm
+proc promedio3 uses ebx, a, b, c
+  locals
+    suma dd ?
+  endl
+        mov     eax, [a]
+        ...
+        ret
+endp
+```
+se convierte en:
+```
+push   ebp
+mov    ebp, esp
+sub    esp, 4              ← la local «suma»
+push   ebx                 ← uses ebx
+mov    eax, [ebp + 8]      ← [a]
+...
+pop    ebx
+leave
+ret    12                  ← stdcall: 3 datos × 4 bytes
+```
+- `proc` es **stdcall**, salvo que pongas **`c`** después del nombre (`proc multiplicar c a, b`): entonces
+  termina con `ret` a secas.
+- El `ret` que escribís adentro de un `proc` **no es un `ret` común**: la macro lo reemplaza por los `pop`
+  de `uses`, `leave` y el `ret N` que corresponda.
+- Los datos y las locales tienen **nombre**: `[a]` es `[ebp + 8]` y `[suma]` es `[ebp - 4]`.
+- En Linux hay que poner `include 'macro/proc32.inc'` arriba; en Windows ya vienen con `win32a.inc`.
+
+Las macros no hacen nada que no sepas hacer: escriben menos y se equivocan menos. Pero cuando algo falla, el
+depurador muestra las órdenes de verdad, y para entenderlas hay que saber el nodo de la pila.
+
+#### Cómo medir si la pila quedó bien
+En las micro-misiones se guarda `ESP` antes de apilar los datos y se compara después:
+```asm
+        mov     [esp_antes], esp
+        ...                             ; apilar, llamar, limpiar
+        mov     edx, esp
+        sub     edx, [esp_antes]        ; 0 = la pila quedó como estaba
+```
+
+### Código de ejemplo
+
+```asm
+; El protocolo de los puentes: cdecl y stdcall a mano y con macros, y el error de limpiar dos veces.
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'              ; proc, stdcall, ccall
+
+segment readable executable
+inicio:
+        mov     esi, t_titulo
+        call    imprimir_cadena
+
+        ; [1] cdecl a mano: QUIEN LLAMA limpia
+        mov     [esp_antes], esp
+        push    7
+        push    5
+        call    sumar_cdecl
+        add     esp, 8
+        mov     esi, t_cdecl
+        call    mostrar_resultado
+
+        ; [2] stdcall a mano: LA RUTINA limpia (ret 8)
+        mov     [esp_antes], esp
+        push    7
+        push    5
+        call    sumar_stdcall
+        mov     esi, t_stdcall
+        call    mostrar_resultado
+
+        ; [3] con las macros de fasm
+        mov     [esp_antes], esp
+        stdcall restar, 10, 3
+        mov     esi, t_macro_std
+        call    mostrar_resultado
+
+        mov     [esp_antes], esp
+        ccall   multiplicar, 6, 7
+        mov     esi, t_macro_c
+        call    mostrar_resultado
+
+        ; [4] proc con uses y una local
+        mov     [esp_antes], esp
+        stdcall promedio3, 10, 20, 33
+        mov     esi, t_promedio
+        call    mostrar_resultado
+
+        ; [5] MAL: una rutina stdcall limpiada tambien por quien llama
+        mov     [esp_antes], esp
+        push    7
+        push    5
+        call    sumar_stdcall           ; ya limpio con ret 8...
+        add     esp, 8                  ; ...y se vuelve a limpiar
+        mov     esi, t_mal
+        call    mostrar_resultado
+        sub     esp, 8                  ; (arreglarlo a mano para seguir)
+
+        mov     ebx, 0
+        call    salir
+
+; mostrar_resultado: ESI = el texto; muestra EAX y cuanto se corrio ESP
+mostrar_resultado:
+        call    imprimir_cadena
+        call    imprimir_dec
+        push    eax
+        mov     esi, t_esp
+        call    imprimir_cadena
+        lea     eax, [esp + 8]          ; el ESP de quien me llamo
+        sub     eax, [esp_antes]
+        call    imprimir_dec_signo
+        call    nueva_linea
+        pop     eax
+        ret
+
+sumar_cdecl:                            ; cdecl: ret a secas
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]
+        add     eax, [ebp + 12]
+        pop     ebp
+        ret
+
+sumar_stdcall:                          ; stdcall: ret 8
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]
+        add     eax, [ebp + 12]
+        pop     ebp
+        ret     8
+
+proc restar a, b                        ; stdcall: termina en ret 8
+        mov     eax, [a]
+        sub     eax, [b]
+        ret
+endp
+
+proc multiplicar c a, b                 ; la "c" la hace cdecl
+        mov     eax, [a]
+        imul    eax, [b]
+        ret
+endp
+
+proc promedio3 uses ebx, a, b, c
+  locals
+    suma dd ?
+  endl
+        mov     eax, [a]
+        add     eax, [b]
+        add     eax, [c]
+        mov     [suma], eax
+        xor     edx, edx
+        mov     ebx, 3
+        mov     eax, [suma]
+        div     ebx
+        ret
+endp
+
+segment readable writeable
+esp_antes   dd 0
+t_titulo    db '== El protocolo de los puentes ==', 10, 0
+t_cdecl     db '[1] cdecl a mano, sumar(5, 7) = ', 0
+t_stdcall   db '[2] stdcall a mano, sumar(5, 7) = ', 0
+t_macro_std db '[3] stdcall restar, 10, 3 = ', 0
+t_macro_c   db '    ccall multiplicar, 6, 7 = ', 0
+t_promedio  db '[4] proc promedio3 (uses ebx, locals): ', 0
+t_mal       db '[5] MAL: stdcall limpiado como cdecl = ', 0
+t_esp       db '   ESP se corrio: ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+### Salida esperada
+
+```
+== El protocolo de los puentes ==
+[1] cdecl a mano, sumar(5, 7) = 12   ESP se corrio: 0
+[2] stdcall a mano, sumar(5, 7) = 12   ESP se corrio: 0
+[3] stdcall restar, 10, 3 = 7   ESP se corrio: 0
+    ccall multiplicar, 6, 7 = 42   ESP se corrio: 0
+[4] proc promedio3 (uses ebx, locals): 21   ESP se corrio: 0
+[5] MAL: stdcall limpiado como cdecl = 12   ESP se corrio: 8
+```
+
+### ¿Para qué sirve?
+
+En C para Windows, `int __stdcall f(int a)` e `int __cdecl f(int a)` eligen la convención, y `WINAPI` en
+los encabezados de Windows es `__stdcall`. Los `...` de `printf` son la cantidad variable de cdecl. Y
+`ctypes` de Python tiene `CDLL` (cdecl) y `WinDLL` (stdcall): si elegís mal, en 32 bits la pila queda
+corrida. Más adelante vas a llamar a tu propia biblioteca desde C, C# y Python, y esto es lo que hace que
+funcione.
+
+### Errores habituales
+
+**Troll: limpiar dos veces.** Una rutina stdcall ya limpió con `ret 8`; si además hacés `add esp, 8`, `ESP`
+queda 8 bytes más arriba. Lo que había guardado en la pila justo antes «desaparece», y el próximo `ret`
+salta a cualquier lado.
+
+**Troll: no limpiar nunca.** Llamar a una rutina cdecl con `stdcall` (o con `call` y sin `add esp`): cada
+llamada deja los datos en la pila, y en un bucle la pila baja sin parar.
+
+**Ogro: una letra entre comillas en `stdcall` o `invoke`.** `stdcall contar_letra, frase, 'i'` **no** pasa
+la letra: las macros toman lo que va entre comillas como un **texto**, lo guardan en la memoria y pasan su
+dirección. La letra va como número: `105`, el código ASCII de la `i`.
+
+**Ogro: confiar en `ECX` o `EDX` después de una llamada.** La rutina puede pisarlos. Si tu bucle usa `ECX`
+y adentro hay un `invoke`, guardalo antes (`push ecx` … `pop ecx`).
+
+**Ogro: una rutina que pisa `EBX`, `ESI` o `EDI` sin guardarlos.** Funciona cuando la llamás vos, pero si
+la llama Windows (como pasa con las ventanas), el programa se cae en un lugar que no tiene nada que ver.
+
+### Prueba del sello
+
+- En cdecl, ¿quién limpia la pila? ¿Y en stdcall? ¿Cómo se ve cada una en el código?
+- ¿Qué hace `ret 12`?
+- ¿Por qué `printf` usa cdecl y `MessageBox` stdcall?
+- ¿Qué registros tiene que devolver intactos una rutina? ¿Cuáles puede pisar?
+- ¿En qué se convierte `stdcall f, 1, 2`? ¿Y `ccall f, 1, 2`?
+- ¿Por qué `invoke` usa `call [MessageBox]`, con corchetes?
+
+### Micro-misión R01-N11-P1 · El mensajero que se paga solo
+
+```meta
+lugar: El puente de los dos reinos
+personajes: Nova, Sinapsis
+carta: stdcall | la rutina limpia: ret 8 = ret + sacar 8 bytes de datos · quien llama no hace add esp
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+En el reino de Windows, el que recibe la carta paga el regreso del mensajero. —La rutina limpia —dice Sinapsis—. Quien llama, no toca nada.
+
+#### Gheco sugiere
+Una rutina **stdcall** termina con **`ret N`**: vuelve y, además, saca `N` bytes de la pila. Recibe dos datos de 4 bytes, así que limpia **8**. El programa mide cuánto se corrió la pila en `EDX`: tiene que dar 0.
+
+#### Desafío
+Completá el `ret` de la rutina stdcall para que la suma dé 12 y la pila quede como estaba (`EDX = 0`).
+
+#### Pasos
+1. Buscá `ret     ___`.
+2. Cambiá `___` por `8`.
+3. Tocá **Ejecutar**: EAX = 12 y EDX = 0.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     [esp_antes], esp
+        push    7
+        push    5
+        call    sumar_stdcall           ; vuelve con la pila ya limpia
+        mov     edx, esp
+        sub     edx, [esp_antes]        ; 0 = la pila quedo como estaba
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; sumar_stdcall(a, b): EAX = a + b; limpia sus datos al volver
+sumar_stdcall:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]
+        add     eax, [ebp + 12]
+        pop     ebp
+        ret     ___
+
+segment readable writeable
+esp_antes   dd 0
+```
+
+#### Estado esperado
+```
+EAX = 12
+EDX = 0
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     [esp_antes], esp
+        push    7
+        push    5
+        call    sumar_stdcall           ; vuelve con la pila ya limpia
+        mov     edx, esp
+        sub     edx, [esp_antes]        ; 0 = la pila quedo como estaba
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; sumar_stdcall(a, b): EAX = a + b; limpia sus datos al volver
+sumar_stdcall:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]
+        add     eax, [ebp + 12]
+        pop     ebp
+        ret     8
+
+segment readable writeable
+esp_antes   dd 0
+```
+
+#### Al superarla
+—Volvió y se llevó sus cartas —dice Nova—. El puente quedó limpio.
+
+#### Imagen
+- Un puente de luz entre dos reinos; un mensajero de vidrio cruza de vuelta llevándose su bolsa de cartas.
+- Nova de Cobre lo mira desde un extremo; Sinapsis sostiene un pergamino con un sello.
+
+### Micro-misión R01-N11-P2 · Pagar dos veces
+
+```meta
+lugar: El puente de los dos reinos
+personajes: Nova, Gheco
+criatura: troll
+carta: limpiar dos veces | rutina stdcall (ret 8) + add esp, 8 en quien llama · ESP queda 8 bytes corrido
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+Un troll cobra peaje en el medio del puente. —El mensajero ya pagó —dice Gheco—, y vos le pagaste otra vez. Ahora la pila está corrida.
+
+#### Gheco sugiere
+`sumar_stdcall` ya limpia con `ret 8`. Pero quien llama hace **además** `add esp, 8`, como si fuera cdecl: la pila queda 8 bytes más arriba (`EDX = 8`). Con una rutina stdcall, quien llama **no limpia**.
+
+#### Desafío
+Sacá la limpieza de más para que la pila quede como estaba: `EDX = 0`.
+
+#### Pasos
+1. Tocá **Ejecutar**: EDX = 8.
+2. Borrá la línea `add     esp, 8` que está abajo del `call`.
+3. Tocá **Ejecutar**: EDX = 0.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     [esp_antes], esp
+        push    7
+        push    5
+        call    sumar_stdcall           ; ya limpio con ret 8...
+        add     esp, 8                  ; ...¿y otra vez?
+        mov     edx, esp
+        sub     edx, [esp_antes]        ; 0 = la pila quedo como estaba
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+sumar_stdcall:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]
+        add     eax, [ebp + 12]
+        pop     ebp
+        ret     8
+
+segment readable writeable
+esp_antes   dd 0
+```
+
+#### Estado esperado
+```
+EAX = 12
+EDX = 0
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     [esp_antes], esp
+        push    7
+        push    5
+        call    sumar_stdcall           ; ya limpio con ret 8
+        mov     edx, esp
+        sub     edx, [esp_antes]        ; 0 = la pila quedo como estaba
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+sumar_stdcall:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]
+        add     eax, [ebp + 12]
+        pop     ebp
+        ret     8
+
+segment readable writeable
+esp_antes   dd 0
+```
+
+#### Al superarla
+El troll del peaje refunfuña y se va. —Un solo pago por carta —dice Gheco—. El que diga el protocolo.
+
+#### Imagen
+- Un troll de piedra con una alcancía en el medio de un puente de luz, alejándose enojado.
+- Gheco cuenta monedas en la palma de Nova de Cobre.
+
+### Micro-misión R01-N11-P3 · Con las macros
+
+```meta
+lugar: El puente de los dos reinos
+personajes: Nova, Sinapsis
+carta: ccall | ccall f, 6, 7 = push 7 · push 6 · call f · add esp, 8 · para rutinas cdecl (proc f c a, b)
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—En el reino de C, el que manda la carta paga el regreso —dice Sinapsis—. Y fasm tiene una macro que lo hace por vos.
+
+#### Gheco sugiere
+`multiplicar` está definida con **`proc multiplicar c a, b`**: la `c` la hace **cdecl**, así que termina con `ret` a secas y no limpia. Para llamarla va la macro **`ccall`**, que apila los datos, llama y después limpia con `add esp, 8`. Si usaras `stdcall`, nadie limpiaría y EDX daría −8.
+
+**`endp`** cierra la rutina que abrió `proc`: todo lo que está entre los dos es la rutina.
+
+#### Desafío
+Completá la macro para llamar a la rutina cdecl: `EAX = 42` y `EDX = 0`.
+
+#### Pasos
+1. Buscá `___   multiplicar, 6, 7`.
+2. Cambiá `___` por `ccall`.
+3. Tocá **Ejecutar**: EAX = 42 y EDX = 0.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        mov     [esp_antes], esp
+        ___   multiplicar, 6, 7
+        mov     edx, esp
+        sub     edx, [esp_antes]
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+proc multiplicar c a, b                 ; cdecl: no limpia
+        mov     eax, [a]
+        imul    eax, [b]
+        ret
+endp
+
+segment readable writeable
+esp_antes   dd 0
+```
+
+#### Estado esperado
+```
+EAX = 42
+EDX = 0
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        mov     [esp_antes], esp
+        ccall   multiplicar, 6, 7
+        mov     edx, esp
+        sub     edx, [esp_antes]
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+proc multiplicar c a, b                 ; cdecl: no limpia
+        mov     eax, [a]
+        imul    eax, [b]
+        ret
+endp
+
+segment readable writeable
+esp_antes   dd 0
+```
+
+#### Al superarla
+—Cuarenta y dos, y la pila en su lugar —dice Nova—. Una línea en vez de cuatro.
+
+Probá cambiar `ccall` por `stdcall`: EDX queda en −8, porque nadie limpió. La macro no te salva si elegís la convención equivocada.
+
+#### Imagen
+- Una máquina de vidrio que arma cartas solas: mete los datos, las sella y limpia la mesa.
+- Nova de Cobre aprieta la palanca; Sinapsis lee las instrucciones de la máquina.
+
+### Micro-misión R01-N11-P4 · Los datos con nombre
+
+```meta
+lugar: El puente de los dos reinos
+personajes: Nova, Gheco
+carta: proc con nombres | proc restar a, b · [a] = [ebp + 8] · [b] = [ebp + 12] · stdcall: termina en ret 8
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+—Con `proc` no hace falta contar pisos de la torre —dice Gheco—. Los datos tienen nombre.
+
+#### Gheco sugiere
+`proc restar a, b` le pone nombre a los datos: **`[a]`** es `[ebp + 8]` y **`[b]`** es `[ebp + 12]`. La macro arma sola el `push ebp` / `mov ebp, esp` al entrar, y cambia el `ret` por `leave` y `ret 8` (es stdcall). Se llama con `stdcall restar, 10, 3`.
+
+#### Desafío
+Completá la resta con el segundo dato para que `restar(10, 3)` deje `EAX = 7`.
+
+#### Pasos
+1. Buscá `sub     eax, [___]`.
+2. Cambiá `___` por `b`.
+3. Tocá **Ejecutar**: EAX = 7 y EDX = 0.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        mov     [esp_antes], esp
+        stdcall restar, 10, 3
+        mov     edx, esp
+        sub     edx, [esp_antes]
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+proc restar a, b                        ; stdcall
+        mov     eax, [a]
+        sub     eax, [___]
+        ret
+endp
+
+segment readable writeable
+esp_antes   dd 0
+```
+
+#### Estado esperado
+```
+EAX = 7
+EDX = 0
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        mov     [esp_antes], esp
+        stdcall restar, 10, 3
+        mov     edx, esp
+        sub     edx, [esp_antes]
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+proc restar a, b                        ; stdcall
+        mov     eax, [a]
+        sub     eax, [b]
+        ret
+endp
+
+segment readable writeable
+esp_antes   dd 0
+```
+
+#### Al superarla
+—Abrí el paso a paso —sugiere Gheco—: vas a ver el `push ebp`, el `[ebp + 8]` y el `ret 8` que escribió la macro. Las órdenes de siempre, con otro nombre.
+
+#### Imagen
+- Una torre de cristal con etiquetas de luz colgadas en cada piso, cada una con una letra.
+- Gheco pega la última etiqueta; Nova de Cobre lo sostiene para que llegue.
+
+### Micro-misión R01-N11-P5 · uses
+
+```meta
+lugar: El puente de los dos reinos
+personajes: Nova, Sinapsis
+criatura: ogre
+carta: uses | proc f uses ebx, a, b · la macro agrega push ebx al entrar y pop ebx al salir
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—`promedio3` me devolvió el EBX roto —dice Nova—. Tenía un 100 y ahora tiene un 3.
+
+#### Gheco sugiere
+La rutina usa `EBX` para dividir por 3 y no lo guarda. Con `proc` no hace falta escribir los `push` y `pop`: alcanza con **`uses ebx`** después del nombre, y la macro guarda EBX al entrar y lo recupera antes del `ret`. Va así: `proc promedio3 uses ebx, a, b, c` (con una coma antes del primer dato).
+
+#### Desafío
+Agregá `uses ebx` a `promedio3` para que deje `EAX = 21` y devuelva `EBX = 100`.
+
+#### Pasos
+1. Tocá **Ejecutar** y mirá EBX.
+2. Cambiá `proc promedio3 a, b, c` por `proc promedio3 uses ebx, a, b, c`.
+3. Tocá **Ejecutar**: EAX = 21 y EBX = 100.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        mov     ebx, 100                ; algo mio en EBX
+        stdcall promedio3, 10, 20, 33
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+proc promedio3 a, b, c
+        mov     eax, [a]
+        add     eax, [b]
+        add     eax, [c]
+        xor     edx, edx
+        mov     ebx, 3
+        div     ebx                     ; EAX = la suma / 3
+        ret
+endp
+```
+
+#### Estado esperado
+```
+EAX = 21
+EBX = 100
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        mov     ebx, 100                ; algo mio en EBX
+        stdcall promedio3, 10, 20, 33
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+proc promedio3 uses ebx, a, b, c
+        mov     eax, [a]
+        add     eax, [b]
+        add     eax, [c]
+        xor     edx, edx
+        mov     ebx, 3
+        div     ebx                     ; EAX = la suma / 3
+        ret
+endp
+```
+
+#### Al superarla
+—Dos palabras y la macro hace el resto —dice Nova.
+
+—Y fijate que EDX no lo guardaste —dice Sinapsis—: ese la rutina lo puede pisar. EBX, no.
+
+#### Imagen
+- Un cofre de luz con el número 100 que vuelve intacto a las manos de Nova de Cobre.
+- Sinapsis traza en el aire las dos palabras «uses ebx» como un sello de luz.
+
+### Micro-misión R01-N11-P6 · La letra que no era letra
+
+```meta
+lugar: El puente de los dos reinos
+personajes: Nova, Gheco
+criatura: ogre
+carta: letras en las macros | stdcall f, texto, 'i' pasa la DIRECCIÓN de un texto «i» · la letra va como número: 105
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Quiero contar las `i` de «Constelacion de Silicio» —dice Gheco—, y la rutina no cuenta ninguna.
+
+#### Gheco sugiere
+Para las macros `stdcall` e `invoke`, lo que va **entre comillas es un texto**: lo guardan en la memoria y pasan **su dirección**, no la letra. La rutina recibe un número enorme y nunca lo encuentra. La letra va como su **número en la tabla ASCII**: la `i` es **105**.
+
+Adentro, **`jz .listo`** («saltar si es cero») sale del bucle al encontrar el 0 que termina el texto.
+
+#### Desafío
+Cambiá la letra por su número para que la rutina cuente 4 `i` (`EAX = 4`).
+
+#### Pasos
+1. Tocá **Ejecutar** y mirá qué pasa.
+2. En `stdcall contar_letra, frase, 'i'`, cambiá `'i'` por `105`.
+3. Tocá **Ejecutar**: EAX = 4.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        cld
+        stdcall contar_letra, frase, 'i'
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; contar_letra(texto, letra): EAX = cuantas veces aparece la letra
+proc contar_letra uses esi ebx, texto, letra
+        mov     esi, [texto]
+        xor     ebx, ebx                ; el contador
+.siguiente:
+        lodsb
+        test    al, al
+        jz      .listo                  ; el 0 del final
+        cmp     al, byte [letra]
+        jne     .siguiente
+        inc     ebx
+        jmp     .siguiente
+.listo:
+        mov     eax, ebx
+        ret
+endp
+
+segment readable writeable
+frase   db 'Constelacion de Silicio', 0
+```
+
+#### Estado esperado
+```
+EAX = 4
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        cld
+        stdcall contar_letra, frase, 105        ; 105 = 'i'
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; contar_letra(texto, letra): EAX = cuantas veces aparece la letra
+proc contar_letra uses esi ebx, texto, letra
+        mov     esi, [texto]
+        xor     ebx, ebx                ; el contador
+.siguiente:
+        lodsb
+        test    al, al
+        jz      .listo                  ; el 0 del final
+        cmp     al, byte [letra]
+        jne     .siguiente
+        inc     ebx
+        jmp     .siguiente
+.listo:
+        mov     eax, ebx
+        ret
+endp
+
+segment readable writeable
+frase   db 'Constelacion de Silicio', 0
+```
+
+#### Al superarla
+—Cuatro —dice Gheco—. Constelac**i**on de S**i**l**i**c**i**o.
+
+Las etiquetas que empiezan con un punto (`.siguiente`, `.listo`) son **locales**: pertenecen a la última etiqueta normal (acá, `contar_letra`). Así, otra rutina puede tener su propio `.listo` sin chocar.
+
+#### Imagen
+- Una lupa de luz sobre una frase luminosa, con cuatro letras resaltadas; una carta con una dirección en vez de letra flota a un costado, tachada.
+- Gheco con la lupa; Nova de Cobre cuenta con los dedos.
+
+### Micro-misión R01-N11-P7 · El escriba del Gremio
+
+```meta
+lugar: La escuela del Gremio
+personajes: Nova, Sinapsis
+carta: proc + grimorio | proc anotar uses esi, nombre, cantidad · mov esi, [nombre] · stdcall anotar, t_espadas, 12
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El escriba del Gremio anota el inventario de la armería. —Cada artículo, con sus puntitos y su cantidad —pide—: `Espadas ....: 12`.
+
+#### Gheco sugiere
+`anotar` recibe la **dirección** del nombre (un texto terminado en 0) y la cantidad. Para mostrar el nombre, el grimorio quiere la dirección en ESI: **`mov esi, [nombre]`** copia el dato que llegó por la pila. Como la rutina usa ESI, lo guarda con `uses esi`.
+
+#### Desafío
+Completá de dónde sale el nombre para que el escriba anote los tres artículos.
+
+#### Pasos
+1. Buscá `mov     esi, [___]`.
+2. Cambiá `___` por `nombre`.
+3. Tocá **Ejecutar**: tres renglones con espadas, escudos y flechas.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        stdcall anotar, t_espadas, 12
+        stdcall anotar, t_escudos, 7
+        stdcall anotar, t_flechas, 340
+        mov     ebx, 0
+        call    salir
+
+; anotar(nombre, cantidad): muestra "nombre ....: cantidad"
+proc anotar uses esi, nombre, cantidad
+        mov     esi, [___]
+        call    imprimir_cadena
+        mov     esi, t_puntos
+        call    imprimir_cadena
+        mov     eax, [cantidad]
+        call    imprimir_dec
+        call    nueva_linea
+        ret
+endp
+
+segment readable writeable
+t_espadas db 'Espadas', 0
+t_escudos db 'Escudos', 0
+t_flechas db 'Flechas', 0
+t_puntos  db ' ....: ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Salida esperada
+```
+Espadas ....: 12
+Escudos ....: 7
+Flechas ....: 340
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        stdcall anotar, t_espadas, 12
+        stdcall anotar, t_escudos, 7
+        stdcall anotar, t_flechas, 340
+        mov     ebx, 0
+        call    salir
+
+; anotar(nombre, cantidad): muestra "nombre ....: cantidad"
+proc anotar uses esi, nombre, cantidad
+        mov     esi, [nombre]
+        call    imprimir_cadena
+        mov     esi, t_puntos
+        call    imprimir_cadena
+        mov     eax, [cantidad]
+        call    imprimir_dec
+        call    nueva_linea
+        ret
+endp
+
+segment readable writeable
+t_espadas db 'Espadas', 0
+t_escudos db 'Escudos', 0
+t_flechas db 'Flechas', 0
+t_puntos  db ' ....: ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+El escriba sopla la tinta de luz para que se seque. —Tres artículos, tres llamadas —dice Sinapsis—, y la pila siempre en su lugar.
+
+#### Imagen
+- Un escriba de vidrio en un pupitre de la armería del Gremio, escribiendo en un libro de luz; detrás, espadas, escudos y un carcaj de flechas.
+- Nova de Cobre le dicta; Sinapsis ilumina la página.
+
+### Micro-misión R01-N11-P8 · El mayor, en Windows
+
+```meta
+lugar: El puente de los dos reinos
+personajes: Nova, Gheco
+carta: proc en Windows | win32a.inc ya trae proc y stdcall · cmovl eax, [b] acepta memoria como origen
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Del otro lado del puente, en Windows, quieren saber cuál de dos cargas es la mayor —dice Gheco—. Con el mismo protocolo.
+
+#### Gheco sugiere
+En Windows, `include 'win32a.inc'` ya trae `proc` y `stdcall`. La rutina empieza con `EAX = [a]`, compara con `[b]` y, si `EAX` era **menor**, **`cmovl eax, [b]`** copia el segundo. `cmovl` acepta un dato de la memoria como origen.
+
+#### Desafío
+Completá la copia condicional para que el programa diga `El mayor de 17 y 42 es 42`.
+
+#### Pasos
+1. Buscá `cmovl   eax, [___]`.
+2. Cambiá `___` por `b`.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+section '.text' code readable executable
+inicio:
+        stdcall mayor, 17, 42
+        mov     esi, t_mayor
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+; mayor(a, b): EAX = el mayor de los dos (con signo)
+proc mayor a, b
+        mov     eax, [a]
+        cmp     eax, [b]
+        cmovl   eax, [___]              ; si a < b, EAX = b
+        ret
+endp
+
+section '.data' data readable writeable
+t_mayor db 'El mayor de 17 y 42 es ', 0
+
+include 'grimorio/win32.inc'
+```
+
+#### Salida esperada
+```
+El mayor de 17 y 42 es 42
+```
+
+#### Solución
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+section '.text' code readable executable
+inicio:
+        stdcall mayor, 17, 42
+        mov     esi, t_mayor
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+; mayor(a, b): EAX = el mayor de los dos (con signo)
+proc mayor a, b
+        mov     eax, [a]
+        cmp     eax, [b]
+        cmovl   eax, [b]                ; si a < b, EAX = b
+        ret
+endp
+
+section '.data' data readable writeable
+t_mayor db 'El mayor de 17 y 42 es ', 0
+
+include 'grimorio/win32.inc'
+```
+
+#### Al superarla
+—El mismo protocolo en las dos orillas —dice Nova—. Ahora entiendo por qué Windows quiere sus rutinas en stdcall.
+
+—Y por qué `invoke` funciona —dice Gheco—: es un `stdcall` con corchetes.
+
+#### Imagen
+- Dos cargas de luz en una balanza en la orilla de Windows; la de 42 pesa más.
+- Gheco salta sobre el platillo más pesado; Nova de Cobre se ríe.
+
+
+## R01-N12 · Números y teclado: el grimorio desarmado
+
+```meta
+tipo: tema
+criatura: ogre
+padre: R01-N11
+precio: 0
+temas: prog.entrada, maq.numeracion
+usa: prog.operadores, prog.bucles, prog.funciones, prog.cadenas, prog.salida, err.validacion
+```
+
+### Crónica
+
+Desde que llegó, Nova usa el grimorio sin saber qué tiene adentro.
+
+—Hoy lo abrimos —dice Sinapsis—. No hay magia: un número es una fila de cifras, y una cifra es una letra. Lo que hace el grimorio es traducir de un idioma al otro, de a una cifra por vez.
+
+### Objetivos
+
+Escribir **desde cero** las dos traducciones que hace el grimorio: de **número a texto** (para mostrar) y
+de **texto a número** (para leer del teclado), con signo y validando lo que escribe el usuario. Avisar con
+la bandera `CF` si algo salió mal, y no dejar que una división haga caer el programa.
+
+### Antes de empezar
+
+- `div`, `idiv`, `cdq` y `neg` (el nodo de la aritmética).
+- Los bucles y las comparaciones sin signo (el nodo de decisiones y bucles).
+- Las rutinas y qué registros guardar (los nodos de la pila y de las convenciones).
+- Del 8086: `imprimir_numero` y `leer_numero`, el grimorio del Gólem.
+
+### Explicación
+
+#### Del 8086 a acá
+Las ideas son **las mismas** que en el grimorio del 8086. Cambia el tamaño: con 32 bits, los números llegan
+a ±2.147.483.647 (diez cifras) en lugar de ±32.767 (cinco).
+
+#### Un número no es un texto
+El número 125 en `EAX` es `0000007Dh`: un patrón de bits. El texto `"125"` son **tres bytes**: `'1'`, `'2'` y
+`'5'`, que valen 49, 50 y 53 en la tabla ASCII. Para pasar de una cifra a su letra se **suma `'0'`** (48);
+para pasar de la letra a la cifra se **resta `'0'`**.
+
+#### De número a texto
+Dividir por 10 deja **la última cifra** en el resto: 125 / 10 = 12, resto **5**. Otra vez: 12 / 10 = 1, resto
+**2**. Y otra: 1 / 10 = 0, resto **1**. Cuando el cociente es 0, terminó.
+
+Las cifras salen **al revés** (5, 2, 1). Por eso se van guardando desde el **final** de un lugar de la
+memoria (un *buffer*) hacia el principio: así quedan en orden sin tener que darlas vuelta.
+```asm
+        mov     edi, buffer + 15        ; el final
+        mov     byte [edi], 0           ; el 0 que termina el texto
+        mov     ecx, 10
+.digito:
+        xor     edx, edx
+        div     ecx                     ; EAX = EAX / 10, EDX = la última cifra
+        add     dl, '0'                 ; 5 -> '5'
+        dec     edi
+        mov     [edi], dl
+        test    eax, eax
+        jnz     .digito
+```
+**El signo:** si el número es negativo, se le cambia el signo con `neg`, se convierte el positivo y al final
+se agrega un `'-'` adelante.
+
+#### De texto a número
+Se lee de **izquierda a derecha**. Por cada cifra: `número = número × 10 + cifra`.
+`"125"` → 0 × 10 + 1 = **1** → 1 × 10 + 2 = **12** → 12 × 10 + 5 = **125**.
+
+**Validar:** cada letra tiene que estar entre `'0'` y `'9'`. El truco: restar `'0'` y comparar **sin signo**
+con 9:
+```asm
+        sub     ecx, '0'
+        cmp     ecx, 9
+        ja      .error          ; mayor que 9 SIN signo
+```
+Si la letra era menor que `'0'` (por ejemplo, un espacio, que vale 32), la resta da negativo, y **sin signo**
+un negativo es un número enorme: `ja` también lo atrapa. Una comparación cubre los dos lados.
+
+#### Avisar con `CF`
+La rutina devuelve el número en `EAX` y usa la **bandera `CF`** como respuesta de «sí o no»: **`clc`** la pone
+en 0 (salió bien) y **`stc`** en 1 (no era un número). Quien llama pregunta con **`jc`**. Funciona porque
+`pop` y `ret` **no cambian las banderas**. Es una costumbre muy vieja: el BIOS de la PC respondía así.
+
+#### `pushad` y `popad`
+**`pushad`** apila los ocho registros de una vez (`EAX`, `ECX`, `EDX`, `EBX`, `ESP`, `EBP`, `ESI` y `EDI`), y
+**`popad`** los recupera. El grimorio los usa para no cambiar ningún registro: por eso, después de un
+`call imprimir_dec`, todo sigue como estaba.
+
+#### Las dos divisiones que explotan
+`idiv` hace caer el programa en dos casos: **dividir por 0**, y **−2.147.483.648 / −1** (el resultado,
++2.147.483.648, no entra en 32 bits con signo). Antes de dividir algo que vino del teclado, hay que
+preguntar por los dos.
+
+#### El grimorio, por dentro
+Con esto ya podés leer el grimorio entero:
+- `imprimir_dec` es el bucle de dividir por 10, e `imprimir_dec_signo` le agrega el `'-'`.
+- `imprimir_hex` no divide: **rota** el número 4 bits por vez (`rol edx, 4`) y busca cada cifra en la tabla
+  `'0123456789ABCDEF'`.
+- `imprimir_cadena` busca el 0 con `repne scasb` y llama a `write`.
+- `leer_linea` lee **de a una letra** hasta el Enter, e ignora el 13 que agrega Windows.
+
+La versión de Windows es igual, pero con `WriteFile` y `ReadFile`.
+
+### Código de ejemplo
+
+```asm
+; La calculadora del Gremio: lee dos numeros del teclado y muestra las cuatro cuentas
+; con rutinas propias (texto_a_numero y mostrar_numero).
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_titulo
+        call    imprimir_cadena
+
+        ; [1] leer los dos numeros como TEXTO y convertirlos
+        mov     esi, t_primero
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        mov     esi, renglon
+        call    texto_a_numero          ; EAX = el numero, CF = 1 si no era un numero
+        jc      no_es_numero
+        mov     [a], eax
+
+        mov     esi, t_segundo
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        mov     esi, renglon
+        call    texto_a_numero
+        jc      no_es_numero
+        mov     [b], eax
+        call    nueva_linea
+
+        ; [2] las cuatro cuentas, con NUESTRA rutina mostrar_numero
+        mov     edx, '+'
+        mov     eax, [a]
+        add     eax, [b]
+        call    mostrar_cuenta
+
+        mov     edx, '-'
+        mov     eax, [a]
+        sub     eax, [b]
+        call    mostrar_cuenta
+
+        mov     edx, '*'
+        mov     eax, [a]
+        imul    eax, [b]
+        call    mostrar_cuenta
+
+        cmp     dword [b], 0            ; dividir por cero: avisar en vez de explotar
+        je      division_por_cero
+        mov     eax, [a]
+        cdq
+        idiv    dword [b]               ; EAX = cociente, EDX = resto
+        push    edx                     ; guardar el resto...
+        mov     edx, '/'                ; ...recien ahora EDX puede llevar la operacion
+        call    mostrar_cuenta
+        mov     esi, t_resto
+        call    imprimir_cadena
+        pop     eax
+        call    mostrar_numero
+        mov     esi, t_cierre
+        call    imprimir_cadena
+        jmp     terminar
+
+division_por_cero:
+        mov     esi, t_div_cero
+        call    imprimir_cadena
+terminar:
+        mov     ebx, 0
+        call    salir
+
+no_es_numero:
+        call    nueva_linea
+        mov     esi, t_no_numero
+        call    imprimir_cadena
+        mov     esi, renglon
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 1                  ; codigo 1: termino con error
+        call    salir
+
+; mostrar_cuenta: muestra "a <op> b = EAX" (DL = la operacion)
+mostrar_cuenta:
+        pushad
+        push    eax
+        mov     [t_op + 1], dl
+        mov     eax, [a]
+        call    mostrar_numero
+        mov     esi, t_op
+        call    imprimir_cadena
+        mov     eax, [b]
+        call    mostrar_numero
+        mov     esi, t_igual
+        call    imprimir_cadena
+        pop     eax
+        call    mostrar_numero
+        cmp     dl, '/'
+        je      .sin_salto              ; la division sigue en el mismo renglon
+        call    nueva_linea
+.sin_salto:
+        popad
+        ret
+
+; mostrar_numero: EAX = numero CON signo; lo escribe en decimal
+mostrar_numero:
+        pushad
+        mov     edi, buffer + 15        ; el final del buffer
+        mov     byte [edi], 0
+        mov     ebx, eax                ; guardar el numero para saber el signo
+        test    eax, eax
+        jns     .convertir
+        neg     eax                     ; trabajar con el positivo
+.convertir:
+        mov     ecx, 10
+.digito:
+        xor     edx, edx
+        div     ecx                     ; EDX = la ultima cifra
+        add     dl, '0'                 ; 7 -> '7'
+        dec     edi
+        mov     [edi], dl               ; de atras para adelante
+        test    eax, eax
+        jnz     .digito
+        test    ebx, ebx
+        jns     .mostrar
+        dec     edi
+        mov     byte [edi], '-'         ; el signo, adelante de todo
+.mostrar:
+        mov     esi, edi
+        call    imprimir_cadena
+        popad
+        ret
+
+; texto_a_numero: ESI = texto ("-125"). EAX = el numero; CF = 1 si no era un numero
+texto_a_numero:
+        push    ebx
+        push    ecx
+        push    esi
+        xor     eax, eax                ; lo acumulado
+        xor     ebx, ebx                ; EBX = 1 si es negativo
+        cmp     byte [esi], '-'
+        jne     .primero
+        inc     ebx
+        inc     esi
+.primero:
+        cmp     byte [esi], 0
+        je      .error                  ; vacio (o solo "-")
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .fin
+        sub     ecx, '0'                ; '7' -> 7
+        cmp     ecx, 9
+        ja      .error                  ; no era '0'..'9'
+        imul    eax, eax, 10
+        add     eax, ecx
+        inc     esi
+        jmp     .otro
+.fin:
+        test    ebx, ebx
+        jz      .bien
+        neg     eax
+.bien:
+        clc                             ; CF = 0: todo bien
+        jmp     .salir
+.error:
+        stc                             ; CF = 1: no era un numero
+.salir:
+        pop     esi                     ; pop no toca las banderas
+        pop     ecx
+        pop     ebx
+        ret
+
+segment readable writeable
+a           dd 0
+b           dd 0
+renglon     rb 32
+buffer      rb 16
+t_titulo    db '== La calculadora del Gremio ==', 10, 0
+t_primero   db 'Primer numero: ', 0
+t_segundo   db 'Segundo numero: ', 0
+t_op        db ' ? ', 0
+t_igual     db ' = ', 0
+t_resto     db ' (resto ', 0
+t_cierre    db ')', 10, 0
+t_div_cero  db 'No se puede dividir por cero.', 10, 0
+t_no_numero db 'Eso no es un numero: ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+### Entrada de ejemplo
+
+```
+125
+-40
+```
+
+### Salida esperada
+
+```
+== La calculadora del Gremio ==
+Primer numero: Segundo numero:
+125 + -40 = 85
+125 - -40 = 165
+125 * -40 = -5000
+125 / -40 = -3 (resto 5)
+```
+
+### ¿Para qué sirve?
+
+`printf("%d", n)` de C hace por dentro el bucle de `mostrar_numero`, y `atoi()` y `strtol()` hacen
+`texto_a_numero`. El `int("12a")` de Python lanza un `ValueError`: es nuestro `stc` convertido en
+excepción. Y cada formulario que pide un número hace esta validación antes de usarlo.
+
+### Errores habituales
+
+**Goblin: olvidarse del `'0'`.** Sin el `add dl, '0'`, se guardan los bytes 1, 2 y 5 en lugar de las letras
+`'1'`, `'2'` y `'5'`: en pantalla salen símbolos raros o nada.
+
+**Ogro: no validar.** Sin el `cmp ecx, 9` / `ja .error`, `"12a"` se convierte en un número cualquiera y el
+programa sigue como si nada.
+
+**Ogro: `idiv` pisa `EDX`.** Todo lo que tenga que ir en `EDX` se carga **después** de la división: `idiv`
+deja ahí el resto.
+
+**Ogro: dividir sin preguntar.** Con un 0 que vino del teclado, el programa se cae (*Floating point
+exception* en Linux). Lo mismo con −2.147.483.648 / −1.
+
+**Ogro: el número que no entra.** `"99999999999"` se convierte sin quejarse en 1.215.752.191: `imul` se pasa
+de 32 bits y se pierden los bits de arriba. Se detecta mirando **`OF`** con `jo` después de `imul` y de
+`add`.
+
+**Orco: el buffer chico.** `mostrar_numero` escribe hacia atrás desde `buffer + 15`. El peor caso,
+`-2147483648`, son 11 letras más el 0: entra. Con 8 bytes, las cifras pisarían otra variable.
+
+### Prueba del sello
+
+- ¿Qué diferencia hay entre el número 7 y el carácter `'7'`? ¿Cómo se pasa de uno al otro?
+- ¿Por qué las cifras salen al revés al dividir por 10? ¿Cómo se acomodan sin darlas vuelta?
+- ¿Cómo se valida que una letra sea una cifra con **una sola** comparación?
+- ¿Para qué se usa `CF` en `texto_a_numero`? ¿Por qué no se pierde con el `pop`?
+- ¿Qué dos divisiones hacen caer a `idiv`?
+
+### Micro-misión R01-N12-P1 · De cifra a letra
+
+```meta
+lugar: El grimorio abierto
+personajes: Nova, Sinapsis
+carta: cifra y letra | cifra + '0' = su letra (7 + 48 = '7') · letra − '0' = su cifra
+recompensa: xp 10, oro 10
+```
+
+#### Escena
+Sinapsis abre el grimorio en la primera página. —Un 7 y un `'7'` no son lo mismo —dice—. Uno es una cantidad; el otro, un dibujo para la pantalla.
+
+#### Gheco sugiere
+En la tabla ASCII, las letras de las cifras van seguidas: `'0'` es 48, `'1'` es 49… y `'7'` es 55. Para pasar de la cifra 7 a su letra, se le **suma `'0'`** (48).
+
+#### Desafío
+Completá la suma para que `AL` termine con la letra `'7'`.
+
+#### Pasos
+1. Buscá `add     al, ___`.
+2. Cambiá `___` por `'0'` (con las comillas simples).
+3. Tocá **Ejecutar**: AL = 37h, que es `'7'`.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     al, 7                   ; la cifra
+        add     al, ___                 ; ...y su letra
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+```
+
+#### Estado esperado
+```
+AL = '7'
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     al, 7                   ; la cifra
+        add     al, '0'                 ; ...y su letra
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+```
+
+#### Al superarla
+—Cuarenta y ocho lugares de distancia —dice Nova—. Entre lo que vale y cómo se dibuja.
+
+#### Imagen
+- Un grimorio de cobre abierto: en una página, siete chispas sueltas; en la otra, el dibujo de un 7 hecho de luz.
+- Nova de Cobre pasa la página; Sinapsis señala las dos.
+
+### Micro-misión R01-N12-P2 · De texto a número
+
+```meta
+lugar: El grimorio abierto
+personajes: Nova, Gheco
+carta: texto a número | por cada cifra: número = número × 10 + cifra · "42" → 4 → 4 × 10 + 2 = 42
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—El teclado no manda números —dice Gheco—. Manda letras. Si escribís 42, llegan un `'4'` y un `'2'`.
+
+#### Gheco sugiere
+Se lee de izquierda a derecha. Primero el `'4'`: se le resta `'0'` y queda la cifra 4. Después, lo acumulado se multiplica por 10 (40) y se le suma la cifra siguiente: el `'2'` menos `'0'`. **Las dos letras** necesitan su `sub ..., '0'`.
+
+#### Desafío
+Completá la resta de la segunda cifra para que el texto `"42"` quede como el número 42 en EAX.
+
+#### Pasos
+1. Buscá `sub     ecx, ___`.
+2. Cambiá `___` por `'0'`.
+3. Tocá **Ejecutar**: EAX = 42 (`0000002Ah`).
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        movzx   eax, byte [texto]       ; '4'
+        sub     eax, '0'                ; 4
+        imul    eax, eax, 10            ; 40
+        movzx   ecx, byte [texto + 1]   ; '2'
+        sub     ecx, ___                ; 2
+        add     eax, ecx                ; 42
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+texto   db '42', 0
+```
+
+#### Estado esperado
+```
+EAX = 42
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        movzx   eax, byte [texto]       ; '4'
+        sub     eax, '0'                ; 4
+        imul    eax, eax, 10            ; 40
+        movzx   ecx, byte [texto + 1]   ; '2'
+        sub     ecx, '0'                ; 2
+        add     eax, ecx                ; 42
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+segment readable writeable
+texto   db '42', 0
+```
+
+#### Al superarla
+—Cada cifra nueva corre las anteriores un lugar a la izquierda —dice Gheco—. Por eso el × 10.
+
+#### Imagen
+- Dos letras de luz, un 4 y un 2, que entran a un engranaje de vidrio y salen fundidas en una sola chispa grande.
+- Gheco gira la manivela; Nova de Cobre recibe la chispa.
+
+### Micro-misión R01-N12-P3 · Las cifras sin dibujo
+
+```meta
+lugar: El grimorio abierto
+personajes: Nova, Sinapsis
+criatura: goblin
+carta: mostrar un número | dividir por 10 · el resto es la última cifra · add dl, '0' · se guarda de atrás para adelante
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+Nova escribe su propia rutina para mostrar el 125. En la pantalla no aparece nada… o unos símbolos raros.
+
+#### Gheco sugiere
+La rutina divide por 10 y guarda cada resto: 5, 2 y 1. Pero guarda la **cifra**, no su **letra**: los bytes 1, 2 y 5 no son dibujos de la tabla ASCII. Antes de guardar cada resto falta **`add dl, '0'`**. Es el goblin de la letra olvidada.
+
+Al empezar, **`pushad`** guarda los ocho registros de una vez y, al terminar, **`popad`** los devuelve como estaban. El **`buffer`** es el lugar reservado (`rb 16`) donde se arma el texto del número.
+
+#### Desafío
+Agregá la conversión a letra para que el programa muestre `125`.
+
+#### Pasos
+1. Tocá **Ejecutar** y mirá qué sale.
+2. En `mostrar_numero`, abajo de `div     ecx`, agregá `add dl, '0'`.
+3. Tocá **Ejecutar**: `125`.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, 125
+        call    mostrar_numero
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+; mostrar_numero: EAX = un numero sin signo; lo muestra en decimal
+mostrar_numero:
+        pushad
+        mov     edi, buffer + 15        ; el final del buffer
+        mov     byte [edi], 0           ; el 0 que termina el texto
+        mov     ecx, 10
+.digito:
+        xor     edx, edx
+        div     ecx                     ; EAX = EAX / 10, EDX = la ultima cifra
+        dec     edi
+        mov     [edi], dl               ; de atras para adelante
+        test    eax, eax
+        jnz     .digito
+        mov     esi, edi
+        call    imprimir_cadena
+        popad
+        ret
+
+segment readable writeable
+buffer  rb 16
+
+include 'grimorio/linux32.inc'
+```
+
+#### Salida esperada
+```
+125
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, 125
+        call    mostrar_numero
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+; mostrar_numero: EAX = un numero sin signo; lo muestra en decimal
+mostrar_numero:
+        pushad
+        mov     edi, buffer + 15        ; el final del buffer
+        mov     byte [edi], 0           ; el 0 que termina el texto
+        mov     ecx, 10
+.digito:
+        xor     edx, edx
+        div     ecx                     ; EAX = EAX / 10, EDX = la ultima cifra
+        add     dl, '0'                 ; la cifra -> su letra
+        dec     edi
+        mov     [edi], dl               ; de atras para adelante
+        test    eax, eax
+        jnz     .digito
+        mov     esi, edi
+        call    imprimir_cadena
+        popad
+        ret
+
+segment readable writeable
+buffer  rb 16
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+—Ahora sí: uno, dos, cinco —dice Nova—. Y en orden, porque los fui guardando de atrás para adelante.
+
+—Así trabaja `imprimir_dec` —dice Sinapsis—. Ya no es magia.
+
+#### Imagen
+- Tres chispas que caen de una división de luz y se convierten en los dibujos 1, 2 y 5 al entrar en una cinta, de derecha a izquierda.
+- Nova de Cobre sostiene la cinta; Sinapsis guía las chispas.
+
+### Micro-misión R01-N12-P4 · El doble del año
+
+```meta
+lugar: El grimorio abierto
+personajes: Nova, Gheco
+carta: leer un número | leer_linea trae el texto · texto_a_numero lo convierte: imul eax, eax, 10 · add eax, cifra
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Escribí un número y te digo su doble —propone Gheco—. Con tu propia rutina, no con la del grimorio.
+
+#### Gheco sugiere
+`leer_linea` trae lo que se escribió como **texto**, y `texto_a_numero` lo convierte. En cada vuelta, lo acumulado se corre una cifra a la izquierda **multiplicándolo por 10** y se le suma la cifra nueva.
+
+#### Desafío
+Completá la multiplicación para que con `2026` el programa diga `El doble es 4052`.
+
+#### Pasos
+1. Buscá `imul    eax, eax, ___`.
+2. Cambiá `___` por `10`.
+3. Tocá **Ejecutar** (la entrada es `2026`).
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_pregunta
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        mov     esi, renglon
+        call    texto_a_numero
+        add     eax, eax                ; el doble
+        mov     esi, t_doble
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+; texto_a_numero: ESI = texto de cifras; EAX = el numero
+texto_a_numero:
+        push    ecx
+        push    esi
+        xor     eax, eax
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .fin                    ; el 0 del final
+        sub     ecx, '0'
+        imul    eax, eax, ___           ; correr una cifra
+        add     eax, ecx                ; y sumar la nueva
+        inc     esi
+        jmp     .otro
+.fin:
+        pop     esi
+        pop     ecx
+        ret
+
+segment readable writeable
+renglon     rb 32
+t_pregunta  db 'Un numero: ', 0
+t_doble     db 'El doble es ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Entrada
+```
+2026
+```
+
+#### Salida esperada
+```
+Un numero: El doble es 4052
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_pregunta
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        mov     esi, renglon
+        call    texto_a_numero
+        add     eax, eax                ; el doble
+        mov     esi, t_doble
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+; texto_a_numero: ESI = texto de cifras; EAX = el numero
+texto_a_numero:
+        push    ecx
+        push    esi
+        xor     eax, eax
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .fin                    ; el 0 del final
+        sub     ecx, '0'
+        imul    eax, eax, 10            ; correr una cifra
+        add     eax, ecx                ; y sumar la nueva
+        inc     esi
+        jmp     .otro
+.fin:
+        pop     esi
+        pop     ecx
+        ret
+
+segment readable writeable
+renglon     rb 32
+t_pregunta  db 'Un numero: ', 0
+t_doble     db 'El doble es ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+—Cuatro mil cincuenta y dos —dice Gheco—. Leído, convertido, duplicado y vuelto a convertir. Ida y vuelta.
+
+#### Imagen
+- Un número de luz que entra por un teclado de cristal, se duplica en un espejo y sale por una pantalla.
+- Gheco teclea con la cola; Nova de Cobre mira la pantalla.
+
+### Micro-misión R01-N12-P5 · Eso no es un número
+
+```meta
+lugar: El grimorio abierto
+personajes: Nova, Sinapsis
+criatura: ogre
+carta: validar | sub ecx, '0' · cmp ecx, 9 · ja .error (sin signo atrapa también lo menor que '0') · stc / clc · jc
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Alguien escribe `12a` en la calculadora del Gremio, y la calculadora responde con un número cualquiera, muy segura de sí misma.
+
+#### Gheco sugiere
+La rutina no **valida**: le resta `'0'` a la `a` y la usa como si fuera una cifra. Después del `sub ecx, '0'` va la pregunta: **`cmp ecx, 9`** y **`ja .error`**. Comparando **sin signo**, atrapa lo que es mayor que `'9'` y también lo que es menor que `'0'`, porque una resta que da negativo, sin signo, es un número enorme. En `.error`, `stc` prende CF y quien llama pregunta con `jc`.
+
+#### Desafío
+Agregá la validación para que, con `12a`, el programa diga `Eso no es un numero: 12a`.
+
+#### Pasos
+1. Tocá **Ejecutar** (la entrada es `12a`) y mirá qué responde.
+2. Abajo de `sub     ecx, '0'`, agregá dos líneas: `cmp ecx, 9` y `ja .error`.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_pregunta
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        mov     esi, renglon
+        call    texto_a_numero
+        jc      no_es_numero            ; CF = 1: no era un numero
+        mov     esi, t_leido
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+no_es_numero:
+        mov     esi, t_no
+        call    imprimir_cadena
+        mov     esi, renglon
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 1
+        call    salir
+
+; texto_a_numero: ESI = texto; EAX = el numero, CF = 1 si no era un numero
+texto_a_numero:
+        push    ecx
+        push    esi
+        xor     eax, eax
+        cmp     byte [esi], 0
+        je      .error                  ; texto vacio
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .bien
+        sub     ecx, '0'
+        imul    eax, eax, 10
+        add     eax, ecx
+        inc     esi
+        jmp     .otro
+.bien:
+        clc                             ; CF = 0: todo bien
+        jmp     .salir
+.error:
+        stc                             ; CF = 1: no era un numero
+.salir:
+        pop     esi                     ; pop no toca las banderas
+        pop     ecx
+        ret
+
+segment readable writeable
+renglon     rb 32
+t_pregunta  db 'Un numero: ', 0
+t_leido     db 'Leido: ', 0
+t_no        db 'Eso no es un numero: ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Entrada
+```
+12a
+```
+
+#### Salida esperada
+```
+Un numero: Eso no es un numero: 12a
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_pregunta
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        mov     esi, renglon
+        call    texto_a_numero
+        jc      no_es_numero            ; CF = 1: no era un numero
+        mov     esi, t_leido
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+no_es_numero:
+        mov     esi, t_no
+        call    imprimir_cadena
+        mov     esi, renglon
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 1
+        call    salir
+
+; texto_a_numero: ESI = texto; EAX = el numero, CF = 1 si no era un numero
+texto_a_numero:
+        push    ecx
+        push    esi
+        xor     eax, eax
+        cmp     byte [esi], 0
+        je      .error                  ; texto vacio
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .bien
+        sub     ecx, '0'
+        cmp     ecx, 9
+        ja      .error                  ; no era '0'..'9'
+        imul    eax, eax, 10
+        add     eax, ecx
+        inc     esi
+        jmp     .otro
+.bien:
+        clc                             ; CF = 0: todo bien
+        jmp     .salir
+.error:
+        stc                             ; CF = 1: no era un numero
+.salir:
+        pop     esi                     ; pop no toca las banderas
+        pop     ecx
+        ret
+
+segment readable writeable
+renglon     rb 32
+t_pregunta  db 'Un numero: ', 0
+t_leido     db 'Leido: ', 0
+t_no        db 'Eso no es un numero: ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+—Dos líneas —dice Nova— y la calculadora aprendió a decir que no.
+
+—Nunca confíes en lo que llega del teclado —dice Sinapsis—. Ni en el Gremio ni en ningún lado.
+
+#### Imagen
+- Una calculadora de vidrio del Gremio con una luz roja encendida, rechazando una ficha con una figura rara.
+- Nova de Cobre ajusta un engranaje de la calculadora; Sinapsis asiente con seriedad.
+
+### Micro-misión R01-N12-P6 · Antes de dividir
+
+```meta
+lugar: El grimorio abierto
+personajes: Nova, Gheco
+criatura: ogre
+carta: división segura | cmp dword [b], 0 · je division_por_cero · antes del idiv, siempre
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+—Siete dividido cero —dice Gheco, con picardía— y el programa se cayó entero.
+
+#### Gheco sugiere
+`idiv` con un divisor 0 hace caer el programa: la CPU no tiene forma de responder. Antes de dividir hay que **preguntar**: **`cmp dword [b], 0`** y, si es 0, **`je division_por_cero`** para avisar en vez de dividir.
+
+#### Desafío
+Agregá la pregunta antes de dividir para que el programa diga `No se puede dividir por cero.`
+
+#### Pasos
+1. Tocá **Ejecutar** y leé el error.
+2. Arriba de `mov     eax, [a]`, agregá `cmp dword [b], 0` y abajo `je division_por_cero`.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     eax, [a]
+        cdq
+        idiv    dword [b]
+        mov     esi, t_cociente
+        call    imprimir_cadena
+        call    imprimir_dec_signo
+        call    nueva_linea
+        jmp     terminar
+division_por_cero:
+        mov     esi, t_div_cero
+        call    imprimir_cadena
+terminar:
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+a           dd 7
+b           dd 0
+t_cociente  db 'Cociente: ', 0
+t_div_cero  db 'No se puede dividir por cero.', 10, 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Salida esperada
+```
+No se puede dividir por cero.
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        cmp     dword [b], 0            ; ¿el divisor es 0?
+        je      division_por_cero
+        mov     eax, [a]
+        cdq
+        idiv    dword [b]
+        mov     esi, t_cociente
+        call    imprimir_cadena
+        call    imprimir_dec_signo
+        call    nueva_linea
+        jmp     terminar
+division_por_cero:
+        mov     esi, t_div_cero
+        call    imprimir_cadena
+terminar:
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+a           dd 7
+b           dd 0
+t_cociente  db 'Cociente: ', 0
+t_div_cero  db 'No se puede dividir por cero.', 10, 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+—Mejor un aviso que una caída —dice Nova.
+
+—Y hay otro caso que explota —recuerda Gheco—: el número más negativo dividido por −1. Ese, la próxima.
+
+#### Imagen
+- Un abismo de luz con un cartel de advertencia hecho de figuras; un puente que se detiene justo antes del borde.
+- Gheco sostiene el cartel; Nova de Cobre frena en el borde.
+
+### Micro-misión R01-N12-P7 · La caja del Gremio
+
+```meta
+lugar: La escuela del Gremio
+personajes: Nova, Sinapsis
+carta: un bucle con el teclado | pedir · convertir · jc siguiente (si no es un número, volver a pedir) · el 0 cierra
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+La caja del Gremio recibe importes uno por uno. Si le escriben algo que no es un número, lo vuelve a pedir. Cuando le dan un 0, cierra y muestra la cuenta.
+
+#### Gheco sugiere
+Es un bucle que pide un importe, lo convierte y decide: si **`texto_a_numero`** prendió **CF** (no era un número), **`jc siguiente`** vuelve a pedir sin sumar nada; si es 0, cierra la caja; si no, lo suma al total (EBX) y cuenta un importe más (EBP).
+
+#### Desafío
+Completá a dónde vuelve el salto cuando no es un número, para que la caja ignore el `hola` y cierre con 3 importes y 235 de total.
+
+#### Pasos
+1. Buscá `jc      ___`.
+2. Cambiá `___` por `siguiente`.
+3. Tocá **Ejecutar** (la entrada es `120`, `35`, `hola`, `80` y `0`).
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     ebx, ebx                ; EBX = el total
+        xor     ebp, ebp                ; EBP = cuantos importes
+siguiente:
+        mov     esi, t_importe
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        mov     esi, renglon
+        call    texto_a_numero
+        jc      ___                     ; no era un numero: volver a pedir
+        test    eax, eax
+        jz      cerrar_caja             ; el 0 cierra la caja
+        add     ebx, eax
+        inc     ebp
+        jmp     siguiente
+cerrar_caja:
+        call    nueva_linea
+        mov     esi, t_cantidad
+        call    imprimir_cadena
+        mov     eax, ebp
+        call    imprimir_dec
+        call    nueva_linea
+        mov     esi, t_total
+        call    imprimir_cadena
+        mov     eax, ebx
+        call    imprimir_dec
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+; texto_a_numero: ESI = texto; EAX = el numero, CF = 1 si no era un numero
+texto_a_numero:
+        push    ecx
+        push    esi
+        xor     eax, eax
+        cmp     byte [esi], 0
+        je      .error
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .bien
+        sub     ecx, '0'
+        cmp     ecx, 9
+        ja      .error
+        imul    eax, eax, 10
+        add     eax, ecx
+        inc     esi
+        jmp     .otro
+.bien:
+        clc
+        jmp     .salir
+.error:
+        stc
+.salir:
+        pop     esi
+        pop     ecx
+        ret
+
+segment readable writeable
+renglon    rb 32
+t_importe  db 'Importe (0 para cerrar): ', 0
+t_cantidad db 'Importes cargados: ', 0
+t_total    db 'Total de la caja: ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Entrada
+```
+120
+35
+hola
+80
+0
+```
+
+#### Salida esperada
+```
+Importe (0 para cerrar): Importe (0 para cerrar): Importe (0 para cerrar): Importe (0 para cerrar): Importe (0 para cerrar):
+Importes cargados: 3
+Total de la caja: 235
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     ebx, ebx                ; EBX = el total
+        xor     ebp, ebp                ; EBP = cuantos importes
+siguiente:
+        mov     esi, t_importe
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        mov     esi, renglon
+        call    texto_a_numero
+        jc      siguiente               ; no era un numero: volver a pedir
+        test    eax, eax
+        jz      cerrar_caja             ; el 0 cierra la caja
+        add     ebx, eax
+        inc     ebp
+        jmp     siguiente
+cerrar_caja:
+        call    nueva_linea
+        mov     esi, t_cantidad
+        call    imprimir_cadena
+        mov     eax, ebp
+        call    imprimir_dec
+        call    nueva_linea
+        mov     esi, t_total
+        call    imprimir_cadena
+        mov     eax, ebx
+        call    imprimir_dec
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+; texto_a_numero: ESI = texto; EAX = el numero, CF = 1 si no era un numero
+texto_a_numero:
+        push    ecx
+        push    esi
+        xor     eax, eax
+        cmp     byte [esi], 0
+        je      .error
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .bien
+        sub     ecx, '0'
+        cmp     ecx, 9
+        ja      .error
+        imul    eax, eax, 10
+        add     eax, ecx
+        inc     esi
+        jmp     .otro
+.bien:
+        clc
+        jmp     .salir
+.error:
+        stc
+.salir:
+        pop     esi
+        pop     ecx
+        ret
+
+segment readable writeable
+renglon    rb 32
+t_importe  db 'Importe (0 para cerrar): ', 0
+t_cantidad db 'Importes cargados: ', 0
+t_total    db 'Total de la caja: ', 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+La caja del Gremio suena con un tintineo de luz. —Ciento veinte, treinta y cinco y ochenta —dice Sinapsis—. El `hola` no entró en la cuenta.
+
+En la salida, las preguntas quedan todas en un renglón porque lo que se escribe no aparece: llega por la entrada, sin eco. En tu compu, con el teclado, cada respuesta se ve en su lugar.
+
+#### Imagen
+- Una caja registradora de vidrio del Gremio con monedas de luz cayendo en su cajón; una ficha rara rebota afuera.
+- Nova de Cobre carga los importes; Sinapsis lleva la cuenta en un pergamino.
+
+### Micro-misión R01-N12-P8 · El signo, en Windows
+
+```meta
+lugar: El grimorio abierto
+personajes: Nova, Gheco
+carta: números con signo | si el texto empieza con '-': saltearlo y, al final, neg eax · en Windows, el mismo código
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—En la orilla de Windows quieren el triple de una deuda —dice Gheco—. Las deudas llevan un menos adelante.
+
+#### Gheco sugiere
+Antes de convertir, la rutina mira el primer carácter: si es **`'-'`**, anota que es negativo (EBX = 1) y lo saltea. Al final, si era negativo, **`neg eax`** le cambia el signo. Para mostrarlo con su menos, va `imprimir_dec_signo`. En Windows, `leer_linea` del grimorio ya saca el Enter y el 13.
+
+#### Desafío
+Completá el carácter que se compara para que, con `-40`, el programa diga `El triple es -120`.
+
+#### Pasos
+1. Buscá `cmp     byte [esi], ___`.
+2. Cambiá `___` por `'-'`.
+3. Tocá **Ejecutar** (la entrada es `-40`).
+
+#### Código inicial
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+section '.text' code readable executable
+inicio:
+        mov     esi, t_pregunta
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        mov     esi, renglon
+        call    texto_a_numero
+        imul    eax, eax, 3             ; el triple
+        mov     esi, t_triple
+        call    imprimir_cadena
+        call    imprimir_dec_signo
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+; texto_a_numero: ESI = texto, con o sin '-' adelante; EAX = el numero
+texto_a_numero:
+        push    ebx
+        push    ecx
+        push    esi
+        xor     eax, eax
+        xor     ebx, ebx                ; EBX = 1 si es negativo
+        cmp     byte [esi], ___
+        jne     .otro
+        inc     ebx
+        inc     esi                     ; saltear el signo
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .fin
+        sub     ecx, '0'
+        imul    eax, eax, 10
+        add     eax, ecx
+        inc     esi
+        jmp     .otro
+.fin:
+        test    ebx, ebx
+        jz      .salir
+        neg     eax                     ; era negativo
+.salir:
+        pop     esi
+        pop     ecx
+        pop     ebx
+        ret
+
+section '.data' data readable writeable
+renglon     rb 32
+t_pregunta  db 'Un numero: ', 0
+t_triple    db 'El triple es ', 0
+
+include 'grimorio/win32.inc'
+```
+
+#### Entrada
+```
+-40
+```
+
+#### Salida esperada
+```
+Un numero: El triple es -120
+```
+
+#### Solución
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+section '.text' code readable executable
+inicio:
+        mov     esi, t_pregunta
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        mov     esi, renglon
+        call    texto_a_numero
+        imul    eax, eax, 3             ; el triple
+        mov     esi, t_triple
+        call    imprimir_cadena
+        call    imprimir_dec_signo
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+; texto_a_numero: ESI = texto, con o sin '-' adelante; EAX = el numero
+texto_a_numero:
+        push    ebx
+        push    ecx
+        push    esi
+        xor     eax, eax
+        xor     ebx, ebx                ; EBX = 1 si es negativo
+        cmp     byte [esi], '-'
+        jne     .otro
+        inc     ebx
+        inc     esi                     ; saltear el signo
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .fin
+        sub     ecx, '0'
+        imul    eax, eax, 10
+        add     eax, ecx
+        inc     esi
+        jmp     .otro
+.fin:
+        test    ebx, ebx
+        jz      .salir
+        neg     eax                     ; era negativo
+.salir:
+        pop     esi
+        pop     ecx
+        pop     ebx
+        ret
+
+section '.data' data readable writeable
+renglon     rb 32
+t_pregunta  db 'Un numero: ', 0
+t_triple    db 'El triple es ', 0
+
+include 'grimorio/win32.inc'
+```
+
+#### Al superarla
+—Menos ciento veinte —dice Gheco—. La deuda se triplicó, y el signo llegó entero.
+
+Ahora conocés todo lo que hay dentro del grimorio. A partir de acá, cada vez que lo uses, sabés qué hace.
+
+#### Imagen
+- Un grimorio de cobre abierto del todo, con sus páginas iluminadas mostrando engranajes de luz por dentro.
+- Gheco sentado sobre una página; Nova de Cobre lee con atención en la orilla de Windows.
+
+
+## R01-N13 · Jefe: el Troll de la Pila Torcida
+
+```meta
+tipo: jefe
+criatura: troll
+padre: R01-N12
+precio: 0
+insignia: Sello del Troll de la Pila Torcida
+insignia_descripcion: Venciste al Troll de la Pila Torcida: cada push con su pop, cada convención respetada, ningún bucle sin salida y ninguna flecha dada vuelta.
+usa: maq.pila, maq.convenciones, prog.funciones, prog.recursion, prog.bucles, prog.cadenas, prog.entrada
+temas: cal.depuracion
+```
+
+### Crónica
+
+En lo alto de la torre de las llamadas, un troll enorme se sentó encima de la pila y la torció. Es el **Troll de la Pila Torcida**: nació de cada `push` sin su `pop`, de cada rutina que limpió dos veces, de cada recursión que no supo cuándo parar.
+
+—Con él no alcanza con leer el mensaje de fasm —dice Sinapsis—. Sus programas ensamblan perfecto. Se caen después, o no terminan nunca. Vas a tener que seguirlos piso por piso.
+
+### Objetivos
+
+Juntar todo el bloque: encontrar y arreglar los errores de la pila (un `push` sin su `pop`, un registro que
+la rutina pisó, una recursión sin caso base, una limpieza de más), la bandera de dirección olvidada, y
+escribir un programa completo que lee del teclado, valida, llama a sus rutinas y responde.
+
+### Antes de empezar
+
+- Todo el bloque: decisiones y bucles, cadenas, la pila, las convenciones y los números con el teclado.
+
+### Explicación
+
+#### Cómo se vence a un troll
+Un troll no da error al ensamblar: el programa **se cae al volver de una rutina** (*Segmentation fault* en
+Linux, *access violation* en Windows) o **no termina nunca**. Para encontrarlo:
+1. **Paso a paso**, y mirá **ESP** y la pila en el tablero.
+2. Antes de cada `ret`, preguntate: **¿en el tope está la dirección de vuelta?** Contá los `push` y los
+   `pop` de la rutina: tienen que ser la misma cantidad.
+3. Después de cada `call`, preguntate: **¿quién limpia?** Si la rutina termina con `ret N`, nadie más.
+4. Si no termina, mirá el **contador** del bucle: ¿alguien lo pisa adentro? Y si es recursiva: ¿tiene
+   **caso base**?
+
+#### La lista de control de una rutina
+- ¿Arma su marco (`push ebp` / `mov ebp, esp`) y lo desarma antes de volver?
+- ¿Cada `push` tiene su `pop`, en el orden contrario?
+- ¿Guarda `EBX`, `ESI`, `EDI` y `EBP` si los usa?
+- ¿Termina con el `ret` que pide su convención (`ret` en cdecl, `ret N` en stdcall)?
+- Si usa `std`, ¿vuelve a `cld` enseguida?
+- Si llama a otras rutinas, ¿guarda antes lo que tenga en `EAX`, `ECX` o `EDX` y le importe?
+
+### Código de ejemplo
+
+```asm
+; La puerta del troll: lee un numero, lo valida y suma de 1 a N con una rutina stdcall.
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        mov     esi, t_pregunta
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        stdcall texto_a_numero, renglon ; EAX = el numero, CF = 1 si no era
+        jc      no_es_numero
+        mov     ebx, eax                ; EBX = n
+        stdcall sumar_hasta, eax        ; stdcall: la rutina limpia
+        mov     edi, eax                ; EDI = la suma
+        mov     esi, t_suma
+        call    imprimir_cadena
+        mov     eax, ebx
+        call    imprimir_dec
+        mov     esi, t_es
+        call    imprimir_cadena
+        mov     eax, edi
+        call    imprimir_dec
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+no_es_numero:
+        mov     esi, t_no
+        call    imprimir_cadena
+        mov     ebx, 1
+        call    salir
+
+; sumar_hasta(n): EAX = 1 + 2 + ... + n (con n = 0 da 0)
+proc sumar_hasta n
+        mov     ecx, [n]
+        xor     eax, eax
+        jecxz   .listo                  ; con n = 0, ni una vuelta
+.vuelta:
+        add     eax, ecx
+        loop    .vuelta
+.listo:
+        ret
+endp
+
+; texto_a_numero(texto): EAX = el numero; CF = 1 si no era un numero
+proc texto_a_numero uses esi, texto
+        mov     esi, [texto]
+        xor     eax, eax
+        cmp     byte [esi], 0
+        je      .error
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .bien
+        sub     ecx, '0'
+        cmp     ecx, 9
+        ja      .error
+        imul    eax, eax, 10
+        add     eax, ecx
+        inc     esi
+        jmp     .otro
+.bien:
+        clc
+        ret
+.error:
+        stc
+        ret
+endp
+
+segment readable writeable
+renglon     rb 32
+t_pregunta  db 'Hasta que numero? ', 0
+t_suma      db 'La suma de 1 a ', 0
+t_es        db ' es ', 0
+t_no        db 'Eso no es un numero.', 10, 0
+
+include 'grimorio/linux32.inc'
+```
+
+### Entrada de ejemplo
+
+```
+100
+```
+
+### Salida esperada
+
+```
+Hasta que numero? La suma de 1 a 100 es 5050
+```
+
+### ¿Para qué sirve?
+
+Los errores de la pila son de los más difíciles de encontrar en cualquier programa de bajo nivel, porque el
+problema aparece lejos de donde está la causa: la rutina que apiló de más se cae recién al volver. Saber
+seguir la pila en el depurador es lo que separa a quien adivina de quien encuentra. Y es lo mismo en C: un
+*stack overflow* o un *stack smashing detected* son trolls.
+
+### Errores habituales
+
+Los del bloque entero: el troll del `push` sin `pop`, de la limpieza doble y de la recursión sin fin; el ogro
+del registro pisado, del `ja` por `jg` y de la división sin preguntar; y el troll de la flecha dada vuelta.
+
+### Prueba del sello
+
+- Una rutina se cae justo en el `ret`. ¿Qué es lo primero que revisás?
+- ¿Cómo sabés si después de un `call` tenés que limpiar la pila?
+- Un bucle con `loop` no termina nunca y adentro hay un `call`. ¿Qué sospechás?
+- ¿Qué tiene que tener toda rutina recursiva?
+
+### Micro-misión R01-N13-P1 · El piso de más
+
+```meta
+lugar: La cima de la torre
+personajes: Nova, Sinapsis
+criatura: troll
+carta: cada push con su pop | push ebp · push esi … pop esi · pop ebp · ret · en el orden contrario
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El troll apoya una pata en la torre y una rutina que sumaba una tabla se cae al volver. —Contá los pisos —gruñe—, si te animás.
+
+#### Gheco sugiere
+La rutina apila **dos** cosas: `push ebp` y `push esi`. Pero al final saca **una sola**: `pop ebp`. Ese `pop` se lleva el ESI guardado (no el EBP), y el `ret` encuentra en el tope el EBP viejo en vez de la dirección de vuelta. Antes de `pop ebp` falta **`pop esi`**: se saca en el orden contrario al que se puso.
+
+#### Desafío
+Agregá el `pop` que falta para que `sumar_tabla` vuelva bien con `EAX = 60`.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé el error.
+2. En `sumar_tabla`, arriba de `pop     ebp`, agregá `pop esi`.
+3. Tocá **Ejecutar**: EAX = 60.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    CANTIDAD
+        push    tabla
+        call    sumar_tabla             ; cdecl
+        add     esp, 8
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; sumar_tabla(tabla, cantidad): EAX = la suma
+sumar_tabla:
+        push    ebp
+        mov     ebp, esp
+        push    esi                     ; ESI no es mio: guardarlo
+        mov     esi, [ebp + 8]          ; la tabla
+        mov     ecx, [ebp + 12]         ; la cantidad
+        xor     eax, eax
+.vuelta:
+        add     eax, [esi]
+        add     esi, 4
+        loop    .vuelta
+        pop     ebp
+        ret
+
+segment readable writeable
+tabla       dd 10, 20, 30
+CANTIDAD    = ($ - tabla) / 4
+```
+
+#### Estado esperado
+```
+EAX = 60
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    CANTIDAD
+        push    tabla
+        call    sumar_tabla             ; cdecl
+        add     esp, 8
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; sumar_tabla(tabla, cantidad): EAX = la suma
+sumar_tabla:
+        push    ebp
+        mov     ebp, esp
+        push    esi                     ; ESI no es mio: guardarlo
+        mov     esi, [ebp + 8]          ; la tabla
+        mov     ecx, [ebp + 12]         ; la cantidad
+        xor     eax, eax
+.vuelta:
+        add     eax, [esi]
+        add     esi, 4
+        loop    .vuelta
+        pop     esi
+        pop     ebp
+        ret
+
+segment readable writeable
+tabla       dd 10, 20, 30
+CANTIDAD    = ($ - tabla) / 4
+```
+
+#### Al superarla
+El troll pierde el equilibrio y la torre se endereza un poco. —Dos que entran, dos que salen —dice Sinapsis—. Al revés de como entraron.
+
+#### Imagen
+- Un troll de piedra enorme sentado sobre una torre de cristal torcida, que se tambalea cuando un piso vuelve a su lugar.
+- Nova de Cobre empuja un disco de luz hacia la torre; Sinapsis vigila desde el aire.
+
+### Micro-misión R01-N13-P2 · El contador robado
+
+```meta
+lugar: La cima de la torre
+personajes: Nova, Gheco
+criatura: troll
+carta: ECX y las llamadas | la rutina puede pisar ECX · si tu loop lo usa: push ecx antes del call, pop ecx después
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El troll mete la mano en un bucle y le cambia el contador en cada vuelta. El bucle gira y gira, y no termina nunca.
+
+#### Gheco sugiere
+El bucle cuenta con **ECX** y `loop`, y adentro llama a `doble`. Pero `doble` usa ECX para su cuenta, y la convención **se lo permite**: ECX es de los que una rutina puede pisar. Cada vez que vuelve, ECX vale 2, y `loop` nunca llega a 0. El que tiene que cuidar su ECX es **quien llama**: `push ecx` antes del `call` y `pop ecx` después.
+
+#### Desafío
+Protegé el contador para que el bucle sume los dobles de 3, 2 y 1: `EBX = 12`.
+
+#### Pasos
+1. Tocá **Ejecutar**: Nova avisa que se quedó dando vueltas.
+2. Arriba de `call    doble`, agregá `push ecx`; abajo, `pop ecx`.
+3. Tocá **Ejecutar**: EBX = 12.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     ebx, ebx                ; la suma
+        mov     ecx, 3                  ; el contador
+vuelta:
+        mov     eax, ecx
+        call    doble                   ; EAX = EAX * 2
+        add     ebx, eax
+        loop    vuelta
+
+fin:
+        mov     eax, 1
+        int     0x80
+
+; doble: EAX = EAX * 2 (pisa ECX, como le permite la convencion)
+doble:
+        mov     ecx, 2
+        imul    eax, ecx
+        ret
+```
+
+#### Estado esperado
+```
+EBX = 12
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        xor     ebx, ebx                ; la suma
+        mov     ecx, 3                  ; el contador
+vuelta:
+        mov     eax, ecx
+        push    ecx                     ; mi contador: guardarlo
+        call    doble                   ; EAX = EAX * 2
+        pop     ecx
+        add     ebx, eax
+        loop    vuelta
+
+fin:
+        mov     eax, 1
+        int     0x80
+
+; doble: EAX = EAX * 2 (pisa ECX, como le permite la convencion)
+doble:
+        mov     ecx, 2
+        imul    eax, ecx
+        ret
+```
+
+#### Al superarla
+—Seis, cuatro y dos —cuenta Gheco—. Doce. El contador volvió a ser mío.
+
+—La rutina no hizo nada malo —dice Sinapsis—. El que tenía que cuidar su ECX eras vos.
+
+#### Imagen
+- Un bucle de luz con forma de rueda que por fin se detiene; la mano de piedra del troll se retira.
+- Gheco abraza un contador de luz como si fuera un tesoro; Nova de Cobre sonríe.
+
+### Micro-misión R01-N13-P3 · La escalera sin fin
+
+```meta
+lugar: La cima de la torre
+personajes: Nova, Sinapsis
+criatura: troll
+carta: caso base | toda recursión necesita una salida: si n = 0, devolver 0 sin volver a llamarse
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El troll le saca el último escalón a una escalera recursiva. Las llamadas bajan y bajan, y la torre se queda sin pisos.
+
+#### Gheco sugiere
+`suma(n) = n + suma(n − 1)`, pero la rutina **no tiene caso base**: con n = 0 se sigue llamando con −1, −2… hasta que se come la pila entera. Al empezar, después de leer `n`, va la salida: **`test eax, eax`** y **`jz .listo`**: si n es 0, devuelve 0 (EAX ya vale 0) sin llamarse otra vez.
+
+#### Desafío
+Agregá el caso base para que `suma(10)` deje `EAX = 55`.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé el error.
+2. Abajo de `mov     eax, [ebp + 8]`, agregá `test eax, eax` y `jz .listo`.
+3. Tocá **Ejecutar**: EAX = 55.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    10
+        call    suma
+        add     esp, 4
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; suma(n): EAX = n + (n - 1) + ... + 1, recursiva
+suma:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]          ; n
+        dec     eax
+        push    eax
+        call    suma                    ; EAX = suma(n - 1)
+        add     esp, 4
+        add     eax, [ebp + 8]          ; + n
+.listo:
+        pop     ebp
+        ret
+```
+
+#### Estado esperado
+```
+EAX = 55
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        push    10
+        call    suma
+        add     esp, 4
+
+fin:
+        mov     ebx, 0
+        mov     eax, 1
+        int     0x80
+
+; suma(n): EAX = n + (n - 1) + ... + 1, recursiva
+suma:
+        push    ebp
+        mov     ebp, esp
+        mov     eax, [ebp + 8]          ; n
+        test    eax, eax
+        jz      .listo                  ; caso base: suma(0) = 0
+        dec     eax
+        push    eax
+        call    suma                    ; EAX = suma(n - 1)
+        add     esp, 4
+        add     eax, [ebp + 8]          ; + n
+.listo:
+        pop     ebp
+        ret
+```
+
+#### Al superarla
+La escalera vuelve a tener su primer escalón. —Cincuenta y cinco —dice Nova—, y once pisos, ni uno más.
+
+#### Imagen
+- Una escalera de luz en espiral que baja hacia la oscuridad; en el fondo aparece, por fin, un escalón firme y brillante.
+- Nova de Cobre coloca el escalón; Sinapsis ilumina el fondo.
+
+### Micro-misión R01-N13-P4 · La flecha del troll
+
+```meta
+lugar: La cima de la torre
+personajes: Nova, Gheco
+criatura: troll
+carta: DF olvidada | después de std (buscar hacia atrás), cld · si no, el próximo rep movsb copia para atrás
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El troll gira la flecha de la torre y se va silbando. Nova busca la última palabra de una frase, la copia… y la copia sale vacía.
+
+#### Gheco sugiere
+La búsqueda hacia atrás usa `std` y nadie vuelve a poner **`cld`**. Entonces el `rep movsb` que viene después también copia **hacia atrás**: arranca bien, en la `S`, pero después retrocede por encima de lo que hay antes. Después de `repne scasb` va `cld`.
+
+#### Desafío
+Agregá el `cld` para que la copia muestre `Silicio`.
+
+#### Pasos
+1. Tocá **Ejecutar** y mirá qué sale.
+2. Abajo de `repne   scasb`, agregá `cld`.
+3. Tocá **Ejecutar**: `Silicio`.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        lea     edi, [frase + LARGO - 1] ; la ultima letra
+        mov     al, ' '
+        mov     ecx, LARGO
+        std                             ; hacia atras
+        repne   scasb                   ; buscar el ultimo espacio
+        lea     esi, [edi + 2]          ; la ultima palabra
+        mov     edi, copia
+        mov     ecx, 8                  ; 7 letras + el 0
+        rep     movsb
+        mov     esi, copia
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+frase   db 'Constelacion de Silicio', 0
+LARGO   = $ - frase - 1
+copia   rb 16
+
+include 'grimorio/linux32.inc'
+```
+
+#### Salida esperada
+```
+Silicio
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        lea     edi, [frase + LARGO - 1] ; la ultima letra
+        mov     al, ' '
+        mov     ecx, LARGO
+        std                             ; hacia atras
+        repne   scasb                   ; buscar el ultimo espacio
+        cld                             ; ¡y volver hacia adelante!
+        lea     esi, [edi + 2]          ; la ultima palabra
+        mov     edi, copia
+        mov     ecx, 8                  ; 7 letras + el 0
+        rep     movsb
+        mov     esi, copia
+        call    imprimir_cadena
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+frase   db 'Constelacion de Silicio', 0
+LARGO   = $ - frase - 1
+copia   rb 16
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+—Una flecha dada vuelta —dice Gheco— y la copia se fue para el otro lado.
+
+La flecha de la torre vuelve a apuntar hacia adelante, y al troll le queda una sola trampa.
+
+#### Imagen
+- Una gran flecha de luz en la cima de la torre, girando de vuelta hacia adelante; una palabra brillante se copia en un rollo.
+- Gheco agarrado a la punta de la flecha; Nova de Cobre la empuja.
+
+### Micro-misión R01-N13-P5 · El corazón del troll
+
+```meta
+lugar: La cima de la torre
+personajes: Nova, Sinapsis, Gheco
+criatura: dragon
+carta: un programa completo | leer · validar (CF) · stdcall a una rutina que limpia sola · responder · y nadie limpia dos veces
+recompensa: xp 30, oro 30, monedas 0
+```
+
+#### Escena
+En la cima, el troll guarda su corazón: una puerta que pregunta **«¿Hasta qué número?»** y solo se abre si alguien le contesta con la suma de 1 hasta ese número. El programa de Nova lee, valida, suma… y se cae justo al final.
+
+#### Gheco sugiere
+`responder` llama a `sumar_hasta` con la macro **`stdcall`**: `sumar_hasta` es un `proc` stdcall, así que **ya limpia** su dato con `ret 4`. Pero después del `stdcall` hay un **`add esp, 4`** de más: ESP sube un piso, el `pop ebx` del final se lleva el EBP guardado, el `pop ebp` se lleva la dirección de vuelta, y el `ret 4` de `responder` salta a cualquier lado. Es el último truco del troll: limpiar dos veces.
+
+#### Desafío
+Sacá la limpieza de más para que, con `100`, la puerta responda `La suma de 1 a 100 es 5050`.
+
+#### Pasos
+1. Tocá **Ejecutar** (la entrada es `100`) y leé el error.
+2. En `responder`, borrá la línea `add     esp, 4` que está abajo de `stdcall sumar_hasta, dword [ebp + 8]`.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        mov     esi, t_pregunta
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        stdcall texto_a_numero, renglon ; EAX = el numero, CF = 1 si no era
+        jc      no_es_numero
+        stdcall responder, eax
+        mov     ebx, 0
+        call    salir
+no_es_numero:
+        mov     esi, t_no
+        call    imprimir_cadena
+        mov     ebx, 1
+        call    salir
+
+; responder(n): muestra "La suma de 1 a n es ..." (stdcall, escrita a mano)
+responder:
+        push    ebp
+        mov     ebp, esp
+        push    ebx                     ; EBX no es mio: guardarlo
+        stdcall sumar_hasta, dword [ebp + 8] ; stdcall: la rutina limpia
+        add     esp, 4
+        mov     ebx, eax                ; la suma
+        mov     esi, t_suma
+        call    imprimir_cadena
+        mov     eax, [ebp + 8]          ; n
+        call    imprimir_dec
+        mov     esi, t_es
+        call    imprimir_cadena
+        mov     eax, ebx
+        call    imprimir_dec
+        call    nueva_linea
+        pop     ebx
+        pop     ebp
+        ret     4                       ; stdcall: limpia su dato
+
+; sumar_hasta(n): EAX = 1 + 2 + ... + n
+proc sumar_hasta n
+        mov     ecx, [n]
+        xor     eax, eax
+        jecxz   .listo
+.vuelta:
+        add     eax, ecx
+        loop    .vuelta
+.listo:
+        ret
+endp
+
+; texto_a_numero(texto): EAX = el numero; CF = 1 si no era un numero
+proc texto_a_numero uses esi, texto
+        mov     esi, [texto]
+        xor     eax, eax
+        cmp     byte [esi], 0
+        je      .error
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .bien
+        sub     ecx, '0'
+        cmp     ecx, 9
+        ja      .error
+        imul    eax, eax, 10
+        add     eax, ecx
+        inc     esi
+        jmp     .otro
+.bien:
+        clc
+        ret
+.error:
+        stc
+        ret
+endp
+
+segment readable writeable
+renglon     rb 32
+t_pregunta  db 'Hasta que numero? ', 0
+t_suma      db 'La suma de 1 a ', 0
+t_es        db ' es ', 0
+t_no        db 'Eso no es un numero.', 10, 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Entrada
+```
+100
+```
+
+#### Salida esperada
+```
+Hasta que numero? La suma de 1 a 100 es 5050
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+include 'macro/proc32.inc'
+
+segment readable executable
+inicio:
+        mov     esi, t_pregunta
+        call    imprimir_cadena
+        mov     edi, renglon
+        mov     ecx, 32
+        call    leer_linea
+        stdcall texto_a_numero, renglon ; EAX = el numero, CF = 1 si no era
+        jc      no_es_numero
+        stdcall responder, eax
+        mov     ebx, 0
+        call    salir
+no_es_numero:
+        mov     esi, t_no
+        call    imprimir_cadena
+        mov     ebx, 1
+        call    salir
+
+; responder(n): muestra "La suma de 1 a n es ..." (stdcall, escrita a mano)
+responder:
+        push    ebp
+        mov     ebp, esp
+        push    ebx                     ; EBX no es mio: guardarlo
+        stdcall sumar_hasta, dword [ebp + 8] ; stdcall: la rutina limpia
+        mov     ebx, eax                ; la suma
+        mov     esi, t_suma
+        call    imprimir_cadena
+        mov     eax, [ebp + 8]          ; n
+        call    imprimir_dec
+        mov     esi, t_es
+        call    imprimir_cadena
+        mov     eax, ebx
+        call    imprimir_dec
+        call    nueva_linea
+        pop     ebx
+        pop     ebp
+        ret     4                       ; stdcall: limpia su dato
+
+; sumar_hasta(n): EAX = 1 + 2 + ... + n
+proc sumar_hasta n
+        mov     ecx, [n]
+        xor     eax, eax
+        jecxz   .listo
+.vuelta:
+        add     eax, ecx
+        loop    .vuelta
+.listo:
+        ret
+endp
+
+; texto_a_numero(texto): EAX = el numero; CF = 1 si no era un numero
+proc texto_a_numero uses esi, texto
+        mov     esi, [texto]
+        xor     eax, eax
+        cmp     byte [esi], 0
+        je      .error
+.otro:
+        movzx   ecx, byte [esi]
+        test    ecx, ecx
+        jz      .bien
+        sub     ecx, '0'
+        cmp     ecx, 9
+        ja      .error
+        imul    eax, eax, 10
+        add     eax, ecx
+        inc     esi
+        jmp     .otro
+.bien:
+        clc
+        ret
+.error:
+        stc
+        ret
+endp
+
+segment readable writeable
+renglon     rb 32
+t_pregunta  db 'Hasta que numero? ', 0
+t_suma      db 'La suma de 1 a ', 0
+t_es        db ' es ', 0
+t_no        db 'Eso no es un numero.', 10, 0
+
+include 'grimorio/linux32.inc'
+```
+
+#### Al superarla
+La puerta se abre con un estallido de luz, y el troll, sin pila que torcer, se desarma en piedritas que ruedan por la torre.
+
+—Cada piso en su lugar —dice Sinapsis—. Leíste, validaste, llamaste y volviste. Esto ya es programar en serio.
+
+—Y ni una limpieza de más —agrega Gheco.
+
+Nova se gana el **Sello del Troll de la Pila Torcida**.
+
+#### Imagen
+- La cima de la torre de cristal, otra vez derecha, con una puerta de luz abierta de par en par; el troll se deshace en piedritas brillantes.
+- Nova de Cobre con el guantelete en alto; Sinapsis y Gheco celebran a su lado.

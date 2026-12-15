@@ -20,8 +20,9 @@ bloque 1 de R01 (N01–N07: el programa línea por línea, los registros, los pe
 depurador, la aritmética y el jefe, el Slime de los Anillos), 50 micro-misiones que `scripts/asm3264/probar-curso.mjs`
 comprueba con su solución. La plataforma ya lo trata como ensamblador (el «Estado esperado» de 32 bits en
 `AsmState`, con `código = N` para el código de salida; la entrada de las micro-misiones llega como un teclado, de a
-un renglón y con su Enter). Del bloque 2 están N08 (decisiones y bucles, donde aparece el grimorio de Nova) y N09
-(cadenas): 19 micro-misiones más. Faltan N10–N13 y el bloque 3 (N14–N17).
+un renglón y con su Enter). El bloque 2 también está hecho (N08–N13: decisiones y bucles, donde aparece el grimorio
+de Nova; cadenas; la pila; las convenciones con `proc`, `stdcall` y `ccall`; números y teclado, con el grimorio
+desarmado, y el jefe, el Troll de la Pila Torcida): 50 micro-misiones más, 99 en total. Falta el bloque 3 (N14–N17).
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,

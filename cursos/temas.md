@@ -43,6 +43,10 @@ alcance: compartido
 - maq.banderas · Banderas · cero, signo, acarreo y desborde: lo que deja cada cuenta
 - maq.saltos · Saltos · cmp y los saltos condicionales: el if y el while por dentro
 - maq.pila · La pila y las llamadas · push, pop, call y ret: las funciones por dentro
+- maq.llamadas-sistema · Llamadas al sistema · pedirle servicios al sistema operativo: int 0x80 y syscall en Linux, las funciones de KERNEL32 en Windows, respuestas y errores
+- maq.modo-protegido · Memoria plana y protección · 32 y 64 bits, segmentos con permisos (leer, escribir, ejecutar), los anillos de protección
+- maq.convenciones · Convenciones de llamada · cdecl, stdcall y las de 64 bits: dónde van los datos, quién limpia la pila, qué registros se cuidan
+- maq.ejecutables · Formatos de ejecutable · ELF y PE por dentro: cabeceras, segmentos y secciones, la tabla de importaciones
 
 ## col · Colecciones
 alcance: lenguaje

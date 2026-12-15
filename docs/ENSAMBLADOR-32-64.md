@@ -14,7 +14,13 @@ fasm (con `win32a.inc`, `library`, `import`, `api` y las constantes de Windows a
 Windows de la parte 1 salen byte a byte iguales a fasm2, suma de control incluida) y el Windows de mentira
 (`runners/x86/windows.js`: el cargador con la tabla de importaciones, KERNEL32 con la consola, los archivos y
 `GetLastError`, y `MessageBox` de USER32 que muestra la ventana y espera el botón); los 68 dan la salida esperada.
-Sigue la fase 4 (la Clase 0 y R01), con el OK del docente.
+**Fase 4 en curso:** el curso en [cursos/ensamblador-32-64/](../cursos/ensamblador-32-64/) (`lenguaje: x86`, Próximamente y
+sin publicar, con el 8086 como requisito): la Clase 0 (La Forja, con sus Requisitos de fasm en Linux y Windows) y el
+bloque 1 de R01 (N01–N07: el programa línea por línea, los registros, los pedidos al sistema, datos y direcciones, el
+depurador, la aritmética y el jefe, el Slime de los Anillos), 50 micro-misiones que `scripts/asm3264/probar-curso.mjs`
+comprueba con su solución. La plataforma ya lo trata como ensamblador (el «Estado esperado» de 32 bits en
+`AsmState`, con `código = N` para el código de salida; la entrada de las micro-misiones llega como un teclado, de a
+un renglón y con su Enter). Faltan los bloques 2 (N08–N13) y 3 (N14–N17).
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,
@@ -134,7 +140,7 @@ borrar otro disco por error y cómo probarlo antes en QEMU). Se cierra con «Con
 | 1 | Este documento y la historia (§ 5); las respuestas del docente | su lectura |
 | 2 ✓ | Ensamblador fasm, CPU de 32 bits y Linux de mentira; el tablero nuevo y la herramienta libre *Herramientas → La Forja* | `probar-material.mjs`: los programas de Linux de la parte 1 (70/70, byte a byte); `probar-tablero.mjs` en Chrome |
 | 3 ✓ | El Windows de 32 bits de mentira (consola y MessageBox) | los programas de Windows de la parte 1 (68/68, byte a byte y con su salida) |
-| 4 | Clase 0 y R01 en `cursos/ensamblador-32-64/` | `probar-curso` + `app:simulate-course` |
+| 4 (a medias) | Clase 0 y R01 en `cursos/ensamblador-32-64/` | `probar-curso` + `app:simulate-course` |
 | 5 | La CPU de 64 bits, las dos convenciones con sus fallas reales; R02 | la parte 2 del material |
 | 6 | Las bibliotecas, las ventanas y los ganchos de mentira (interceptar, inyectar en un proceso propio dentro del emulador, leer un binario); R03 | la parte 3 |
 | 7 | SSE, CPUID y el SDL de mentira; R04 | la parte 4 |

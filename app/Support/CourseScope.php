@@ -193,7 +193,7 @@ class CourseScope
 
         // Lo que se comprueba como estado (el tablero, el robot de los juegos, el inspector) empieza con « Estado ».
         if (str_starts_with($output, ' Estado ')) {
-            if ($course->language !== Language::Asm) {
+            if (! $course->language->isAssembler()) {
                 return null;
             }
             $registers = collect(explode("\n", $output))->skip(1)

@@ -154,7 +154,8 @@ class CourseImporter
             $stepCodes = [];
             $courseLanguage = Language::tryFrom(Str::lower($meta['lenguaje'] ?? ''));
             $english = $courseLanguage?->isLibrary() ?? false;
-            $asm = $courseLanguage === Language::Asm;
+            $asm = $courseLanguage?->isAssembler() ?? false;
+            $x86 = $courseLanguage === Language::X86;
             foreach ($node['steps'] ?? [] as $step) {
                 if (isset($stepCodes[$step['code']])) {
                     $this->report->error("{$step['where']}: la micro-misión {$step['code']} está repetida en el nodo.");
@@ -171,8 +172,9 @@ class CourseImporter
                 }
                 // Ensamblador (D110): alcanza con la salida o con el «Estado esperado» (registros, banderas, memoria).
                 if ($asm && filled($step['fields']['checks'] ?? null)) {
-                    foreach (AsmState::invalidLines((string) $step['fields']['checks']) as $bad) {
-                        $this->report->error("{$step['where']}: la micro-misión {$step['code']} tiene un «Estado esperado» que no se entiende: «{$bad}» (por ejemplo: AX = 1234h, ZF = 1, [pociones] = 4).");
+                    foreach (AsmState::invalidLines((string) $step['fields']['checks'], $x86) as $bad) {
+                        $example = $x86 ? 'EAX = 2Ah, ZF = 1, [vida] = 100, byte [letra] = 41h, código = 0' : 'AX = 1234h, ZF = 1, [pociones] = 4';
+                        $this->report->error("{$step['where']}: la micro-misión {$step['code']} tiene un «Estado esperado» que no se entiende: «{$bad}» (por ejemplo: {$example}).");
                     }
                 } elseif (blank($step['fields']['expected_output'] ?? null)) {
                     $this->report->error("{$step['where']}: la micro-misión {$step['code']} no tiene «Salida esperada»: sin ella no se puede comprobar sola.");
@@ -585,8 +587,8 @@ class CourseImporter
                 $fields['expected_output'] = EnglishExercise::PASSED;
             }
             // Ensamblador (D110): la salida esperada lleva debajo el informe del estado, como lo arma el navegador.
-            if ($this->course->language === Language::Asm && filled($fields['checks'] ?? null)) {
-                $fields['expected_output'] = AsmState::expected($fields['expected_output'] ?? null, (string) $fields['checks']);
+            if ($this->course->language->isAssembler() && filled($fields['checks'] ?? null)) {
+                $fields['expected_output'] = AsmState::expected($fields['expected_output'] ?? null, (string) $fields['checks'], $this->course->language === Language::X86);
             }
             // JavaScript (D115): la página, los eventos, el Estado y lo guardado viajan juntos (JSON) en `checks`.
             if (in_array($this->course->language, [Language::JavaScript, Language::TypeScript, Language::React], true)) {
@@ -648,6 +650,10 @@ class CourseImporter
     private function stepLanguage(?string $fence): ?string
     {
         $language = $fence ? Language::tryFrom($fence) : null;
+        // D139: los bloques de x86 también se escriben ```asm (es su extensión): son del curso, no del 8086.
+        if ($language === Language::Asm && $this->course->language === Language::X86) {
+            return null;
+        }
 
         return $language && $language !== $this->course->language ? $language->value : null;
     }

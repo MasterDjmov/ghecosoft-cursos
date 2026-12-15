@@ -76,6 +76,9 @@ export function build(code) {
  */
 export function createProcess(program, opts = {}) {
     const windows = program.format === 'pe32';
+    // La entrada es lo que se escribiría con el teclado: el último renglón también termina con su Enter.
+    if (typeof opts.stdin === 'string' && opts.stdin !== '' && !opts.stdin.endsWith('\n')) opts = { ...opts, stdin: `${opts.stdin}\n` };
+    opts = { keyboard: true, ...opts };
     const proc = windows
         ? new WindowsProcess(program.image, { name: 'main.exe', folder: new Folder({}, '/C/Users/Nova'), ...opts })
         : new LinuxProcess(program.image, { name: './main', folder: new Folder(), ...opts });
@@ -147,7 +150,7 @@ export function runX86(code, { stdin = '', checks = '', limit = LIMIT, timeout =
         program = build(code);
     } catch (e) {
         const d = describeError(e);
-        return { output: '', error: `${d.line ? `Línea ${d.line}: ` : ''}${d.message}\n(${d.real})`, ms: Date.now() - t0, line: d.line, creature: d.creature };
+        return { output: '', error: `${d.line ? `Línea ${d.line}: ` : ''}${d.message}${d.real ? `\n(${d.real})` : ''}`, ms: Date.now() - t0, line: d.line, creature: d.creature };
     }
     let proc;
     try {

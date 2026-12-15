@@ -713,6 +713,24 @@ return [
                 6 => 'Alas del Núcleo',
             ],
         ],
+        // Ensamblador 32/64 (D139, docs/historias/ensamblador-32-64.md): Nova sale del Gólem con el Guantelete de la Forja
+        // (Nova de Cobre) y en R02 pasa a Supernova. La tienda (la taberna de la Estación del Rayo), las expediciones y los
+        // aspectos con sus imágenes llegan en la fase 10 (con cuota de Stitch).
+        'x86' => [
+            'name' => 'Nova',
+            'slug' => 'nova-de-cobre',
+            'title' => 'Nova de Cobre',
+            // Su ficha de la Enciclopedia es la del 8086 (la misma Nova, que evoluciona).
+            'own_sheet' => false,
+            'looks' => [
+                1 => 'Nova de Cobre',
+                2 => 'El Guantelete Encendido',
+                3 => 'Supernova',
+                4 => 'El Anillo de Nanobots',
+                5 => 'Tejedora de Puentes',
+                6 => 'Nova del Despertar',
+            ],
+        ],
         // Crónicas en Inglés (D106): Ada niña en Primaria y Ada de 15 en Secundaria (historias/ingles.md). Va por el
         // slug del curso, que manda sobre el lenguaje (Heroes::protagonist).
         'ingles-primaria' => [

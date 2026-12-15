@@ -86,6 +86,16 @@ export function parsePe(bytes) {
     return pe;
 }
 
+/** El Enter de la consola de Windows: cada 10 suelto pasa a ser 13, 10. */
+function crlf(bytes) {
+    const out = [];
+    for (const b of bytes) {
+        if (b === 10 && out[out.length - 1] !== 13) out.push(13);
+        out.push(b);
+    }
+    return Uint8Array.from(out);
+}
+
 export class WindowsProcess {
     /**
      * @param {Uint8Array} image  el .exe
@@ -106,6 +116,9 @@ export class WindowsProcess {
         this.now = opts.now ?? null;
         this.boot = (opts.now ?? Date.now()) - 3_600_000;
         this.terminal = opts.terminal ?? false;
+        // El teclado (el tablero y las micro-misiones): ReadFile entrega de a un renglón y el Enter llega como 13, 10.
+        this.keyboard = opts.keyboard ?? this.terminal;
+        if (this.keyboard) this.stdin = crlf(this.stdin);
         this.name = opts.name ?? 'main.exe';
         this.args = opts.args ?? [];
         this.handles = new Map([[3, { std: 0 }], [7, { std: 1 }], [11, { std: 2 }]]);
@@ -250,14 +263,7 @@ export class WindowsProcess {
     feed(text) {
         let add = typeof text === 'string' ? new TextEncoder().encode(text) : text;
         // En la consola, Enter llega como 13, 10 (como el ReadFile de Windows).
-        if (this.terminal) {
-            const out = [];
-            for (const b of add) {
-                if (b === 10 && out[out.length - 1] !== 13) out.push(13);
-                out.push(b);
-            }
-            add = Uint8Array.from(out);
-        }
+        if (this.keyboard) add = crlf(add);
         const rest = this.stdin.subarray(this.inPos);
         const all = new Uint8Array(rest.length + add.length);
         all.set(rest);
@@ -331,7 +337,7 @@ export class WindowsProcess {
 
     readStdin(count) {
         const left = this.stdin.length - this.inPos;
-        if (this.terminal) {
+        if (this.keyboard) {
             // La consola de Windows entrega de a un renglón entero (con su 13, 10), cuando se toca Enter.
             const pending = this.stdin.subarray(this.inPos);
             const nl = pending.indexOf(10);

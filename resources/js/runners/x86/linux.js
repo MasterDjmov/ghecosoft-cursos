@@ -90,7 +90,8 @@ export class Folder {
 export class LinuxProcess {
     /**
      * @param {Uint8Array} image  el ejecutable ELF
-     * @param {{ args?: string[], stdin?: string|Uint8Array, eof?: boolean, folder?: Folder, name?: string, now?: number, terminal?: boolean }} opts
+     * @param {{ args?: string[], stdin?: string|Uint8Array, eof?: boolean, folder?: Folder, name?: string, now?: number, terminal?: boolean, keyboard?: boolean }} opts
+     *   keyboard: la entrada es un teclado (el tablero y las micro-misiones): read entrega de a un renglón, como una terminal.
      */
     constructor(image, opts = {}) {
         this.mem = new Memory();
@@ -104,6 +105,7 @@ export class LinuxProcess {
         this.eof = opts.eof ?? true;
         this.now = opts.now ?? null;
         this.terminal = opts.terminal ?? false;
+        this.keyboard = opts.keyboard ?? false;
         this.fds = new Map([[0, { std: 0 }], [1, { std: 1 }], [2, { std: 2 }]]);
         this.exitCode = null;
         this.fault = null;
@@ -262,7 +264,10 @@ export class LinuxProcess {
         if (f.std === 0) {
             const left = this.stdin.length - this.inPos;
             if (left === 0 && !this.eof && count > 0) throw new Block();
-            data = this.stdin.subarray(this.inPos, this.inPos + Math.min(left, count));
+            // Un teclado entrega de a un renglón (hasta el Enter incluido), como una terminal de verdad.
+            const nl = this.keyboard ? this.stdin.subarray(this.inPos).indexOf(10) : -1;
+            if (this.keyboard && nl < 0 && !this.eof && count > 0) throw new Block();
+            data = this.stdin.subarray(this.inPos, this.inPos + Math.min(nl < 0 ? left : nl + 1, count));
             this.inPos += data.length;
         } else if (f.file) {
             if (!f.read) return this.note('read', [fd, hexs(buf), count], -E.EBADF);

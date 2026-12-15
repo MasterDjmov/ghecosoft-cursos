@@ -13,6 +13,14 @@ namespace App\Support;
  *   [pociones] = 4      → «[pociones] = 04h»    (un byte de la variable)
  *   word [vida] = 10    → «word [vida] = 000Ah» (un word)
  *   puerto 127 = 1      → «puerto 127 = 01h»   (lo que quedó en un puerto de in/out)
+ *
+ * El de 32/64 bits (D139, `$x86`) lo arma resources/js/runners/x86/index.js (stateReport): registros de 32 bits con
+ * 8 cifras, la memoria en dword si no se dice otra cosa y el código de salida del programa:
+ *
+ *   EAX = 42            → «EAX = 0000002Ah»
+ *   [vida] = 100        → «dword [vida] = 00000064h»
+ *   byte [letra] = 'A'  → «byte [letra] = 41h»
+ *   código = 7          → «código = 7»
  */
 class AsmState
 {
@@ -24,9 +32,16 @@ class AsmState
 
     private const FLAGS = ['cf', 'pf', 'af', 'zf', 'sf', 'tf', 'if', 'df', 'of'];
 
+    private const X86_REG32 = ['eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', 'ebp', 'esp', 'eip'];
+
+    private const X86_REG16 = ['ax', 'bx', 'cx', 'dx', 'si', 'di', 'bp', 'sp'];
+
     /** La línea normalizada, o null si no se entiende. */
-    public static function normalizeLine(string $line): ?string
+    public static function normalizeLine(string $line, bool $x86 = false): ?string
     {
+        if ($x86) {
+            return self::normalizeX86($line);
+        }
         if (! preg_match('/^\s*(word\s+|byte\s+)?([^=]+?)\s*=\s*(.+?)\s*$/i', $line, $m)) {
             return null;
         }
@@ -57,16 +72,53 @@ class AsmState
         return null;
     }
 
-    /** Las líneas que no se entienden (para avisar al importar). */
-    public static function invalidLines(string $checks): array
+    /** Como resources/js/runners/x86/index.js (parseStateLine + formatValue). */
+    private static function normalizeX86(string $line): ?string
     {
-        return array_values(array_filter(self::lines($checks), fn ($l) => self::normalizeLine($l) === null));
+        if (! preg_match('/^\s*(dword\s+|word\s+|byte\s+)?([^=]+?)\s*=\s*(.+?)\s*$/iu', $line, $m)) {
+            return null;
+        }
+        $width = ['dword' => 32, 'word' => 16, 'byte' => 8][trim(strtolower($m[1]))] ?? null;
+        $name = trim($m[2]);
+        $lower = mb_strtolower($name);
+        $value = self::parseValue(trim($m[3]));
+        if ($value === null) {
+            return null;
+        }
+        if (in_array($lower, self::X86_REG32, true)) {
+            return strtoupper($name).' = '.self::hex($value, 32);
+        }
+        if (in_array($lower, self::X86_REG16, true)) {
+            return strtoupper($name).' = '.self::hex($value, 16);
+        }
+        if (in_array($lower, self::REG8, true)) {
+            return strtoupper($name).' = '.self::hex($value, 8);
+        }
+        if (in_array($lower, self::FLAGS, true)) {
+            return strtoupper($name).' = '.($value ? '1' : '0');
+        }
+        if ($lower === 'código' || $lower === 'codigo') {
+            return "código = {$value}";
+        }
+        if (preg_match('/^\[\s*(\w+(?:\s*\+\s*\d+)?)\s*\]$/', $name, $mem)) {
+            $width ??= 32;
+
+            return ['32' => 'dword', '16' => 'word', '8' => 'byte'][(string) $width]." [{$mem[1]}] = ".self::hex($value, $width);
+        }
+
+        return null;
+    }
+
+    /** Las líneas que no se entienden (para avisar al importar). */
+    public static function invalidLines(string $checks, bool $x86 = false): array
+    {
+        return array_values(array_filter(self::lines($checks), fn ($l) => self::normalizeLine($l, $x86) === null));
     }
 
     /** La salida esperada completa: lo que muestra la pantalla y, debajo, el informe del estado. */
-    public static function expected(?string $output, string $checks): string
+    public static function expected(?string $output, string $checks, bool $x86 = false): string
     {
-        $report = array_filter(array_map(fn ($l) => self::normalizeLine($l), self::lines($checks)));
+        $report = array_filter(array_map(fn ($l) => self::normalizeLine($l, $x86), self::lines($checks)));
         $state = $report ? self::HEADER."\n".implode("\n", $report) : '';
         $output = rtrim((string) $output);
 
@@ -86,6 +138,7 @@ class AsmState
         $negative = str_starts_with($text, '-');
         $t = strtolower(ltrim($text, '-'));
         $value = match (true) {
+            (bool) preg_match('/^0x[0-9a-f]+$/', $t) => hexdec(substr($t, 2)),
             (bool) preg_match('/^[0-9a-f]+h$/', $t) => hexdec(substr($t, 0, -1)),
             (bool) preg_match('/^[01]+b$/', $t) => bindec(substr($t, 0, -1)),
             (bool) preg_match('/^[0-9]+d?$/', $t) => (int) $t,
@@ -97,7 +150,11 @@ class AsmState
 
     private static function hex(int $value, int $bits): string
     {
-        $masked = $value & ($bits === 8 ? 0xFF : 0xFFFF);
+        $masked = $value & match ($bits) {
+            8 => 0xFF,
+            16 => 0xFFFF,
+            default => 0xFFFFFFFF,
+        };
 
         return strtoupper(str_pad(dechex($masked), $bits / 4, '0', STR_PAD_LEFT)).'h';
     }

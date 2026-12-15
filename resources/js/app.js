@@ -8,6 +8,12 @@ import { worldsCarousel } from './worlds-carousel.js';
 import { asciiTool } from './tools/ascii.js';
 import { calculatorTool } from './tools/calculator.js';
 
+// Los lenguajes que bajan algo la primera vez (compilador, intérprete) y ya corrieron en esta página. Hasta entonces, al
+// tocar Ejecutar el estado arranca en «Cargando…» al instante, así Gheco avisa desde el primer momento (en una compu lenta,
+// bajar el módulo del ejecutor ya tarda) y no queda la pantalla quieta.
+const DOWNLOADS = ['c', 'cpp', 'csharp', 'php', 'sql', 'python', 'typescript', 'react'];
+const warmedRunners = new Set();
+
 // Componente Alpine del árbol de habilidades. force-graph se descarga solo
 // en las páginas que muestran el árbol (import dinámico).
 document.addEventListener('alpine:init', () => {
@@ -385,6 +391,7 @@ document.addEventListener('alpine:init', () => {
             this.lines = null;
             this.programOutput = null;
             this.output = '';
+            if (DOWNLOADS.includes(config.language) && !warmedRunners.has(config.language)) this.status = 'Cargando…';
 
             let result;
             if (config.language === 'cpp' || config.language === 'c') {
@@ -426,6 +433,7 @@ document.addEventListener('alpine:init', () => {
                 });
             }
 
+            warmedRunners.add(config.language);
             const separator = result.output && !result.output.endsWith('\n') ? '\n' : '';
             const compiler = result.diagnostics ? `── Compilador ──\n${result.diagnostics.trimEnd()}\n── Programa ──\n` : '';
             // Lo que el programa escribió en STDERR sin fallar (avisos de PHP, std::cerr) va al final.

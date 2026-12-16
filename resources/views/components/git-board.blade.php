@@ -1,12 +1,12 @@
-@props(['script' => '', 'people' => [], 'actions' => [], 'keep' => null])
+@props(['script' => '', 'people' => [], 'actions' => [], 'keep' => null, 'mission' => null, 'play' => null])
 
 {{-- La terminal de la Encuadernadora (D143): a la izquierda se escribe Git; a la derecha se ve qué pasó. --}}
 @php
     $tab = '-mb-px border-b-2 px-2.5 py-2 text-xs font-medium whitespace-nowrap transition';
     $tabs = ['places' => 'Los tres lugares', 'tree' => 'Los commits', 'hub' => 'GitHub'];
 @endphp
-<div {{ $attributes->class('@container relative overflow-hidden rounded-xl border border-outline bg-[#04070f]') }} wire:ignore
-    x-data="gitBoard(@js(['script' => $script, 'people' => $people, 'keep' => $keep]))" data-test="git-board" x-bind:data-ready="ready">
+<div {{ $attributes->class('flex flex-col gap-4') }} x-data="gitBoard(@js(['script' => $script, 'people' => $people, 'keep' => $keep, 'mission' => $mission, 'play' => $play]))">
+<div class="@container relative overflow-hidden rounded-xl border border-outline bg-[#04070f]" wire:ignore data-test="git-board" x-bind:data-ready="ready">
     <div class="grid @4xl:grid-cols-2">
         {{-- La terminal --}}
         <section class="flex min-w-0 flex-col border-outline/60 @4xl:border-e" aria-label="Terminal">
@@ -31,7 +31,7 @@
                     <flux:icon name="arrow-path" variant="micro" /> Empezar de nuevo
                 </button>
             </div>
-            <div x-ref="screen" class="h-80 overflow-y-auto p-3 font-mono text-xs leading-5 @4xl:h-[28rem]" role="log" aria-live="polite" tabindex="0" data-test="git-screen"
+            <div x-ref="screen" @class(['overflow-y-auto p-3 font-mono text-xs leading-5 @4xl:h-[28rem]', 'h-80' => blank($mission), 'h-64' => filled($mission)]) role="log" aria-live="polite" tabindex="0" data-test="git-screen"
                 x-on:click="if (! window.getSelection()?.toString()) $refs.line.focus({ preventScroll: true })">
                 <p x-show="! ready" class="text-ink-muted">Abriendo la terminal…</p>
                 <template x-for="e in entries" x-bind:key="e.id">
@@ -62,11 +62,13 @@
                 @endforeach
             </div>
 
-            <div class="h-80 overflow-y-auto p-3 @4xl:h-[31rem]">
-                <div x-show="tab === 'places'" class="flex flex-col gap-3" data-test="git-places">
-                    <p x-show="now.doing" class="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning" x-text="now.doing + '. git status te dice cómo seguir.'"></p>
+            {{-- En un nodo, al ancho de la página, los tres lugares van de izquierda a derecha, debajo de la terminal; con lugar de sobra, al lado. --}}
+            <div class="h-80 overflow-y-auto p-3 @2xl:h-auto @2xl:max-h-96 @2xl:min-h-44 @4xl:h-[31rem] @4xl:max-h-none">
+                <div x-show="tab === 'places'" data-test="git-places">
+                    <p x-show="now.doing" class="mb-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning" x-text="now.doing + '. git status te dice cómo seguir.'"></p>
 
-                    <div class="rounded-lg border border-outline p-3">
+                    <div class="flex flex-col gap-3 @2xl:flex-row @2xl:gap-1.5 @4xl:flex-col @4xl:gap-3">
+                    <div class="min-w-0 flex-1 rounded-lg border border-outline p-3 @4xl:flex-none">
                         <div class="flex items-center justify-between gap-2">
                             <h3 class="text-sm font-semibold text-white">1 · La carpeta <span class="font-mono text-xs font-normal text-ink-muted" x-text="now.where"></span></h3>
                         </div>
@@ -85,8 +87,8 @@
                         <p x-show="now.repo && ! now.folder.length" class="mt-2 text-xs text-lime-300">Sin cambios para preparar.</p>
                         <p x-show="! now.repo" class="mt-2 text-xs text-ink-muted">Git todavía no la cuida: falta <code>git init</code>.</p>
                     </div>
-                    <p class="text-center text-xs text-ink-muted" aria-hidden="true">↓ git add</p>
-                    <div class="rounded-lg border border-outline p-3">
+                    <p class="self-center text-center text-xs text-ink-muted" aria-hidden="true"><span class="@2xl:hidden @4xl:inline">↓ git add</span><span class="hidden leading-tight @2xl:inline @4xl:hidden">git<br>add<br>→</span></p>
+                    <div class="min-w-0 flex-1 rounded-lg border border-outline p-3 @4xl:flex-none">
                         <h3 class="text-sm font-semibold text-white">2 · La mesa</h3>
                         <p class="text-xs text-ink-muted">Lo que va a entrar en el próximo commit (en inglés, <em>staging area</em>).</p>
                         <ul class="mt-2 space-y-0.5 font-mono text-xs text-lime-300" data-test="git-table">
@@ -96,8 +98,8 @@
                             <li x-show="! now.table.length" class="font-sans text-ink-muted">Está vacía.</li>
                         </ul>
                     </div>
-                    <p class="text-center text-xs text-ink-muted" aria-hidden="true">↓ git commit</p>
-                    <div class="rounded-lg border border-outline p-3">
+                    <p class="self-center text-center text-xs text-ink-muted" aria-hidden="true"><span class="@2xl:hidden @4xl:inline">↓ git commit</span><span class="hidden leading-tight @2xl:inline @4xl:hidden">git<br>commit<br>→</span></p>
+                    <div class="min-w-0 flex-1 rounded-lg border border-outline p-3 @4xl:flex-none">
                         <h3 class="text-sm font-semibold text-white">3 · La historia</h3>
                         <p class="text-xs text-ink-muted" x-show="now.branch">Estás en la rama <strong class="font-mono text-ink" x-text="now.branch"></strong>.</p>
                         <p class="text-xs text-warning" x-show="now.repo && ! now.branch">No estás en ninguna rama: HEAD apunta directo a un commit.</p>
@@ -108,6 +110,7 @@
                             </template>
                             <li x-show="! tree.commits.length" class="text-ink-muted">Todavía no hay ningún commit.</li>
                         </ul>
+                    </div>
                     </div>
                 </div>
 
@@ -145,4 +148,27 @@
             </form>
         </div>
     </template>
+</div>
+
+    @if (filled($mission))
+        {{-- Los objetivos de la micro-misión: se tildan solos apenas se cumplen. --}}
+        <section class="rounded-lg border border-outline bg-surface-low/60 p-4" aria-label="Objetivos" data-test="git-goals">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-sm font-semibold text-white">Cómo tiene que quedar</h4>
+                <button type="button" x-on:click="check" x-bind:disabled="! ready || running || matches === true" data-test="git-check"
+                    class="inline-flex items-center gap-1.5 rounded-md bg-success/15 px-2.5 py-1 text-xs font-medium text-success transition hover:bg-success/25 disabled:opacity-50">
+                    <flux:icon name="check-badge" variant="micro" /> <span x-text="matches === true ? '¡Listo!' : 'Comprobar'">Comprobar</span>
+                </button>
+            </div>
+            <ul class="mt-2 space-y-1 text-sm" wire:ignore aria-live="polite">
+                <template x-for="g in goals" x-bind:key="g.key">
+                    <li class="flex items-start gap-2" x-bind:class="g.ok ? 'text-success' : 'text-ink'" x-bind:data-ok="g.ok">
+                        <span class="mt-0.5 shrink-0" x-text="g.ok ? '✔' : '○'" aria-hidden="true"></span>
+                        <span><span x-text="g.label"></span><span class="sr-only" x-text="g.ok ? ' (cumplido)' : ' (falta)'"></span></span>
+                    </li>
+                </template>
+            </ul>
+        </section>
+    @endif
+    {{ $footer ?? '' }}
 </div>

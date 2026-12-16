@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Language;
 use App\Models\NodeStep;
 use App\Models\StepAttempt;
 use App\Models\StepHelp;
@@ -29,10 +30,12 @@ class StepHelper
 
     public function __construct(private readonly StepCompleter $completer, private readonly TreeAccess $access) {}
 
-    /** ¿Tiene con qué ayudar? Hace falta una solución y que no sea de inglés. */
+    /** ¿Tiene con qué ayudar? Hace falta una solución y que no sea un curso que se comprueba solo (salvo Git, D143: sus comandos). */
     public function available(NodeStep $step): bool
     {
-        return filled($step->solution) && ! $step->node->course->language->isSelfChecked();
+        $language = $step->node->course->language;
+
+        return filled($step->solution) && (! $language->isSelfChecked() || $language === Language::Git);
     }
 
     /**
@@ -43,7 +46,8 @@ class StepHelper
      */
     public function whereLines(NodeStep $step): array
     {
-        if (blank($step->starter_code) || blank($step->solution)) {
+        // En Git (D143) el código inicial es lo que ya pasó antes de empezar: no hay renglones para tocar.
+        if (blank($step->starter_code) || blank($step->solution) || $step->node?->course?->language === Language::Git) {
             return [];
         }
         $starter = LineDiff::lines((string) $step->starter_code);

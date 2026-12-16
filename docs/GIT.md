@@ -1,4 +1,4 @@
-# Git y GitHub (D143) — aprobado; fase 0 hecha, a probar
+# Git y GitHub (D143) — aprobado; fases 0 y 1 hechas, a probar
 
 Pedido del docente (2026-12-16): **Git, como curso corto o Senda, porque les sirve a todos, no solo a los de la UTN**. Hoy no hay nada de Git en ningún curso.
 
@@ -74,4 +74,39 @@ El jefe de R01 es un conflicto enredado; el de R02, un repositorio donde cuatro 
 
 **Lo que no está:** `add -p`, el rebase interactivo (`-i`), submódulos, `bisect`, `worktree`, y reconocer un archivo que cambió de nombre **y** de contenido a la vez (Git lo adivina por parecido; acá se ve como uno borrado y otro nuevo). Git pone colores y `push` muestra además el progreso.
 
-**Para la fase 1:** el «Estado esperado» de una micro-misión (rama, commits, archivos, la mesa), que no dependa de los hashes ni del camino; enchufar el tablero en las micro-misiones; y quién atiende las consultas: un alumno entra con el abono de otro curso, así que en el de Git no tiene comisión y sus mensajes los ve el administrador.
+## 8. La fase 1 (hecha, a probar): la Clase 0 y R01
+
+[cursos/git/](../cursos/git/): 6 nodos y 31 micro-misiones; la historia, en [historias/git.md](historias/git.md). Es un curso que se comprueba solo, como Ensamblador: sin prácticas para entregar ni monedas del curso, y cada nodo abre el siguiente gratis.
+
+**Cómo es una micro-misión** (el formato, en [FORMATO-CURSO.md](FORMATO-CURSO.md)):
+- arranca con lo que ya pasó (`#### Código inicial`), corrido y sin mostrar;
+- abajo de la terminal, **«Cómo tiene que quedar»**: una lista que **se tilda sola** con cada comando. Al completarse, la micro-misión se supera sin tocar nada;
+- *Comprobar* dice qué falta, cuenta como intento y habilita *Necesito ayuda*, que muestra los comandos de la solución de a uno;
+- mira el **resultado, no el camino**: sirve igual `git commit -am` que `add` y `commit`;
+- lo escrito se recuerda al recargar, y *Empezar de nuevo* vuelve al principio.
+
+El ejemplo de cada nodo se corre solo en una terminal donde se puede seguir probando.
+
+**El encargo en la compu** quedó como texto en el jefe (R01-N05, «En tu compu»), sin entrega: como curso que se comprueba solo, no hay nada para corregir. La cuenta de GitHub y el enlace llegan con R02.
+
+**Las consultas:** un alumno entra con el abono de otro curso, así que en este no tiene comisión. Sus mensajes los ve **el administrador**.
+
+| Verificación | Resultado |
+|---|---|
+| `node scripts/git-micro/probar-curso.mjs cursos/git --guiones` | las 31 soluciones llegan al estado pedido, y ninguna viene resuelta |
+| `GUIONES=/tmp/guiones-curso-git.txt node scripts/git-micro/probar-motor.mjs` | las soluciones y los ejemplos dan lo mismo que en el Git instalado, hasta los hashes |
+| `NODE_URL=… node scripts/git-micro/probar-nodo.mjs R01-N04` | la micro-misión en Chrome, también en el ancho de un celular |
+| `tests/Feature/Student/GitCourseTest.php` | se importa, se cursa con el abono de otro curso y la ayuda funciona |
+
+Esta comparación encontró dos diferencias con el Git de verdad, ya corregidas: al cerrar un merge con `--no-edit`, el mensaje conserva los renglones `# Conflicts`, y `git log` muestra los tabuladores como espacios.
+
+**Falta** (lista de [ALTA-DE-CURSOS-Y-PERSONAJES.md](ALTA-DE-CURSOS-Y-PERSONAJES.md)):
+
+| Qué | Cuándo |
+|---|---|
+| R02, con Ada y GitHub (4 nodos y el jefe) | fase 2 |
+| Imágenes: Colofón, la Polilla, logo, puntada y las 31 escenas | fase 3 |
+| Ítems con imagen, portal en Mis Crónicas, landing, afiche, alcance en PDF | fase 3 |
+| Súper test (`app:simulate-course git`) | fase 3, con el curso entero |
+| Su temporada en las Crónicas en Inglés | cuando le toque |
+| Sumarlo a `scripts/deploy.sh --cursos` | con tu OK; hoy el curso está en el repositorio, pero no se sube a producción |

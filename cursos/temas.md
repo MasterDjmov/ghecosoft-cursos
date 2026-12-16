@@ -137,7 +137,10 @@ alcance: compartido
 - herr.compilacion · Compilar y enlazar · qué hace el compilador, advertencias, enlazador
 - herr.preprocesador · El preprocesador y las macros · #include, #define, macros con parámetros, compilación condicional (#if, #ifdef), #error
 - herr.terminal · La terminal · comandos básicos, rutas, redirecciones
-- herr.git · Git · commits, ramas, GitHub
+- herr.git · Git · qué es, los tres lugares, commits, historia, .gitignore
+- herr.secretos · Claves fuera del repositorio · .env, .gitignore, .env.ejemplo, qué hacer si se coló una
+- herr.git-deshacer · Volver atrás con Git · restore, amend, revert, reset, reflog
+- herr.git-ramas · Ramas y merge con Git · switch, merge, conflictos, etiquetas
 - herr.navegador · Herramientas del navegador · inspector (DevTools), modo celular, validador de HTML
 
 ## diseno · Diseño de software

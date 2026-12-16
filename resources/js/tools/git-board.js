@@ -4,11 +4,16 @@ const ROW = 34;
 const LANE = 18;
 const COLORS = ['#22d3ee', '#f472b6', '#a3e635', '#fbbf24', '#a78bfa', '#fb923c'];
 
+// Con `config.mission` (el «Estado esperado») es una micro-misión: los objetivos se tildan solos a medida que se cumplen
+// (runners/git/state.js) y `code`, `output`, `matches` y `running` se llaman como en codeRunner, para la ayuda y el aviso.
 export function gitBoard(config) {
     // Fuera de Alpine: no hace falta que los vigile (y no se pueden vigilar las clases con Map sin romperlas).
     let engine = null;
     let view = null;
     let world = null;
+    let rules = null;
+    let begin = null;
+    let ran = [];
 
     return {
         ready: false,
@@ -25,9 +30,18 @@ export function gitBoard(config) {
         hubs: [],
         tab: 'places',
         count: 0,
+        goals: [],
+        code: '',
+        output: null,
+        programOutput: null,
+        matches: null,
+        running: false,
+        error: null,
+        mismatch: null,
 
         async init() {
             [engine, view] = await Promise.all([import('../runners/git/index.js'), import('../runners/git/view.js')]);
+            if (config.mission) rules = await import('../runners/git/state.js');
             this.start();
             this.ready = true;
         },
@@ -46,7 +60,11 @@ export function gitBoard(config) {
             this.entries = [];
             this.events = [];
             this.editor = null;
+            ran = [];
+            this.matches = null;
+            this.mismatch = null;
             world.script(config.script);
+            begin = world.computer('vos').cwd;
             let saved = [];
             if (this.storageKey) {
                 try {
@@ -60,6 +78,8 @@ export function gitBoard(config) {
                 this.execute(command, text === undefined ? undefined : text);
             }
             this.who = 'vos';
+            // El ejemplo de un nodo: los comandos se ven correr, y se puede seguir desde ahí.
+            if (config.play) this.act(config.play);
             this.refresh();
             this.bottom();
         },
@@ -69,6 +89,32 @@ export function gitBoard(config) {
             this.now = view.places(pc);
             this.tree = view.commitTree(pc.repo);
             this.hubs = [...world.remotes].map(([url, repo]) => ({ url, tree: view.commitTree(repo) }));
+            this.judge();
+        },
+
+        /** Mira cómo van los objetivos; cuando están todos, la micro-misión se supera sola. */
+        judge() {
+            if (!rules) return;
+            const { goals, passed, report } = rules.evaluate(config.mission, world.computer('vos'), { ran, start: begin });
+            this.goals = goals;
+            this.output = report;
+            this.code = this.events.filter(([who]) => who === 'vos').map(([, command]) => command).join('\n');
+            if (passed && !this.editor) { this.matches = true; this.mismatch = null; } else if (this.matches === false) this.matches = null;
+        },
+
+        /** «Comprobar»: si falta algo, dice qué (y cuenta como intento, para que aparezca la ayuda). */
+        check() {
+            if (!this.ready || this.running || this.matches === true) return;
+            this.running = true;
+            this.matches = null;
+            setTimeout(() => {
+                this.judge();
+                if (this.matches !== true) {
+                    this.matches = false;
+                    this.mismatch = `Falta: ${this.goals.filter((g) => !g.ok).map((g) => g.label).join(' · ')}.`;
+                }
+                this.running = false;
+            }, 150);
         },
 
         remember(event) {
@@ -82,6 +128,7 @@ export function gitBoard(config) {
             const pc = world.computer(this.who);
             const entry = { id: ++this.count, who: this.who, prompt: pc.prompt, command, lines: [] };
             const result = pc.run(command);
+            if (this.who === 'vos' && !result.editor) ran.push({ command, ok: result.code === 0 });
             if (result.out.includes('\f')) {
                 this.entries = [];
                 this.remember([this.who, command]);
@@ -105,6 +152,7 @@ export function gitBoard(config) {
             // Cerrar el mensaje de un commit sin guardar es dejarlo vacío: Git cancela el commit.
             if (text !== null || kind !== 'file') {
                 const result = resume(text ?? '');
+                if (who === 'vos') ran.push({ command, ok: result.code === 0 });
                 const shown = this.entries.find((e) => e.id === entry);
                 if (shown) this.show(shown, result.out);
             }

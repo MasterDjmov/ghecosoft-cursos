@@ -238,8 +238,13 @@
 
                     @if ($node->example_code)
                         <x-node-section title="Ejemplo" icon="code-bracket">
+                            @if (($node->example_language ?? $course->language->value) === 'git')
+                                {{-- D143: el ejemplo corre en la terminal, a la vista, y se puede seguir probando desde ahí. --}}
+                                <x-git-board :play="$node->example_code" />
+                            @else
                             <x-code-runner files :code="$node->example_code" :stdin="$node->sample_input" :expected="$node->expected_output" name="ejemplo"
                                 :language="$node->example_language ?? $course->language->value" :runnable="$runnable" />
+                            @endif
                             <x-example-captures :references="$node->exampleReferenceUrls()" class="mt-4" />
                         </x-node-section>
                     @endif

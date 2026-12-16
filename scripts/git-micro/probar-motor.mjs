@@ -10,7 +10,7 @@ import { World } from '../../resources/js/runners/git/index.js';
 const args = process.argv.slice(2);
 const filter = args.find((a) => !a.startsWith('--'));
 const show = args.includes('--ver');
-const guiones = readFileSync(new URL('./guiones.txt', import.meta.url), 'utf8').split(/^=== /m).slice(1).map((t) => ({ name: t.split('\n')[0].trim(), lines: t.split('\n').slice(1).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) }));
+const guiones = readFileSync(process.env.GUIONES ?? new URL('./guiones.txt', import.meta.url), 'utf8').split(/^=== /m).slice(1).map((t) => ({ name: t.split('\n')[0].trim(), lines: t.split('\n').slice(1).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) }));
 
 let good = 0;
 let bad = 0;

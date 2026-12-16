@@ -17,6 +17,8 @@ const fail = (message, code = 1) => { throw new GitError(message, code); };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** `git log` muestra los tabuladores del mensaje como espacios, de a ocho. */
+const expandTabs = (line) => [...line].reduce((out, ch) => out + (ch === '\t' ? ' '.repeat(8 - ([...out].length % 8)) : ch), '');
 const two = (n) => String(n).padStart(2, '0');
 const local = (time) => new Date((time - 10800) * 1000);
 export function dateText(time) {
@@ -391,6 +393,8 @@ export class Git {
         }
         message = cleanMessage(message);
         if (!message) fail('Aborting commit due to empty commit message.');
+        // Sin pasar por el editor, Git deja en el mensaje los renglones «# Conflicts» que escribió el merge.
+        if (opts['no-edit'] && opts.m === undefined && !previous && repo.merging?.conflicted) message = `${message.trimEnd()}\n\n# Conflicts:\n${repo.merging.conflicted.map((p) => `#\t${p}\n`).join('')}`;
         const committer = this.person();
         const picked = repo.merging?.kind === 'cherry-pick' ? repo.commit(repo.merging.sha).author : null;
         const author = previous?.author ?? picked ?? committer;
@@ -585,7 +589,7 @@ export class Git {
 
     commitText(sha) {
         const c = this.repo.commit(sha);
-        return `commit ${sha}${this.decoration(sha)}\n${c.parents.length > 1 ? `Merge: ${c.parents.map((p) => this.repo.short(p)).join(' ')}\n` : ''}Author: ${c.author.name} <${c.author.email}>\nDate:   ${dateText(c.author.time)}\n\n${c.message.replace(/\n$/, '').split('\n').map((l) => `    ${l}`).join('\n')}\n`;
+        return `commit ${sha}${this.decoration(sha)}\n${c.parents.length > 1 ? `Merge: ${c.parents.map((p) => this.repo.short(p)).join(' ')}\n` : ''}Author: ${c.author.name} <${c.author.email}>\nDate:   ${dateText(c.author.time)}\n\n${c.message.replace(/\n$/, '').split('\n').map((l) => `    ${expandTabs(l)}`).join('\n')}\n`;
     }
 
     cmd_log(args) {
@@ -1272,7 +1276,7 @@ export class Git {
         repo.origHead = ours;
         const said = this.applyTree(base, theirs, { ours: 'HEAD', theirs: label });
         if (repo.conflicts.size) {
-            repo.merging = { kind: 'merge', sha: theirs, message };
+            repo.merging = { kind: 'merge', sha: theirs, message, conflicted: sorted(repo.conflicts.keys()) };
             fail(`${said}Automatic merge failed; fix conflicts and then commit the result.`);
         }
         const me = this.person();

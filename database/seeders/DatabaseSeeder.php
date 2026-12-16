@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             ReactCourseSeeder::class,
             ReactNativeCourseSeeder::class,
             X86CourseSeeder::class,
+            GitCourseSeeder::class,
             VideojuegosCourseSeeder::class,
             UpcomingCoursesSeeder::class,
             DemoEnrollmentSeeder::class,

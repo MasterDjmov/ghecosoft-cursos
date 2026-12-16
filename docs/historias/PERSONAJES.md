@@ -2129,6 +2129,39 @@ Historia en [react-native.md](react-native.md) y [../REACT-NATIVE.md](../REACT-N
 - **Qué es:** **una ola viva de agua y luz**, con ojos de espuma, que **tapa los faros** uno por uno. Al final se calma y deja la playa llena de caracoles.
 - **Primera aparición:** React Native, S02-N03.
 
+## La Encuadernadora (Git)
+
+Debajo de la biblioteca del Mundo del Código, donde se cose la historia de todos los libros. El curso no tiene protagonista: las manos nuevas son las del jugador ([git.md](git.md)).
+
+### Colofón
+- **Rol:** el **encuadernador** y mentor del curso de Git. Cose cada página de cada libro del mundo, con su fecha y su firma, para que nada se pierda.
+- **Qué animal es:** un **tejón** que camina en dos patas.
+- **Edad y sexo:** siglos (no los cuenta); masculino.
+- **Altura y contextura:** 1,30 m, ancho de hombros y redondo de panza.
+- **Rasgos:** cara blanca con las dos franjas negras del tejón, hocico gris por los años, **lentes redondos** de metal en la punta de la nariz, ojos cansados y buenos.
+- **Ropa:** camisa gris arremangada y abotonada, pantalón marrón y **delantal de cuero** hasta las rodillas, con bolsillos llenos de carretes de hilo.
+- **Objeto:** su **aguja de plata**, que deja un hilo que brilla.
+- **Color:** marrón cuero, plata y el cobre del segundo hilo.
+- **Personalidad:** paciente, seco, con un humor que tarda en notarse. No se apura nunca.
+- **Le gusta:** el olor de la cola fresca; una mesa despejada; los mensajes que se entienden.
+- **Defecto o miedo:** no duerme bien desde que faltan hojas; le da vergüenza admitirlo.
+- **Frase:** «Lo que se cose, no se pierde.»
+- **Cómo habla:** frases cortas, casi siempre con razón. Cuando se emociona, dice que es el polvo.
+- **Relaciones:** maestro del jugador; conoce de toda la vida a la Polilla del Olvido; Gheco baja seguido a su taller.
+- **Primera aparición:** Git, Clase 0.
+
+### La Polilla del Olvido
+- **Rol:** la jefa del curso de Git (R01-N05). Come **lo que nadie cosió**: trabajos sin guardar, cartas sin mandar, la primera versión de todo.
+- **Qué error representa:** perder el trabajo por no haberlo guardado, y los repositorios a medio arreglar.
+- **Qué es:** una **polilla gigante** de alas hechas de **hojas arrancadas**, en cada una algo que alguien olvidó; cuerpo gris de pelusa, antenas de pluma y ojos que brillan como una vela tapada. Melancólica más que temible: **nada de miedo**.
+- **Altura y contextura:** las alas ocupan la mitad del techo del taller. Vencida, queda una polillita gris común.
+- **Color:** gris ceniza y papel viejo.
+- **Personalidad:** amable, tentadora, convencida de que olvidar es más fácil.
+- **Frase:** «¿Para qué tanto trabajo? Todo se olvida.»
+- **Cómo habla:** bajito, con voz de papel que se rompe.
+- **Cómo se la vence:** mirando primero (`git status`) y arreglando de a una cosa por vez: cancelar un merge, recuperar un archivo, sacar un secreto, resolver dos conflictos y juntar todo en una versión con nombre.
+- **Primera aparición:** Git, R01-N05.
+
 ## Las Crónicas en Inglés (Primaria y Secundaria)
 
 La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágenes generadas en Stitch el 2026-10-13, en el proyecto de los Talleres (`9229721314509917104`); los archivos, en `publicidad/logos cursos/personajes/Crónicas en Inglés/`.
@@ -2184,6 +2217,7 @@ La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágen
 | **Arcadia** | Ciudad Arcadia (Videojuegos) | la maquinista, rodete rojizo, mono mostaza y el cubo que brilla; ficha completa arriba |
 | **Jexa** | Prismalia (React) | la Medusa de Neón, campana violeta de borde cian; ficha completa arriba |
 | **Reacta** | el Archipiélago de los Espejos (React Native) | la Tejedora de Espejos, araña de cristal celeste; ficha completa arriba |
+| **Colofón** | la Encuadernadora (Git) | el encuadernador, un tejón de lentes redondos con su aguja de plata; ficha completa arriba |
 
 ## 5. Para el alumno: la Gran Enciclopedia
 

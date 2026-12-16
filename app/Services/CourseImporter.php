@@ -26,6 +26,7 @@ use App\Support\CourseImport\CourseFileParser;
 use App\Support\CourseImport\ImportReport;
 use App\Support\EnglishExercise;
 use App\Support\GameMission;
+use App\Support\GitState;
 use App\Support\Glossary;
 use App\Support\JsMission;
 use App\Support\PracticeReferences;
@@ -166,6 +167,18 @@ class CourseImporter
                     $parsed = EnglishExercise::parse((string) ($step['fields']['checks'] ?? ''));
                     foreach (blank($step['fields']['checks'] ?? null) ? ['no tiene «Ejercicio»'] : $parsed['errors'] as $problem) {
                         $this->report->error("{$step['where']}: la micro-misión {$step['code']} {$problem}.");
+                    }
+
+                    continue;
+                }
+                // Git (D143): cómo tiene que quedar el repositorio (App\Support\GitState).
+                if ($courseLanguage === Language::Git) {
+                    $checks = (string) ($step['fields']['checks'] ?? '');
+                    if (trim($checks) === '') {
+                        $this->report->error("{$step['where']}: la micro-misión {$step['code']} no tiene «Estado esperado»: sin él no se puede comprobar sola.");
+                    }
+                    foreach (GitState::invalidLines($checks) as $bad) {
+                        $this->report->error("{$step['where']}: la micro-misión {$step['code']} tiene un «Estado esperado» que no se entiende: «{$bad}» (por ejemplo: rama = main, commits = 2, mesa = vacía, archivo cuento.txt contiene «hola» = sí).");
                     }
 
                     continue;
@@ -591,6 +604,9 @@ class CourseImporter
             // Ensamblador (D110): la salida esperada lleva debajo el informe del estado, como lo arma el navegador.
             if ($this->course->language->isAssembler() && filled($fields['checks'] ?? null)) {
                 $fields['expected_output'] = AsmState::expected($fields['expected_output'] ?? null, (string) $fields['checks'], $this->course->language === Language::X86);
+            }
+            if ($this->course->language === Language::Git) {
+                $fields['expected_output'] = GitState::expected((string) ($fields['checks'] ?? ''));
             }
             // JavaScript (D115): la página, los eventos, el Estado y lo guardado viajan juntos (JSON) en `checks`.
             if (in_array($this->course->language, [Language::JavaScript, Language::TypeScript, Language::React], true)) {

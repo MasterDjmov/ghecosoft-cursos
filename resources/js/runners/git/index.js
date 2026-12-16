@@ -44,6 +44,7 @@ export class World {
 
     /**
      * Un guion: renglones con comandos. «$ git init» es la tuya; «ada$ git push», la de Ada; «# …» es un comentario.
+     * «sin identidad»: Git todavía no sabe tu nombre ni tu correo (una compu recién instalada).
      * También «github: nuevo <dirección>» y «github: fork <de> <a>». Con `quiet: false` devuelve lo que imprimió.
      */
     script(text, mine = 'vos') {
@@ -51,6 +52,7 @@ export class World {
         for (const raw of String(text ?? '').split('\n')) {
             const line = raw.trim();
             if (!line || line.startsWith('#')) continue;
+            if (line === 'sin identidad') { this.computer(mine).config.delete('user.name'); this.computer(mine).config.delete('user.email'); continue; }
             const hub = line.match(/^github:\s*(nuevo|fork)\s+(\S+)(?:\s+(\S+))?$/);
             if (hub) { if (hub[1] === 'nuevo') this.createRemote(hub[2]); else this.fork(hub[2], hub[3]); continue; }
             const [, who, command] = line.match(/^([\p{L}\w-]*)\$\s*(.*)$/u) ?? [null, '', line];

@@ -684,3 +684,29 @@ $ git add a.txt
 $ git commit -m "Me quedo con x"
 $ git show
 $ git log --oneline --graph
+
+=== cerrar un merge con conflicto con --no-edit (el mensaje se queda con «# Conflicts»)
+$ mkdir p
+$ cd p
+$ git init
+$ echo uno > a.txt
+$ echo uno > b.txt
+$ git add .
+$ git commit -m "Base"
+$ git switch -c x
+$ echo equis > a.txt
+$ echo equis > b.txt
+$ git commit -am "X"
+$ git switch main
+$ echo griega > a.txt
+$ echo griega > b.txt
+$ git commit -am "Y"
+$ git merge x
+$ echo a > a.txt
+$ git add a.txt
+$ git status
+$ echo b > b.txt
+$ git add b.txt
+$ git commit --no-edit
+$ git log
+$ git reflog

@@ -56,6 +56,8 @@ fi
 # 2. Assets en esta compu (y PHP en WebAssembly para corregir, D68: sale de node_modules).
 npm run build
 scripts/build-php-toolchain.sh >/dev/null
+# El Node de la caja (D142): Express y los paquetes del curso.
+node scripts/build-node-toolchain.mjs >/dev/null
 node scripts/build-typescript-toolchain.mjs >/dev/null
 node scripts/build-react-toolchain.mjs >/dev/null
 

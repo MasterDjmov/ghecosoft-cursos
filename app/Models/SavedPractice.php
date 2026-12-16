@@ -34,7 +34,7 @@ class SavedPractice extends Model
     }
 
     /** Los lenguajes de las herramientas que no son «Practicar»: el Gólem y la caja de la Feria. */
-    public const OTHER_TOOLS = ['asm' => 'Ensamblador 8086', 'x86' => 'Ensamblador x86', 'javascript' => 'JavaScript', 'typescript' => 'TypeScript', 'react' => 'React'];
+    public const OTHER_TOOLS = ['asm' => 'Ensamblador 8086', 'x86' => 'Ensamblador x86', 'javascript' => 'JavaScript', 'typescript' => 'TypeScript', 'react' => 'React', 'node' => 'Node y Express'];
 
     /** «Python», «C#», «Ensamblador 8086»… */
     public function languageLabel(): string
@@ -45,7 +45,8 @@ class SavedPractice extends Model
     /** El nombre del archivo al bajarla: el título sin acentos ni espacios, con la extensión del lenguaje. */
     public function fileName(): string
     {
-        $extension = Language::tryFrom($this->language)?->extension() ?? 'txt';
+        // Un proyecto de Node son varios archivos en un texto: no es un .js que se pueda ejecutar así.
+        $extension = $this->language === 'node' ? 'txt' : (Language::tryFrom($this->language)?->extension() ?? 'txt');
 
         return (Str::slug($this->title, '_') ?: 'practica').'.'.$extension;
     }
@@ -58,6 +59,7 @@ class SavedPractice extends Model
             'x86' => route('student.x86-tool', ['practica' => $this->id]),
             'javascript', 'typescript' => route('student.js-tool', ['practica' => $this->id]),
             'react' => route('student.react-tool', ['practica' => $this->id]),
+            'node' => route('student.node-tool', ['practica' => $this->id]),
             default => route('student.practice-tool', ['language' => $this->language, 'practica' => $this->id]),
         };
     }

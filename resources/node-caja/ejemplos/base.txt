@@ -1,0 +1,102 @@
+===== index.js =====
+import express from 'express';
+import { db } from './db.js';
+
+const app = express();
+app.use(express.json());
+
+app.get('/productos', async (req, res) => {
+    // Los valores van en los ?, nunca pegados en el texto: así nadie puede colar SQL (inyección).
+    const nombre = `%${req.query.nombre ?? ''}%`;
+    const [filas] = await db.execute(
+        `SELECT p.id, p.nombre, p.cantidad, c.nombre AS categoria
+         FROM productos p JOIN categorias c ON c.id = p.categoria_id
+         WHERE p.nombre LIKE ? ORDER BY p.nombre`,
+        [nombre],
+    );
+    res.json(filas);
+});
+
+app.post('/productos', async (req, res) => {
+    const { nombre, cantidad, categoriaId } = req.body;
+    try {
+        const [resultado] = await db.execute(
+            'INSERT INTO productos (nombre, cantidad, categoria_id) VALUES (?, ?, ?)',
+            [nombre, cantidad, categoriaId],
+        );
+        res.status(201).json({ id: resultado.insertId, nombre, cantidad, categoriaId });
+    } catch (e) {
+        // La clave foránea: esa categoría no existe.
+        if (e.code === 'ER_NO_REFERENCED_ROW_2') return res.status(400).json({ error: 'No existe esa categoría' });
+        throw e;
+    }
+});
+
+app.delete('/productos/:id', async (req, res) => {
+    const [resultado] = await db.execute('DELETE FROM productos WHERE id = ?', [req.params.id]);
+    if (resultado.affectedRows === 0) return res.status(404).json({ error: 'No existe ese producto' });
+    res.status(204).end();
+});
+
+app.listen(3000, () => console.log('La Central escucha en el puerto 3000'));
+
+===== db.js =====
+import mysql from 'mysql2/promise';
+
+// Los datos salen del .env, nunca del código.
+export const db = mysql.createPool({
+    host: process.env.DB_HOST,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASS,
+    database: process.env.DB_DATABASE,
+});
+
+===== .env =====
+DB_HOST=localhost
+DB_USER=central
+DB_PASS=central123
+DB_DATABASE=central
+
+===== base.sql =====
+-- Se corre solo cada vez que encendés el servidor: la base arranca siempre igual.
+CREATE DATABASE IF NOT EXISTS central;
+USE central;
+
+CREATE TABLE categorias (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE
+);
+CREATE TABLE productos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(45) NOT NULL,
+    cantidad INT NOT NULL DEFAULT 0,
+    categoria_id INT NOT NULL,
+    FOREIGN KEY (categoria_id) REFERENCES categorias (id)
+);
+
+INSERT INTO categorias (nombre) VALUES ('Almacén'), ('Limpieza'), ('Lácteos');
+INSERT INTO productos (nombre, cantidad, categoria_id) VALUES ('Pan', 5, 1), ('Jabón', 30, 2), ('Yogur', 50, 3);
+
+===== pedidos.http =====
+@url=http://localhost:3000
+
+### Todos
+GET {{url}}/productos
+
+### Los que tienen una «a»
+GET {{url}}/productos?nombre=a
+
+### Crear
+POST {{url}}/productos
+Content-Type: application/json
+
+{ "nombre": "Queso", "cantidad": 12, "categoriaId": 3 }
+
+### Una categoría que no existe: 400
+POST {{url}}/productos
+Content-Type: application/json
+
+{ "nombre": "Fantasma", "cantidad": 1, "categoriaId": 99 }
+
+### Borrar
+DELETE {{url}}/productos/2

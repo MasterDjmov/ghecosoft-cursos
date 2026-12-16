@@ -8,6 +8,7 @@ import { worldsCarousel } from './worlds-carousel.js';
 import { asciiTool } from './tools/ascii.js';
 import { calculatorTool } from './tools/calculator.js';
 import { gitBoard } from './tools/git-board.js';
+import { nodeBoard } from './tools/node-board.js';
 
 // Los lenguajes que bajan algo la primera vez (compilador, intérprete) y ya corrieron en esta página. Hasta entonces, al
 // tocar Ejecutar el estado arranca en «Cargando…» al instante, así Gheco avisa desde el primer momento (en una compu lenta,
@@ -38,6 +39,9 @@ document.addEventListener('alpine:init', () => {
     // Herramientas (D120): la calculadora y la tabla de caracteres.
     window.Alpine.data('calculatorTool', calculatorTool);
     window.Alpine.data('asciiTool', asciiTool);
+
+    // La Central (D142): un proyecto de Node y Express.
+    window.Alpine.data('nodeBoard', nodeBoard);
     // D143: la terminal de Git (el motor se baja recién al abrirla).
     window.Alpine.data('gitBoard', gitBoard);
 

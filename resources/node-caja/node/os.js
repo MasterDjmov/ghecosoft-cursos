@@ -1,0 +1,12 @@
+export const EOL = '\n';
+export const platform = () => 'linux';
+export const type = () => 'Linux';
+export const arch = () => 'x64';
+export const hostname = () => 'la-central';
+export const tmpdir = () => '/tmp';
+export const homedir = () => '/home/nima';
+export const cpus = () => Array.from({ length: 4 }, () => ({ model: 'Caja', speed: 2400 }));
+export const totalmem = () => 8 * 1024 ** 3;
+export const freemem = () => 4 * 1024 ** 3;
+export const uptime = () => 3600;
+export default { EOL, platform, type, arch, hostname, tmpdir, homedir, cpus, totalmem, freemem, uptime };

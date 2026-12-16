@@ -47,6 +47,7 @@
 
     function write(text) {
         if (cut) return;
+        if (CONFIG.node) text = nodeText(text);
         const lines = String(text).split('\n').map((l) => indent + l).join('\n') + '\n';
         if (phase === 'live') {
             liveOutput += lines;
@@ -239,11 +240,14 @@
     // ───────────────────────────── Los errores ─────────────────────────────
 
     const scriptOffsets = new Map();
+    // Node (D142): de qué línea del programa salió cada error (el rastro que ve el alumno se arma en nodo.js).
+    const nodeStacks = new WeakMap();
     let firstError = null;
     let errorCount = 0;
 
     function lineOf(error) {
         const stack = String(error?.stack ?? '');
+        if (nodeStacks.has(error)) return nodeStacks.get(error);
         for (const match of stack.matchAll(/(blob:[^\s)]+?):(\d+):(\d+)/g)) {
             const where = scriptOffsets.get(match[1]);
             if (where) return { line: Number(match[2]) + where.offset, file: where.file };
@@ -270,6 +274,8 @@
         if (!info) return;
         errorCount++;
         redBox(info);
+        // En Node, un error que nadie ataja termina el programa (y el servidor se cae).
+        if (CONFIG.node) crash(info);
         if (phase === 'live') {
             post('error', { error: info });
             return;
@@ -411,6 +417,7 @@
         }
         if (value === null) return 'null';
         if (seen.has(value)) return '[Circular]';
+        if (CONFIG.node && ArrayBuffer.isView(value) && value._isBuffer) return nodeBuffer(value);
         if (value instanceof Error) return value.message ? `${value.name}: ${value.message}` : value.name;
         if (value instanceof real.Date) return Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString();
         if (value instanceof RegExp) return String(value);
@@ -746,7 +753,7 @@
             signal?.addEventListener('abort', onAbort, { once: true });
         });
     }
-    define(window, 'fetch', virtualFetch);
+    if (!CONFIG.node) define(window, 'fetch', virtualFetch);
 
     const noNetwork = (name) => class {
         constructor() {
@@ -1317,6 +1324,7 @@
             requests: requests.slice(-50),
             notices: notices.slice(-50),
             route,
+            node: CONFIG.node ? nodeBoard() : null,
             components: CONFIG.react ? componentTree().map((c) => ({ ...c, renders: renders.get(c.name) ?? 0 })) : null,
         };
     }
@@ -1413,6 +1421,8 @@ export const createHashRouter = createBrowserRouter;
 
     /* @nativo */
 
+    /* @nodo */
+
     function loadFiles() {
         const imports = {};
         // React (D132): el paquete armado (react, react-dom, Zustand, React Router) y un módulo chiquito por nombre.
@@ -1448,6 +1458,7 @@ export const createHashRouter = createBrowserRouter;
                 });
             }
         }
+        if (CONFIG.node) nodeModules(imports);
         for (const file of CONFIG.files ?? []) {
             const url = real.createObjectURL(new real.Blob([file.code], { type: 'text/javascript' }));
             scriptOffsets.set(url, { offset: 0, file: file.name });
@@ -1462,6 +1473,7 @@ export const createHashRouter = createBrowserRouter;
 
     async function runScripts() {
         loadFiles();
+        if (CONFIG.node) await nodeStart();
         for (const [index, script] of (CONFIG.scripts ?? []).entries()) {
             if (dead) return;
             const url = real.createObjectURL(new real.Blob([script.code], { type: 'text/javascript' }));
@@ -1473,7 +1485,7 @@ export const createHashRouter = createBrowserRouter;
             });
             // Mientras el programa espera (un await de un temporizador o del Puerto), el reloj avanza.
             const before = errorCount;
-            await advance(Infinity, () => settled, () => started.has(index));
+            await advance(Infinity, () => settled, () => started.has(index) && !nodeBusy());
             if (!settled && !dead) {
                 notice('espera', `el programa ${CONFIG.scripts.length > 1 ? `(script ${index + 1}) ` : ''}quedó esperando algo que nunca llegó (un await sin respuesta)`);
                 stalled = true;
@@ -1488,9 +1500,10 @@ export const createHashRouter = createBrowserRouter;
         const started = real.now();
         phoneButtons();
         await runScripts();
+        if (CONFIG.node && !dead) await nodeAfter();
         const events = String(CONFIG.events ?? '').split('\n').map(squish).filter((l) => l && !l.startsWith('//'));
         // Sin eventos, el reloj sigue hasta el horizonte (10 s de la Feria): así se ven las animaciones y los avisos.
-        if (!dead) await advance(events.length ? now : (CONFIG.horizon ?? 10000), undefined, undefined, false);
+        if (!dead && !(CONFIG.node && (nodeServers().length || nodeRequests))) await advance(events.length ? now : (CONFIG.horizon ?? 10000), undefined, undefined, false);
         for (const line of events) {
             if (dead) break;
             await runEvent(line);
@@ -1525,6 +1538,8 @@ export const createHashRouter = createBrowserRouter;
             clock: Math.round(now),
             left,
             warnings: reactWarnings,
+            servers: CONFIG.node ? nodeServers() : undefined,
+            exitCode: CONFIG.node ? nodeExit : undefined,
         });
         if (CONFIG.live && !dead) goLive();
     }
@@ -1544,9 +1559,11 @@ export const createHashRouter = createBrowserRouter;
             let budget = 2000;
             for (let timer = nextTimer(); timer && timer.at <= until && budget-- > 0 && !dead; timer = nextTimer()) fire(timer);
             now = Math.max(now, until);
-            real.raf(loop);
+            again(loop);
         };
-        real.raf(loop);
+        // El Node de la caja no se ve: su cuadro está escondido, y ahí el navegador no dibuja (D142).
+        const again = CONFIG.node ? (fn) => real.setTimeout(fn, 25) : real.raf;
+        again(loop);
         post('live', { output: '', board: board() });
     }
 

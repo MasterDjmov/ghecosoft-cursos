@@ -1,0 +1,30 @@
+===== index.js =====
+import express from 'express';
+
+const app = express();
+
+app.get('/', (req, res) => {
+    res.send('Hola desde la Central');
+});
+
+// Lo que va en la dirección: /saludo/Kira (params) y ?veces=2 (query). Siempre llega como texto.
+app.get('/saludo/:nombre', (req, res) => {
+    const veces = Number(req.query.veces ?? 1);
+    res.json({ saludo: `Hola, ${req.params.nombre}`, veces });
+});
+
+app.listen(3000, () => {
+    console.log('La Central escucha en el puerto 3000');
+});
+
+===== pedidos.http =====
+@url=http://localhost:3000
+
+### La portada
+GET {{url}}/
+
+### Con un dato en la ruta y otro en la query
+GET {{url}}/saludo/Kira?veces=2
+
+### Una ruta que no existe
+GET {{url}}/nada

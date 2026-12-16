@@ -1,0 +1,90 @@
+===== index.js =====
+import express from 'express';
+import { productos } from './productos.js';
+
+const app = express();
+app.use(express.json()); // sin esto, req.body llega undefined
+
+// Un middleware: pasa por acá cada pedido, antes de su ruta.
+app.use((req, res, next) => {
+    console.log(`${req.method} ${req.url}`);
+    next();
+});
+
+app.use('/productos', productos);
+
+app.listen(3000, () => console.log('La Central escucha en el puerto 3000'));
+
+===== productos.js =====
+import { Router } from 'express';
+
+export const productos = Router();
+
+let lista = [
+    { id: 1, nombre: 'Pan', cantidad: 5 },
+    { id: 2, nombre: 'Leche', cantidad: 100 },
+];
+let proximo = 3;
+
+productos.get('/', (req, res) => res.json(lista));
+
+productos.get('/:id', (req, res) => {
+    const producto = lista.find((p) => p.id === Number(req.params.id));
+    if (!producto) return res.status(404).json({ error: 'No existe ese producto' });
+    res.json(producto);
+});
+
+productos.post('/', (req, res) => {
+    const { nombre, cantidad } = req.body;
+    if (!nombre) return res.status(400).json({ error: 'Falta el nombre' });
+    const nuevo = { id: proximo++, nombre, cantidad: cantidad ?? 0 };
+    lista.push(nuevo);
+    res.status(201).json(nuevo);
+});
+
+productos.put('/:id', (req, res) => {
+    const producto = lista.find((p) => p.id === Number(req.params.id));
+    if (!producto) return res.status(404).json({ error: 'No existe ese producto' });
+    Object.assign(producto, { nombre: req.body.nombre, cantidad: req.body.cantidad });
+    res.json(producto);
+});
+
+productos.delete('/:id', (req, res) => {
+    const antes = lista.length;
+    lista = lista.filter((p) => p.id !== Number(req.params.id));
+    if (lista.length === antes) return res.status(404).json({ error: 'No existe ese producto' });
+    res.status(204).end();
+});
+
+===== pedidos.http =====
+@url=http://localhost:3000
+
+### Todos
+GET {{url}}/productos
+
+### Uno
+GET {{url}}/productos/1
+
+### Crear
+POST {{url}}/productos
+Content-Type: application/json
+
+{ "nombre": "Queso", "cantidad": 12 }
+
+### Crear sin nombre: 400
+POST {{url}}/productos
+Content-Type: application/json
+
+{ "cantidad": 12 }
+
+### Modificar
+PUT {{url}}/productos/1
+Content-Type: application/json
+
+{ "nombre": "Pan integral", "cantidad": 9 }
+
+### Borrar
+DELETE {{url}}/productos/2
+
+### Uno que no está: 404
+GET {{url}}/productos/99

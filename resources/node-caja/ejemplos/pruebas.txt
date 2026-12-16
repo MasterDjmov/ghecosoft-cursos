@@ -1,0 +1,37 @@
+===== app.test.js =====
+// Pruebas que le hacen pedidos a la API solas. En tu compu se corren con: node --test
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { app } from './app.js';
+
+let servidor;
+let url;
+before(async () => {
+    servidor = await new Promise((listo) => {
+        const s = app.listen(0, () => listo(s)); // 0: el primer puerto libre
+    });
+    url = `http://localhost:${servidor.address().port}`;
+});
+after(() => servidor.close());
+
+test('GET /cuenta/6/por/7 devuelve 42', async () => {
+    const respuesta = await fetch(`${url}/cuenta/6/por/7`);
+    assert.equal(respuesta.status, 200);
+    assert.deepEqual(await respuesta.json(), { resultado: 42 });
+});
+
+test('con letras contesta 400', async () => {
+    const respuesta = await fetch(`${url}/cuenta/seis/por/7`);
+    assert.equal(respuesta.status, 400);
+});
+
+===== app.js =====
+import express from 'express';
+
+export const app = express();
+
+app.get('/cuenta/:a/por/:b', (req, res) => {
+    const resultado = Number(req.params.a) * Number(req.params.b);
+    if (Number.isNaN(resultado)) return res.status(400).json({ error: 'Van dos números' });
+    res.json({ resultado });
+});

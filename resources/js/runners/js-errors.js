@@ -3,6 +3,22 @@
 // (historias/javascript.md § 8).
 
 const RUNTIME = [
+    // Node (D142): los errores de un servidor. Van antes que los generales.
+    [/^require is not defined$/, 'esqueleto', 'Acá los módulos se cargan con import, no con require: import express from \'express\'.'],
+    [/^(document|window|alert|prompt|confirm|localStorage|sessionStorage) is not defined$/, 'esqueleto', '«$1» es del navegador: en Node no existe, porque no hay ninguna página.'],
+    [/^listen EADDRINUSE.*:(\d+)$/, 'ogro', 'El puerto $1 ya está ocupado: hay otro servidor escuchando ahí (¿llamaste dos veces a listen?).'],
+    [/^Cannot set headers after they are sent/, 'troll', 'Ese pedido ya tenía su respuesta y quisiste contestar otra vez: cada pedido se contesta una sola vez. ¿Falta un return antes de res.json(…)?'],
+    [/^secretOrPrivateKey must have a value$/, 'goblin', 'Falta el secreto para firmar el pase: ¿está JWT_SECRET en el .env?'],
+    [/^Access denied for user '(.*?)'/, 'goblin', 'La base no dejó entrar al usuario «$1»: revisá DB_USER y DB_PASS en el .env.'],
+    [/^Unknown database '(.+)'$/, 'goblin', 'No existe la base «$1»: revisá DB_DATABASE en el .env.'],
+    [/^Table '.*?\.(.+)' doesn't exist$/, 'esqueleto', 'No existe la tabla «$1»: revisá el nombre.'],
+    [/^Unknown column '(.+)' in '(.+)'$/, 'esqueleto', 'No existe la columna «$1» en esa consulta: revisá el nombre.'],
+    [/^You have an error in your SQL syntax.* near '([\s\S]*)' at line/, 'slime', 'La consulta SQL está mal escrita cerca de «$1».'],
+    [/^Bind parameters must not contain undefined/, 'troll', 'Uno de los valores de la consulta es undefined: ¿el nombre del campo está bien escrito? ¿Falta express.json()?'],
+    [/^Duplicate entry '(.*)' for key/, 'orco', 'Ya hay una fila con «$1», y ese dato no se puede repetir.'],
+    [/^Missing parameter name at/, 'slime', 'La ruta está mal escrita: en Express 5, el comodín lleva nombre (/*resto), no un * solo.'],
+    [/^argument handler (must be|is required)/, 'goblin', 'A la ruta le falta la función que contesta, o le pasaste algo que no es una función.'],
+    [/^fetch failed$/, 'troll', 'El pedido no llegó a ningún servidor: ¿está escuchando en ese puerto? (La caja no tiene internet.)'],
     [/^(.+) is not defined$/, 'esqueleto', '«$1» no existe: ¿está bien escrito (las mayúsculas cuentan)? ¿Lo declaraste con let o const?'],
     [/^Cannot access '(.+)' before initialization$/, 'esqueleto', 'Usaste «$1» antes del renglón donde lo declarás.'],
     [/^Assignment to constant variable\.$/, 'ogro', 'Quisiste cambiar una const: si el valor tiene que cambiar, declarala con let.'],

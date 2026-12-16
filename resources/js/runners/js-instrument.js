@@ -57,6 +57,54 @@ function walk(node, visit) {
     }
 }
 
+/** Lo del navegador que en Node no existe (D142): cada uso que el programa no declaró, y si está adentro de un typeof. */
+const BROWSER_ONLY = new Set(['window', 'document', 'alert', 'confirm', 'prompt', 'localStorage', 'sessionStorage', 'location', 'history', 'screen', 'requestAnimationFrame', 'XMLHttpRequest']);
+function browserOnly(ast) {
+    const declared = new Set();
+    const uses = [];
+    const names = (pattern) => walk(pattern, (n) => n.type === 'Identifier' && declared.add(n.name));
+    const visit = (node, parent) => {
+        if (!node || typeof node.type !== 'string') return;
+        if (node.type === 'VariableDeclarator') names(node.id);
+        if (FUNCTIONS.has(node.type)) node.params.forEach(names);
+        if (['FunctionDeclaration', 'ClassDeclaration', 'ImportSpecifier', 'ImportDefaultSpecifier', 'ImportNamespaceSpecifier'].includes(node.type)) names(node.local ?? node.id);
+        if (node.type === 'CatchClause' && node.param) names(node.param);
+        if (node.type === 'Identifier' && BROWSER_ONLY.has(node.name)) {
+            const label = (parent.type === 'MemberExpression' && parent.property === node && !parent.computed)
+                || (['Property', 'MethodDefinition', 'PropertyDefinition'].includes(parent.type) && parent.key === node && !parent.computed) || /Specifier$/.test(parent.type);
+            if (!label) uses.push([node, parent.type === 'UnaryExpression' && parent.operator === 'typeof']);
+        }
+        for (const key of Object.keys(node)) {
+            const value = node[key];
+            if (key === 'loc') continue;
+            if (Array.isArray(value)) value.forEach((child) => visit(child, node));
+            else if (value && typeof value.type === 'string') visit(value, node);
+        }
+    };
+    visit(ast, ast);
+
+    return uses.filter(([node]) => !declared.has(node.name));
+}
+
+function missingModule(node, path, files, self) {
+    const near = files.find((file) => file.startsWith(`${path}.`) || file.startsWith(`${path}/index.`) || file.toLowerCase() === path.toLowerCase());
+    return {
+        name: 'Error', line: node.loc.start.line, column: node.loc.start.column + 1, missing: true,
+        message: `No existe el archivo «${node.value}».${near ? ` ¿Querías «${near}»? En Node el nombre va completo, con su extensión.` : ' Revisá el nombre y la carpeta.'}`,
+        original: `Cannot find module '/proyecto/${path}' imported from /proyecto/${self}`,
+    };
+}
+function missingPackage(node, self) {
+    const spec = node.value;
+    return {
+        name: 'Error', line: node.loc.start.line, column: node.loc.start.column + 1, missing: true,
+        message: spec.startsWith('node:')
+            ? `La caja no trae el módulo «${spec}» de Node.`
+            : `No está el paquete «${spec}»: si es un archivo tuyo, empieza con ./ (por ejemplo './${spec.replace(/\.js$/, '')}.js'); si es un paquete, en tu compu se instala con npm install ${spec}, y la caja trae solo los del curso.`,
+        original: `Cannot find package '${spec}' imported from /proyecto/${self}`,
+    };
+}
+
 /**
  * @returns {{code: string, error: null} | {code: null, error: {name: string, message: string, original: string, line: number, column: number}}}
  */
@@ -64,8 +112,10 @@ function walk(node, visit) {
  * @param {boolean} [looseImports] React (D132): los import sin extensión o con la del original ('./Pieza', './Pieza.tsx'),
  *   también desde una carpeta ('../componentes/Boton') y con el alias '@/' de Expo ('@/componentes/Boton', D133).
  * @param {string|null} [self] el archivo que se está preparando (para resolver '../' desde su carpeta)
+ * @param {{modules: string[]}|null} [node] Node (D142): los imports como en Node (la ruta exacta, con su extensión), lo que
+ *   no existe se avisa con su mensaje, import.meta es el del archivo y las cosas del navegador (document…) no existen
  */
-export function instrument(source, index = 0, files = [], looseImports = false, self = null) {
+export function instrument(source, index = 0, files = [], looseImports = false, self = null, node_ = null) {
     const code = String(source ?? '');
     let ast;
     try {
@@ -94,19 +144,35 @@ export function instrument(source, index = 0, files = [], looseImports = false, 
         return out.join('/');
     };
     const resolve = (spec) => {
-        const bare = looseImports ? joined(spec) : spec.replace(/^\.\//, '');
+        const bare = looseImports || node_ ? joined(spec) : spec.replace(/^\.\//, '');
         if (files.includes(bare)) return bare;
         if (!looseImports) return null;
         const stem = bare.replace(/\.(jsx?|tsx?|mjs)$/, '');
         return files.find((file) => file.endsWith('.js') && (file.slice(0, -3) === stem || file.slice(0, -3) === `${stem}/index`)) ?? null;
     };
-    const local = looseImports ? /^(\.{1,2}\/|@\/)/ : /^\.\//;
+    const local = node_ ? /^\.{1,2}\// : looseImports ? /^(\.{1,2}\/|@\/)/ : /^\.\//;
     const renamed = (node) => {
         if (node?.type !== 'Literal' || typeof node.value !== 'string' || !local.test(node.value)) return;
         const name = resolve(node.value);
         if (name) edits.push([node.start, node.end, JSON.stringify(`caja/${name}`)]);
+        else if (node_) missing ??= missingModule(node, joined(node.value), files, self);
     };
+    let missing = null;
+    const free = node_ ? browserOnly(ast) : null;
+    if (node_) {
+        for (const [node, isTypeof] of free) edits.push([node.start, node.end, isTypeof ? 'undefined' : `__nohay__(${JSON.stringify(node.name)})`]);
+    }
     walk(ast, (node) => {
+        if (node_ && node.type === 'MemberExpression' && node.object.type === 'MetaProperty' && !node.computed) {
+            const value = { url: `file:///proyecto/${self}`, filename: `/proyecto/${self}`, dirname: `/proyecto/${folder}`.replace(/\/$/, ''), main: index >= 0 }[node.property.name];
+            if (value !== undefined) edits.push([node.start, node.end, JSON.stringify(value)]);
+        }
+        if (node_ && node.source?.type === 'Literal' && /^(Import|Export)/.test(node.type) && typeof node.source.value === 'string' && !local.test(node.source.value) && !node_.modules.includes(node.source.value)) {
+            missing ??= missingPackage(node.source, self);
+        }
+        // import datos from './datos.json' with { type: 'json' }: la caja ya lo pasó a módulo.
+        if (node_ && node.attributes?.length) edits.push([node.source.end, node.attributes.at(-1).end, code.slice(node.source.end, node.attributes.at(-1).end).replace(/[^\n]/g, ' ')]);
+        if (node_ && node.attributes?.length) edits.push([code.indexOf('}', node.attributes.at(-1).end), code.indexOf('}', node.attributes.at(-1).end) + 1, ' ']);
         if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration', 'ImportExpression'].includes(node.type)) renamed(node.source);
         // Un import() (React.lazy) carga de verdad, fuera del reloj de la caja: __load__ lo anota para esperarlo al final.
         if (node.type === 'ImportExpression') {
@@ -125,6 +191,8 @@ export function instrument(source, index = 0, files = [], looseImports = false, 
             edits.push([node.body.start + 1, '__tick__();']);
         }
     });
+
+    if (missing) return { code: null, error: missing };
 
     // De atrás para adelante, así las posiciones siguen valiendo; a igual posición, el cierre «}» va primero.
     // Cada cambio es [desde, texto] (insertar) o [desde, hasta, texto] (reemplazar).

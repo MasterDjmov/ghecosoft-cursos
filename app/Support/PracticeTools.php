@@ -6,6 +6,7 @@ use App\Enums\Language;
 use App\Livewire\Student\GameTool;
 use App\Livewire\Student\GitTool;
 use App\Livewire\Student\JsTool;
+use App\Livewire\Student\NodeTool;
 use App\Livewire\Student\ReactTool;
 use App\Livewire\Student\X86Tool;
 use App\Models\Course;
@@ -206,7 +207,7 @@ class PracticeTools
      */
     public static function savable(User $user): array
     {
-        return array_values(array_filter(self::menu($user), fn ($tool) => isset(self::TOOLS[$tool['key']]) || in_array($tool['key'], ['asm-tool', 'js-tool', 'react-tool'], true)));
+        return array_values(array_filter(self::menu($user), fn ($tool) => isset(self::TOOLS[$tool['key']]) || in_array($tool['key'], ['asm-tool', 'js-tool', 'react-tool', 'node-tool'], true)));
     }
 
     /**
@@ -228,6 +229,10 @@ class PracticeTools
         // D132: React (con el abono de un curso de React; el staff, siempre).
         if (ReactTool::allowed($user)) {
             $tools[] = ['key' => 'react-tool', 'label' => 'El Taller de Vex', 'icon' => 'sparkles', 'url' => route('student.react-tool'), 'route' => 'student.react-tool', 'window' => true];
+        }
+        // D142: Node y Express (con el abono de un curso de Node; el staff, siempre).
+        if (NodeTool::allowed($user)) {
+            $tools[] = ['key' => 'node-tool', 'label' => 'La Central (Node)', 'icon' => 'server-stack', 'url' => route('student.node-tool'), 'route' => 'student.node-tool', 'window' => true];
         }
         if (Course::where('language', Language::Asm)->get()->contains(fn (Course $course) => $user->can('useAsmTool', $course))) {
             $tools[] = ['key' => 'asm-tool', 'label' => 'Gólem 8086', 'icon' => 'cpu-chip', 'url' => route('student.asm-tool'), 'route' => 'student.asm-tool', 'window' => true];

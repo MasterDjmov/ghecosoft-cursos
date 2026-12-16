@@ -41,6 +41,15 @@ function document_(world, page, config, origin) {
 let running = null;
 // La página en vivo deja escuchando sus mensajes: al sacarla, se deja de escuchar.
 const listeners = new WeakMap();
+const tokens = new WeakMap();
+
+/** Le manda un mensaje a la caja en vivo de ese lugar (Node, D142: un pedido a su servidor). */
+export function sendToCaja(container, type, data = {}) {
+    const frame = container?.querySelector('iframe[data-caja]');
+    if (!frame) return false;
+    frame.contentWindow.postMessage({ caja: tokens.get(frame), type, ...data }, '*');
+    return true;
+}
 
 /** Saca la caja que esté corriendo en ese lugar (o la de la última ejecución en segundo plano). */
 export function stopCaja(container = null) {
@@ -63,7 +72,9 @@ export function stopCaja(container = null) {
  */
 export function execute(world, code, options = {}) {
     const started = performance.now();
-    const split = splitPage(code);
+    // Node (D142): el código es siempre un módulo (nunca una página), con su nombre y los módulos que puede importar.
+    const node = options.node ?? null;
+    const split = node ? { page: null, scripts: [{ code, offset: 0 }], skipped: [] } : splitPage(code);
     const page = split.page ?? options.page ?? '';
     const scripts = [];
     // Los otros archivos de la consigna (módulos que el código importa con './nombre.js').
@@ -71,18 +82,18 @@ export function execute(world, code, options = {}) {
     const files = [];
     const sources = [...names.map((name) => ({ code: options.files[name], offset: 0, file: name })), ...split.scripts];
     for (const [index, script] of sources.entries()) {
-        const prepared = instrument(script.code, script.file ? -1 : index - names.length, names, Boolean(options.react), script.file ?? null);
+        const prepared = instrument(script.code, script.file ? -1 : index - names.length, names, Boolean(options.react), script.file ?? node?.main ?? null, node);
         if (prepared.error) {
             const line = prepared.error.line + script.offset;
             return Promise.resolve({
                 output: '',
-                error: `✗ Error de escritura en la línea ${line}${script.file ? ` de ${script.file}` : ''}: ${prepared.error.message}\n  (SyntaxError: ${prepared.error.original})`,
+                error: `✗ ${prepared.error.missing ? 'Error' : 'Error de escritura'} en la línea ${line}${script.file ? ` de ${script.file}` : ''}: ${prepared.error.message}\n  (${prepared.error.name}: ${prepared.error.original})`,
                 stderr: '',
                 ms: Math.round(performance.now() - started),
                 state: null,
                 board: null,
                 notes: [],
-                line,
+                line: script.file && node ? null : line,
                 syntax: true,
             });
         }
@@ -111,6 +122,7 @@ export function execute(world, code, options = {}) {
         // React (D132): { bundle, exports } del paquete de public/toolchains/react (lo baja react.js).
         react: options.react ?? null,
         route: options.route ?? null,
+        node: node ? { ...node, modules: undefined } : null,
     };
 
     const frame = document.createElement('iframe');
@@ -120,6 +132,7 @@ export function execute(world, code, options = {}) {
     frame.title = 'Página del programa';
     if (live) {
         stopCaja(options.container);
+        tokens.set(frame, token);
         frame.className = 'h-full w-full bg-white';
         options.container.append(frame);
     } else {
@@ -160,6 +173,10 @@ export function execute(world, code, options = {}) {
                 options.onLiveError?.(explainError(data.error));
                 return;
             }
+            if (data.type === 'answer') {
+                options.onAnswer?.(data);
+                return;
+            }
             if (data.type === 'left') {
                 frame.remove();
                 failed(LEFT);
@@ -169,7 +186,7 @@ export function execute(world, code, options = {}) {
             if (data.left) return failed(LEFT);
             if (data.stalled) notes.push('El programa quedó esperando algo que nunca llegó (un await sin respuesta).');
             // Con la página en vivo, que algo siga andando (un juego, una animación) es lo esperable.
-            if (data.pending && !data.stopped && !live) notes.push(`Al terminar ${data.pending > 1 ? `quedaron ${data.pending} temporizadores` : 'quedó 1 temporizador'} andando (el reloj de la caja llegó a ${(data.clock / 1000).toLocaleString('es-AR')} s).`);
+            if (data.pending && !data.stopped && !live && !data.servers?.length) notes.push(`Al terminar ${data.pending > 1 ? `quedaron ${data.pending} temporizadores` : 'quedó 1 temporizador'} andando (el reloj de la caja llegó a ${(data.clock / 1000).toLocaleString('es-AR')} s).`);
             for (const warning of data.warnings ?? []) notes.push(explainReactWarning(warning));
             if (data.errors > 1) notes.push(`Hubo ${data.errors} errores; se muestra el primero.`);
             let output = data.output ?? '';
@@ -188,6 +205,9 @@ export function execute(world, code, options = {}) {
                 notes,
                 line: data.error?.file ? null : data.error?.line ?? null,
                 clock: data.clock,
+                // Node (D142): los puertos que quedaron escuchando.
+                servers: data.servers ?? [],
+                exitCode: data.exitCode ?? null,
                 // Si el error fue en otro archivo (en React, D132, el componente del alumno): cuál y en qué línea.
                 errorFile: data.error?.file ?? null,
                 errorLine: data.error?.line ?? null,

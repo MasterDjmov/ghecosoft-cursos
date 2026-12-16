@@ -1,6 +1,6 @@
-# Node y Express (D142) — propuesta 1, a revisar
+# Node y Express (D142) — fase 0 hecha, a probar
 
-Pedido del docente (2026-12-16): un curso aparte de **Node y Express, con REST, MySQL, bcrypt y JWT**. Es lo que más falta para cubrir Programación IV de la UTN (la carpeta `4to UTN`, que es solo lectura), y ningún curso de la plataforma lo enseña. **Sin programar.** Con tu OK se arranca por la fase 0.
+Pedido del docente (2026-12-16): un curso aparte de **Node y Express, con REST, MySQL, bcrypt y JWT**. Es lo que más falta para cubrir Programación IV de la UTN (la carpeta `4to UTN`, que es solo lectura), y ningún curso de la plataforma lo enseña. **La fase 0 está hecha y a probar** (§ 7): el motor y *Herramientas → La Central*. Falta tu OK para la fase 1.
 
 > **Material base (2026-12-16):** el capítulo `31-Node-Express` de FullCursos, creado a pedido del docente para preparar a un alumno mientras tanto. Tiene 14 prácticas probadas con MariaDB y MySQL 8.4 (Node, REST, Express, MySQL, validaciones, bcrypt, JWT, roles, la API completa, la sesión en React y el repaso de los parciales). Este curso parte de ahí. Dos cosas para no olvidar: `mysql2` con MySQL 8 pide `allowPublicKeyRetrieval` en localhost, y 403 (no 401) para quien no es administrador, avisando que la cátedra contesta 401.
 
@@ -62,9 +62,40 @@ De la guía de la cátedra salen los temas marcados en negrita como «salen siem
 | **4** | R06, la Senda y «Para la compu» | la API en la compu de un alumno |
 | **5** | Imágenes, ítems, enciclopedia, mapa y simulación | [ALTA-DE-CURSOS-Y-PERSONAJES.md](ALTA-DE-CURSOS-Y-PERSONAJES.md) |
 
-## 6. Lo que necesito que decidas
+## 6. Lo que se decidió
+
+El docente dio el OK para arrancar (2026-12-16) y se tomaron las cuatro recomendaciones. La historia y el lenguaje todavía se pueden cambiar: el motor no depende de ellos.
 
 1. **¿La historia?** Recomiendo a Nima en la Central.
 2. **¿JavaScript o TypeScript?** Recomiendo JavaScript, como la cátedra, y una Senda más adelante con TypeScript.
 3. **¿Es un curso con abono propio?** Recomiendo que sí, como React.
 4. **¿Arranco por la fase 0?** Sin el motor no se puede escribir ninguna micro-misión, y ahí se ve si Express entra entero.
+
+## 7. La fase 0, hecha (a probar)
+
+**Express entró entero**, sin escribir uno propio: son los paquetes de npm de verdad, con una versión de navegador de los módulos de Node que usan.
+
+| Pieza | Dónde |
+|---|---|
+| Los módulos de Node (`http`, `fs`, `crypto`, `stream`, `node:test`, `node:assert`…) | `resources/node-caja/node/` |
+| `mysql2` sobre SQLite: traduce el SQL de MySQL y contesta con sus tipos, cabeceras y códigos de error | `resources/node-caja/mysql-sql.js` y `mysql.js` |
+| Los pedidos `.http` (variables, `# @name`, `{{login.response.body.token}}`) y la lectura del `.env` | `resources/node-caja/caja.js` |
+| El armado del paquete | `scripts/build-node-toolchain.mjs` → `public/toolchains/node/` (Express, 420 KB; la base, 600 KB, que se baja solo si el código la usa). Lo corre `deploy.sh`. **Al cambiar algo ahí, subir `NODE_VERSION`** en `runners/node-config.js`, para que los navegadores no usen el viejo |
+| El ejecutor | `resources/js/runners/node.js` + `js-sandbox/nodo.js`, en la misma caja de JavaScript, sin sumarle ningún permiso |
+| La pantalla | *Herramientas → La Central* (`NodeTool`, `<x-node-board>`, `resources/js/tools/node-board.js`), con 5 ejemplos en `resources/node-caja/ejemplos/` |
+
+**Con qué se probó:**
+
+- Los 16 programas y archivos de prueba del capítulo 31 de FullCursos corren **sin cambiarles una línea**, con los mismos resultados que en Node con MariaDB (`probar-cap31.mjs`).
+- La API final de la cátedra arranca y contesta sin tocarla, con sus archivos `.http`. De paso: en su `usuarios.js`, un `POST /usuarios` sin pase da 500 (lee `req.user.esAdmin` y no hay `req.user`), no 401.
+- 104 consultas dan lo mismo que en una MariaDB de verdad: filas, tipos, `insertId` y códigos de error (`probar-base.mjs`). Donde MySQL 8 y MariaDB no coinciden, se sigue a MySQL 8.
+
+**Lo que cambia respecto de la compu** (hay que decírselo al alumno donde toque):
+
+- La base no tiene procedimientos, vistas ni disparadores, y `ALTER TABLE` solo agrega y saca columnas. Una transacción abierta bloquea la base entera, no las filas.
+- El reloj de la caja arranca el 2 de marzo de 2026 y el azar es fijo: así un JWT o una sal de bcrypt salen siempre iguales y se puede comparar la salida.
+- bcrypt es JavaScript puro: con 12 vueltas tarda alrededor de un segundo por clave. En las micro-misiones conviene usar 10 o menos.
+- No hay `require`, `http.request`, WebSocket, procesos ni firmas con par de llaves (RS256).
+- El `.env` se lee solo; en la compu hace falta `--env-file=.env`.
+
+**Para la fase 1:** las micro-misiones se comprueban comparando la salida (la consola y los pedidos con su respuesta), que ya funciona. Falta el formato en el importador (los archivos del proyecto y los pedidos de cada consigna) y que el tablero marque renglón por renglón.

@@ -76,6 +76,16 @@ class CoursePolicy
     }
 
     /**
+     * Herramientas → La Central (D142): Node y Express sueltos, para practicar fuera de las micro-misiones. Con el
+     * abono vigente de un curso de Node; el staff, siempre.
+     */
+    public function useNodeTool(User $user, Course $course): bool
+    {
+        return $course->language === Language::Node
+            && ($user->isStaff() || ($course->is_published && $this->access->hasActiveSubscription($user, $course)));
+    }
+
+    /**
      * Herramientas → El Taller de Vex (D132): React suelto, para practicar fuera de las micro-misiones. Con el abono
      * vigente de un curso de React; el staff, siempre.
      */

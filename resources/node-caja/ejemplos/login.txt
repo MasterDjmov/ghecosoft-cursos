@@ -1,0 +1,77 @@
+===== index.js =====
+import express from 'express';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import { conPase, soloAdmin } from './guardias.js';
+
+const app = express();
+app.use(express.json());
+
+// Las claves nunca se guardan como son: se guarda su hash. (Acá en memoria; en una API de verdad, en la base.)
+const usuarios = [
+    { id: 1, username: 'nima', password: await bcrypt.hash('hola1234', 10), esAdmin: true },
+    { id: 2, username: 'beto', password: await bcrypt.hash('beto1234', 10), esAdmin: false },
+];
+
+app.post('/auth/login', async (req, res) => {
+    const { username = '', password = '' } = req.body ?? {};
+    const usuario = usuarios.find((u) => u.username === username);
+    const coincide = usuario && await bcrypt.compare(password, usuario.password);
+    // El mismo mensaje en los dos casos: no se cuenta si lo que falló fue el usuario o la clave.
+    if (!coincide) return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
+    const token = jwt.sign({ userId: usuario.id, esAdmin: usuario.esAdmin }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    res.json({ token });
+});
+
+app.get('/perfil', conPase, (req, res) => res.json(req.usuario));
+app.get('/tablero', conPase, soloAdmin, (req, res) => res.json({ fusibles: 12 }));
+
+app.listen(3000, () => console.log('La Central escucha en el puerto 3000'));
+
+===== guardias.js =====
+import jwt from 'jsonwebtoken';
+
+// 401: no sé quién sos. El pase viaja en la cabecera Authorization: Bearer …
+export function conPase(req, res, next) {
+    const [tipo, token] = (req.headers.authorization ?? '').split(' ');
+    if (tipo !== 'Bearer' || !token) return res.status(401).json({ error: 'Falta el pase' });
+    try {
+        req.usuario = jwt.verify(token, process.env.JWT_SECRET);
+        next();
+    } catch {
+        res.status(401).json({ error: 'El pase no vale o está vencido' });
+    }
+}
+
+// 403: sé quién sos, y esto no lo podés hacer.
+export function soloAdmin(req, res, next) {
+    if (!req.usuario.esAdmin) return res.status(403).json({ error: 'Solo para administradores' });
+    next();
+}
+
+===== .env =====
+JWT_SECRET=un-texto-largo-y-al-azar-que-nadie-mas-sabe
+
+===== pedidos.http =====
+@url=http://localhost:3000
+
+### Entrar
+# @name login
+POST {{url}}/auth/login
+Content-Type: application/json
+
+{ "username": "beto", "password": "beto1234" }
+
+### El pase sale de la respuesta de arriba: mandá primero «Entrar»
+@token={{login.response.body.token}}
+
+### Sin pase: 401
+GET {{url}}/perfil
+
+### Con pase
+GET {{url}}/perfil
+Authorization: Bearer {{token}}
+
+### Beto no es administrador: 403
+GET {{url}}/tablero
+Authorization: Bearer {{token}}

@@ -27,6 +27,8 @@ enum Language: string
     case X86 = 'x86';
     // D143: Git, con un Git propio en el navegador (resources/js/runners/git): la carpeta, los commits y el GitHub son de mentira.
     case Git = 'git';
+    // D142: Node y Express, en la caja de JavaScript: el servidor del alumno corre en su navegador y recibe pedidos de mentira.
+    case Node = 'node';
     case Other = 'other';
 
     /** Abreviatura para íconos chicos. */
@@ -49,6 +51,7 @@ enum Language: string
             self::X86 => 'x86',
             self::C => 'C',
             self::Git => 'Git',
+            self::Node => 'Nd',
             self::Other => '</>',
         };
     }
@@ -72,6 +75,7 @@ enum Language: string
             self::Asm => 'Ensamblador 8086',
             self::X86 => 'Ensamblador x86 (32/64)',
             self::Git => 'Git y GitHub',
+            self::Node => 'Node y Express',
             self::Other => 'Otro',
         };
     }
@@ -86,11 +90,12 @@ enum Language: string
      * temporizadores, cookies, almacenamiento y el Puerto simulado), TypeScript (D115: el compilador en un Web
      * Worker revisa los tipos y el JavaScript que sale corre en la misma caja), React (D132: el mismo compilador pasa el JSX a
      * JavaScript y la misma caja lo dibuja, con React del paquete de public/toolchains/react) y C# (D119: Roslyn y .NET en WebAssembly, en un Web
-     * Worker, con consola, teclado y carpeta de mentira). El resto, solo quien corrige (D69).
+     * Worker, con consola, teclado y carpeta de mentira) y Node (D142: los módulos de Node, Express y una base MySQL de mentira en la
+     * caja de JavaScript). El resto, solo quien corrige (D69).
      */
     public function runsForStudents(): bool
     {
-        return in_array($this, [self::Python, self::Html, self::Sql, self::C, self::Cpp, self::Php, self::Asm, self::X86, self::JavaScript, self::TypeScript, self::React, self::Csharp], true);
+        return in_array($this, [self::Python, self::Html, self::Sql, self::C, self::Cpp, self::Php, self::Asm, self::X86, self::JavaScript, self::TypeScript, self::React, self::Csharp, self::Node], true);
     }
 
     /**
@@ -138,7 +143,7 @@ enum Language: string
     {
         return match ($this) {
             self::Python => 'py',
-            self::JavaScript => 'js',
+            self::JavaScript, self::Node => 'js',
             self::TypeScript => 'ts',
             self::React => 'tsx',
             self::Arduino => 'ino',

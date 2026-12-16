@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Banco de Node (D142)</title></head>
+<body>
+<div id="vivo" style="position:fixed;left:-9999px;width:300px;height:200px"></div>
+<script type="module">
+// El banco de pruebas de Node en la caja (D142): lo abren probar-caja.mjs y probar-cap31.mjs en Chrome, servido por Vite.
+import { runNode, sendToCaja, stopCaja } from '/resources/js/runners/node.js';
+const vivo = document.getElementById('vivo');
+window.correr = (code, options = {}) => {
+    window.vivo = { output: '', errors: [], stopped: null, board: null };
+    return runNode(code, {
+        ...options,
+        container: options.live ? vivo : null,
+        onLive: (out, board, stopped) => { window.vivo.output += out; window.vivo.board = board; window.vivo.stopped ??= stopped; },
+        onLiveError: (text) => window.vivo.errors.push(text),
+        onAnswer: (data) => window.esperando?.(data),
+    });
+};
+window.pedir = (text) => new Promise((resolve) => { window.esperando = (d) => resolve(d.answers); sendToCaja(vivo, 'request', { id: 1, text }); });
+window.parar = () => stopCaja(vivo);
+window.listo = true;
+</script>
+</body></html>

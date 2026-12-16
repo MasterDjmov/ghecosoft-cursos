@@ -79,6 +79,9 @@ class SimulateCourse extends Command
 
     private Course $course;
 
+    /** El curso del que se paga el abono: el mismo, salvo que venga incluido con los demás. */
+    private Course $paidCourse;
+
     private User $teacher;
 
     /** @var array<string, array<string, mixed>> estado y números de cada alumno */
@@ -109,6 +112,7 @@ class SimulateCourse extends Command
         // diario de Gmail (que comparte con producción y con su otra página). Los avisos quedan en la campanita.
         config(['mail.default' => 'array']);
         app('mail.manager')->forgetMailers();
+        config(['services.callmebot.apikey' => null]); // ni un WhatsApp: los cinco alumnos se inscriben de mentira
 
         $course = Course::where('slug', $this->argument('course'))->first();
         $teacher = User::where('role', Role::Admin)->orderBy('id')->first();
@@ -123,6 +127,10 @@ class SimulateCourse extends Command
             return self::FAILURE;
         }
         $this->course = $course;
+        // Un curso incluido con cualquier abono (Git, D143) no se pide: el alumno entra con el abono de otro.
+        $this->paidCourse = $course->included_with_any
+            ? Course::where('is_published', true)->where('included_with_any', false)->orderBy('id')->first() ?? $course
+            : $course;
         $this->teacher = $teacher;
 
         if ($this->option('report')) {
@@ -218,7 +226,7 @@ class SimulateCourse extends Command
 
     private function teacherMorning(): void
     {
-        $requests = EnrollmentRequest::where('course_id', $this->course->id)->where('status', RequestStatus::Pending)
+        $requests = EnrollmentRequest::where('course_id', $this->paidCourse->id)->where('status', RequestStatus::Pending)
             ->whereIn('user_id', $this->simulatedIds())->get();
         foreach ($requests as $request) {
             $this->attempt('aprobar inscripción', function () use ($request) {
@@ -253,12 +261,12 @@ class SimulateCourse extends Command
             // Ya existe (cursó otro curso en una simulación anterior): se inscribe en este.
             if ($existente = User::where('username', $persona['username'])->where('email', $email)->first()) {
                 if ($persona['via'] === 'admin') {
-                    app(StudentAccounts::class)->enroll($existente, $this->course, $this->teacher);
+                    app(StudentAccounts::class)->enroll($existente, $this->paidCourse, $this->teacher);
                     $this->students[$persona['username']]['enrolled_on'] = now();
                     $this->students[$persona['username']]['enrollments']++;
                 } else {
                     $type = $persona['via'] === 'contact' ? RequestType::Contact : RequestType::Receipt;
-                    app(EnrollmentRequester::class)->request($existente, $this->course, $type, $type === RequestType::Receipt ? $this->receipt() : null, 'Hola profe, ahora quiero hacer este curso.');
+                    app(EnrollmentRequester::class)->request($existente, $this->paidCourse, $type, $type === RequestType::Receipt ? $this->receipt() : null, 'Hola profe, ahora quiero hacer este curso.');
                 }
                 $this->students[$persona['username']]['user'] = $existente;
 
@@ -267,7 +275,7 @@ class SimulateCourse extends Command
 
             if ($persona['via'] === 'admin') {
                 // La crea el docente con clave provisoria, ya inscripta; ella la cambia al entrar.
-                $user = app(StudentAccounts::class)->create($data + ['birth_date' => '2000-05-10'], StudentAccounts::temporaryPassword(), $this->teacher, $this->course);
+                $user = app(StudentAccounts::class)->create($data + ['birth_date' => '2000-05-10'], StudentAccounts::temporaryPassword(), $this->teacher, $this->paidCourse);
                 $user->forceFill(['password' => $persona['password'], 'must_change_password' => false])->save();
                 $this->students[$persona['username']]['enrolled_on'] = now();
                 $this->students[$persona['username']]['enrollments']++;
@@ -276,7 +284,7 @@ class SimulateCourse extends Command
                 RateLimiter::clear('register:'.request()->ip());
                 $user = app(CreateNewUser::class)->create($data + ['password' => $persona['password'], 'password_confirmation' => $persona['password'], 'terms' => '1', 'birth_date' => '2000-05-10']);
                 $type = $persona['via'] === 'contact' ? RequestType::Contact : RequestType::Receipt;
-                app(EnrollmentRequester::class)->request($user, $this->course, $type, $type === RequestType::Receipt ? $this->receipt() : null, 'Hola profe, quiero arrancar.');
+                app(EnrollmentRequester::class)->request($user, $this->paidCourse, $type, $type === RequestType::Receipt ? $this->receipt() : null, 'Hola profe, quiero arrancar.');
             }
 
             $user->forceFill(['hero_name' => $persona['hero'], 'birth_date' => '2000-05-10', 'cv_public' => true, 'email_verified_at' => now()])->save();
@@ -295,8 +303,8 @@ class SimulateCourse extends Command
         // Abono vencido: pide la renovación (algunos tardan unos días).
         if (! $access->hasActiveSubscription($user, $this->course)) {
             $state['expired_since'] ??= $day;
-            if ($day - $state['expired_since'] >= $state['persona']['renew_delay'] && ! app(EnrollmentRequester::class)->pending($user, $this->course)) {
-                $this->attempt("renovar ({$username})", fn () => app(EnrollmentRequester::class)->request($user, $this->course, RequestType::Receipt, $this->receipt(), 'Renuevo el abono.'));
+            if ($day - $state['expired_since'] >= $state['persona']['renew_delay'] && ! app(EnrollmentRequester::class)->pending($user, $this->paidCourse)) {
+                $this->attempt("renovar ({$username})", fn () => app(EnrollmentRequester::class)->request($user, $this->paidCourse, RequestType::Receipt, $this->receipt(), 'Renuevo el abono.'));
             }
 
             return;
@@ -570,8 +578,8 @@ class SimulateCourse extends Command
             $user = $state['user'];
             if ($user && ! app(TreeAccess::class)->hasActiveSubscription($user, $this->course)) {
                 $this->attempt('renovación final', function () use ($user) {
-                    $request = app(EnrollmentRequester::class)->pending($user, $this->course)
-                        ?? app(EnrollmentRequester::class)->request($user, $this->course, RequestType::Receipt, $this->receipt(), 'Renuevo para seguir mirando.');
+                    $request = app(EnrollmentRequester::class)->pending($user, $this->paidCourse)
+                        ?? app(EnrollmentRequester::class)->request($user, $this->paidCourse, RequestType::Receipt, $this->receipt(), 'Renuevo para seguir mirando.');
                     app(EnrollmentApprover::class)->approve($request, $this->teacher);
                 });
             }

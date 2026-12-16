@@ -496,6 +496,27 @@ REFS = {
             (r'[Gg]litch', 'el Glitch', ['17601211273450680478'], 'El Glitch es chiquito, como un gato.'),
         ],
     },
+    # La Encuadernadora (D143, docs/historias/git.md). En «Escenas Arcadia (cuenta 2)»: ya están ahí las hojas de Gheco,
+    # Mia y Kira que subió el docente. Las que faltan se hacen con los pedidos de docs/escenas-git.md; los ids van acá.
+    'git': {
+        'project': '16785161260827782111',
+        'region': 'La Encuadernadora',
+        'cierre': 'Imagen solo de dibujo, sin escritura; hojas, libros, etiquetas y sobres con rayitas y manchas de tinta, sin letras, números ni símbolos.',
+        'ambiente': 'en un taller de encuadernación en un sótano de piedra, de noche, con estantes de libros hasta el techo, velas, prensas de madera, carretes de hilo y una mesa grande de trabajo',
+        'ambientes': {
+            '02-entre-varios.md': 'en un taller de encuadernación de piedra con una ventana grande que da a un muelle de madera sobre el agua, de noche, con botes, faroles y un faro a lo lejos',
+        },
+        'chars': [
+            (r'Colof[oó]n', 'Colofón', [], 'Colofón es un tejón en dos patas, bajo (1,30 m) y panzón, como en su hoja: camisa gris abotonada y delantal de cuero hasta las rodillas.'),
+            (r'Gheco|gecko', 'Gheco', ['10886039249749632954'], 'Gheco es un gecko chiquito, que cabe en la palma de una mano, exactamente como en su referencia: mascota FLACA y ALARGADA, aguamarina claro y liso, antiparras de UN SOLO lente redondo y, sobre el otro ojo, un visor holográfico chico rectangular; cola larga y fina.'),
+            (r'\bAda\b', 'Ada', [], 'Ada es una chica de 11 años, chiquita y delgada, con capa CORTA azul petróleo, buzo crema cerrado y los anteojos redondos colgando del cuello.'),
+            (r'\bMia\b', 'Mia', ['10886039249749633172'], ''),
+            (r'\bKira\b', 'Kira', ['2350041792157002902'], ''),
+            (r'\bBron\b', 'Bron', [], 'Bron es un mecánico grandote de 24 años, alto y ancho: el más grande de todos.'),
+            (r'[Pp]olilla', 'la Polilla del Olvido', [], 'La Polilla es gris y peluda, con alas de hojas de papel viejo; melancólica, nunca da miedo.'),
+            (r'Nudo Ciego|criatura enorme hecha de sogas', 'el Nudo Ciego', [], 'El Nudo Ciego son sogas de barco mojadas y enredadas, sin cara.'),
+        ],
+    },
     'react-native': {
         # El Archipiélago de los Espejos (D133, docs/historias/react-native.md). Mismo proyecto que Prismalia: ahí están las
         # hojas de Vex, Gheco, Vatio, Jexa y Elefa. En el camino principal Vex es la de la capa de React con el hueco vacío y

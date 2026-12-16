@@ -869,6 +869,17 @@ class GameItems extends Command
         'react-filamento-del-fundido' => 'Un filamento de foco viejo enroscado en espiral, de cobre, que vuelve a brillar ámbar dentro de una burbuja de vidrio.',
         'react-agua-de-escarcha' => 'Una regadera chiquita de vidrio con agua celeste helada que brilla, con escarcha en el pico.',
         'react-boleto-de-luz' => 'Un boleto de tranvía hecho de luz plateada y celeste, con el borde troquelado y un tranvía dibujado, sin letras ni números.',
+        // Git: la Encuadernadora (D143), lo que dejan sus micro-misiones
+        'git-aguja-de-plata' => 'Una aguja de coser gruesa de plata, con un hilo plateado luminoso enhebrado que dibuja una curva.',
+        'git-cuaderno-secreto' => 'Un cuaderno chiquito de tapas azules gastadas, cerrado con un cordón, con una luz tenue que sale de entre las hojas.',
+        'git-sobre-lacrado' => 'Un sobre de papel grueso cerrado con un sello redondo de lacre rojo, liso, sin dibujo.',
+        'git-hilo-de-cobre' => 'Un carretel de madera con hilo de cobre brillante, con la punta suelta que se enrosca.',
+        'git-aguja-de-la-memoria' => 'Una aguja de oro con una lucecita cálida en el ojo, clavada en un acerico de terciopelo gris con forma de polilla.',
+        'git-papelito-del-puerto' => 'Un papelito azul petróleo doblado en forma de barco, atravesado por un clavo de bronce.',
+        'git-brujula-del-muelle' => 'Una brújula de bronce con soga de barco anudada en la argolla y una aguja de luz cian, sin letras ni números.',
+        'git-sello-del-faro' => 'Un sello de mano con mango de madera y la base de bronce tallada con un faro y sus rayos de luz.',
+        'git-pluma-de-paloma' => 'Una pluma gris perla de paloma, un poco despeinada, atada con una cinta de cartero roja.',
+        'git-senalador-del-nudo' => 'Un señalador de libro tejido con cordones de barco de cuatro colores, terminado en un nudo prolijo y un fleco.',
         // Comunes (sirven en cualquier mundo)
         'pocion-grande' => 'Un frasco grande de vidrio facetado con líquido rojo y dorado luminoso, tapón lacrado.',
         Item::RESPEC => 'Un pergamino enrollado con sello de cera dorado, del que salen flechas de luz que vuelven al centro.',

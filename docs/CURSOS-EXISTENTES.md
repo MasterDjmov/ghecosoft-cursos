@@ -241,3 +241,5 @@ Python es el único lenguaje con "Ejecutar" en el alcance actual. Por bloque del
 | Talleres cortos | 12 Qt, 13 WebAssembly, 14 PostgreSQL, 15 Arduino | uno por taller |
 
 > **2026-12-16:** FullCursos sumó el capítulo `31-Node-Express` (con permiso del docente, escrito desde este proyecto): 14 prácticas de Node, REST, Express, MySQL, bcrypt y JWT, con el repaso de los parciales. Es la base del curso de Node y Express: [NODE-EXPRESS.md](NODE-EXPRESS.md).
+
+> **2026-12-16 (tarde):** también sumó el capítulo `32-Git` (con permiso del docente, que da clases desde ahí): 12 prácticas con el Git de verdad, del primer commit a los tres flujos de trabajo y el repaso del parcial. Cada una arma su lío con `preparar.sh` y dice qué falta con `comprobar.sh`, sin cuenta ni internet. Misma historia que el curso de Git ([GIT.md](GIT.md)).

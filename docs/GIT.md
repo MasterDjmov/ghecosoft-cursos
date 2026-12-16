@@ -118,6 +118,8 @@ Cubre lo que toma la cátedra de Programación IV en «Git en entornos distribui
 
 El probador hace lo mismo en el Git instalado, con repositorios de verdad en una carpeta: los merges de los *pull requests* y los parches dan los mismos hashes. Encontró dos diferencias más, corregidas: `origin/HEAD` no acompañaba a `origin/main`, y `git fetch --all` no decía de dónde traía.
 
+**En FullCursos** (2026-12-16): el capítulo `32-Git` es el resumen para dar clases en la compu, con el Git de verdad: 12 prácticas con el mismo orden, la misma historia y el repaso del parcial. Si cambia un tema acá, revisarlo también allá.
+
 ## 10. Antes de activarlo
 
 El curso se sube con `scripts/deploy.sh --cursos` como **Próximamente** y sin publicar. **No se activa hasta tener las escenas** (docente, 2026-12-16). Al activarlo, además de publicarlo en *Admin → Cursos*, hay que pasar `proximamente` a `no` en `cursos/git/00-curso.md`: si no, la próxima importación lo vuelve a poner en Próximamente.

@@ -15,7 +15,7 @@ class CodeFiles
         'java' => 'java', 'csharp' => 'csharp', 'cs' => 'csharp', 'php' => 'php', 'blade' => 'php', 'python' => 'python', 'py' => 'python',
         'html' => 'html', 'xml' => 'html', 'svg' => 'html', 'css' => 'css', 'sql' => 'sql',
         'js' => 'javascript', 'javascript' => 'javascript', 'json' => 'javascript', 'ts' => 'typescript', 'typescript' => 'typescript',
-        'tsx' => 'react', 'jsx' => 'react',
+        'tsx' => 'react', 'jsx' => 'react', 'node' => 'javascript',
     ];
 
     /** Por la extensión del nombre, cuando el bloque no dice su lenguaje. */
@@ -77,6 +77,14 @@ class CodeFiles
         // Lo que viene después del último bloque, debajo de su solapa.
         $files[array_key_last($files)]['after'] = self::note($prose);
 
+        // Node (D142): un proyecto entero (index.js, sus módulos, pedidos.http…) corre junto: se enciende index.js, o el primer .js.
+        if ($language === 'node') {
+            $scripts = array_filter(array_column($files, 'name'), fn ($file) => (bool) preg_match('/\.m?js$/', $file));
+            $main = array_search('index.js', $scripts, true);
+
+            return ['files' => $files, 'run' => $main !== false ? $main : array_key_first($scripts)];
+        }
+
         $runnable = array_keys(array_filter($files, fn ($f) => $f['language'] === (self::EDITOR[$language] ?? $language)));
 
         return ['files' => $files, 'run' => count($runnable) === 1 ? $runnable[0] : null];
@@ -137,12 +145,12 @@ class CodeFiles
         // Sin nombre ni lenguaje: el primero es el programa; uno más abajo, lo que se escribe en la terminal.
         $shell = in_array($blockLanguage, self::SHELL, true) || ($blockLanguage === '' && $label === null && $previous !== []);
         if ($blockLanguage === '' && $label === null && $previous === []) {
-            $editor = $language;
+            $editor = self::EDITOR[$language] ?? $language;
         }
 
         $label ??= match (true) {
             $shell => 'terminal',
-            $editor === $language => "{$name}.{$extension}",
+            $editor === (self::EDITOR[$language] ?? $language) => "{$name}.{$extension}",
             $blockLanguage !== '' => "{$name}.{$blockLanguage}",
             default => 'texto',
         };

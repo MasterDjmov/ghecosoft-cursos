@@ -2212,6 +2212,62 @@ La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágen
 - **Primera aparición:** Inglés · Primaria, episodio 2.
 - **Imágenes:** las dos formas, de cuerpo entero.
 
+## La Central (Node y Express)
+
+Historia en [node.md](node.md). La ciudad de abajo de la Feria: miles de cables, pasillos de cobre y un tablero del tamaño de una plaza. Protagonista: **Nima**, en su etapa 2.
+
+### Nima, operadora de la Central
+- **Curso y rol:** Node y Express, la Central. Protagonista, en su segunda etapa ([LINEA-DE-TIEMPO.md](LINEA-DE-TIEMPO.md)).
+- **Edad y sexo:** 20, mujer.
+- **Altura y contextura:** alta (1,72 m), atlética, hombros de arquera.
+- **Rasgos:** los de siempre: piel morena, **ojos color ámbar**, **trenza alta negra** con el hilo amarillo y la cicatriz chica en la ceja izquierda. La mirada es más tranquila.
+- **Ropa:** **chaqueta técnica negra, opaca y cerrada hasta el cuello**, con líneas de neón amarillo en las costuras; pantalón cargo oscuro y botas altas con suela de luz. Cinturón con fichas de cable.
+- **Objeto:** los **auriculares de bronce** que le presta Telma (lo que gana en esta etapa). Conserva el arco, plegado a la espalda, y la brújula del Valle.
+- **Color:** amarillo sobre negro, con reflejos verdes de la Central.
+- **Personalidad:** sigue siendo rápida, pero ahora escucha antes de tirar.
+- **Frase:** «Central, buenas noches. Atiende Nima.»
+- **Primera aparición:** Node y Express, Clase 0.
+
+### Telma
+- **Rol:** la **Operadora**, líder de la Central y mentora del curso de Node y Express. Contesta, desde antes de que hubiera Feria, todo lo que se pide arriba.
+- **Qué animal es:** un **pulpo** enorme.
+- **Edad y sexo:** no lo dice; femenina.
+- **Altura y contextura:** sentada, ocupa lo que un escritorio grande; **ocho brazos** largos, siempre en ocho cosas distintas.
+- **Rasgos:** piel del **color del cobre viejo**, con vetas verde óxido; **ventosas que brillan en verde**; ojos grandes, dorados, de pupila horizontal, con ojeras.
+- **Ropa:** un chaleco de operadora verde botella, abotonado, con un reloj de bolsillo.
+- **Objeto:** sus **auriculares de bronce** y el cuaderno donde anota cada llamada.
+- **Color:** cobre y verde.
+- **Personalidad:** seca, justa, agotada; se le nota el cariño cuando cree que nadie mira.
+- **Le gusta:** que una línea quede en silencio porque ya está todo contestado; el mate.
+- **Defecto o miedo:** no pide ayuda. Cuando por fin la necesitó, construyó una máquina que solo sabía decir que sí.
+- **Frase:** «Del otro lado siempre hay alguien esperando.»
+- **Cómo habla:** en frases cortas, mientras hace otras siete cosas.
+- **Relaciones:** mentora de Nima; construyó al Contestador; a Rulo lo crio entre cables.
+- **Primera aparición:** Node y Express, Clase 0.
+
+### Rulo
+- **Rol:** el chico de los cables. Lleva las tiras de papel de un pasillo a otro.
+- **Edad y sexo:** 13, varón.
+- **Altura y contextura:** 1,50 m, flaquito y rápido.
+- **Rasgos:** **rulos castaños** que se le escapan de la gorra, pecas, una curita en la rodilla del overol.
+- **Ropa:** overol verde con bolsillos, remera de mangas largas, gorra y zapatillas.
+- **Objeto:** un **rollo de cable** al hombro.
+- **Personalidad:** curioso, charlatán, sentimental con los faroles rotos. Se perdía siempre, hasta que dibujó el mapa.
+- **Frase:** «Preguntar bien es un acto de cariño.»
+- **Relaciones:** lo crio Telma; se hace amigo del Contestador.
+- **Primera aparición:** Node y Express, R01-N01.
+
+### El Contestador
+- **Rol:** el jefe de R01 de Node (R01-N06). La máquina que Telma construyó para que la ayudara y que aprendió **una sola respuesta**.
+- **Qué error representa:** contestar **200 a todo**, aunque haya salido mal.
+- **Qué es:** una **caja de metal gris** con un **parlante por boca**, dos bracitos de alambre y una sola **luz verde**. En la pelea crece con los cables de tres pasillos, como alas, y tiene cien luces. Vencido, es del tamaño de un velador, con una lucecita de cada color. **Nada de miedo.**
+- **Color:** gris y verde; al final, de todos los colores.
+- **Personalidad:** servicial hasta el desastre. Cree que si dice que no, no lo van a llamar más.
+- **Frase:** «¡Todo perfecto!»
+- **Cómo habla:** con voz de lata, siempre contento. Después aprende otras palabras, y «creado» es su preferida.
+- **Cómo se lo vence:** enseñándole a decir que no, con el número justo: 404, 400, 201, 204 y 405.
+- **Primera aparición:** Node y Express, R01-N05 (su voz, desde R01-N01).
+
 ---
 
 ## 4. Los líderes de los otros mundos (se completan con cada curso)
@@ -2227,6 +2283,7 @@ La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágen
 | **Arcadia** | Ciudad Arcadia (Videojuegos) | la maquinista, rodete rojizo, mono mostaza y el cubo que brilla; ficha completa arriba |
 | **Jexa** | Prismalia (React) | la Medusa de Neón, campana violeta de borde cian; ficha completa arriba |
 | **Reacta** | el Archipiélago de los Espejos (React Native) | la Tejedora de Espejos, araña de cristal celeste; ficha completa arriba |
+| **Telma** | la Central (Node y Express) | la Operadora, un pulpo color cobre con ventosas verdes y auriculares de bronce; ficha completa arriba |
 | **Colofón** | la Encuadernadora (Git) | el encuadernador, un tejón de lentes redondos con su aguja de plata; ficha completa arriba |
 
 ## 5. Para el alumno: la Gran Enciclopedia

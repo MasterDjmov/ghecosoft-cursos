@@ -1,6 +1,6 @@
-# Node y Express (D142) — fase 0 hecha, a probar
+# Node y Express (D142) — fases 0 y 1 hechas, a probar
 
-Pedido del docente (2026-12-16): un curso aparte de **Node y Express, con REST, MySQL, bcrypt y JWT**. Es lo que más falta para cubrir Programación IV de la UTN (la carpeta `4to UTN`, que es solo lectura), y ningún curso de la plataforma lo enseña. **La fase 0 está hecha y a probar** (§ 7): el motor y *Herramientas → La Central*. Falta tu OK para la fase 1.
+Pedido del docente (2026-12-16): un curso aparte de **Node y Express, con REST, MySQL, bcrypt y JWT**. Es lo que más falta para cubrir Programación IV de la UTN (la carpeta `4to UTN`, que es solo lectura), y ningún curso de la plataforma lo enseña. **Las fases 0 y 1 están hechas y a probar:** el motor y *Herramientas → La Central* (§ 7), y la Clase 0 con R01 (§ 8). Falta tu OK para la fase 2.
 
 > **Material base (2026-12-16):** el capítulo `31-Node-Express` de FullCursos, creado a pedido del docente para preparar a un alumno mientras tanto. Tiene 14 prácticas probadas con MariaDB y MySQL 8.4 (Node, REST, Express, MySQL, validaciones, bcrypt, JWT, roles, la API completa, la sesión en React y el repaso de los parciales). Este curso parte de ahí. Dos cosas para no olvidar: `mysql2` con MySQL 8 pide `allowPublicKeyRetrieval` en localhost, y 403 (no 401) para quien no es administrador, avisando que la cátedra contesta 401.
 
@@ -8,7 +8,7 @@ Pedido del docente (2026-12-16): un curso aparte de **Node y Express, con REST, 
 
 El otro lado de React: la API a la que le pide los datos. El alumno sale sabiendo hacer, de punta a punta, la API de productos de la cátedra: rutas, base de datos, validaciones, claves con bcrypt, JWT y roles. Con la Senda del Almacén de los Faroles (S05 de React), tiene los dos lados del mismo pase.
 
-**Requisitos entre cursos (D126):** JavaScript (hasta promesas y `async`/`await`). Se recomienda PHP R05 (REST) o SQL, pero no se pide: lo necesario se explica.
+**Requisitos entre cursos (D126):** ninguno obligatorio por ahora (§ 8). Se recomienda JavaScript (hasta promesas y `async`/`await`). Se recomienda PHP R05 (REST) o SQL, pero no se pide: lo necesario se explica.
 
 ## 2. Cómo corre, sin ejecutar nada en el servidor
 
@@ -98,4 +98,26 @@ El docente dio el OK para arrancar (2026-12-16) y se tomaron las cuatro recomend
 - No hay `require`, `http.request`, WebSocket, procesos ni firmas con par de llaves (RS256).
 - El `.env` se lee solo; en la compu hace falta `--env-file=.env`.
 
-**Para la fase 1:** las micro-misiones se comprueban comparando la salida (la consola y los pedidos con su respuesta), que ya funciona. Falta el formato en el importador (los archivos del proyecto y los pedidos de cada consigna) y que el tablero marque renglón por renglón.
+## 8. La fase 1, hecha (a probar)
+
+**El contenido**, en [cursos/node/](../cursos/node/): la Clase 0 (7 micro-misiones, con los Requisitos de Node, VS Code y MySQL en Windows y Linux) y **R01 · HTTP y REST** (5 nodos y el jefe, 29 micro-misiones). La historia, en [historias/node.md](historias/node.md).
+
+| Nodo | Qué se ve |
+|---|---|
+| R00-N01 | Node y el navegador, módulos, `package.json`, `await readFile`, `.env`, el primer servidor |
+| R01-N01 | pedido y respuesta, las partes de una URL, `.http`, `req.method`, `Content-Type`, contestar siempre |
+| R01-N02 | los cinco verbos, el cuerpo, PUT o PATCH, seguro e idempotente |
+| R01-N03 | 404, 201, 204, 400, 401, 403, 405, 409 y 500; `try` y `catch` |
+| R01-N04 | recursos y rutas, ruta, query y cuerpo, JSON y XML, la tabla intermedia |
+| R01-N05 | las seis restricciones (cuatro, funcionando en un servidor), beneficios y costos, y un verdadero o falso como el del examen |
+| R01-N06 | jefe, el Contestador: una API entera, en cuatro fases sobre el mismo servidor |
+
+**Cómo es una micro-misión:** un proyecto chico. El alumno escribe un archivo (casi siempre `index.js`; en siete, `pedidos.http` o `package.json`), ve los otros y los pedidos que le van a mandar, y al ejecutar sale cada pedido con su respuesta, comparada renglón por renglón. Formato: [FORMATO-CURSO.md](FORMATO-CURSO.md), **Node**.
+
+**Con qué se probó:** `node scripts/node-micro/probar-curso.mjs cursos/node` (36 soluciones y 6 ejemplos; ningún código inicial las resuelve), `probar-nodo.mjs` (un nodo entero en Chrome, en la plataforma) y `NodeCourseTest`.
+
+**Decidido al escribirla:**
+- R01 usa `node:http`, **sin Express**: es como trabaja el capítulo 31, y al llegar a R02 se entiende qué le ahorra.
+- JavaScript **se recomienda y no se exige**: quien cursa Programación IV en la UTN puede entrar directo. Si preferís exigirlo, es un renglón (`requiere: javascript:…`) en `00-curso.md`.
+
+**Falta:** imágenes, héroe jugable, ítems y mapa (fase 5). Todavía no está en `deploy.sh --cursos`.

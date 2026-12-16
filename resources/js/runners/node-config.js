@@ -1,6 +1,6 @@
 // El Node de la caja (D142): los módulos que el alumno puede importar. Lo arma scripts/build-node-toolchain.mjs en
 // public/toolchains/node/ (lo corre deploy.sh). Al cambiar un módulo o su versión, subir NODE_VERSION.
-export const NODE_VERSION = '1';
+export const NODE_VERSION = '2';
 export const NODE_BASE = '/toolchains/node';
 
 /** Los módulos de Node: se importan con «node:» o sin él. El valor, su archivo en resources/node-caja/node/. */

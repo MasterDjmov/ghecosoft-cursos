@@ -98,10 +98,14 @@ class CourseFileParser
         'ruta' => 'route',
         // React Native (D133, fase 3): con Expo Router, qué pantalla de app/ es el código del editor (app/(tabs)/index.tsx).
         'pantalla' => 'main',
+        // Node (D142): qué archivo del proyecto es el código del editor (index.js si no se dice; puede ser pedidos.http) y
+        // los pedidos que se le mandan al servidor, escritos como un archivo .http.
+        'archivo' => 'main',
+        'pedidos' => 'requests',
     ];
 
     /** Columnas que guardan código: se toma el contenido del primer bloque ``` si lo hay. */
-    private const CODE_FIELDS = ['example_code', 'sample_input', 'checks', 'expected_output', 'starter_code', 'reference_solution', 'solution', 'page', 'events', 'state', 'storage', 'tsconfig', 'route', 'main'];
+    private const CODE_FIELDS = ['example_code', 'sample_input', 'checks', 'expected_output', 'starter_code', 'reference_solution', 'solution', 'page', 'events', 'state', 'storage', 'tsconfig', 'route', 'main', 'requests'];
 
     private const SEPARATOR = '\s*[·:–—-]\s*';
 

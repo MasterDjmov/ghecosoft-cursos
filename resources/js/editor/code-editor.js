@@ -103,7 +103,7 @@ const x86fasm = StreamLanguage.define({
 });
 
 // C, C++ y Arduino comparten resaltado; los demás lenguajes se ven sin colores por ahora.
-const LANGUAGES = { python: () => python(), c: () => cpp(), cpp: () => cpp(), arduino: () => cpp(), java: () => java(), csharp: () => java(), php: () => php(), html: () => html(), css: () => css(), sql: () => sql(), asm: () => asm8086, x86: () => x86fasm, javascript: () => javascript(), typescript: () => javascript({ typescript: true }), react: () => javascript({ typescript: true, jsx: true }) };
+const LANGUAGES = { python: () => python(), c: () => cpp(), cpp: () => cpp(), arduino: () => cpp(), java: () => java(), csharp: () => java(), php: () => php(), html: () => html(), css: () => css(), sql: () => sql(), asm: () => asm8086, x86: () => x86fasm, javascript: () => javascript(), node: () => javascript(), typescript: () => javascript({ typescript: true }), react: () => javascript({ typescript: true, jsx: true }) };
 
 // La línea que se ejecuta ahora (el paso a paso del tablero del Gólem, D110).
 const setActiveLine = StateEffect.define();
@@ -164,6 +164,9 @@ export function createEditor(parent, { doc, language = 'python', readOnly = fals
 
     return {
         view,
+        getDoc() {
+            return view.state.doc.toString();
+        },
         setDoc(text) {
             view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
         },

@@ -254,6 +254,8 @@
         if (!nodeRequests || dead) return;
         // Que el servidor llegue a escuchar (app.listen avisa un momento después).
         await advance(Infinity, () => nodeServers().length > 0 || now > 10000);
+        // Puede haber más de un servidor (un intermediario en el 3001): se espera a que escuchen todos.
+        await advance(now + 1);
         for (const request of N.leerPedidos(CONFIG.node.requests)) {
             if (dead) return;
             if (output && request.method && !output.endsWith('\n\n')) write('');

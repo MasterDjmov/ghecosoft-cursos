@@ -6,7 +6,7 @@
     $canWhere = $withSolution && $helper->whereLines($step) !== [];
     $canLine = $withSolution && $helper->changedLines($step) !== [];
     // Comparar renglón por renglón solo tiene sentido con una salida de texto (no el Gólem, ni el inspector de HTML o JS).
-    $canCompare = filled($step->expected_output) && blank($step->checks)
+    $canCompare = filled($step->expected_output) && (blank($step->checks) || $stepLanguage === \App\Enums\Language::Node)
         && ! in_array($stepLanguage, [\App\Enums\Language::Asm, \App\Enums\Language::X86, \App\Enums\Language::Html], true);
     $state = $canLine ? $helper->state(auth()->user(), $step) : ['lines' => [], 'solution' => null];
     // Los pasos van numerados en el orden en que aparecen.

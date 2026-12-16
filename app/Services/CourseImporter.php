@@ -193,9 +193,16 @@ class CourseImporter
                     $this->report->error("{$step['where']}: la micro-misión {$step['code']} no tiene «Salida esperada»: sin ella no se puede comprobar sola.");
                 }
                 // JavaScript (D115): los eventos y lo guardado al empezar, en renglones que la caja entienda.
-                if (in_array($courseLanguage, [Language::JavaScript, Language::TypeScript, Language::React], true)) {
+                if (in_array($courseLanguage, [Language::JavaScript, Language::TypeScript, Language::React, Language::Node], true)) {
                     foreach (JsMission::problems($step['fields']) as $problem) {
                         $this->report->error("{$step['where']}: la micro-misión {$step['code']} {$problem}.");
+                    }
+                }
+                // Node (D142): sin pedidos ni consola no hay nada que comparar; y si se escribe otro archivo, hace falta el que se enciende.
+                if ($courseLanguage === Language::Node) {
+                    $file = trim((string) ($step['fields']['main'] ?? '')) ?: 'index.js';
+                    if ($file !== 'index.js' && ! isset(JsMission::files((string) ($step['fields']['files'] ?? ''))['index.js'])) {
+                        $this->report->error("{$step['where']}: en la micro-misión {$step['code']} se escribe «{$file}», pero falta «index.js» (el que se enciende) en «Archivos».");
                     }
                 }
                 // Juegos (D126): la prueba del robot de Arcadia, en renglones que entienda.
@@ -609,7 +616,7 @@ class CourseImporter
                 $fields['expected_output'] = GitState::expected((string) ($fields['checks'] ?? ''));
             }
             // JavaScript (D115): la página, los eventos, el Estado y lo guardado viajan juntos (JSON) en `checks`.
-            if (in_array($this->course->language, [Language::JavaScript, Language::TypeScript, Language::React], true)) {
+            if (in_array($this->course->language, [Language::JavaScript, Language::TypeScript, Language::React, Language::Node], true)) {
                 $fields['checks'] = JsMission::encode($fields);
             }
             // Juegos (D126): los eventos y lo que se mira al final viajan juntos (JSON) en `checks`.
@@ -670,6 +677,10 @@ class CourseImporter
         $language = $fence ? Language::tryFrom($fence) : null;
         // D139: los bloques de x86 también se escriben ```asm (es su extensión): son del curso, no del 8086.
         if ($language === Language::Asm && $this->course->language === Language::X86) {
+            return null;
+        }
+        // D142: el código de Node se escribe en bloques ```javascript: corre en Node, no en la Feria.
+        if ($language === Language::JavaScript && $this->course->language === Language::Node) {
             return null;
         }
 

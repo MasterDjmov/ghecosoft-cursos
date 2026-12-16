@@ -32,9 +32,9 @@
         </div>
     </div>
 
-    {{-- Los otros archivos de la consigna (módulos que el código importa): se leen, no se cambian. --}}
+    {{-- Los otros archivos de la consigna (módulos que el código importa; en Node, también los pedidos): se leen, no se cambian. --}}
     <template x-for="(source, file) in jsFiles" :key="file">
-        <details class="border-b border-outline/60 px-3 py-2 text-xs" data-test="js-file">
+        <details class="border-b border-outline/60 px-3 py-2 text-xs" data-test="js-file" x-bind:open="jsNode && file.endsWith('.http')">
             <summary class="cursor-pointer font-mono text-ink"><span x-text="file"></span> <span class="text-ink-muted">· <span x-text="jsFileHint(file)"></span></span></summary>
             <pre class="mt-2 max-h-64 overflow-auto rounded bg-surface-lowest p-2 font-mono text-ink" x-text="source"></pre>
         </details>
@@ -111,7 +111,7 @@
                     <p class="font-mono text-ink"><span x-text="(jsBoard.clock / 1000).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 3 })"></span> s</p>
                     <p class="mt-0.5 text-ink-muted"><span x-text="jsBoard.fired"></span> temporizadores disparados · <span x-text="jsBoard.timers"></span> esperando</p>
                 </section>
-                <section class="rounded-md border border-outline/60 p-2.5">
+                <section class="rounded-md border border-outline/60 p-2.5" x-show="! jsNode">
                     <h4 class="tech-label mb-1.5 flex items-center gap-1"><flux:icon name="cake" variant="micro" /> Cookies</h4>
                     <p class="text-ink-muted" x-show="! jsBoard.cookies.length">(ninguna)</p>
                     <template x-for="c in jsBoard.cookies" :key="c.name">
@@ -123,7 +123,7 @@
                     </template>
                 </section>
                 @foreach (['local' => 'localStorage', 'session' => 'sessionStorage'] as $key => $label)
-                    <section class="rounded-md border border-outline/60 p-2.5">
+                    <section class="rounded-md border border-outline/60 p-2.5" x-show="! jsNode">
                         <h4 class="tech-label mb-1.5 flex items-center gap-1"><flux:icon name="archive-box" variant="micro" /> {{ $label }}</h4>
                         <p class="text-ink-muted" x-show="! jsBoard.{{ $key }}.length">(vacío)</p>
                         <template x-for="[k, v] in jsBoard.{{ $key }}" :key="k">
@@ -132,8 +132,8 @@
                     </section>
                 @endforeach
                 <section class="rounded-md border border-outline/60 p-2.5 sm:col-span-2">
-                    <h4 class="tech-label mb-1.5 flex items-center gap-1"><flux:icon name="paper-airplane" variant="micro" /> Pedidos al Puerto (fetch)</h4>
-                    <p class="text-ink-muted" x-show="! jsBoard.requests.length">(ninguno) · Probá <code class="font-mono">fetch('/puerto/hola')</code></p>
+                    <h4 class="tech-label mb-1.5 flex items-center gap-1"><flux:icon name="paper-airplane" variant="micro" /> <span x-text="jsNode ? 'Pedidos que atendió tu servidor' : 'Pedidos al Puerto (fetch)'">Pedidos al Puerto (fetch)</span></h4>
+                    <p class="text-ink-muted" x-show="! jsBoard.requests.length">(ninguno)<span x-show="! jsNode"> · Probá <code class="font-mono">fetch('/puerto/hola')</code></span></p>
                     <template x-for="(r, i) in jsBoard.requests" :key="'r' + i">
                         <p class="font-mono text-ink">
                             <span class="text-ink-muted" x-text="(r.sent / 1000).toLocaleString('es-AR') + ' s'"></span>
@@ -142,6 +142,11 @@
                             <span class="text-ink-muted" x-show="r.ms !== null" x-text="'(tardó ' + r.ms + ' ms)'"></span>
                         </p>
                     </template>
+                </section>
+                {{-- Node (D142): la base, si el programa la usa. --}}
+                <section class="rounded-md border border-outline/60 p-2.5 sm:col-span-2" x-show="jsBoard.node?.tables.length || jsBoard.node?.queries.length" data-test="js-node-base">
+                    <h4 class="tech-label mb-1.5 flex items-center gap-1"><flux:icon name="circle-stack" variant="micro" /> La base</h4>
+                    <x-node-base board="jsBoard" />
                 </section>
                 <section class="rounded-md border border-outline/60 p-2.5 sm:col-span-2" x-show="jsBoard.notices.length">
                     <h4 class="tech-label mb-1.5 flex items-center gap-1"><flux:icon name="bell" variant="micro" /> Avisos</h4>

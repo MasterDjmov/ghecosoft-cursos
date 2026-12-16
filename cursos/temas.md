@@ -263,6 +263,13 @@ alcance: compartido
 - rn.nativo · Lo propio del celular · animaciones, gestos, vibrar, voz, permisos, cámara, ubicación, avisos
 - rn.publicar · Probar y publicar · Testing Library de React Native, EAS
 
+## node · Node.js
+alcance: compartido
+
+- node.basico · Node · JavaScript fuera del navegador, process, configuración con .env, el módulo http
+- node.npm · npm y package.json · la ficha del proyecto, dependencias, scripts
+- node.archivos · Archivos con Node · fs/promises, leer y escribir con await
+
 ## web · Desarrollo web del lado del servidor
 alcance: compartido
 

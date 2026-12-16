@@ -34,7 +34,7 @@
     $isHtml = $language === 'html';
     // Un ejemplo de varios archivos (`dado.h` + su bloque, `dado.c`…): una solapa por archivo (D116). Se ejecuta solo si
     // hay un único archivo del lenguaje del curso (los otros son tablas, configuración o la terminal).
-    $fenced = $files && ! $isHtml && ! in_array($language, ['asm', 'x86'], true) ? \App\Support\CodeFiles::split((string) $code, $language, $name, $extension) : null;
+    $fenced = $files && ! $isHtml && ! in_array($language, ['asm', 'x86'], true) ? \App\Support\CodeFiles::split((string) $code, $language, $language === 'node' ? 'index' : $name, $extension) : null;
     if ($fenced) {
         $canRun = $canRun && $fenced['run'] !== null;
         $fenced['files'] = array_map(fn ($f) => [
@@ -44,9 +44,11 @@
     // JavaScript (D115): la consigna de una micro-misión de página trae su HTML, los eventos y qué revisar (JSON en `checks`).
     // TypeScript (D115, fase 5) corre en la misma caja, después del compilador: comparte la consigna y el tablero.
     // React (D132): la misma caja y el mismo compilador; siempre tiene página (el <div id="root"> donde se dibuja).
-    $isJs = in_array($language, ['javascript', 'typescript', 'react'], true);
+    // Node (D142): también en la caja; en lugar de una página, los pedidos que se le mandan al servidor y lo que contesta.
+    $isJs = in_array($language, ['javascript', 'typescript', 'react', 'node'], true);
     $jsMission = $isJs && filled($checks) ? (json_decode((string) $checks, true) ?: ['checks' => (string) $checks]) : [];
-    $jsHasPage = $isJs && ($language === 'react' || filled($jsMission['page'] ?? null) || str_starts_with(ltrim((string) $code), '<'));
+    $jsHasPage = $isJs && $language !== 'node' && ($language === 'react' || filled($jsMission['page'] ?? null) || str_starts_with(ltrim((string) $code), '<'));
+    $nodeFile = $language === 'node' ? ($jsMission['main'] ?? ($files ? null : 'index.js')) : null;
     // D126: un programa de C que incluye SDL3 es un juego (se juega en un lienzo). En una micro-misión, `checks` trae
     // la prueba del robot de Arcadia (App\Support\GameMission: los eventos y qué revisar) y aparece «Comprobar».
     $game = $game || ($language === 'c' && str_contains((string) $code, '<SDL3/'));
@@ -76,7 +78,7 @@
                 <span class="size-2.5 rounded-full bg-[#10b981]/70"></span>
             </span>
             <flux:icon name="document-text" variant="micro" class="shrink-0 text-ink-muted" />
-            <span class="min-w-0 truncate font-mono text-xs text-ink" @if ($fenced) x-text="files[fileTab]?.split('/').pop() ?? '{{ $name }}.{{ $extension }}'" @endif>{{ $name }}.{{ $extension }}</span>
+            <span class="min-w-0 truncate font-mono text-xs text-ink" @if ($fenced) x-text="files[fileTab]?.split('/').pop() ?? '{{ $name }}.{{ $extension }}'" @endif>{{ $nodeFile ?? $name.'.'.$extension }}</span>
             @unless ($fenced)
                 <span class="tech-label hidden shrink-0 sm:inline">{{ $languageLabel }}</span>
             @endunless

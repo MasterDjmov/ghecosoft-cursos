@@ -113,11 +113,11 @@ export function cliente() {
             const port = Number(target.port || 80);
             let answer;
             try {
-                answer = await pedir({ port, method, path, headers: [['User-Agent', 'pedidos'], ['Accept', '*/*'], ...headers], body: body || null });
+                answer = await pedir({ port, method, path, headers: [...[['User-Agent', 'pedidos'], ['Accept', '*/*']].filter(([name]) => !headers.some(([given]) => given.toLowerCase() === name.toLowerCase())), ...headers], body: body || null });
             } catch (error) {
                 if (error.code !== 'ECONNREFUSED') return { text: `${notes}✗ ${error.message}`, error: true };
                 const open = ports();
-                return { text: `${notes}✗ No hay ningún servidor en el puerto ${port}${open.length ? ` (el tuyo está en el ${open.join(', ')})` : ': ¿llamaste a app.listen(3000)?'}`, error: true };
+                return { text: `${notes}✗ No hay ningún servidor en el puerto ${port}${open.length ? ` (el tuyo está en el ${open.join(', ')})` : ': ¿llamaste a listen(3000)?'}`, error: true };
             }
             const type = answer.headers.find(([key]) => key.toLowerCase() === 'content-type')?.[1] ?? '';
             const raw = answer.body.toString('utf8');

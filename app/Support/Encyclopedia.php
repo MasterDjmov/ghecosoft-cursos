@@ -32,7 +32,7 @@ class Encyclopedia
         'Personalidad', 'Le gusta', 'Defecto o miedo', 'Objeto', 'Frase', 'Cómo habla', 'Relaciones'];
 
     /** El lenguaje que dice entre paréntesis la sección de cada mundo. */
-    private const WORLDS = ['Python' => 'python', 'C' => 'c', 'C++' => 'cpp', 'HTML y CSS' => 'html', 'Java' => 'java', 'PHP' => 'php', 'Ensamblador 8086' => 'asm', 'Ensamblador 32/64' => 'x86', 'Git' => 'git', 'C#' => 'csharp',
+    private const WORLDS = ['Python' => 'python', 'C' => 'c', 'C++' => 'cpp', 'HTML y CSS' => 'html', 'Java' => 'java', 'PHP' => 'php', 'Ensamblador 8086' => 'asm', 'Ensamblador 32/64' => 'x86', 'Git' => 'git', 'Node y Express' => 'node', 'C#' => 'csharp',
         'JavaScript y TypeScript' => 'javascript', 'JavaScript' => 'javascript', 'TypeScript' => 'typescript',
         'Videojuegos' => 'videojuegos', 'React' => 'react', 'React Native' => 'react-native'];
 

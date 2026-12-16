@@ -43,6 +43,13 @@ FullCursos (cap. 28) ya cuenta el camino: «La Forja» (32 bits), «Supernova» 
 | 1 · La androide sin terminar | React (Prismalia) | androide de vitral con líneas de neón y chaqueta técnica cerrada; se completa rama por rama (6 aspectos: de la cabeza sola a completa, con capa de neón); **un hueco en el pecho** con forma de celular | propuesta ([react.md](react.md)) |
 | 2 · Vex completa | React Native (el Archipiélago de los Espejos) | el **espejo de bolsillo**, un celular, entra en el hueco y la completa; capa moderna, neón y pantalla en el pecho: la Android del elenco | propuesta |
 
+### Nima, la que pide y la que contesta
+
+| Etapa | Curso | Cómo es | Estado |
+|---|---|---|---|
+| 1 · Arquera de la Feria | JavaScript (la Feria de las Luces) | 17 años, chaqueta de cuero negro con costuras amarillas y el arco; aprende a soltar una flecha y a esperar | hecha |
+| 2 · Operadora de la Central | Node y Express (la Central) | 20 años, chaqueta técnica negra con líneas de neón amarillo; **gana los auriculares de bronce** de Telma; el arco, plegado a la espalda | historia y ficha escritas ([node.md](node.md)); imágenes pendientes |
+
 ### Los demás héroes (por ahora, una sola etapa)
 
 | Héroe | Curso | Adónde podría ir (ideas, sin decidir) |
@@ -53,7 +60,6 @@ FullCursos (cap. 28) ya cuenta el camino: «La Forja» (32 bits), «Supernova» 
 | Iris | HTML y CSS | — |
 | Nilo | PHP | Laravel (el Puerto crece) |
 | Ceci | C# | — |
-| Nima | JavaScript | — |
 | Rigel | TypeScript | — |
 | Ada | Crónicas en Inglés | ya crece dentro de su curso: 11 años en Primaria, 15 en Secundaria |
 

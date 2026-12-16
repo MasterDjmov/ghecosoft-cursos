@@ -28,6 +28,12 @@ namespace App\Support;
  *                        app/(tabs)/index.tsx); sin esto, app/index.tsx. En «Archivos», las otras pantallas van con su
  *                        carpeta: app/_layout.tsx, app/gema/[id].tsx, app/(tabs)/_layout.tsx, app/+not-found.tsx
  *
+ *   Node (D142): «Archivos» acepta también `.json`, `.sql`, `.txt`, `.xml`, `.env` y `.http`, con su carpeta (`rutas/productos.js`);
+ *   #### Archivo         qué archivo del proyecto escribe el alumno (por ejemplo `pedidos.http` o `rutas/productos.js`); sin
+ *                        esto, `index.js`. Si es otro, el que se enciende es el `index.js` de «Archivos»
+ *   #### Pedidos         lo que se le pide al servidor, en orden, como un archivo .http (`GET /productos`…). Cada pedido sale
+ *                        en la salida con lo que contestó; `# @cabeceras Location` suma esas cabeceras
+ *
  * La «Salida esperada» es la consola y, si hay Estado, el bloque «── Estado ──» debajo (lo escribe
  * scripts/js-micro/probar.mjs --fill corriendo la solución, nunca a mano).
  */
@@ -51,7 +57,10 @@ class JsMission
             // React (D132): la ruta donde empieza React Router (`#### Ruta`, por ejemplo /libros/3).
             'route' => self::text($fields['route'] ?? null),
             // React Native con Expo Router (D133): el archivo de app/ que es el código del editor.
+            // Node (D142): el archivo del proyecto que escribe el alumno.
             'main' => self::text($fields['main'] ?? null),
+            // Node (D142): los pedidos que se le mandan al servidor.
+            'requests' => self::text($fields['requests'] ?? null),
         ], fn ($value) => $value !== null && $value !== [] && $value !== '');
 
         return $mission ? json_encode($mission, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
@@ -79,7 +88,7 @@ class JsMission
     /** «vec2.js» y su bloque de código, uno detrás del otro → ['vec2.js' => código]. */
     public static function files(string $text): array
     {
-        preg_match_all('/^\s*((?:[\w.()\[\]+-]+\/)*[\w.()\[\]+-]+\.(?:[jt]sx?|css)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n(.*?)\n\s*\2\s*$/msu', $text, $found, PREG_SET_ORDER);
+        preg_match_all('/^\s*((?:[\w.()\[\]+-]+\/)*[\w.()\[\]+-]+\.(?:[jt]sx?|css|json|sql|txt|xml|http)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n(.*?)\n\s*\2\s*$/msu', $text, $found, PREG_SET_ORDER);
 
         return collect($found)->mapWithKeys(fn ($m) => [$m[1] => $m[3]])->all();
     }

@@ -13,7 +13,7 @@ import { nodeBoard } from './tools/node-board.js';
 // Los lenguajes que bajan algo la primera vez (compilador, intérprete) y ya corrieron en esta página. Hasta entonces, al
 // tocar Ejecutar el estado arranca en «Cargando…» al instante, así Gheco avisa desde el primer momento (en una compu lenta,
 // bajar el módulo del ejecutor ya tarda) y no queda la pantalla quieta.
-const DOWNLOADS = ['c', 'cpp', 'csharp', 'php', 'sql', 'python', 'typescript', 'react'];
+const DOWNLOADS = ['c', 'cpp', 'csharp', 'php', 'sql', 'python', 'typescript', 'react', 'node'];
 const warmedRunners = new Set();
 
 // Componente Alpine del árbol de habilidades. force-graph se descarga solo
@@ -303,7 +303,9 @@ document.addEventListener('alpine:init', () => {
         // React Native (R07, D133): la página es un celular de mentira, más alto.
         jsPhone: config.language === 'react' && USES_NATIVE.test(String(config.code ?? '') + Object.values(config.jsMission?.files ?? {}).join('\n')),
         jsLive: false,
-        jsFiles: config.jsMission?.files ?? {},
+        // Node (D142): además, los pedidos de la consigna, para leer qué le van a pedir al servidor.
+        jsNode: config.language === 'node',
+        jsFiles: { ...(config.jsMission?.files ?? {}), ...(config.language === 'node' && config.jsMission?.requests ? { 'pedidos.http': config.jsMission.requests } : {}) },
         // React (D132, fase 4): «Para la compu», el proyecto de Vite en un .zip.
         jsReact: config.language === 'react',
         reactZipping: false,
@@ -314,6 +316,7 @@ document.addEventListener('alpine:init', () => {
 
         /** Cómo se usa cada archivo de la consigna (en TypeScript, `vec2.ts` se importa como './vec2.js'). */
         jsFileHint(file) {
+            if (config.language === 'node') return { http: 'los pedidos que le llegan a tu servidor', sql: 'arma la base', env: 'la configuración', json: 'datos' }[file.split('.').pop()] ?? (file === 'index.js' ? 'el que se enciende' : 'otro archivo del proyecto');
             if (file.endsWith('.d.ts')) return `declara los tipos de './${file.replace(/\.d\.ts$/, '.js')}'`;
             if (config.language === 'typescript' && file.endsWith('.js')) return 'JavaScript sin tipos: sus tipos están en su .d.ts';
             return `otro archivo, se importa con './${file.replace(/\.ts$/, '.js')}'`;
@@ -421,6 +424,9 @@ document.addEventListener('alpine:init', () => {
             } else if (['javascript', 'typescript', 'react'].includes(config.language)) {
                 // TypeScript (D115, fase 5): primero el compilador revisa los tipos; después, la misma caja.
                 result = await this.jsRun();
+            } else if (config.language === 'node') {
+                // Node y Express (D142): el servidor, en la caja de JavaScript, y los pedidos de la consigna.
+                result = await this.nodeRun();
             } else if (config.language === 'csharp') {
                 // C#: el compilador y .NET en WebAssembly, en el navegador (D119).
                 const { runCsharp } = await import('./runners/csharp.js');
@@ -453,6 +459,8 @@ document.addEventListener('alpine:init', () => {
                 // Como el servidor (LocalCodeRunner::normalize); si no coincide, se dice dónde (sobre todo lo invisible).
                 this.mismatch = describeDifference(config.expected, result.output);
                 this.matches = this.mismatch === null;
+                // Node: si un pedido quedó sin respuesta, la salida ya lo explica; los códigos de los caracteres solo confunden.
+                if (!this.matches && config.language === 'node' && /^✗/m.test(result.output)) this.mismatch = '';
                 // Java con un ejecutor viejo: la única diferencia es la coma decimal de la compu en español.
                 if (!this.matches && result.staleLocale
                     && describeDifference(config.expected, result.output.replace(/(\d),(\d)/g, '$1.$2')) === null) {
@@ -473,7 +481,7 @@ document.addEventListener('alpine:init', () => {
             this.gameZipping = true;
             const tabbed = this.fileEditors.length > 0;
             const files = tabbed
-                ? Object.fromEntries(this.fileEditors.map((editor, i) => [this.files?.[i]?.split('/').pop() ?? `archivo${i}.c`, editor.state.doc.toString()])
+                ? Object.fromEntries(this.fileEditors.map((editor, i) => [this.files?.[i]?.split('/').pop() ?? `archivo${i}.c`, editor.getDoc()])
                     .filter(([file]) => /\.[ch]$/.test(file)))
                 : { [name]: this.code };
             try {
@@ -696,6 +704,35 @@ document.addEventListener('alpine:init', () => {
             return result;
         },
 
+        /** El proyecto de Node (D142): los archivos de la consigna con lo que escribió el alumno, y cuál escribe. */
+        nodeFiles() {
+            const mission = config.jsMission ?? {};
+            const files = { ...(mission.files ?? {}) };
+            let edited = mission.main ?? 'index.js';
+            if (this.fileEditors.length) {
+                // Un ejemplo en solapas: todos sus archivos, con lo que se haya cambiado.
+                this.fileEditors.forEach((editor, i) => (files[this.files[i]] = editor.getDoc()));
+                edited = this.files[config.fenced?.run ?? 0];
+            } else files[edited] = this.code;
+
+            return [files, edited, mission.requests];
+        },
+
+        async nodeRun() {
+            const [{ runNode }, { nodeProject }] = await Promise.all([import('./runners/node.js'), import('./runners/node-mission.js')]);
+            const { code, main, edited, files, requests } = nodeProject(...this.nodeFiles());
+            this.jsNotes = [];
+            const result = await runNode(code, { files, mainFile: main, requests, stdin: this.stdin, onStatus: (status) => (this.status = /^Prendiendo/.test(status) && ! warmedRunners.has('node') ? 'Cargando Node (la primera vez)…' : status) });
+            this.jsBoard = result.board;
+            this.jsNotes = result.notes ?? [];
+            const where = result.errorFile ?? main;
+            const editor = this.fileEditors.length ? this.fileEditors[this.files.indexOf(where)] : where === edited ? this.editor : null;
+            (this.fileEditors.length ? this.fileEditors : [this.editor]).forEach((e) => e?.markLine(null));
+            if (result.errorLine ?? result.line) editor?.markLine(result.errorLine ?? result.line);
+
+            return result;
+        },
+
         // «Llevalo a tu compu» (D132, fase 4): lo que hay en el editor y los archivos de la consigna, como un proyecto de
         // Vite en un .zip armado en este navegador (runners/react-zip.js).
         async reactDownload(name) {
@@ -707,7 +744,7 @@ document.addEventListener('alpine:init', () => {
             // Un ejemplo en solapas: además del archivo que se ejecuta, los otros, con su nombre.
             this.fileEditors.forEach((editor, i) => {
                 const file = this.files?.[i]?.split('/').pop();
-                const text = editor.state.doc.toString();
+                const text = editor.getDoc();
                 if (file && text !== code) files[file] = text;
             });
             try {
@@ -731,7 +768,7 @@ document.addEventListener('alpine:init', () => {
             const files = { ...(mission.files ?? {}) };
             this.fileEditors.forEach((editor, i) => {
                 const file = this.files?.[i]?.split('/').pop();
-                const text = editor.state.doc.toString();
+                const text = editor.getDoc();
                 if (file && text !== code) files[file] = text;
             });
             try {
@@ -754,7 +791,7 @@ document.addEventListener('alpine:init', () => {
 
         jsBoardBusy() {
             const b = this.jsBoard;
-            return Boolean(b && (b.cookies.length || b.local.length || b.session.length || b.requests.length || b.notices.length));
+            return Boolean(b && (b.node?.tables.length || b.cookies.length || b.local.length || b.session.length || b.requests.length || b.notices.length));
         },
 
         async renderHtml() {
@@ -975,7 +1012,7 @@ document.addEventListener('alpine:init', () => {
         async copy() {
             try {
                 // Con solapas se copia el archivo que se está viendo.
-                await navigator.clipboard.writeText(this.fileEditors.length ? this.fileEditors[this.fileTab].state.doc.toString() : this.code);
+                await navigator.clipboard.writeText(this.fileEditors.length ? this.fileEditors[this.fileTab].getDoc() : this.code);
                 this.copied = true;
                 setTimeout(() => (this.copied = false), 1500);
             } catch (e) {
@@ -986,7 +1023,7 @@ document.addEventListener('alpine:init', () => {
         // Bajar lo que hay en el editor como archivo (Herramientas, Mis prácticas): con solapas, el archivo que se está viendo.
         download(name) {
             const tabbed = this.fileEditors.length > 0;
-            const text = tabbed ? this.fileEditors[this.fileTab].state.doc.toString() : this.code;
+            const text = tabbed ? this.fileEditors[this.fileTab].getDoc() : this.code;
             const fileName = (tabbed ? this.files?.[this.fileTab]?.split('/').pop() : null) || name;
             const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
             const link = Object.assign(document.createElement('a'), { href: url, download: fileName });

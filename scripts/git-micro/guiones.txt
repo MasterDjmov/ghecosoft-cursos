@@ -710,3 +710,42 @@ $ git add b.txt
 $ git commit --no-edit
 $ git log
 $ git reflog
+
+=== fork, pull request, remoto upstream y un parche por correo
+github: nuevo ada/libro
+ada$ git clone https://github.com/ada/libro.git
+ada$ cd libro
+ada$ echo hola > a.txt
+ada$ git add .
+ada$ git commit -m "Empiezo"
+ada$ git push
+github: cerrado ada/libro
+github: fork ada/libro
+$ git clone https://github.com/alfa/libro.git
+$ cd libro
+$ git switch -c coma
+$ echo "hola, vos" > a.txt
+$ git commit -am "Sumo la coma"
+$ git push -u origin coma
+github: pull request alfa/libro coma
+ada$ echo x > b.txt
+ada$ git add b.txt
+ada$ git commit -m "Otra"
+ada$ git push
+github: merge ada/libro 1
+ada$ git pull
+ada$ git log
+$ git switch main
+$ git remote add upstream https://github.com/ada/libro.git
+$ git fetch upstream
+$ git merge upstream/main
+$ git push
+$ git log --oneline --graph --all
+ada$ echo p > p.txt
+ada$ git add p.txt
+ada$ git commit -m "Por correo"
+ada$ git format-patch -1
+correo: ada
+$ git am 0001-Por-correo.patch
+$ git log
+$ git status

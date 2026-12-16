@@ -33,6 +33,8 @@ test('el estado esperado de Git se parte en el último igual y avisa lo que no e
     expect(GitState::normalizeLine('commits  =  2'))->toBe('commits = 2')
         ->and(GitState::normalizeLine('guardado .env.ejemplo contiene «CLAVE=» = sí'))->toBe('guardado .env.ejemplo contiene «CLAVE=» = sí')
         ->and(GitState::normalizeLine('commits = muchos'))->toBeNull()
+        ->and(GitState::normalizeLine('en ada/libro, historia de main contiene «Coma» = sí'))->toBe('en ada/libro, historia de main contiene «Coma» = sí')
+        ->and(GitState::normalizeLine('pull request = rechazado'))->toBeNull()
         ->and(GitState::invalidLines("rama = main\nluna = llena"))->toBe(['luna = llena'])
         ->and(GitState::expected("rama = main\ncommits = 2"))->toBe("── Estado ──\nrama = main\ncommits = 2");
 });
@@ -51,7 +53,7 @@ test('el curso de Git se importa entero, incluido con cualquier abono', function
 
     expect($course->language)->toBe(Language::Git)
         ->and($course->included_with_any)->toBeTrue()
-        ->and($course->nodes()->count())->toBe(6)
+        ->and($course->nodes()->count())->toBe(11)
         ->and($course->nodes()->whereHas('practices')->exists())->toBeFalse();
 
     foreach ($course->nodes()->with('steps')->get() as $node) {

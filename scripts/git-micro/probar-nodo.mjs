@@ -92,7 +92,20 @@ const solution = (code) => course.split(new RegExp(`^### .*${code}\\b.*$`, 'm'))
 // El tablero de la micro-misión a la vista (el del ejemplo no tiene objetivos).
 const HOST = '[...document.querySelectorAll("[data-test=git-goals]")].find((g) => g.offsetParent)?.parentElement';
 const here = (test) => `(${HOST}).querySelector('[data-test="${test}"]')`;
+/** Los botones de GitHub y los de otra persona se tocan, como el alumno. */
+const press = async (line) => {
+    const [, what, rest] = line.match(/^(github|botón): (.*)$/);
+    const button = what === 'botón' ? 'git-press' : rest.startsWith('fork') ? 'git-fork' : rest.startsWith('pull request') ? 'git-propose' : 'git-merge-pull';
+    if (what === 'github') await js(`${here('git-tab-hub')}.click()`);
+    await sleep(250);
+    const visible = `[...(${HOST}).querySelectorAll('[data-test="${button}"]')].find((b) => b.offsetParent && ! b.disabled)`;
+    check(`se ve el botón de «${line}»`, await js(`!!${visible}`), true);
+    await shot(`boton-${button}`);
+    await js(`${visible}.click()`);
+    await sleep(300);
+};
 const run = async (line) => {
+    if (/^(github|botón):/.test(line)) return press(line);
     await js(`(() => { const i = ${here('git-line')}; i.value = ${JSON.stringify(line)}; i.dispatchEvent(new Event('input', { bubbles: true })); ${here('git-send')}.click(); })()`);
     await sleep(250);
 };

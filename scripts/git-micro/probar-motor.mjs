@@ -18,6 +18,7 @@ for (const g of guiones) {
     if (filter && !g.name.includes(filter)) continue;
     const root = mkdtempSync(join(tmpdir(), 'git-micro-'));
     const world = new World();
+    world.github.site = `${root}/hub/`;
     const people = new Map();
     const real = (who) => {
         if (people.has(who)) return people.get(who);
@@ -41,13 +42,27 @@ for (const g of guiones) {
     for (const written of g.lines) {
         // Los dos usan la misma dirección: queda escrita en el mensaje de algunos commits.
         const line = written.replaceAll('https://github.com', `${root}/hub`);
-        const hub = line.match(/^github: (nuevo|fork) (\S+)(?: (\S+))?$/);
+        const hub = line.match(/^(github:|correo:) ?(.*)$/);
         if (hub) {
             world.script(line);
-            const path = (u) => u;
+            const [what, ...rest] = hub[2].split(/\s+/);
+            const path = (name) => `${(name.startsWith('/') ? name : `${root}/hub/${name}`).replace(/\.git$/, '')}.git`;
             mkdirSync(join(root, 'hub'), { recursive: true });
-            if (hub[1] === 'nuevo') spawnSync('git', ['init', '-q', '--bare', '-b', 'main', path(hub[2])]);
-            else spawnSync('git', ['clone', '-q', '--bare', path(hub[2]), path(hub[3])]);
+            if (hub[1] === 'correo:') spawnSync('bash', ['-c', `cp '${real(what).cwd}'/*.patch '${real('vos').cwd}'/`]);
+            else if (what === 'nuevo') spawnSync('git', ['init', '-q', '--bare', '-b', 'main', path(rest[0])]);
+            else if (what === 'fork') spawnSync('git', ['clone', '-q', '--bare', path(rest[0]), path(rest[1] ?? `alfa/${rest[0].split('/').at(-1)}`)]);
+            else if (what === 'merge') {
+                // Lo mismo que hace el botón de GitHub, con el Git de verdad.
+                const pull = world.github.pulls.find((p) => world.github.name(p.to) === rest[0] && p.n === Number(rest[1]));
+                const owner = rest[0].split('/')[0];
+                const date = `${world.time} -0300`;
+                const work = mkdtempSync(join(root, 'revision-'));
+                const r = spawnSync('bash', ['-ec', `git clone -q '${path(rest[0])}' '${work}/r'; cd '${work}/r'; git remote add propuesta '${pull.from}'; git fetch -q propuesta; git merge -q --no-ff -m "$MENSAJE" 'propuesta/${pull.branch}'; git push -q origin HEAD:main`], {
+                    encoding: 'utf8',
+                    env: { PATH: process.env.PATH, HOME: work, MENSAJE: `Merge pull request #${pull.n} from ${world.github.owner(pull.from)}/${pull.branch}\n\n${pull.title}`, GIT_AUTHOR_NAME: owner[0].toUpperCase() + owner.slice(1), GIT_AUTHOR_EMAIL: `${owner}@codigo.test`, GIT_COMMITTER_NAME: owner[0].toUpperCase() + owner.slice(1), GIT_COMMITTER_EMAIL: `${owner}@codigo.test`, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date, GIT_CONFIG_NOSYSTEM: '1' },
+                });
+                if (r.status) problems.push({ line, mine: { out: '', code: 0 }, theirs: { out: r.stderr, code: r.status } });
+            }
             continue;
         }
         const [, who, command] = line.match(/^(\w*)\$ (.*)$/);

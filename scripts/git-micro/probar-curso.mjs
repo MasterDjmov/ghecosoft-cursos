@@ -28,6 +28,9 @@ function setup(script) {
 /** Corre como si lo escribiera el alumno; si un comando abre el editor, se guarda lo que propone. */
 function type(world, pc, lines) {
     return lines.map((command) => {
+        const done = (r) => { if (show) console.log(`${command}\n${r.map((x) => x.out).join('')}`); return { command, ok: r.every((x) => x.code === 0), out: r.map((x) => x.out).join('') }; };
+        if (command.startsWith('github:')) return done([world.github.run(command.slice(7).trim())]);
+        if (command.startsWith('botón:')) return done(world.script(world.buttons.find((b) => b.label === command.slice(6).trim())?.script ?? 'github: no existe ese botón'));
         let r = pc.run(command);
         if (r.editor) r = r.editor.resume(r.editor.text);
         if (show) console.log(`$ ${command}\n${r.out}`);
@@ -64,7 +67,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.md')).sort()) {
             const { passed, goals } = evaluate(checks, pc, { ran, start });
             if (!passed) fail(id, `la solución no llega:\n   ${goals.filter((g) => !g.ok).map((g) => `${g.key}: quedó «${g.have}»`).join('\n   ')}\n   ${ran.filter((r) => !r.ok).map((r) => `${r.command} → ${r.out}`).join('\n   ')}`);
             else ok++;
-            if (!/sin identidad/.test(parts['Código inicial'])) guiones.push(`=== ${id}\n${parts['Código inicial']}\n${solution.map((l) => `$ ${l}`).join('\n')}`);
+            if (!/sin identidad/.test(parts['Código inicial'])) guiones.push(`=== ${id}\n${parts['Código inicial'].split('\n').filter((l) => !l.startsWith('botón ')).join('\n')}\n${solution.map((l) => (l.startsWith('github:') ? l : l.startsWith('botón:') ? world.buttons.find((b) => b.label === l.slice(6).trim()).script : `$ ${l}`)).join('\n')}`);
         }
     }
 }

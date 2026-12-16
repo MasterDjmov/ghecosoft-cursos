@@ -18,6 +18,13 @@
 //   conflicto = no                      quedó un merge a medias
 //   identidad = sí                      user.name y user.email
 //   apartados = 0 · etiqueta v1 = sí
+//   remoto origin = https://github.com/ada/libro.git    adónde apunta (o «ninguno»)
+//   al día = sí                         tu rama y la de GitHub están en el mismo commit
+//   autor = Ada                         quién escribió el último commit
+//   pull request = abierto              el último que propusiste («aceptado», «ninguno»)
+//   en alfa/libro = existe              ese repositorio de GitHub; y de él, con coma:
+//   en ada/libro, ramas = coma, main · en ada/libro, commits de main = 3 · en ada/libro, etiqueta v1 = sí
+//   en ada/libro, historia de main contiene «Coma» = sí · en ada/libro, guardado a.txt de main contiene «hola» = sí
 //   usó git status = sí                 corrió un comando que empieza así, y salió bien
 //   probó git commit = sí               lo corrió, haya salido bien o mal
 import { Git } from './commands.js';
@@ -49,6 +56,16 @@ const RULES = [
     [/^identidad$/, (c) => yes(c.pc.config.get('user.name') && c.pc.config.get('user.email')), () => 'Git sabe tu nombre y tu correo'],
     [/^apartados$/, (c) => String(c.repo?.stash.length ?? 0), (m, want) => `Cambios apartados con stash: ${want}`],
     [/^etiqueta (\S+)$/, (c, m) => yes(c.repo?.refs.has(`refs/tags/${m[1]}`)), (m) => `Existe la etiqueta ${m[1]}`],
+    [/^remoto (\S+)$/, (c, m) => c.repo?.remotes.get(m[1]) ?? 'ninguno', (m, want) => (want === 'ninguno' ? `Ya no está el remoto ${m[1]}` : `El remoto ${m[1]} apunta a ${want}`)],
+    [/^al día$/, (c) => yes(c.synced()), () => 'Tu rama y la de GitHub están iguales'],
+    [/^autor$/, (c) => (c.repo?.headSha ? c.repo.commit(c.repo.headSha).author.name : 'nadie'), (m, want) => `El último commit lo escribió ${want}`],
+    [/^pull request$/, (c) => c.github.pulls.findLast((p) => c.github.owner(p.from) === 'alfa')?.state ?? 'ninguno', (m, want) => ({ abierto: 'Tu pull request está abierto', aceptado: 'Tu pull request fue aceptado' }[want] ?? 'No hay ningún pull request tuyo')],
+    [/^en (\S+)$/, (c, m) => (c.hub(m[1]) ? 'existe' : 'no existe'), (m, want) => (want === 'existe' ? `En GitHub existe ${m[1]}` : `En GitHub no existe ${m[1]}`)],
+    [/^en (\S+), ramas$/, (c, m) => list(c.hub(m[1])?.branches() ?? [], 'ninguna'), (m, want) => `En GitHub, ${m[1]} tiene ${want.includes(',') ? `las ramas: ${want}` : `solo la rama ${want}`}`],
+    [/^en (\S+), commits de (\S+)$/, (c, m) => String(c.hubHistory(m[1], m[2]).length), (m, want) => `En GitHub, la rama ${m[2]} de ${m[1]} tiene ${want} ${want === '1' ? 'commit' : 'commits'}`],
+    [/^en (\S+), historia de (\S+) contiene «(.+)»$/, (c, m) => yes(c.hubHistory(m[1], m[2]).some((sha) => c.hub(m[1]).subject(sha).includes(m[3]))), (m, want) => `En GitHub, en ${m[2]} de ${m[1]} ${isYes(want) ? 'ya está' : 'no está'} «${m[3]}»`],
+    [/^en (\S+), guardado (\S+) de (\S+) contiene «(.+)»$/, (c, m) => yes(c.hubText(m[1], m[3], m[2])?.includes(m[4])), (m, want) => `En GitHub (${m[1]}, ${m[3]}), ${m[2]} ${isYes(want) ? 'dice' : 'no dice'} «${m[4]}»`],
+    [/^en (\S+), etiqueta (\S+)$/, (c, m) => yes(c.hub(m[1])?.refs.has(`refs/tags/${m[2]}`)), (m, want) => `En GitHub, ${m[1]} ${isYes(want) ? 'tiene' : 'no tiene'} la etiqueta ${m[2]}`],
     [/^usó (.+)$/, (c, m) => yes(c.did(m[1], true)), (m) => `Usaste ${m[1]}`],
     [/^probó (.+)$/, (c, m) => yes(c.did(m[1], false)), (m) => `Probaste ${m[1]}`],
 ];
@@ -92,7 +109,26 @@ class Context {
         return sha ? this.repo.text(sha) : null;
     }
 
-    tip(name) { return name ? this.repo?.refs.get(`refs/heads/${name}`) ?? null : this.repo?.headSha ?? null; }
+    tip(name) { return name ? this.repo?.refs.get(`refs/heads/${name}`) ?? this.repo?.refs.get(`refs/remotes/${name}`) ?? null : this.repo?.headSha ?? null; }
+
+    get github() { return this.pc.world.github; }
+
+    hub(name) { return this.pc.world.remote(this.github.url(name)); }
+
+    hubHistory(name, branch) { const tip = this.hub(name)?.refs.get(`refs/heads/${branch}`); return tip ? this.hub(name).walk([tip]) : []; }
+
+    hubText(name, branch, path) {
+        const repo = this.hub(name);
+        const tip = repo?.refs.get(`refs/heads/${branch}`);
+        const sha = tip && repo.filesOf(tip).get(path);
+        return sha ? repo.text(sha) : null;
+    }
+
+    synced() {
+        const up = this.repo?.branch && this.repo.upstream.get(this.repo.branch);
+        const there = up && this.pc.world.remote(this.repo.remotes.get(up.remote) ?? '')?.refs.get(`refs/heads/${up.branch}`);
+        return Boolean(there && there === this.repo.headSha);
+    }
 
     history(name) { const tip = this.tip(name); return tip ? this.repo.walk([tip]) : []; }
 

@@ -28,6 +28,7 @@ export function gitBoard(config) {
         now: { prompt: '~', where: '~', files: [], folder: [], table: [], repo: false, branch: null, doing: null, stash: 0 },
         tree: { commits: [], links: [], lanes: 1, more: 0 },
         hubs: [],
+        buttons: [],
         tab: 'places',
         count: 0,
         goals: [],
@@ -64,6 +65,7 @@ export function gitBoard(config) {
             this.matches = null;
             this.mismatch = null;
             world.script(config.script);
+            this.buttons = world.buttons.map((x) => ({ ...x, used: false }));
             begin = world.computer('vos').cwd;
             let saved = [];
             if (this.storageKey) {
@@ -73,6 +75,8 @@ export function gitBoard(config) {
                 } catch { saved = []; }
             }
             for (const [who, command, text] of Array.isArray(saved) ? saved : []) {
+                if (who === 'github') { this.onGitHub(command); continue; }
+                if (who === 'botón') { this.press(command); continue; }
                 if (!world.computers.has(who)) continue;
                 this.who = who;
                 this.execute(command, text === undefined ? undefined : text);
@@ -88,7 +92,7 @@ export function gitBoard(config) {
             const pc = world.computer(this.who);
             this.now = view.places(pc);
             this.tree = view.commitTree(pc.repo);
-            this.hubs = [...world.remotes].map(([url, repo]) => ({ url, tree: view.commitTree(repo) }));
+            this.hubs = view.hubs(world);
             this.judge();
         },
 
@@ -98,7 +102,7 @@ export function gitBoard(config) {
             const { goals, passed, report } = rules.evaluate(config.mission, world.computer('vos'), { ran, start: begin });
             this.goals = goals;
             this.output = report;
-            this.code = this.events.filter(([who]) => who === 'vos').map(([, command]) => command).join('\n');
+            this.code = this.events.filter(([who]) => ['vos', 'github', 'botón'].includes(who)).map(([who, command]) => (who === 'vos' ? command : `${who}: ${command}`)).join('\n');
             if (passed && !this.editor) { this.matches = true; this.mismatch = null; } else if (this.matches === false) this.matches = null;
         },
 
@@ -179,6 +183,43 @@ export function gitBoard(config) {
             if (this.editor) this.$nextTick(() => this.$refs.editor?.focus());
         },
 
+        /** Un botón de GitHub: un fork, un pull request, aceptarlo. Queda a la vista en la terminal, y se recuerda. */
+        onGitHub(command, remember = true) {
+            const entry = { id: ++this.count, who: 'github', prompt: 'GitHub', command, lines: [] };
+            this.show(entry, world.github.run(command).out);
+            this.entries.push(entry);
+            if (remember) this.remember(['github', command]);
+        },
+
+        hub(command) {
+            if (!this.ready || this.editor) return;
+            this.onGitHub(command);
+            this.refresh();
+            this.bottom();
+        },
+
+        /** Lo que hace otra persona en la micro-misión («Ada revisa tu pull request»): una sola vez. */
+        press(label) {
+            const button = this.buttons.find((x) => x.label === label && !x.used);
+            if (!button) return;
+            button.used = true;
+            this.remember(['botón', label]);
+            const keep = this.remember;
+            this.remember = () => {};
+            for (const raw of button.script.split('\n')) {
+                if (raw.startsWith('github:')) { this.onGitHub(raw.slice(7).trim(), false); continue; }
+                const found = raw.match(/^(\w+)\$ (.*)$/);
+                if (!found) continue;
+                world.person(found[1]);
+                this.who = found[1];
+                this.execute(found[2]);
+            }
+            this.remember = keep;
+            this.who = 'vos';
+            this.refresh();
+            this.bottom();
+        },
+
         /** El guion de otra persona (Ada guarda algo y lo sube), a la vista. */
         act(script) {
             const mine = this.who;
@@ -225,7 +266,7 @@ export function gitBoard(config) {
         },
 
         person(key) {
-            return this.people.find((p) => p.key === key)?.name ?? key;
+            return this.people.find((p) => p.key === key)?.name ?? (key === 'vos' ? 'Vos' : key.charAt(0).toUpperCase() + key.slice(1));
         },
 
         // ── El dibujo ──

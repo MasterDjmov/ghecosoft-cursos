@@ -1,4 +1,4 @@
-# Git y GitHub (D143) — aprobado; fases 0 y 1 hechas, a probar
+# Git y GitHub (D143) — aprobado; fases 0, 1 y 2 hechas, a probar
 
 Pedido del docente (2026-12-16): **Git, como curso corto o Senda, porque les sirve a todos, no solo a los de la UTN**. Hoy no hay nada de Git en ningún curso.
 
@@ -100,13 +100,35 @@ El ejemplo de cada nodo se corre solo en una terminal donde se puede seguir prob
 
 Esta comparación encontró dos diferencias con el Git de verdad, ya corregidas: al cerrar un merge con `--no-edit`, el mensaje conserva los renglones `# Conflicts`, y `git log` muestra los tabuladores como espacios.
 
-**Falta** (lista de [ALTA-DE-CURSOS-Y-PERSONAJES.md](ALTA-DE-CURSOS-Y-PERSONAJES.md)):
+## 9. La fase 2 (hecha, a probar): R02, Entre varios
+
+5 nodos y 26 micro-misiones más: el curso queda completo en **11 nodos y 57 micro-misiones**.
+
+| Nodo | Qué se ve |
+|---|---|
+| R02-N01 | remoto, `push`, `clone`, `fetch`, `pull`; los Requisitos: la cuenta de GitHub y cómo iniciar sesión en Windows y en Linux |
+| R02-N02 | **el push rechazado**, los tres pasos, conflicto al traer, `--rebase`, y por qué no `--force` |
+| R02-N03 | **fork y pull request**: proponer, corregir lo que piden, ponerse al día con `upstream`, y revisar el de otro |
+| R02-N04 | **los tres flujos** (centralizado, administrador de integración, dictador y tenientes) y **los parches** (`format-patch`, `am`) |
+| R02-N05 | el jefe, el Nudo Ciego: cinco líos de un equipo en el mismo día, publicar `v2` y el encargo con el GitHub de verdad |
+
+Cubre lo que toma la cátedra de Programación IV en «Git en entornos distribuidos».
+
+**El GitHub de mentira** (`runners/git/github.js`, pestaña *GitHub* del tablero) tiene los botones de la página, con el mismo nombre: **Fork**, **Compare & pull request** y **Merge pull request**. Un repositorio puede estar cerrado: quien no es el dueño recibe el *403*. Un botón más puede hacer lo que hace otra persona (*Ada acepta tu pull request*). Todo queda escrito en la terminal y se recuerda al recargar.
+
+El probador hace lo mismo en el Git instalado, con repositorios de verdad en una carpeta: los merges de los *pull requests* y los parches dan los mismos hashes. Encontró dos diferencias más, corregidas: `origin/HEAD` no acompañaba a `origin/main`, y `git fetch --all` no decía de dónde traía.
+
+## 10. Antes de activarlo
+
+El curso se sube con `scripts/deploy.sh --cursos` como **Próximamente** y sin publicar. **No se activa hasta tener las escenas** (docente, 2026-12-16). Al activarlo, además de publicarlo en *Admin → Cursos*, hay que pasar `proximamente` a `no` en `cursos/git/00-curso.md`: si no, la próxima importación lo vuelve a poner en Próximamente.
+
+## 11. Lo que falta
+
+Lista de [ALTA-DE-CURSOS-Y-PERSONAJES.md](ALTA-DE-CURSOS-Y-PERSONAJES.md):
 
 | Qué | Cuándo |
 |---|---|
-| R02, con Ada y GitHub (4 nodos y el jefe) | fase 2 |
-| Imágenes: Colofón, la Polilla, logo, puntada y las 31 escenas | fase 3 |
+| Imágenes: Colofón, la Polilla y el Nudo Ciego, logo, puntada y las 57 escenas | fase 3, **antes de activarlo** |
 | Ítems con imagen, portal en Mis Crónicas, landing, afiche, alcance en PDF | fase 3 |
 | Súper test (`app:simulate-course git`) | fase 3, con el curso entero |
 | Su temporada en las Crónicas en Inglés | cuando le toque |
-| Sumarlo a `scripts/deploy.sh --cursos` | con tu OK; hoy el curso está en el repositorio, pero no se sube a producción |

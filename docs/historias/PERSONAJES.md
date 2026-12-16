@@ -2162,6 +2162,16 @@ Debajo de la biblioteca del Mundo del Código, donde se cose la historia de todo
 - **Cómo se la vence:** mirando primero (`git status`) y arreglando de a una cosa por vez: cancelar un merge, recuperar un archivo, sacar un secreto, resolver dos conflictos y juntar todo en una versión con nombre.
 - **Primera aparición:** Git, R01-N05.
 
+### El Nudo Ciego
+- **Rol:** el jefe de la rama «Entre varios» de Git (R02-N05). Nace cuando varias personas tiran del mismo libro a la vez y ninguna suelta.
+- **Qué error representa:** el *push* rechazado, los conflictos entre compañeros y el apuro por ganar con `--force`.
+- **Qué es:** una criatura de **sogas de barco mojadas**, de muchos colores (la azul es de Ada, la gruesa es de Bron), enredadas alrededor de un libro. No tiene cara. **Nada de miedo**: es terco, no malo.
+- **Altura y contextura:** al principio, del tamaño de un barco; se achica con cada soga que se afloja, hasta quedar en un cordoncito que sirve de señalador.
+- **Color:** soga y agua, con un hilo del color de cada persona.
+- **Cómo habla:** grita «¡YO SUBÍ PRIMERO!» con las voces de los que tiran.
+- **Cómo se lo vence:** no se corta: se afloja, uno por uno. Traer, juntar, hablar y recién después subir.
+- **Primera aparición:** Git, R02-N05.
+
 ## Las Crónicas en Inglés (Primaria y Secundaria)
 
 La historia unificada de los cursos de inglés ([ingles.md](ingles.md)). Imágenes generadas en Stitch el 2026-10-13, en el proyecto de los Talleres (`9229721314509917104`); los archivos, en `publicidad/logos cursos/personajes/Crónicas en Inglés/`.

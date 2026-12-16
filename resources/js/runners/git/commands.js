@@ -4,6 +4,7 @@ import { countChanges, hunks, merge3, splitLines } from './diff.js';
 import { globSource, isIgnored, parseIgnore } from './ignore.js';
 import { compareBytes, Repo } from './repo.js';
 import { graphLines } from './graph.js';
+import { account } from './github.js';
 
 export class GitError extends Error {
     constructor(message, code = 1, out = '') {
@@ -1421,6 +1422,13 @@ export class Git {
     }
 
     /** Trae las ramas de un remoto. Devuelve los renglones de lo que cambió. */
+    /** «origin/HEAD» es un atajo a la rama principal del remoto: se mueve con ella. */
+    followHead(remote) {
+        const { refs } = this.repo;
+        const main = refs.get(`refs/remotes/${remote}/main`);
+        if (main && refs.has(`refs/remotes/${remote}/HEAD`)) refs.set(`refs/remotes/${remote}/HEAD`, main);
+    }
+
     copyRefs(origin, remote) {
         const { repo } = this;
         const rows = [];
@@ -1435,6 +1443,7 @@ export class Git {
             else if (repo.isAncestor(old, sha)) rows.push([`   ${repo.short(old)}..${repo.short(sha)} `, b, `${remote}/${b}`]);
             else rows.push([` + ${repo.short(old)}...${repo.short(sha)}`, b, `${remote}/${b}`, ' (forced update)']);
         }
+        this.followHead(remote);
         for (const t of origin.list('refs/tags/')) {
             const sha = origin.refs.get(`refs/tags/${t}`);
             if (repo.refs.has(`refs/tags/${t}`) || !repo.objects.has(origin.peel(sha))) continue;
@@ -1451,6 +1460,7 @@ export class Git {
         let out = '';
         for (const remote of list) {
             const { url, origin } = this.remoteOf(remote);
+            if (opts.all) out += `Fetching ${remote}\n`;
             const rows = [];
             if (opts.prune || opts.p) {
                 for (const r of this.repo.list(`refs/remotes/${remote}/`)) {
@@ -1511,6 +1521,7 @@ export class Git {
         const remote = names[0] ?? u?.remote ?? 'origin';
         if (!names.length && !repo.remotes.size) fatal('No configured push destination.\nEither specify the URL from the command-line or configure a remote repository using\n\n    git remote add <name> <url>\n\nand then push using the remote name\n\n    git push <name>\n');
         const { url, origin } = this.remoteOf(remote);
+        if (!this.pc.world.github.allows(url, this.pc.name)) fail(`remote: Permission to ${url.replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '')}.git denied to ${account(this.pc.name)}.\nfatal: unable to access '${url}/': The requested URL returned error: 403`, 128);
         const rows = [];
         const rejected = [];
         const wanted = [];
@@ -1559,7 +1570,7 @@ export class Git {
                 else rows.push(` + ${old.slice(0, 7)}...${repo.short(sha)} ${pair} (forced update)`);
             }
             if (!tag) {
-                if (repo.remotes.has(remote)) repo.refs.set(`refs/remotes/${remote}/${w.to}`, sha);
+                if (repo.remotes.has(remote)) { repo.refs.set(`refs/remotes/${remote}/${w.to}`, sha); this.followHead(remote); }
                 if (opts.u || opts['set-upstream']) {
                     repo.upstream.set(w.name, { remote, branch: w.to });
                     track += `branch '${w.name}' set up to track '${remote}/${w.to}'.\n`;

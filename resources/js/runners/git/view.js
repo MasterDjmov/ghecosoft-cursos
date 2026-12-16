@@ -98,3 +98,23 @@ export function paint(text, command = '') {
         return { text: line, tone };
     });
 }
+
+/** Los repositorios de GitHub: su árbol, sus pull request y los botones que le tocan a la persona de este lado (alfa). */
+export function hubs(world) {
+    const { github } = world;
+    return [...world.remotes].map(([url, repo]) => {
+        const name = github.name(url);
+        const writes = github.allows(url, 'vos');
+        const parent = github.parents.get(url);
+        return {
+            url,
+            name,
+            parent: parent ? github.name(parent) : null,
+            closed: !writes,
+            tree: commitTree(repo),
+            fork: !writes && ![...github.parents.values()].includes(url),
+            proposals: writes ? github.proposals(url) : [],
+            pulls: github.pulls.filter((p) => p.to === url).map((p) => ({ n: p.n, title: p.title, state: p.state, from: `${github.owner(p.from)}:${p.branch}`, mine: github.owner(p.from) === 'alfa', can: writes && p.state === 'abierto' })),
+        };
+    });
+}

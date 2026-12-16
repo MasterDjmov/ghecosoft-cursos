@@ -141,6 +141,8 @@ alcance: compartido
 - herr.secretos · Claves fuera del repositorio · .env, .gitignore, .env.ejemplo, qué hacer si se coló una
 - herr.git-deshacer · Volver atrás con Git · restore, amend, revert, reset, reflog
 - herr.git-ramas · Ramas y merge con Git · switch, merge, conflictos, etiquetas
+- herr.git-remotos · Trabajar con GitHub · remote, push, clone, fetch, pull, push rechazado, fork y pull request
+- herr.git-flujos · Flujos de trabajo en equipo · centralizado, administrador de integración, dictador y tenientes, parches (format-patch, am)
 - herr.navegador · Herramientas del navegador · inspector (DevTools), modo celular, validador de HTML
 
 ## diseno · Diseño de software

@@ -1,6 +1,7 @@
 // La terminal de la Encuadernadora (D143): un mundo con varias computadoras y un GitHub de mentira, todo en memoria.
 // Nada sale del navegador.
 import { commandNames, Git, GitError } from './commands.js';
+import { GitHub } from './github.js';
 import { globSource } from './ignore.js';
 import { compareBytes, Repo } from './repo.js';
 
@@ -10,6 +11,8 @@ export class World {
         this.time = epoch / 1000;
         this.computers = new Map();
         this.remotes = new Map(); // dirección → Repo
+        this.github = new GitHub(this);
+        this.buttons = []; // { label, script }: lo que hace otra persona cuando el alumno toca un botón
     }
 
     now() {
@@ -34,18 +37,31 @@ export class World {
         this.remotes.set(this.key(url), new Repo({ bare: true }));
     }
 
-    /** «Fork»: una copia propia del repositorio de otro. */
-    fork(from, to) {
-        const copy = new Repo({ bare: true });
-        const source = this.remote(from);
-        for (const [ref, sha] of source.refs) { copy.take(source, sha); copy.refs.set(ref, sha); }
-        this.remotes.set(this.key(to), copy);
+    /** Una computadora de paso, que no queda en la lista (GitHub junta los pull request en una). */
+    visitor(user, email) {
+        return new Computer(this, 'github', { user, email, home: '/tmp/github', identity: true });
+    }
+
+    /** La computadora de alguien de un guion: «ada» firma como Ada. */
+    person(name) {
+        return this.computer(name, { user: name.charAt(0).toUpperCase() + name.slice(1), email: `${name}@codigo.test` });
+    }
+
+    /** Llegan por correo los parches de la carpeta donde está esa persona. */
+    mail(from, to = 'vos') {
+        const [sender, me] = [this.person(from), this.computer(to)];
+        for (const [path, text] of sender.files) {
+            const name = path.slice(sender.cwd.length + 1);
+            if (path.startsWith(`${sender.cwd}/`) && /^[^/]+\.patch$/.test(name)) me.write(`${me.cwd}/${name}`, text);
+        }
     }
 
     /**
      * Un guion: renglones con comandos. «$ git init» es la tuya; «ada$ git push», la de Ada; «# …» es un comentario.
      * «sin identidad»: Git todavía no sabe tu nombre ni tu correo (una compu recién instalada).
-     * También «github: nuevo <dirección>» y «github: fork <de> <a>». Con `quiet: false` devuelve lo que imprimió.
+     * «github: fork ada/libro»: lo que en la página se hace con un botón (github.js). «correo: ada»: te llegan los parches
+     * (*.patch) de la carpeta donde está Ada. «botón Ada lo revisa :: ada$ git pull ;; github: merge ada/libro 1»: un botón,
+     * con lo que pasa al tocarlo.
      */
     script(text, mine = 'vos') {
         const out = [];
@@ -53,10 +69,12 @@ export class World {
             const line = raw.trim();
             if (!line || line.startsWith('#')) continue;
             if (line === 'sin identidad') { this.computer(mine).config.delete('user.name'); this.computer(mine).config.delete('user.email'); continue; }
-            const hub = line.match(/^github:\s*(nuevo|fork)\s+(\S+)(?:\s+(\S+))?$/);
-            if (hub) { if (hub[1] === 'nuevo') this.createRemote(hub[2]); else this.fork(hub[2], hub[3]); continue; }
+            const [, kind, rest] = line.match(/^(github:|correo:|botón) ?\s*(.*)$/u) ?? [];
+            if (kind === 'botón') { const [label, what] = rest.split(/\s*::\s*/); this.buttons.push({ label, script: what.replace(/\s*;;\s*/g, '\n') }); continue; }
+            if (kind === 'correo:') { this.mail(rest, mine); continue; }
+            if (kind) { out.push({ who: 'github', command: rest, ...this.github.run(rest) }); continue; }
             const [, who, command] = line.match(/^([\p{L}\w-]*)\$\s*(.*)$/u) ?? [null, '', line];
-            const result = this.computer(who || mine).run(command);
+            const result = this.person(who || mine).run(command);
             out.push({ who: who || mine, command, ...result });
         }
         return out;

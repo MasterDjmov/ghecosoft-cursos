@@ -3,6 +3,7 @@
 {{-- La terminal de la Encuadernadora (D143): a la izquierda se escribe Git; a la derecha se ve qué pasó. --}}
 @php
     $tab = '-mb-px border-b-2 px-2.5 py-2 text-xs font-medium whitespace-nowrap transition';
+    $hubButton = 'shrink-0 rounded-md bg-success/15 px-2.5 py-1 text-xs font-medium text-success transition hover:bg-success/25';
     $tabs = ['places' => 'Los tres lugares', 'tree' => 'Los commits', 'hub' => 'GitHub'];
 @endphp
 <div {{ $attributes->class('flex flex-col gap-4') }} x-data="gitBoard(@js(['script' => $script, 'people' => $people, 'keep' => $keep, 'mission' => $mission, 'play' => $play]))">
@@ -26,6 +27,12 @@
                         <flux:icon name="user" variant="micro" /> {{ $label }}
                     </button>
                 @endforeach
+                <template x-for="b in buttons" x-bind:key="b.label">
+                    <button type="button" x-on:click="press(b.label)" x-bind:disabled="! ready || editor || b.used" data-test="git-press"
+                        class="inline-flex items-center gap-1 rounded-md bg-fuchsia-400/10 px-2.5 py-1 text-xs text-fuchsia-200 transition hover:bg-fuchsia-400/20 disabled:opacity-40">
+                        <flux:icon name="user" variant="micro" /> <span x-text="b.label"></span>
+                    </button>
+                </template>
                 <button type="button" x-on:click="if (! events.length || confirm('¿Empezar de nuevo? Se borra lo que hiciste en este ejemplo.')) start(true)" data-test="git-restart"
                     class="ms-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-muted transition hover:text-ink">
                     <flux:icon name="arrow-path" variant="micro" /> Empezar de nuevo
@@ -36,7 +43,7 @@
                 <p x-show="! ready" class="text-ink-muted">Abriendo la terminal…</p>
                 <template x-for="e in entries" x-bind:key="e.id">
                     <div class="mb-2">
-                        <p class="break-words whitespace-pre-wrap"><span x-show="people.length > 1" class="text-fuchsia-300" x-text="person(e.who) + ' '"></span><span class="text-cyan-300" x-text="e.prompt"></span> <span class="text-ink-muted">$</span> <span class="text-white" x-text="e.command"></span></p>
+                        <p class="break-words whitespace-pre-wrap"><span x-show="people.length > 1 ? e.who !== 'github' : ! ['vos', 'github'].includes(e.who)" class="text-fuchsia-300" x-text="person(e.who) + ' '"></span><span class="text-cyan-300" x-text="e.prompt"></span> <span class="text-ink-muted">$</span> <span class="text-white" x-text="e.command"></span></p>
                         <template x-for="(l, i) in e.lines" x-bind:key="i">
                             <p class="min-h-5 break-words whitespace-pre-wrap" x-bind:class="{ good: 'text-lime-300', bad: 'text-rose-300', hint: 'text-amber-200', commit: 'text-amber-300', hunk: 'text-cyan-300', strong: 'text-white' }[l.tone] ?? 'text-ink'" x-text="l.text"></p>
                         </template>
@@ -120,10 +127,29 @@
                 </div>
 
                 <div x-show="tab === 'hub'" x-cloak class="flex flex-col gap-4" data-test="git-hub">
-                    <p class="text-xs text-ink-muted">El GitHub de mentira: lo que hay ahí es lo que alguien subió con <code>git push</code>.</p>
+                    <p class="text-xs text-ink-muted">El GitHub de mentira: lo que hay ahí es lo que alguien subió con <code>git push</code>. Los botones se llaman como en la página de verdad. Vos sos <strong class="text-ink">alfa</strong>.</p>
                     <template x-for="h in hubs" x-bind:key="h.url">
                         <div class="rounded-lg border border-outline p-3">
-                            <h3 class="mb-1 font-mono text-xs break-all text-fuchsia-200" x-text="h.url + '.git'"></h3>
+                            <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="font-mono text-xs break-all text-fuchsia-200" x-text="h.url + '.git'"></h3>
+                                    <p x-show="h.parent" class="text-xs text-ink-muted" x-text="'fork de ' + h.parent"></p>
+                                    <p x-show="h.closed" class="text-xs text-ink-muted">No es tuyo: podés leerlo, pero no subir nada.</p>
+                                </div>
+                                <button type="button" x-show="h.fork" x-on:click="hub('fork ' + h.name)" class="{{ $hubButton }}" data-test="git-fork">Fork</button>
+                            </div>
+                            <template x-for="b in h.proposals" x-bind:key="b">
+                                <p class="my-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-ink">
+                                    <span>La rama <strong class="font-mono" x-text="b"></strong> tiene algo nuevo.</span>
+                                    <button type="button" x-on:click="hub(`pull request ${h.name} ${b}`)" class="{{ $hubButton }}" data-test="git-propose">Compare &amp; pull request</button>
+                                </p>
+                            </template>
+                            <template x-for="p in h.pulls" x-bind:key="p.n">
+                                <p class="my-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-outline px-3 py-2 text-xs text-ink" data-test="git-pull">
+                                    <span><strong x-text="'#' + p.n"></strong> <span x-text="p.title"></span> <span class="text-ink-muted" x-text="'· ' + p.from + ' → main'"></span> <span x-bind:class="p.state === 'abierto' ? 'text-success' : 'text-secondary-bright'" x-text="'· ' + p.state"></span></span>
+                                    <button type="button" x-show="p.can" x-on:click="hub(`merge ${h.name} ${p.n}`)" class="{{ $hubButton }}" data-test="git-merge-pull">Merge pull request</button>
+                                </p>
+                            </template>
                             <x-git-tree tree="h.tree" />
                         </div>
                     </template>

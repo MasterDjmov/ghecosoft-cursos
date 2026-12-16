@@ -1,6 +1,6 @@
-# Git y GitHub (D143) — aprobado, fase 0 en marcha
+# Git y GitHub (D143) — aprobado; fase 0 hecha, a probar
 
-Pedido del docente (2026-12-16): **Git, como curso corto o Senda, porque les sirve a todos, no solo a los de la UTN**. Hoy no hay nada de Git en ningún curso. **Sin programar.**
+Pedido del docente (2026-12-16): **Git, como curso corto o Senda, porque les sirve a todos, no solo a los de la UTN**. Hoy no hay nada de Git en ningún curso.
 
 ## 1. Curso corto, no Senda
 
@@ -51,9 +51,27 @@ El jefe de R01 es un conflicto enredado; el de R02, un repositorio donde cuatro 
 | **2** | R02, con la compañera que sube cambios |
 | **3** | imágenes, enciclopedia, mapa, simulación |
 
-## 6. Lo que necesito que decidas
+## 6. Lo que se decidió (docente, 2026-12-16)
 
-1. **¿Curso corto aparte?** Recomiendo que sí.
-2. **¿Gratis con cualquier abono?** Recomiendo que sí; si no, va con su abono propio y no hay que programar nada.
-3. **¿La Encuadernadora o el paseo?** Recomiendo la primera.
-4. **¿Antes o después de Node?** Recomiendo **Git primero**: es mucho más corto, sirve a todos desde el primer día, y en Node ya se puede pedir que suban su proyecto.
+1. **Curso corto y aparte**, no una Senda.
+2. **Gratis con cualquier abono vigente.** Hecho: `courses.included_with_any` (*Admin → Cursos → Datos*, o `incluido_con_cualquier_abono: si` en el `# CURSO`). `TreeAccess::activeSubscription` y `paidUntil` toman el abono de cualquier curso, el que termine más tarde; el curso no se pide ni se renueva (`EnrollmentRequester` lo rechaza) y la ficha lo explica. Al vencer todos los abonos, queda para repasar, como los demás. Al revés no vale: un abono del curso de Git no abre otros.
+3. **La historia de la Encuadernadora** (la recomendada, sin objeciones).
+4. **Git antes que Node.**
+
+## 7. La fase 0 (hecha, a probar)
+
+*Herramientas → La Encuadernadora* (`GitTool`, `<x-git-board>`): la terminal a la izquierda y, al lado, los tres lugares, el árbol de commits y el GitHub de mentira. Cuatro puntos de partida: desde cero, con historia, dos ramas que chocan, y con Ada (un botón la hace subir algo, y también te podés sentar en su compu). Lo hecho se recuerda en el navegador como la lista de comandos, y al volver se repite. Mientras el curso no esté publicado, la ve solo el staff; después, cualquier alumno con un abono vigente (`CoursePolicy::useGitTool`).
+
+| Archivo | Qué tiene |
+|---|---|
+| `resources/js/runners/git/repo.js` | los objetos con su SHA-1 de verdad, las ramas, el recorrido de la historia |
+| `commands.js` | los comandos, con los mensajes de git 2.43 |
+| `diff.js`, `graph.js`, `ignore.js` | las diferencias y el merge de tres lados, `log --graph`, `.gitignore` |
+| `index.js` | el mundo: las computadoras, la terminal (`ls`, `cd`, `cat`, `nano`…), el reloj fijo y los remotos |
+| `view.js` | lo que se dibuja: los tres lugares, el árbol, los colores |
+
+**Contra el Git de verdad:** `node scripts/git-micro/probar-motor.mjs` corre 18 guiones (`guiones.txt`) acá y en el Git instalado, con las mismas fechas, y compara lo que imprime cada comando, los hashes, la mesa y los archivos. `node scripts/git-micro/probar-tablero.mjs` prueba la herramienta en Chrome.
+
+**Lo que no está:** `add -p`, el rebase interactivo (`-i`), submódulos, `bisect`, `worktree`, y reconocer un archivo que cambió de nombre **y** de contenido a la vez (Git lo adivina por parecido; acá se ve como uno borrado y otro nuevo). Git pone colores y `push` muestra además el progreso.
+
+**Para la fase 1:** el «Estado esperado» de una micro-misión (rama, commits, archivos, la mesa), que no dependa de los hashes ni del camino; enchufar el tablero en las micro-misiones; y quién atiende las consultas: un alumno entra con el abono de otro curso, así que en el de Git no tiene comisión y sus mensajes los ve el administrador.

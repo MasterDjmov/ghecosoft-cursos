@@ -121,7 +121,7 @@ class CourseDetail extends Component
             'descriptionHtml' => Markdown::render($this->course->description),
             'subscription' => $subscription,
             'paidUntil' => $subscription ? $access->paidUntil($user, $this->course) : null,
-            'lastSubscription' => $user->subscriptions()->where('course_id', $this->course->id)->orderByDesc('ends_at')->first(),
+            'lastSubscription' => $user->subscriptions()->when(! $this->course->included_with_any, fn ($q) => $q->where('course_id', $this->course->id))->orderByDesc('ends_at')->first(),
             'rootOpen' => $rootOpen,
             'pending' => $pending,
             'kind' => $kind,

@@ -6,7 +6,6 @@ use App\Enums\CoinReason;
 use App\Enums\ItemKind;
 use App\Enums\ItemReason;
 use App\Models\Course;
-use App\Models\CourseSubscription;
 use App\Models\Currency;
 use App\Models\Expedition;
 use App\Models\Hero;
@@ -58,7 +57,7 @@ class Expeditions
      */
     public function studies(User $user, Course $course): bool
     {
-        return CourseSubscription::where('user_id', $user->id)->where('course_id', $course->id)->exists();
+        return Course::studiedBy($user)->whereKey($course->id)->exists();
     }
 
     /** Los mundos con mapa (para elegir dónde explorar). @return Collection<int, Course> */

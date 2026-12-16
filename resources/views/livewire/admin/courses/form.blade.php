@@ -82,6 +82,8 @@
                 description="Sin publicar: se muestra como adelanto, con «Avisame cuando salga»." />
             <flux:switch wire:model="is_featured" label="Destacado" description="Sale en la landing entre los cursos que más se dictan." />
         </div>
+        <flux:switch wire:model="included_with_any" label="Incluido con cualquier abono" data-test="included-with-any-switch"
+            description="No se pide ni se paga aparte: lo cursa quien tenga vigente el abono de cualquier otro curso (Git)." />
 
         {{-- D126: requisitos entre cursos --}}
         @if ($course)

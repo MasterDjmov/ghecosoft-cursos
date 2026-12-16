@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\Language;
 use App\Livewire\Student\GameTool;
+use App\Livewire\Student\GitTool;
 use App\Livewire\Student\JsTool;
 use App\Livewire\Student\ReactTool;
 use App\Livewire\Student\X86Tool;
@@ -234,6 +235,10 @@ class PracticeTools
         // D139: La Forja (x86 de 32/64 bits), con el abono de un curso de Ensamblador x86; el staff, siempre (aunque el curso no exista todavía).
         if (X86Tool::allowed($user)) {
             $tools[] = ['key' => 'x86-tool', 'label' => 'La Forja (x86)', 'icon' => 'cpu-chip', 'url' => route('student.x86-tool'), 'route' => 'student.x86-tool', 'window' => true];
+        }
+        // D143: la terminal de Git, con el abono que habilita el curso de Git (cualquiera); el staff, siempre.
+        if (GitTool::allowed($user)) {
+            $tools[] = ['key' => 'git-tool', 'label' => 'La Encuadernadora (Git)', 'icon' => 'command-line', 'url' => route('student.git-tool'), 'route' => 'student.git-tool', 'window' => true];
         }
         // D126, fase 1: el prototipo de los juegos con SDL3 (por ahora, solo el staff).
         if (GameTool::allowed($user)) {

@@ -46,6 +46,9 @@ class Form extends Component
 
     public bool $is_featured = false;
 
+    /** D143: se cursa con el abono vigente de cualquier otro curso. */
+    public bool $included_with_any = false;
+
     public bool $is_upcoming = false;
 
     /** Temario corto para "Próximamente" y las tarjetas: un tema por línea. */
@@ -70,7 +73,7 @@ class Form extends Component
     {
         if ($course?->exists) {
             $this->course = $course;
-            $this->fill($course->only(['title', 'slug', 'is_published', 'is_featured', 'is_upcoming', 'root_price', 'subscription_days']));
+            $this->fill($course->only(['title', 'slug', 'is_published', 'is_featured', 'is_upcoming', 'included_with_any', 'root_price', 'subscription_days']));
             $this->level = $course->level->value;
             $this->syllabus = (string) $course->syllabus;
             $this->description = (string) $course->description;
@@ -98,6 +101,7 @@ class Form extends Component
             'is_published' => ['boolean'],
             'is_featured' => ['boolean'],
             'is_upcoming' => ['boolean'],
+            'included_with_any' => ['boolean'],
             'syllabus' => ['nullable', 'string', 'max:5000'],
             // D106: un curso que se comprueba solo (inglés) abre el primer episodio sin monedas.
             'root_price' => ['required', 'integer', 'min:'.(Language::tryFrom($this->language)?->isSelfChecked() ? 0 : 1), 'max:1000'],

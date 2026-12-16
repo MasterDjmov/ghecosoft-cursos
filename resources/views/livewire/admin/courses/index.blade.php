@@ -25,6 +25,9 @@
                             @if ($course->is_featured)
                                 <flux:badge size="sm" color="amber" icon="star">Destacado</flux:badge>
                             @endif
+                            @if ($course->included_with_any)
+                                <flux:badge size="sm" color="cyan" icon="gift">Incluido con cualquier abono</flux:badge>
+                            @endif
                         </div>
                         <p class="font-mono text-xs text-ink-muted">
                             {{ $course->language->label() }} · {{ $course->level->label() }} · {{ $course->branches_count }} ramas · {{ $course->nodes_count }} nodos ·

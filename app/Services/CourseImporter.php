@@ -268,6 +268,8 @@ class CourseImporter
             'is_upcoming' => isset($meta['proximamente']) ? self::yes($meta['proximamente']) : null,
             // D111: las micro-misiones completan el nodo (y las que vienen de una misión pagan monedas del curso).
             'steps_complete_nodes' => isset($meta['micromisiones_completan']) ? self::yes($meta['micromisiones_completan']) : null,
+            // D143: viene incluido con el abono de cualquier curso (Git).
+            'included_with_any' => isset($meta['incluido_con_cualquier_abono']) ? self::yes($meta['incluido_con_cualquier_abono']) : null,
         ], fn ($value) => $value !== null));
 
         // "publicado" vale solo al crear: después se publica u oculta desde el admin.

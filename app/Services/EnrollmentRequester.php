@@ -44,6 +44,9 @@ class EnrollmentRequester
         if (! $course->is_published) {
             throw new DomainException('El curso no está disponible.');
         }
+        if ($course->included_with_any) {
+            throw new DomainException('Este curso viene incluido con el abono de cualquier otro: no hace falta pedirlo ni pagarlo aparte.');
+        }
         // D126: un curso que pide otro antes no se paga hasta cumplirlo (renovar sí: ya lo venía cursando).
         if ($this->kindFor($user, $course) === RequestKind::New
             && ($missing = app(TreeAccess::class)->missingPrerequisites($user, $course)) !== []) {

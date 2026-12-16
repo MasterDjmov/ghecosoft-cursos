@@ -67,11 +67,12 @@ class TreeAccess
 
     public function __construct(private readonly Ledger $ledger) {}
 
+    /** El abono vigente que habilita el curso: el suyo o, si viene incluido con cualquiera (D143), el que termina más tarde. */
     public function activeSubscription(User $user, Course $course): ?CourseSubscription
     {
         return CourseSubscription::active()
             ->where('user_id', $user->id)
-            ->where('course_id', $course->id)
+            ->when(! $course->included_with_any, fn ($q) => $q->where('course_id', $course->id))
             ->orderByDesc('ends_at')
             ->first();
     }
@@ -89,7 +90,7 @@ class TreeAccess
 
         $until = $current->ends_at;
         $later = CourseSubscription::where('user_id', $user->id)
-            ->where('course_id', $course->id)
+            ->when(! $course->included_with_any, fn ($q) => $q->where('course_id', $course->id))
             ->where('ends_at', '>', $until)
             ->orderBy('starts_at')
             ->get(['starts_at', 'ends_at']);

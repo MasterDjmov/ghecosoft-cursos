@@ -5,7 +5,9 @@
     // Se puede pedir: sin solicitud pendiente y sin abono, o con el abono vencido o por vencer (7 días).
     $isRenewal = $kind === \App\Enums\RequestKind::Renewal;
     // D126: si el curso pide antes otro, la inscripción espera a que lo cumpla (renovar, no).
-    $canRequest = ! $pending && (! $subscription || $daysLeft <= 7) && ($isRenewal || $missingPrerequisites === []);
+    // D143: el que viene incluido con cualquier abono no se pide ni se renueva.
+    $included = $course->included_with_any;
+    $canRequest = ! $included && ! $pending && (! $subscription || $daysLeft <= 7) && ($isRenewal || $missingPrerequisites === []);
     // D106: un curso de inglés se recorre como una biblioteca de episodios, sin monedas ni correcciones.
     // D110: el de Ensamblador también se comprueba solo, pero con el árbol de siempre.
     $selfChecked = $course->language->isSelfChecked();
@@ -33,7 +35,7 @@
             <div class="flex flex-col gap-1">
                 <x-subscription-countdown :until="$paidUntil" :total="$course->subscription_days" class="mb-2 self-start" />
                 <p class="tech-label"><span class="live-dot me-2"></span>Estás cursando</p>
-                <p class="text-ink">Tu abono vence el <strong class="text-white">{{ $paidUntil->format('d/m/Y') }}</strong> ({{ $daysLeft }} {{ $daysLeft === 1 ? 'día' : 'días' }}).</p>
+                <p class="text-ink">{{ $included ? 'Este curso viene incluido con tu abono, que' : 'Tu abono' }} vence el <strong class="text-white">{{ $paidUntil->format('d/m/Y') }}</strong> ({{ $daysLeft }} {{ $daysLeft === 1 ? 'día' : 'días' }}).</p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <flux:button variant="primary" icon="share" :href="route('student.tree', $course)" wire:navigate>Ir a {{ $treeLabel }}</flux:button>
@@ -41,16 +43,16 @@
         @elseif ($rootOpen)
             <div class="flex flex-col gap-1">
                 <p class="tech-label text-warning!">Abono vencido</p>
-                <p class="text-ink">Tu abono venció el {{ $lastSubscription?->ends_at->format('d/m/Y') }}. Podés repasar todo lo que abriste, pero para abrir {{ term('node', $course, 2) }} nuevos y entregar tenés que renovarlo.</p>
+                <p class="text-ink">Tu abono venció el {{ $lastSubscription?->ends_at->format('d/m/Y') }}. Podés repasar todo lo que abriste, pero para {{ $included ? 'seguir avanzando alcanza con renovar el de cualquiera de tus cursos' : 'abrir '.term('node', $course, 2).' nuevos y entregar tenés que renovarlo' }}.</p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <flux:button icon="share" :href="route('student.tree', $course)" wire:navigate>Repasar {{ $treeLabel }}</flux:button>
             </div>
         @elseif ($subscription)
             <div class="flex flex-col gap-1">
-                <p class="tech-label"><span class="live-dot me-2"></span>Inscripción aprobada</p>
+                <p class="tech-label"><span class="live-dot me-2"></span>{{ $included ? 'Incluido con tu abono' : 'Inscripción aprobada' }}</p>
                 @if ($selfChecked)
-                    <p class="text-ink">Ya podés empezar: abrí {{ $library ? 'el primer episodio' : 'la clase 0' }}, «{{ $course->rootNode?->title }}».</p>
+                    <p class="text-ink">{{ $included ? 'No tenés que pagar nada aparte.' : '' }} Ya podés empezar: abrí {{ $library ? 'el primer episodio' : 'la clase 0' }}, «{{ $course->rootNode?->title }}».</p>
                 @else
                     <p class="text-ink">
                         Tenés <strong class="text-white">{{ $balance }} {{ $coin($balance) }}</strong>.
@@ -68,6 +70,14 @@
                     Mandaste tu {{ $pending->kind === \App\Enums\RequestKind::Renewal ? 'pedido de renovación' : 'solicitud de inscripción' }}
                     el {{ $pending->created_at->format('d/m/Y') }}. Cuando el profe la apruebe, vas a poder {{ $pending->kind === \App\Enums\RequestKind::Renewal ? 'seguir avanzando' : 'abrir el curso' }}.
                 </p>
+            </div>
+        @elseif ($included)
+            <div class="flex flex-col gap-1" data-test="included-with-any">
+                <p class="tech-label">Incluido con cualquier abono</p>
+                <p class="text-ink">Este curso no se paga aparte: con el abono vigente de <strong class="text-white">cualquier otro curso</strong> se abre solo, completo.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <flux:button variant="primary" icon="globe-americas" :href="route('student.worlds')" wire:navigate>Elegir un curso</flux:button>
             </div>
         @else
             <div class="flex flex-col gap-1">
@@ -112,7 +122,7 @@
                         @else
                             Entrá a la <strong class="text-white">{{ $course->rootNode->title }}</strong>: leé la clase, mirá el ejemplo y practicá sin pagar.
                         @endif
-                        {{ $library ? 'Para seguir con los otros episodios' : ($selfChecked ? 'Para seguir con el resto' : 'Para que el profe te corrija y seguir con el resto') }}, pedís el abono; el mes empieza a correr recién cuando se aprueba.
+                        {{ $library ? 'Para seguir con los otros episodios' : ($selfChecked ? 'Para seguir con el resto' : 'Para que el profe te corrija y seguir con el resto') }}, {{ $included ? 'alcanza con el abono de cualquier curso' : 'pedís el abono' }}; el mes empieza a correr recién cuando se aprueba.
                     </p>
                 </div>
                 <div class="flex flex-wrap gap-2">

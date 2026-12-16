@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Course;
-use App\Models\CourseSubscription;
 use App\Models\Currency;
 use App\Models\Item;
 use App\Models\ItemMovement;
@@ -83,7 +82,7 @@ class EncyclopediaItems
     public function coins(): Collection
     {
         $ledger = app(Ledger::class);
-        $enrolled = CourseSubscription::where('user_id', $this->user->id)->pluck('course_id')->flip();
+        $enrolled = Course::studiedBy($this->user)->pluck('id')->flip();
         $coin = fn (Currency $currency, ?Course $course, string $group, bool $discovered, array $fields, array $sources) => [
             'key' => 'coin-'.$currency->code,
             'name' => Str::ucfirst($currency->label(1)),

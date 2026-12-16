@@ -40,6 +40,7 @@ use App\Livewire\Student\CourseTree;
 use App\Livewire\Student\Encyclopedia as StudentEncyclopedia;
 use App\Livewire\Student\Expeditions;
 use App\Livewire\Student\GameTool;
+use App\Livewire\Student\GitTool;
 use App\Livewire\Student\Grimoire;
 use App\Livewire\Student\Hero;
 use App\Livewire\Student\Heroes;
@@ -127,6 +128,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::livewire('herramientas/la-forja', X86Tool::class)->name('student.x86-tool');
     Route::livewire('herramientas/caja-de-la-feria', JsTool::class)->name('student.js-tool');
     Route::livewire('herramientas/taller-de-vex', ReactTool::class)->name('student.react-tool');
+    Route::livewire('herramientas/encuadernadora', GitTool::class)->name('student.git-tool');
     Route::livewire('herramientas/arcadia', GameTool::class)->name('student.game-tool');
     Route::livewire('herramientas/practicar/{language}', PracticeTool::class)->name('student.practice-tool');
     Route::livewire('herramientas/mis-practicas', SavedPractices::class)->name('student.saved-practices');

@@ -12,6 +12,7 @@ Lugares para practicar lo que se quiera sin instalar nada. Es práctica personal
 | La caja de la Feria (JavaScript) y Gólem 8086 | En el navegador, como antes | Sus reglas de siempre (`useJsTool`, `useAsmTool`) |
 | El Taller de Vex (React, D132) | En la caja de la Feria, con React, Zustand y React Router; 7 ejemplos | El abono vigente de un curso de React (`useReactTool`); el de JavaScript no alcanza |
 | La Forja (Ensamblador x86 de 32/64, D139) | En el navegador: nuestro fasm, la CPU de 32 bits y un Linux o un Windows de mentira (con la MessageBox), con el tablero de Nova; 6 ejemplos | El abono vigente de un curso de Ensamblador x86 (`useX86Tool`); el del 8086 no alcanza |
+| La Encuadernadora (Git, D143) | En el navegador: un Git propio, con archivos, la compu de Ada y un GitHub de mentira, y los tres lugares y el árbol de commits al lado; 4 puntos de partida. No se guarda en Mis prácticas: se recuerda en el navegador | Cualquier abono vigente, con el curso de Git publicado (`useGitTool`) |
 | Calculadora y Tabla ASCII | En el navegador, sin guardar nada en el servidor | Todos los que iniciaron sesión, con o sin abono |
 | Ejecutor de Java | Es la página para instalarlo | Quien cursa o pidió un curso de Java, aunque el abono no esté vigente (D85) |
 

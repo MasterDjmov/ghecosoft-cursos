@@ -56,6 +56,16 @@ class CoursePolicy
     }
 
     /**
+     * Herramientas → La Encuadernadora (D143): la terminal de Git suelta. Con el abono que habilita un curso de Git (si
+     * viene incluido, el de cualquier curso); el staff, siempre.
+     */
+    public function useGitTool(User $user, Course $course): bool
+    {
+        return $course->language === Language::Git
+            && ($user->isStaff() || ($course->is_published && $this->access->hasActiveSubscription($user, $course)));
+    }
+
+    /**
      * Herramientas → La caja de la Feria (D115): JavaScript suelto, para practicar fuera de las micro-misiones. Con el
      * abono vigente de un curso de JavaScript; el staff, siempre.
      */

@@ -139,7 +139,7 @@ class EncyclopediaWorlds
 
     private function enrolled(Course $course): bool
     {
-        return $this->user->subscriptions()->where('course_id', $course->id)->exists();
+        return Course::studiedBy($this->user)->whereKey($course->id)->exists();
     }
 
     private function rootOpen(Course $course): bool

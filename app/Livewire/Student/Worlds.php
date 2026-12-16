@@ -113,7 +113,7 @@ class Worlds extends Component
             'mine' => $mine,
             'discover' => $discover->sortBy(fn ($w) => $w['status'] === 'upcoming' ? 1 : 0)->values(),
             'interested' => CourseInterest::where('user_id', $user->id)->pluck('course_id')->flip(),
-            'expiring' => $mine->filter(fn ($w) => $w['status'] === 'active' && $w['paidUntil']->lte(now()->addDays(config('game.subscription_warning_days')))),
+            'expiring' => $mine->filter(fn ($w) => $w['status'] === 'active' && ! $w['course']->included_with_any && $w['paidUntil']->lte(now()->addDays(config('game.subscription_warning_days')))),
         ]);
     }
 }

@@ -25,6 +25,8 @@ enum Language: string
     // D139: Ensamblador x86 de 32 y 64 bits (fasm), con el ensamblador, la CPU y el Linux de mentira propios
     // (resources/js/runners/x86), en el navegador.
     case X86 = 'x86';
+    // D143: Git, con un Git propio en el navegador (resources/js/runners/git): la carpeta, los commits y el GitHub son de mentira.
+    case Git = 'git';
     case Other = 'other';
 
     /** Abreviatura para íconos chicos. */
@@ -46,6 +48,7 @@ enum Language: string
             self::Asm => 'ASM',
             self::X86 => 'x86',
             self::C => 'C',
+            self::Git => 'Git',
             self::Other => '</>',
         };
     }
@@ -68,6 +71,7 @@ enum Language: string
             self::English => 'Inglés',
             self::Asm => 'Ensamblador 8086',
             self::X86 => 'Ensamblador x86 (32/64)',
+            self::Git => 'Git y GitHub',
             self::Other => 'Otro',
         };
     }
@@ -105,13 +109,13 @@ enum Language: string
     }
 
     /**
-     * D106: un curso que se comprueba solo (inglés). Sus nodos se completan al superar las micro-misiones (no hay
+     * D106: un curso que se comprueba solo (inglés, los ensambladores y Git). Sus nodos se completan al superar las micro-misiones (no hay
      * prácticas ni monedas del curso) y no cuenta para el CV, porque lo que se comprueba en el navegador se puede
      * trampear.
      */
     public function isSelfChecked(): bool
     {
-        return $this === self::English || $this->isAssembler();
+        return $this === self::English || $this === self::Git || $this->isAssembler();
     }
 
     /** Los ensambladores (D110 y D139): el tablero en vez de la consola, el «Estado esperado» y el abono de la herramienta. */
@@ -138,7 +142,7 @@ enum Language: string
             self::TypeScript => 'ts',
             self::React => 'tsx',
             self::Arduino => 'ino',
-            self::Other, self::English => 'txt',
+            self::Other, self::English, self::Git => 'txt',
             self::Csharp => 'cs',
             self::X86 => 'asm',
             default => $this->value,

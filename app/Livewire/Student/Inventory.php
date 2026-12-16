@@ -75,7 +75,7 @@ class Inventory extends Component
         $myHeroes = Hero::with(['course', 'weapon', 'armor', 'accessory'])->where('user_id', $user->id)->get();
 
         // Solapas: un mundo por curso en el que entró (abono), con ítems o con héroe, y los comunes.
-        $enrolled = Course::whereIn('id', $user->subscriptions()->select('course_id'))->get();
+        $enrolled = Course::studiedBy($user)->get();
         $tabs = $contents->pluck('item.course')->filter()->merge($myHeroes->pluck('course'))->merge($enrolled)->unique('id')->sortBy('title')
             ->map(fn ($course) => ['key' => $course->slug, 'label' => Str::before($course->title, ':'), 'course' => $course])
             ->values()

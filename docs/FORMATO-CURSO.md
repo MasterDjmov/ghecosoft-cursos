@@ -57,7 +57,7 @@ Textos de historia del diccionario que se muestran: `story.course_intro` (bienve
 ```meta
 slug: python             # obligatorio; minúsculas y guiones; identifica el curso al reimportar
 titulo: Python desde cero # obligatorio
-lenguaje: python          # obligatorio: python, c, cpp, java, csharp, javascript, typescript, php, sql, arduino, other
+lenguaje: python          # obligatorio: python, c, cpp, java, csharp, javascript, typescript, php, sql, git, arduino, other
 descripcion_corta: Tu primera lengua: clara y legible.
 precio_raiz: 10           # monedas para abrir la Clase 0
 dias_abono: 30
@@ -66,6 +66,7 @@ destacado: si             # sale en la landing entre los cursos que más se dict
 proximamente: no          # "Próximamente": se ve con su temario pero no se abre (solo si no está publicado)
 publicado: no             # solo al crearlo (por defecto, borrador); después se publica desde el admin
 micromisiones_completan: no  # D111: si, las micro-misiones completan el nodo (con las obligatorias que le queden)
+incluido_con_cualquier_abono: no  # D143: si, se cursa con el abono vigente de cualquier otro curso (no se pide ni se paga)
 requiere: c:R02-N07       # D126: nodos de OTROS cursos que hay que completar antes (curso:nodo, separados por comas)
 ```
 

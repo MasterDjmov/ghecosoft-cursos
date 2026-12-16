@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\CourseSubscription;
 use App\Models\Currency;
 use App\Models\Level;
+use App\Models\NodeUnlock;
 use App\Models\RankingSnapshot;
 use App\Models\User;
 use App\Models\XpTransaction;
@@ -29,6 +30,10 @@ class Ranking
     {
         return collect(Cache::remember("ranking.course.{$course->id}", 300, function () use ($course) {
             $classmates = CourseSubscription::where('course_id', $course->id)->distinct()->pluck('user_id');
+            // D143: en un curso incluido con cualquier abono, compañeros son los que lo abrieron.
+            if ($course->included_with_any) {
+                $classmates = $classmates->merge(NodeUnlock::where('node_id', $course->rootNode?->id)->pluck('user_id'))->unique();
+            }
 
             $totals = XpTransaction::where('course_id', $course->id)
                 ->whereIn('user_id', $classmates)

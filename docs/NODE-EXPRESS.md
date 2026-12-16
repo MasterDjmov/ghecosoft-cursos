@@ -2,6 +2,8 @@
 
 Pedido del docente (2026-12-16): un curso aparte de **Node y Express, con REST, MySQL, bcrypt y JWT**. Es lo que más falta para cubrir Programación IV de la UTN (la carpeta `4to UTN`, que es solo lectura), y ningún curso de la plataforma lo enseña. **Sin programar.** Con tu OK se arranca por la fase 0.
 
+> **Material base (2026-12-16):** el capítulo `31-Node-Express` de FullCursos, creado a pedido del docente para preparar a un alumno mientras tanto. Tiene 14 prácticas probadas con MariaDB y MySQL 8.4 (Node, REST, Express, MySQL, validaciones, bcrypt, JWT, roles, la API completa, la sesión en React y el repaso de los parciales). Este curso parte de ahí. Dos cosas para no olvidar: `mysql2` con MySQL 8 pide `allowPublicKeyRetrieval` en localhost, y 403 (no 401) para quien no es administrador, avisando que la cátedra contesta 401.
+
 ## 1. Qué es
 
 El otro lado de React: la API a la que le pide los datos. El alumno sale sabiendo hacer, de punta a punta, la API de productos de la cátedra: rutas, base de datos, validaciones, claves con bcrypt, JWT y roles. Con la Senda del Almacén de los Faroles (S05 de React), tiene los dos lados del mismo pase.

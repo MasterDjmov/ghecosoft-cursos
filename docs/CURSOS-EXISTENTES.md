@@ -239,3 +239,5 @@ Python es el único lenguaje con "Ejecutar" en el alcance actual. Por bloque del
 | **Desarrollo web: PHP, JS y TypeScript** | 21, 22, 23 (juntos o separados) | uno por capítulo |
 | **Juegos web con Phaser** | 16 | — |
 | Talleres cortos | 12 Qt, 13 WebAssembly, 14 PostgreSQL, 15 Arduino | uno por taller |
+
+> **2026-12-16:** FullCursos sumó el capítulo `31-Node-Express` (con permiso del docente, escrito desde este proyecto): 14 prácticas de Node, REST, Express, MySQL, bcrypt y JWT, con el repaso de los parciales. Es la base del curso de Node y Express: [NODE-EXPRESS.md](NODE-EXPRESS.md).

@@ -1,0 +1,59 @@
+# Git y GitHub (D143) — propuesta 1, a revisar
+
+Pedido del docente (2026-12-16): **Git, como curso corto o Senda, porque les sirve a todos, no solo a los de la UTN**. Hoy no hay nada de Git en ningún curso. **Sin programar.**
+
+## 1. Curso corto, no Senda
+
+**Recomiendo un curso corto y aparte.** Una Senda vive adentro de un curso: si va en React, el de C o el de Python no la ve. Como curso, la hace cualquiera, sin saber programar y sin requisitos. Son **11 nodos y unas 55 micro-misiones**.
+
+**Recomiendo también que sea gratis para quien tenga cualquier abono vigente**: ayuda a todos los demás cursos. Hoy eso no existe (cada curso tiene su abono), así que habría que sumarlo con su Policy y su test.
+
+## 2. Cómo se practica sin instalar nada
+
+Una **terminal de mentira** en el navegador, con un Git propio, en memoria. El alumno escribe los comandos de verdad y al lado ve tres cosas, que son lo que más cuesta imaginar:
+
+1. **Los tres lugares:** la carpeta, la mesa de preparación (`git add`) y la historia (`git commit`), con los archivos que pasan de uno a otro.
+2. **El árbol de commits**, con las ramas y `HEAD` moviéndose.
+3. **El remoto**, con una compañera que también sube cambios.
+
+| | |
+|---|---|
+| **Comandos** | `init`, `status`, `add`, `commit`, `log`, `diff`, `restore`, `reset`, `revert`, `branch`, `switch`, `merge`, `rebase`, `stash`, `tag`, `clone`, `remote`, `fetch`, `pull`, `push`, `.gitignore`, `format-patch` y `am`; también `checkout`, que aparece en todos lados |
+| **Archivos** | un editor al lado, y los comandos mínimos de la terminal (`ls`, `cat`, `mkdir`, `cd`) |
+| **Cómo se comprueba** | el estado final: en qué rama estás, qué commits hay, qué dice un archivo, si quedó algo sin guardar. No importa **cómo** llegaste |
+| **Los mensajes** | los de Git, en inglés como en la compu, con la explicación al lado |
+
+**Por qué uno propio:** la biblioteca de Git para JavaScript que existe (`isomorphic-git`) no trae todo lo que hay que enseñar, y lo que más vale es el dibujo. El emulador del 8086 mostró que este camino funciona. Para saber que no enseña mentiras, se compara cada comando con el Git de verdad, como se hizo con el ensamblador.
+
+## 3. El temario
+
+| Rama | Nodos | Qué se ve |
+|---|---|---|
+| **R00 · Clase 0** | 1 | para qué sirve, tu primer commit. Requisitos: instalar Git en Windows y Linux, `git config`, una cuenta de GitHub |
+| **R01 · Guardar** | 4 + jefe | los tres lugares, ver qué cambió, volver atrás sin miedo, `.gitignore` y **qué no se sube nunca** (claves, `.env`), ramas, `merge` y conflictos |
+| **R02 · Entre varios** | 4 + jefe | `clone`, `push` y `pull`; **el push rechazado**; `fork` y *pull request*; los **tres flujos** (centralizado, administrador de integración, dictador y tenientes); parches |
+
+El jefe de R01 es un conflicto enredado; el de R02, un repositorio donde cuatro personas subieron cosas al mismo tiempo. Los temas en negrita los toma la cátedra de Programación IV.
+
+**En la compu, de verdad:** cada rama termina con un encargo corto que se hace con Git instalado y se sube a GitHub. El alumno entrega el enlace, y lo corregís vos.
+
+## 4. La historia (dos caminos)
+
+1. **La Encuadernadora (recomendada).** En los sótanos de la biblioteca del Mundo del Código, **Colofón**, un tejón encuadernador, cose las páginas de todos los libros del mundo. Cada commit es una página cosida; una rama, un cuaderno aparte; un conflicto, dos manos que escribieron el mismo renglón. El jefe es **la Polilla del Olvido**, que se come lo que no se cosió. El héroe es **el propio alumno** (Alfa), sin protagonista nuevo: es un curso para todos y no hace falta saber de otro.
+2. **Un paseo con los héroes.** Cada nodo visita una región y ayuda a un héroe conocido a no perder su trabajo. Es lindo para quien ya hizo otros cursos, y confuso para quien recién llega.
+
+## 5. Las fases
+
+| Fase | Qué |
+|---|---|
+| **0** | el Git de la caja y sus dibujos, en *Herramientas* («La Encuadernadora»), comparado con el Git de verdad |
+| **1** | R00 y R01 |
+| **2** | R02, con la compañera que sube cambios |
+| **3** | imágenes, enciclopedia, mapa, simulación |
+
+## 6. Lo que necesito que decidas
+
+1. **¿Curso corto aparte?** Recomiendo que sí.
+2. **¿Gratis con cualquier abono?** Recomiendo que sí; si no, va con su abono propio y no hay que programar nada.
+3. **¿La Encuadernadora o el paseo?** Recomiendo la primera.
+4. **¿Antes o después de Node?** Recomiendo **Git primero**: es mucho más corto, sirve a todos desde el primer día, y en Node ya se puede pedir que suban su proyecto.

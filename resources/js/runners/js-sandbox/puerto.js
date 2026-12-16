@@ -4,10 +4,10 @@
 //     y el fetch de mentira le pregunta acá;
 //   - «Para la compu» de React (react-zip.js): va en el .zip como el servidor del Puerto de `npm run dev`.
 //   - «Al celular» de React Native (expo-zip.js): va en el .zip adentro de la app, y le contesta a su fetch.
-// Por eso es una sola función sin nada de afuera (ni import ni export) y la fecha se le pasa.
-// Devuelve matchRoute(method, path, custom): una función (body, cookies, query) => { status, body, type, delay,
-// cookies? }, o null si el Puerto no tiene esa dirección; `custom` son las rutas propias de la micro-misión.
-function crearPuerto(Fecha = Date) {
+// Por eso es una sola función sin nada de afuera (ni import ni export) y la fecha y la hora se le pasan.
+// Devuelve matchRoute(method, path, custom): una función (body, cookies, query, headers) => { status, body, type,
+// delay, cookies? } (headers: un objeto con los nombres en minúscula), o null si el Puerto no tiene esa dirección; `custom` son las rutas propias de la micro-misión.
+function crearPuerto(Fecha = Date, ahora = () => Fecha.now()) {
     const portState = {
         mensajes: [
             { id: 1, de: 'Sila', texto: '¿Dónde estás, Nima? Tu ficha sigue en el Archivo.' },
@@ -54,6 +54,106 @@ function crearPuerto(Fecha = Date) {
     ];
     const FICHAS = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, puesto: PUESTOS[i % 4].nombre, valor: (i % 3) + 1 }));
     const json = (status, body, delay = 300, extra = {}) => ({ status, body: JSON.stringify(body), type: 'application/json; charset=utf-8', delay, ...extra });
+
+    // El Almacén de los Faroles (Senda S05 de React): la sesión con un JWT. El pase se firma y se revisa con HMAC-SHA256
+    // de verdad (el mismo HS256 de cualquier servidor), escrito acá a mano porque el Puerto no puede importar nada.
+    // La clave del sello está a la vista porque este Puerto es de práctica: en un servidor va en una variable de entorno.
+    const SELLO = 'la-mecha-secreta-de-herminia';
+    const DURACION_PASE = 900;
+    const almacen = {
+        usuarios: [
+            { id: 1, usuario: 'herminia', clave: 'farol', esAdmin: true },
+            { id: 2, usuario: 'fausto', clave: 'mecha', esAdmin: false },
+        ],
+        faroles: [
+            { id: 1, nombre: 'Farol de esquina', cantidad: 12 },
+            { id: 2, nombre: 'Farol de proa', cantidad: 3 },
+            { id: 3, nombre: 'Linterna de bolsillo', cantidad: 40 },
+            { id: 4, nombre: 'Lámpara de escritorio', cantidad: 7 },
+        ],
+        siguiente: 5,
+    };
+    const aBytes = (texto) => Array.from(unescape(encodeURIComponent(texto)), (c) => c.charCodeAt(0));
+    const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const base64url = (bytes) => {
+        let salida = '';
+        for (let i = 0; i < bytes.length; i += 3) {
+            const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+            salida += ABC[(n >> 18) & 63] + ABC[(n >> 12) & 63] + (i + 1 < bytes.length ? ABC[(n >> 6) & 63] : '') + (i + 2 < bytes.length ? ABC[n & 63] : '');
+        }
+        return salida;
+    };
+    const deBase64url = (texto) => {
+        let n = 0, bits = 0, salida = '';
+        for (const c of texto) {
+            n = (n << 6) | ABC.indexOf(c);
+            bits += 6;
+            if (bits >= 8) {
+                bits -= 8;
+                salida += String.fromCharCode((n >> bits) & 255);
+                n &= (1 << bits) - 1;
+            }
+        }
+        return decodeURIComponent(escape(salida));
+    };
+    const sha256 = (bytes) => {
+        const primos = [];
+        for (let n = 2; primos.length < 64; n++) if (primos.every((q) => n % q)) primos.push(n);
+        const fraccion = (x) => ((x - Math.floor(x)) * 4294967296) | 0;
+        const K = primos.map((q) => fraccion(Math.cbrt(q)));
+        const H = primos.slice(0, 8).map((q) => fraccion(Math.sqrt(q)));
+        const largo = bytes.length * 8;
+        const m = [...bytes, 128];
+        while (m.length % 64 !== 56) m.push(0);
+        for (let i = 7; i >= 0; i--) m.push(Math.floor(largo / 2 ** (8 * i)) & 255);
+        const rot = (x, n) => (x >>> n) | (x << (32 - n));
+        for (let b = 0; b < m.length; b += 64) {
+            const w = Array.from({ length: 16 }, (_, i) => (m[b + 4 * i] << 24) | (m[b + 4 * i + 1] << 16) | (m[b + 4 * i + 2] << 8) | m[b + 4 * i + 3]);
+            for (let i = 16; i < 64; i++) {
+                const s0 = rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+                const s1 = rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+                w.push((w[i - 16] + s0 + w[i - 7] + s1) | 0);
+            }
+            let [a, c1, c2, d, e, f, g, h] = H;
+            for (let i = 0; i < 64; i++) {
+                const t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+                const t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & c1) ^ (a & c2) ^ (c1 & c2))) | 0;
+                [h, g, f, e, d, c2, c1, a] = [g, f, e, (d + t1) | 0, c2, c1, a, (t1 + t2) | 0];
+            }
+            [a, c1, c2, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0; });
+        }
+        return H.flatMap((v) => [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]);
+    };
+    const sellar = (texto) => {
+        const clave = [...aBytes(SELLO), ...Array(64).fill(0)].slice(0, 64);
+        const adentro = sha256([...clave.map((x) => x ^ 54), ...aBytes(texto)]);
+        return base64url(sha256([...clave.map((x) => x ^ 92), ...adentro]));
+    };
+    const hacerPase = ({ id, usuario, esAdmin }) => {
+        const segundos = Math.floor(ahora() / 1000);
+        const lamina = (datos) => base64url(aBytes(JSON.stringify(datos)));
+        const texto = `${lamina({ alg: 'HS256', typ: 'JWT' })}.${lamina({ sub: id, usuario, esAdmin, iat: segundos, exp: segundos + DURACION_PASE })}`;
+        return `${texto}.${sellar(texto)}`;
+    };
+    // Devuelve { datos } si el pase sirve, o { error } con el porqué.
+    const revisarPase = (token) => {
+        const laminas = String(token ?? '').split('.');
+        if (laminas.length !== 3) return { error: 'Eso no es un pase: le faltan láminas.' };
+        if (sellar(`${laminas[0]}.${laminas[1]}`) !== laminas[2]) return { error: 'El sello no coincide: alguien tocó este pase.' };
+        const datos = JSON.parse(deBase64url(laminas[1]));
+        if (datos.exp <= ahora() / 1000) return { error: 'El pase venció: volvé a entrar.' };
+        return { datos };
+    };
+    // Lo que hace un middleware en un servidor: primero quién sos (401) y después si podés (403).
+    const conPase = (headers, seguir, soloAdmin = false) => {
+        const cabecera = String(headers?.authorization ?? '');
+        if (!cabecera) return json(401, { error: 'Falta el pase: mandalo en la cabecera Authorization.' });
+        if (!cabecera.startsWith('Bearer ')) return json(401, { error: 'La cabecera tiene que decir: Bearer, un espacio y el pase.' });
+        const { datos, error } = revisarPase(cabecera.slice(7).trim());
+        if (error) return json(401, { error });
+        if (soloAdmin && !datos.esAdmin) return json(403, { error: `${datos.usuario}, eso es solo para administradores.` });
+        return seguir(datos);
+    };
 
     // La Biblioteca del Gremio (React, R06): la red del Vidriero, con las mismas reglas que el modelo del curso.
     // El día está fijo, como el «hoy» que se pasa por parámetro en el curso.
@@ -217,6 +317,42 @@ function crearPuerto(Fecha = Date) {
             const demora = q ? Math.max(200, 900 - 200 * q.length) : 300;
             return json(200, { pagina, paginas, total: lista.length, datos: lista.slice((pagina - 1) * porPagina, pagina * porPagina) }, demora);
         }],
+        ['POST', '/puerto/almacen/entrar', (params, body) => {
+            const ficha = almacen.usuarios.find((u) => u.usuario === body?.usuario && u.clave === body?.clave);
+            if (!ficha) return json(401, { error: 'Usuario o clave incorrectos.' }, 400);
+            return json(200, { token: hacerPase(ficha), usuario: ficha.usuario, esAdmin: ficha.esAdmin }, 400);
+        }],
+        ['POST', '/puerto/almacen/revisar', (params, body) => {
+            const { datos, error } = revisarPase(body?.token);
+            return error ? json(401, { vale: false, error }) : json(200, { vale: true, usuario: datos.usuario, esAdmin: datos.esAdmin });
+        }],
+        ['GET', '/puerto/almacen/faroles', (params, body, method, cookies, query, headers) => conPase(headers, () => {
+            const nombre = sinTildes((query.get('nombre') ?? '').trim());
+            const min = Number(query.get('min')) || 0;
+            return json(200, almacen.faroles.filter((f) => sinTildes(f.nombre).includes(nombre) && f.cantidad >= min));
+        })],
+        ['GET', '/puerto/almacen/faroles/:id', ({ id }, body, method, cookies, query, headers) => conPase(headers, () => {
+            const farol = almacen.faroles.find((f) => String(f.id) === id);
+            return farol ? json(200, farol) : json(404, { error: `No hay ningún farol con el número ${id}.` });
+        })],
+        ['POST', '/puerto/almacen/faroles', (params, body, method, cookies, query, headers) => conPase(headers, () => {
+            const nombre = String(body?.nombre ?? '').trim();
+            const cantidad = Number(body?.cantidad);
+            if (!nombre) return json(422, { error: 'Poné un nombre.', campo: 'nombre' });
+            if (!Number.isInteger(cantidad) || cantidad < 0) return json(422, { error: 'La cantidad es un número entero, 0 o más.', campo: 'cantidad' });
+            const farol = { id: almacen.siguiente++, nombre, cantidad };
+            almacen.faroles.push(farol);
+            return json(201, farol, 400);
+        })],
+        ['DELETE', '/puerto/almacen/faroles/:id', ({ id }, body, method, cookies, query, headers) => conPase(headers, () => {
+            const farol = almacen.faroles.find((f) => String(f.id) === id);
+            if (!farol) return json(404, { error: `No hay ningún farol con el número ${id}.` });
+            almacen.faroles = almacen.faroles.filter((f) => f !== farol);
+            return json(200, { ok: true });
+        }, true)],
+        // Sin la clave: ni siquiera para quien administra.
+        ['GET', '/puerto/almacen/usuarios', (params, body, method, cookies, query, headers) => conPase(headers,
+            () => json(200, almacen.usuarios.map(({ id, usuario, esAdmin }) => ({ id, usuario, esAdmin }))), true)],
         ['GET', '/puerto/lento', () => json(200, { mensaje: 'Perdón la demora: la marea estaba alta.' }, 3000)],
         ['GET', '/puerto/error', () => json(500, { error: 'Se cayó una grúa en el muelle. Probá más tarde.' })],
         ['GET', '/puerto/roto', () => ({ status: 200, body: '{"mensaje": "esto se cortó a la mit', type: 'application/json; charset=utf-8', delay: 300 })],
@@ -256,7 +392,7 @@ function crearPuerto(Fecha = Date) {
                     wrongMethod ??= m;
                     continue;
                 }
-                return (body, cookies, query) => handler(params, body, method, cookies, query);
+                return (body, cookies, query, headers = {}) => handler(params, body, method, cookies, query, headers);
             }
         }
         return wrongMethod ? () => json(405, { error: `${path} no atiende ${method} (probá con ${wrongMethod}).` }, 200) : null;

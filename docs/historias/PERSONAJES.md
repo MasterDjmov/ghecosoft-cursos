@@ -1936,6 +1936,25 @@ Historia en [react.md](react.md) y [../REACT.md](../REACT.md). Una ciudad de tor
 - **Relaciones:** le da al Tranvía Fantasma un lugar en el tablero y a Vex un boleto de luz que no se gasta.
 - **Primera aparición:** React, S04-N01.
 
+### Herminia
+- **Curso y rol:** React, Senda S05. La dueña del **Almacén de los Faroles**, en el barrio viejo de Prismalia. No anota a nadie: da pases de vidrio de tres láminas (roja, violeta y celeste) con su sello.
+- **Edad y sexo:** unos 55, mujer.
+- **Rasgos:** **rodete castaño sujeto con un lápiz de luz**.
+- **Ropa:** **overol de trabajo cerrado bordó**. Ropa opaca y cerrada.
+- **Objeto:** **un manojo de sellos de bronce** en el cinturón.
+- **Personalidad:** tranquila, irónica, imposible de apurar.
+- **Frase:** «Que lo lea cualquiera. Lo que no puede cualquiera es cambiarlo.»
+- **Relaciones:** maestra de Fausto; le da al Falsario una lámina en blanco y a Vex un sello de bronce.
+- **Primera aparición:** React, S05-N01.
+
+### Fausto
+- **Curso y rol:** React, Senda S05. El aprendiz del Almacén de los Faroles.
+- **Edad y sexo:** unos 17, varón.
+- **Ropa:** **gorra verde** y **mameluco gris cerrado**; más adelante, un guante con el pase cosido en la palma. Ropa opaca y cerrada.
+- **Objeto:** **un farolito prendido** colgado del cinturón.
+- **Personalidad:** distraído, curioso, de buen corazón; se duerme arriba de la escalera con ruedas.
+- **Primera aparición:** React, S05-N01.
+
 ### El Espectro del any
 - **Rol:** el jefe de la Aduana de los Contratos (R01) de React.
 - **Qué error representa:** el tipo `any`, que deja pasar cualquier cosa y esconde los errores hasta que estallan.
@@ -1998,6 +2017,13 @@ Historia en [react.md](react.md) y [../REACT.md](../REACT.md). Una ciudad de tor
 - **Cómo se lo vence:** con la dirección como fuente de la verdad, las páginas bien contadas y `AbortController` contra la carrera.
 - **Qué es:** **un tranvía de niebla plateada**, con **ventanas que titilan** y **un farol que parpadea**, que pasa entre los andenes sin hacer ruido. Sin la niebla, era un tranvía plateado de verdad, perdido sin horario.
 - **Primera aparición:** React, S04-N04.
+
+### El Falsario
+- **Rol:** el jefe del Almacén de los Faroles (Senda S05) de React.
+- **Qué error representa:** la sesión mal cuidada: el pase mal presentado, el 403 confundido con el 401, creerle a lo que guarda el navegador.
+- **Cómo se lo vence:** leyendo los pedidos y sus números, y dejando que el sello lo revise el servidor.
+- **Qué es:** **una figura altísima hecha de hojas de papel carbónico azul oscuro**, **sin cara**, con **un sello torcido por sombrero** y los **dedos manchados de tinta**. Pierde hojas con cada truco; al final, del tamaño de un cuaderno, dibuja su primer farol propio. Apto para chicos.
+- **Primera aparición:** React, S05-N05.
 
 ## El Archipiélago de los Espejos (React Native)
 

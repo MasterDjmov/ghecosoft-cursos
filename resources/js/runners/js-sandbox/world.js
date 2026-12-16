@@ -647,7 +647,7 @@
 
     const requests = [];
     /* @puerto */
-    const puerto = crearPuerto(real.Date);
+    const puerto = crearPuerto(real.Date, () => START + Math.floor(now));
     const { json, STATUS } = puerto;
     const matchRoute = (method, path) => puerto.matchRoute(method, path, CONFIG.port);
 
@@ -701,16 +701,23 @@
             request.status = 'sin señal';
             throw new TypeError('Network request failed');
         }
+        // Otro origen (la Senda S05 de React): un servidor que contesta, pero sin dar permiso a esta página (CORS).
+        if (target.host === 'almacen.prismalia') {
+            request.status = 'bloqueado por CORS';
+            notice('red', `El navegador bloqueó la respuesta de ${target.origin} (CORS): ese servidor no mandó Access-Control-Allow-Origin para esta página.`);
+            throw new TypeError('Failed to fetch');
+        }
         if (!isPort) {
             request.status = 'sin red';
             notice('red', `${method} ${target.href}: la caja no tiene internet; usá el Puerto (/puerto/…)`);
             throw new TypeError('Failed to fetch');
         }
 
+        const sent = Object.fromEntries(new real.Headers(init.headers ?? (resource instanceof real.Request ? resource.headers : undefined)));
         const text = await bodyText(body);
         const handler = matchRoute(method, path.replace(/\/$/, '') || '/');
         let answer = handler
-            ? handler(parseBody(text), cookieHeader(), target.searchParams)
+            ? handler(parseBody(text), cookieHeader(), target.searchParams, sent)
             : json(404, { error: `El Puerto no tiene esa dirección: ${path}` }, 200);
         if (target.searchParams.get('falla') === '1') answer = json(503, { error: 'El Puerto está cerrado por tormenta.' });
         const delay = target.searchParams.has('demora') ? Number(target.searchParams.get('demora')) || 0 : answer.delay;

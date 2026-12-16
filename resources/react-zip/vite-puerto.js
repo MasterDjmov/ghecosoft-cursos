@@ -32,7 +32,7 @@ export default function puerto() {
         const cuerpo = interpretar(await leerCuerpo(req));
         const ruta = atender.matchRoute(metodo, path.replace(/\/$/, '') || '/', rutasDeLaMision);
         let respuesta = ruta
-            ? ruta(cuerpo, req.headers.cookie ?? '', url.searchParams)
+            ? ruta(cuerpo, req.headers.cookie ?? '', url.searchParams, req.headers)
             : atender.json(404, { error: `El Puerto no tiene esa dirección: ${path}` }, 200);
         if (url.searchParams.get('falla') === '1') respuesta = atender.json(503, { error: 'El Puerto está cerrado por tormenta.' });
         const demora = url.searchParams.has('demora') ? Number(url.searchParams.get('demora')) || 0 : respuesta.delay ?? 0;

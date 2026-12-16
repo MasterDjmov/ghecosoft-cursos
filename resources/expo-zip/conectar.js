@@ -33,8 +33,9 @@ globalThis.fetch = async function fetch(entrada, opciones = {}) {
     const metodo = String(opciones.method ?? 'GET').toUpperCase();
     const camino = url.pathname.replace(/\/$/, '') || '/';
     const ruta = puerto.matchRoute(metodo, camino, rutasDeLaMision);
+    const cabeceras = Object.fromEntries([...new Headers(opciones.headers).entries()].map(([k, v]) => [k.toLowerCase(), v]));
     let respuesta = ruta
-        ? ruta(interpretar(opciones.body), cookies.join('; '), url.searchParams)
+        ? ruta(interpretar(opciones.body), cookies.join('; '), url.searchParams, cabeceras)
         : puerto.json(404, { error: `El Puerto no tiene esa dirección: ${url.pathname}` }, 200);
     if (url.searchParams.get('falla') === '1') respuesta = puerto.json(503, { error: 'El Puerto está cerrado por tormenta.' });
     const demora = url.searchParams.has('demora') ? Number(url.searchParams.get('demora')) || 0 : respuesta.delay ?? 0;

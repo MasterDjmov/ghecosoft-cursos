@@ -1,4 +1,4 @@
-# Git y GitHub (D143) — propuesta 1, a revisar
+# Git y GitHub (D143) — aprobado, fase 0 en marcha
 
 Pedido del docente (2026-12-16): **Git, como curso corto o Senda, porque les sirve a todos, no solo a los de la UTN**. Hoy no hay nada de Git en ningún curso. **Sin programar.**
 

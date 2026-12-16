@@ -1,0 +1,686 @@
+Guiones de la prueba del motor: «=== nombre» y un comando por renglón («$» sos vos, «ada$» es Ada).
+
+=== primeros pasos
+$ mkdir libro
+$ cd libro
+$ git status
+$ git init
+$ git status
+$ git log
+$ echo "Había una vez" > cuento.txt
+$ git status
+$ git status -s
+$ git add cuento.txt
+$ git status
+$ git commit -m "Empiezo el cuento"
+$ git status
+$ git log
+$ echo "un tejón" >> cuento.txt
+$ git status
+$ git diff
+$ git add .
+$ git diff
+$ git diff --staged
+$ git commit -m "Aparece el tejón"
+$ git log --oneline
+$ git commit -m "Nada"
+$ git show
+$ git show HEAD~1
+$ git add noexiste.txt
+$ git comit
+$ git log --stat
+$ git log -p
+$ git log -1
+$ git log -n 1 --oneline
+$ git init
+$ git diff HEAD~1
+$ git diff --stat HEAD~1 HEAD
+
+=== carpetas y gitignore
+$ mkdir p
+$ cd p
+$ git init
+$ mkdir -p src/lib
+$ echo a > src/uno.js
+$ echo b > src/lib/dos.js
+$ echo secreto > .env
+$ echo "registro" > error.log
+$ mkdir node_modules
+$ echo x > node_modules/x.js
+$ git status
+$ printf "node_modules/\n*.log\n.env\n" > .gitignore
+$ git status
+$ git add .env
+$ git add .
+$ git status
+$ git commit -m "Primera"
+$ echo c >> src/uno.js
+$ echo d > src/tres.js
+$ git status
+$ cd src
+$ git status
+$ git add .
+$ git status -s
+$ cd ..
+$ git commit -m "Sigo" -m "Un cuerpo más largo"
+$ git log
+$ git add *.js
+$ git rm src/tres.js
+$ git mv src/uno.js src/primero.js
+$ git status
+$ git commit -m "Cambio nombres"
+$ git show --stat
+$ git mv src/primero.js principal.js
+$ git commit -m "Afuera"
+$ git rm --cached principal.js
+$ git status
+$ git rm -r src
+
+=== volver atrás
+$ mkdir p
+$ cd p
+$ git init
+$ printf "uno\ndos\ntres\n" > a.txt
+$ git add a.txt
+$ git restore --staged a.txt
+$ git rm --cached a.txt
+$ git add a.txt
+$ git commit -m "A"
+$ echo cuatro >> a.txt
+$ git restore a.txt
+$ cat a.txt
+$ echo cuatro >> a.txt
+$ git add a.txt
+$ git restore --staged a.txt
+$ git status
+$ git commit -am "B"
+$ echo cinco >> a.txt
+$ git commit -am "C con error"
+$ git commit --amend -m "C"
+$ git log --oneline
+$ git reset --soft HEAD~1
+$ git status
+$ git commit -m "C otra vez"
+$ git reset HEAD~1
+$ git status
+$ git commit -am "C tercera"
+$ git reset --hard HEAD~1
+$ git reflog
+$ git reset --hard HEAD@{1}
+$ git revert HEAD
+$ git log
+$ git revert HEAD~2
+$ git status
+$ git revert --abort
+$ git status
+$ rm a.txt
+$ git status
+$ git restore a.txt
+$ git restore nada.txt
+$ git restore --source HEAD~1 a.txt
+$ git status -s
+$ git checkout -- a.txt
+$ git checkout HEAD~1 -- a.txt
+$ git reset a.txt
+$ git commit --amend --no-edit
+$ git reset --hard
+$ git reset noexiste
+
+=== ramas
+$ mkdir p
+$ cd p
+$ git init
+$ git branch nada
+$ echo 1 > a.txt
+$ git add .
+$ git commit -m "Uno"
+$ git branch
+$ git branch final
+$ git switch final
+$ git branch
+$ echo 2 > b.txt
+$ git add b.txt
+$ git commit -m "Dos en final"
+$ git switch main
+$ git log --oneline --all --graph
+$ git merge final
+$ git branch -d final
+$ git switch -c otra
+$ git switch -c otra
+$ git switch nohay
+$ git checkout nohay
+$ echo 3 > c.txt
+$ git add .
+$ git commit -m "Tres"
+$ git branch -v
+$ git switch main
+$ git branch -d otra
+$ echo 4 > d.txt
+$ git add .
+$ git commit -m "Cuatro"
+$ git log --oneline --all --graph
+$ git merge otra
+$ git show
+$ git log --oneline --graph
+$ git log --graph
+$ git log
+$ git branch --merged
+$ git branch -d otra
+$ git branch -m principal
+$ git status
+$ git branch -D principal
+$ git switch -
+$ git checkout -b x
+$ git switch -
+$ git merge x
+$ git merge --no-ff x
+$ git switch x
+$ echo 5 > e.txt
+$ git add .
+$ git commit -m "Cinco"
+$ git switch principal
+$ git merge --no-ff x -m "Sumo x"
+$ git log --oneline --graph
+$ git branch "mal nombre"
+
+=== conflicto
+$ mkdir p
+$ cd p
+$ git init
+$ printf "Había una vez\nun tejón\nque encuadernaba\n" > cuento.txt
+$ git add .
+$ git commit -m "Empiezo"
+$ git switch -c triste
+$ printf "Había una vez\nun tejón triste\nque encuadernaba\n" > cuento.txt
+$ git commit -am "Triste"
+$ git switch main
+$ printf "Había una vez\nun tejón feliz\nque encuadernaba\n" > cuento.txt
+$ git commit -am "Feliz"
+$ git merge triste
+$ git status
+$ git status -s
+$ git diff
+$ cat cuento.txt
+$ git commit -m "x"
+$ git switch triste
+$ git merge triste
+$ git diff --staged
+$ git merge --abort
+$ git status
+$ git merge triste
+$ printf "Había una vez\nun tejón feliz y triste\nque encuadernaba\n" > cuento.txt
+$ git add cuento.txt
+$ git status
+$ git commit
+$ git log --oneline --graph
+$ git show
+$ git merge triste
+$ git revert HEAD
+$ git revert -m 1 HEAD
+$ git reflog
+
+=== conflicto de borrado
+$ mkdir p
+$ cd p
+$ git init
+$ echo a > a.txt
+$ echo b > b.txt
+$ git add .
+$ git commit -m "Uno"
+$ git switch -c borra
+$ git rm a.txt
+$ echo nuevo > c.txt
+$ git add .
+$ git commit -m "Borro"
+$ git switch main
+$ echo cambio >> a.txt
+$ echo otro > c.txt
+$ git add .
+$ git commit -m "Cambio"
+$ git merge borra
+$ git status
+$ cat c.txt
+$ git rm a.txt
+$ echo junto > c.txt
+$ git add c.txt
+$ git commit -m "Junto"
+$ git status
+
+=== cambios sin guardar al cambiar de rama
+$ mkdir p
+$ cd p
+$ git init
+$ echo a > a.txt
+$ echo b > b.txt
+$ git add .
+$ git commit -m "Uno"
+$ git switch -c otra
+$ echo aa > a.txt
+$ git commit -am "Dos"
+$ echo zz > b.txt
+$ git switch main
+$ git switch otra
+$ git restore b.txt
+$ echo zz > a.txt
+$ git switch main
+$ git stash
+$ git stash list
+$ git switch main
+$ echo suelto > c.txt
+$ git switch otra
+$ git stash pop
+$ git status
+$ git add .
+$ git stash push -m "para después"
+$ git stash list
+$ git stash show
+$ git stash apply
+$ git stash drop
+$ git stash pop
+$ git reset --hard
+$ git stash
+
+=== stash con conflicto
+$ mkdir p
+$ cd p
+$ git init
+$ echo a > a.txt
+$ git add .
+$ git commit -m "Uno"
+$ echo b > a.txt
+$ git stash
+$ echo c > a.txt
+$ git commit -am "Dos"
+$ git stash pop
+$ cat a.txt
+$ git status
+$ echo d > a.txt
+$ git add a.txt
+$ git stash drop
+$ echo n > n.txt
+$ git stash -u
+$ git stash pop
+
+=== cabeza suelta
+$ mkdir p
+$ cd p
+$ git init
+$ echo 1 > a.txt
+$ git add .
+$ git commit -m "Uno"
+$ echo 2 > a.txt
+$ git commit -am "Dos"
+$ git checkout HEAD~1
+$ git status
+$ git branch
+$ echo 3 > b.txt
+$ git add .
+$ git commit -m "Suelto"
+$ git status
+$ git switch main
+$ git switch --detach HEAD~1
+$ git switch main
+$ git switch HEAD~1
+$ git tag v1
+$ git tag -a v2 -m "La segunda"
+$ git tag
+$ git show v2
+$ git checkout v1
+$ git log --oneline --all
+$ git switch -c arreglo v1
+$ git tag v1
+$ git tag -d v1
+$ git tag primera HEAD~1
+
+=== remotos
+github: nuevo https://github.com/alfa/cuaderno.git
+$ mkdir cuaderno
+$ cd cuaderno
+$ git init
+$ echo hola > a.txt
+$ git add .
+$ git commit -m "Uno"
+$ git push
+$ git remote add origin https://github.com/alfa/cuaderno.git
+$ git remote -v
+$ git push
+$ git push -u origin main
+$ git status
+$ git push
+ada$ git clone https://github.com/alfa/cuaderno.git
+ada$ cd cuaderno
+ada$ git log
+ada$ git branch -a
+ada$ echo "soy Ada" > ada.txt
+ada$ git add .
+ada$ git commit -m "Ada saluda"
+ada$ git status
+ada$ git push
+$ git fetch
+$ git status
+$ git log --oneline --all --graph
+$ git pull
+$ git pull
+$ echo chau >> a.txt
+$ git commit -am "Chau"
+ada$ echo más >> ada.txt
+ada$ git commit -am "Más"
+ada$ git push
+$ git push
+$ git fetch
+$ git push
+$ git status
+$ git pull
+$ git pull --no-rebase
+$ git log
+$ git push
+ada$ git pull --ff-only
+ada$ git switch -c idea
+ada$ echo idea > idea.txt
+ada$ git add .
+ada$ git commit -m "Idea"
+ada$ git push
+ada$ git push -u origin idea
+$ git fetch
+$ git branch -a
+$ git switch idea
+$ git branch -vv
+$ git push origin --delete idea
+$ git switch main
+$ git branch -d idea
+$ git branch -D idea
+$ git tag v1
+$ git push --tags
+$ git push origin v1
+ada$ git fetch --prune
+ada$ git status
+ada$ git switch main
+ada$ git pull
+$ git clone https://github.com/nadie/nada.git
+$ git remote remove origin
+$ git remote -v
+$ git branch -vv
+
+=== pull con rebase y force
+github: nuevo https://github.com/alfa/c.git
+$ git clone https://github.com/alfa/c.git
+$ cd c
+$ echo 1 > a.txt
+$ git add .
+$ git commit -m "Uno"
+$ git push
+ada$ git clone https://github.com/alfa/c.git
+ada$ cd c
+ada$ echo 2 > b.txt
+ada$ git add .
+ada$ git commit -m "Dos"
+ada$ git push
+$ echo 3 > d.txt
+$ git add .
+$ git commit -m "Tres"
+$ git pull --rebase
+$ git log --oneline --graph
+$ git push
+$ git commit --amend -m "Tres bien"
+$ git push
+$ git status
+$ git push --force
+ada$ git pull
+ada$ echo x >> a.txt
+ada$ git commit -am "X de Ada"
+ada$ git push
+$ echo y >> a.txt
+$ git commit -am "Y mía"
+$ git pull --rebase
+$ git status
+$ cat a.txt
+$ printf "1\nx\ny\n" > a.txt
+$ git add a.txt
+$ git status
+$ git rebase --continue
+$ git log --oneline
+$ git push
+
+=== rebase y cherry-pick
+$ mkdir p
+$ cd p
+$ git init
+$ printf "a\nb\nc\nd\ne\nf\ng\nh\n" > a.txt
+$ git add .
+$ git commit -m "Base"
+$ git switch -c rama
+$ echo r1 > r1.txt
+$ git add .
+$ git commit -m "R1"
+$ echo r2 > r2.txt
+$ git add .
+$ git commit -m "R2"
+$ printf "a\nB\nc\nd\ne\nf\ng\nh\n" > a.txt
+$ git commit -am "R3"
+$ git switch main
+$ printf "a\nb\nc\nd\ne\nf\ng\nH\n" > a.txt
+$ git commit -am "M1"
+$ git log --oneline --graph --all
+$ git switch rama
+$ git rebase main
+$ git log --oneline --graph
+$ git rebase main
+$ git switch main
+$ git cherry-pick rama
+$ git log -1
+$ git switch -c choca HEAD~1
+$ printf "a\nZ\nc\nd\ne\nf\ng\nH\n" > a.txt
+$ git commit -am "Z"
+$ git cherry-pick main
+$ git status
+$ git cherry-pick --abort
+$ git cherry-pick main
+$ printf "a\nBZ\nc\nd\ne\nf\ng\nH\n" > a.txt
+$ git add .
+$ git status
+$ git cherry-pick --continue
+$ git log --oneline
+$ git rebase rama
+$ git status
+$ git rebase --abort
+$ git status
+$ git rebase rama
+$ git rebase --skip
+$ git status
+$ git reflog
+
+=== parches
+$ mkdir p
+$ cd p
+$ git init
+$ printf "a\nb\nc\nd\ne\nf\ng\nh\n" > a.txt
+$ git add .
+$ git commit -m "Base"
+$ git switch -c arreglo
+$ printf "a\nb\nc\nD\ne\nf\ng\nh\n" > a.txt
+$ git commit -am "Arreglo la D mayúscula"
+$ echo n > n.txt
+$ git add .
+$ git commit -m "Sumo n"
+$ git format-patch main
+$ cat 0001-Arreglo-la-D-may-scula.patch
+$ cat 0002-Sumo-n.patch
+$ git switch main
+$ git am 0001-Arreglo-la-D-may-scula.patch
+$ git am 0002-Sumo-n.patch
+$ git log
+$ git blame a.txt
+
+=== tres ramas
+$ mkdir p
+$ cd p
+$ git init
+$ echo 0 > 0.txt
+$ git add .
+$ git commit -m "Cero"
+$ git switch -c a
+$ echo a > a.txt
+$ git add .
+$ git commit -m "A1"
+$ git switch main
+$ git switch -c b
+$ echo b > b.txt
+$ git add .
+$ git commit -m "B1"
+$ git switch main
+$ echo m > m.txt
+$ git add .
+$ git commit -m "M1"
+$ git log --oneline --graph --all
+$ git merge a
+$ git log --oneline --graph --all
+$ git merge b
+$ git log --oneline --graph --all
+$ git switch a
+$ echo aa >> a.txt
+$ git commit -am "A2"
+$ git log --oneline --graph --all
+$ git switch main
+$ git merge a
+$ git log --oneline --graph --all
+$ git log --graph --all
+
+=== sin identidad y config
+$ git config user.name
+$ git config --global user.name "Alfa del Código"
+$ git config --global user.name
+$ git config --global color
+$ git config user.name Otro
+$ mkdir p
+$ cd p
+$ git init
+$ git config user.email otro@codigo.test
+$ git config user.email
+$ git commit --allow-empty -m "Vacío"
+$ git log
+$ git config --global --unset user.nada
+
+=== variedades
+github: nuevo https://github.com/alfa/v.git
+$ git clone https://github.com/alfa/v.git
+$ cd v
+$ git status
+$ git branch
+$ printf "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n" > n.txt
+$ git add .
+$ git commit -m "Números"
+$ git status
+$ git push origin main
+$ printf "uno\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\nnuevo\n19\n20\n" > n.txt
+$ git diff
+$ git diff n.txt
+$ git diff nada.txt
+$ git commit -am "Dos cambios"
+$ git show --stat
+$ git log origin/main..main --oneline
+$ git log --author=vos --oneline
+$ git log --oneline n.txt
+$ git log --oneline -- n.txt
+$ git log --reverse --oneline
+$ git status -sb
+$ git diff main origin/main
+$ git diff origin/main..main --stat
+$ printf "sin fin" > sf.txt
+$ git add .
+$ git commit -m "Sin salto al final"
+$ printf "sin fin\n" > sf.txt
+$ git diff
+$ git checkout .
+$ git switch -c rama
+$ echo r > r.txt
+$ git add r.txt
+$ git commit -m "R"
+$ git push -u origin rama
+$ git switch main
+$ git merge --ff-only rama
+$ git branch -d rama
+$ git push origin --delete rama
+$ git branch -a
+$ mkdir vacia
+$ git status
+$ git mv nada otra
+$ git rm nada
+$ git checkout main
+$ git switch main
+$ git blame n.txt
+$ git stash pop
+$ git rebase --continue
+$ git merge --abort
+$ git merge nada
+$ git cherry-pick nada
+$ git revert nada
+$ git tag -d nada
+$ git branch -d nada
+$ git show nada
+$ git show HEAD:sf.txt
+$ git log nada
+$ git diff --name-only HEAD~1
+$ git reset --hard HEAD~1
+$ git status
+$ git push
+$ git remote add origin x
+$ git push otro main
+$ git push origin nada
+$ git commit --amend -m "Cambio lo publicado"
+$ git push
+$ git status
+
+=== revert con choque y continuar
+$ mkdir p
+$ cd p
+$ git init
+$ echo 1 > a.txt
+$ git add .
+$ git commit -m "Uno"
+$ echo 2 > a.txt
+$ git commit -am "Dos"
+$ echo 3 > a.txt
+$ git commit -am "Tres"
+$ git revert HEAD~1
+$ git status
+$ git diff
+$ echo 1 > a.txt
+$ git add a.txt
+$ git status
+$ git revert --continue
+$ git log -1
+$ git revert HEAD
+$ git log --oneline
+$ git rebase HEAD~2
+$ git switch -c r HEAD~2
+$ echo 9 > a.txt
+$ git commit -am "Nueve"
+$ git rebase main
+$ git diff
+$ git switch main
+$ git rebase --skip
+$ git status
+$ git log --oneline
+
+=== dos conflictos en un archivo
+$ mkdir p
+$ cd p
+$ git init
+$ printf "a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\n" > a.txt
+$ git add .
+$ git commit -m "Base"
+$ git switch -c x
+$ printf "a\nbx\nc\nd\ne\nf\ng\nh\ni\nj\nkx\nl\nm\n" > a.txt
+$ git commit -am "X"
+$ git switch main
+$ printf "a\nby\nc\nd\nE\nf\ng\nh\ni\nj\nky\nl\n" > a.txt
+$ git commit -am "Y"
+$ git merge x
+$ cat a.txt
+$ git diff
+$ git checkout --ours a.txt
+$ git checkout --theirs a.txt
+$ git add a.txt
+$ git commit -m "Me quedo con x"
+$ git show
+$ git log --oneline --graph

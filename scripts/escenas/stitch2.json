@@ -77,7 +77,7 @@
  },
  "node": {
   "proyecto": "9319469543672046950",
-  "proyecto-vieja": "11833944902501047219",
+  "proyecto-vieja": "12228197534588034514",
   "hojas": {
    "Gheco": "scripts/escenas/referencias/3341349858880405501/gheco.webp",
    "Lucio": "scripts/escenas/referencias/9229721314509917104/lucio.webp",
@@ -100,7 +100,7 @@
    "el Dragón de los Mil Pedidos": "scripts/escenas/referencias/9319469543672046950/dragon-pedidos-hoja.webp",
    "la Esfinge": "scripts/escenas/referencias/9319469543672046950/esfinge-hoja.webp"
   },
-  "nota": "Si Nima está en la escena, aparece UNA sola vez, con la campera larga hasta la cadera, sin panza a la vista. Los papeles se ven escritos con rayitas onduladas, nunca con palabras ni números.",
+  "nota": "Si Nima está en la escena, aparece UNA sola vez, con la campera larga hasta la cadera, sin panza a la vista. Los papeles se ven escritos con rayitas onduladas, nunca con palabras ni números. Los ogros, orcos, trolls y goblins, si aparecen, son criaturas verdes y simpáticas, vestidas con camisa de mangas largas y overol cerrado.",
   "cambios": [
    [
     "brilla 401 y sobre la otra, 403",
@@ -169,6 +169,22 @@
    [
     "uno marca la hora de prender y otro la de apagar, al revés",
     "uno con un sol pintado y otro con una luna"
+   ],
+   [
+    "un ogro, adentro, saluda por una ventanita",
+    "un ogro verde con camisa saluda contento por una ventanita redonda, sin rejas"
+   ],
+   [
+    "sella una fichita con muchísima fuerza",
+    "sella una fichita con muchísimo entusiasmo, contenta"
+   ],
+   [
+    "zapatos elegantes",
+    "zapatos de vestir de hombre"
+   ],
+   [
+    "Dos pases idénticos",
+    "Dos tarjetas idénticas, sin nada escrito,"
    ]
   ]
  }

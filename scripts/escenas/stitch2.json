@@ -59,5 +59,99 @@
    "el Falsario": "scripts/escenas/referencias/15500464674471358906/falsario-papel-hoja.webp",
    "Vex 6 (capa)": "scripts/escenas/referencias/15500464674471358906/vex-hoja.webp"
   }
+ },
+ "git": {
+  "proyecto": "3840449369193161917",
+  "hojas": {
+   "Colofón": "scripts/escenas/referencias/3840449369193161917/colofon-hoja.webp",
+   "Gheco": "scripts/escenas/referencias/3341349858880405501/gheco.webp",
+   "Ada": "public/img/enciclopedia/ada-cuerpo.webp",
+   "Mia": "scripts/escenas/referencias/16828689365976730624/mia.webp",
+   "Kira": "scripts/escenas/referencias/12453694413360128121/kira.webp",
+   "Bron": "public/img/enciclopedia/bron-cuerpo.webp",
+   "la Polilla del Olvido": "scripts/escenas/referencias/3840449369193161917/polilla-hoja.webp",
+   "el Nudo Ciego": "scripts/escenas/referencias/3840449369193161917/nudo-hoja.webp"
+  },
+  "nota": "Los papeles, hojas y libros se ven escritos con rayitas onduladas, nunca con palabras ni letras sueltas. Colofón mide 1,30 m: le llega al hombro a un adulto, y es apenas más bajo que Ada."
+ },
+ "node": {
+  "proyecto": "9319469543672046950",
+  "hojas": {
+   "Gheco": "scripts/escenas/referencias/3341349858880405501/gheco.webp",
+   "Lucio": "scripts/escenas/referencias/9229721314509917104/lucio.webp",
+   "Doña Mirta": "scripts/escenas/referencias/9229721314509917104/dona-mirta.webp",
+   "Bruno": "scripts/escenas/referencias/9229721314509917104/bruno.webp",
+   "Tati": "scripts/escenas/referencias/9229721314509917104/tati.webp",
+   "Nima": "scripts/escenas/referencias/9319469543672046950/nima2-hoja.webp",
+   "Telma": "scripts/escenas/referencias/9319469543672046950/telma-hoja.webp",
+   "Rulo": "scripts/escenas/referencias/9319469543672046950/rulo-hoja.webp",
+   "el Contestador": "scripts/escenas/referencias/9319469543672046950/contestador-hoja.webp",
+   "Quirque": "scripts/escenas/referencias/9319469543672046950/quirque-hoja.webp",
+   "Perpetua": "scripts/escenas/referencias/9319469543672046950/perpetua-hoja.webp",
+   "el Ogro de la Cinta": "scripts/escenas/referencias/9319469543672046950/ogro-cinta-hoja.webp",
+   "el Falsario": "scripts/escenas/referencias/9319469543672046950/falsario-gris-hoja.webp",
+   "Anselmo": "scripts/escenas/referencias/9319469543672046950/anselmo-copista-hoja.webp",
+   "Nicanora": "scripts/escenas/referencias/9319469543672046950/nicanora-hoja.webp",
+   "Doblefondo": "scripts/escenas/referencias/9319469543672046950/doblefondo-hoja.webp",
+   "Quién": "scripts/escenas/referencias/9319469543672046950/quien-hoja.webp",
+   "Podés": "scripts/escenas/referencias/9319469543672046950/podes-hoja.webp",
+   "el Dragón de los Mil Pedidos": "scripts/escenas/referencias/9319469543672046950/dragon-pedidos-hoja.webp",
+   "la Esfinge": "scripts/escenas/referencias/9319469543672046950/esfinge-hoja.webp"
+  },
+  "nota": "Nima aparece UNA sola vez, con la campera larga hasta la cadera, sin panza a la vista. Los papeles se ven escritos con rayitas onduladas, nunca con palabras ni números.",
+  "cambios": [
+   [
+    "brilla 401 y sobre la otra, 403",
+    "brilla una lámpara ámbar y sobre la otra, una roja"
+   ],
+   [
+    "un cero dibujado",
+    "un anillo de luz"
+   ],
+   [
+    "un 1 y un 2 enormes",
+    "dos flechas enormes"
+   ],
+   [
+    "un cartelito que dice «esperar»",
+    "un relojito de arena"
+   ],
+   [
+    "que dicen node_modules",
+    "de cartón"
+   ],
+   [
+    " que dice «abc»",
+    " con garabatos"
+   ],
+   [
+    "con los números 400, 404 y 409 encendidos arriba",
+    "con una lámpara encendida arriba"
+   ],
+   [
+    "un sello enorme que dice NO",
+    "un sello rojo enorme"
+   ],
+   [
+    "un sello falso que dice PAGADO",
+    "un sello falso dorado"
+   ],
+   [
+    "se transparentan las letras de adentro",
+    "se transparentan los dibujitos de adentro"
+   ],
+   [
+    "las letras violetas se reacomodan",
+    "unos garabatos violetas se reacomodan"
+   ],
+   [
+    "con un cartel 8080",
+    "con un cartel liso iluminado"
+   ],
+   [
+    "escribe dos palabras casi iguales",
+    "dibuja dos figuras casi iguales"
+   ]
+  ]
  }
 }

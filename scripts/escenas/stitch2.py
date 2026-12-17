@@ -4,7 +4,7 @@
   python3 scripts/escenas/stitch2.py proyecto "Título"                    # crea un proyecto V2 y dice su número
   python3 scripts/escenas/stitch2.py subir react-native                   # sube las hojas que usa el curso
   python3 scripts/escenas/stitch2.py generar react-native [ID …]          # las que faltan (o esas) → /tmp/escenas-nuevas/<curso>/<ID>.jpg
-  python3 scripts/escenas/stitch2.py hoja git pedido.txt salida.webp      # una hoja de personaje desde un texto
+  python3 scripts/escenas/stitch2.py hoja git pedido.txt salida.jpg [ref.webp]  # una hoja de personaje desde un texto
   python3 scripts/escenas/stitch2.py pedido react-native R01-N01-P1       # muestra el pedido
   python3 scripts/escenas/stitch2.py guardar react-native ID …|--todas    # pasa las aprobadas a cursos/<curso>/escenas/
 
@@ -133,5 +133,7 @@ if __name__ == '__main__':
     elif que == 'generar': generar(a[0], a[1:])
     elif que == 'guardar': guardar(a[0], a[1:])
     elif que == 'pedido': print(*armar(a[0], next(e for e in pen.scenes(RAIZ / 'cursos' / a[0]) if e['id'] == a[1])), sep='\n\n')
-    elif que == 'hoja': print('ok' if pedir(conf[a[0]]['proyecto'], Path(a[1]).read_text(), [], Path(a[2])) else 'SIN IMAGEN')
+    elif que == 'hoja':  # con un 4.º dato, la imagen del lienzo que va de referencia (uploads/…)
+        p = conf[a[0]]['proyecto']; nod = nodos(p) if a[3:] else {}
+        print(Path(a[2]).stem, 'ok' if pedir(p, Path(a[1]).read_text(), [nod['uploads/' + x] for x in a[3:]], Path(a[2])) else 'SIN IMAGEN', flush=True)
     else: sys.exit(__doc__)

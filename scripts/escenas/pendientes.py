@@ -522,6 +522,43 @@ REFS = {
             (r'Nudo Ciego|criatura enorme hecha de sogas', 'el Nudo Ciego', [], 'El Nudo Ciego son sogas de barco mojadas y enredadas, sin cara.'),
         ],
     },
+    # La Central (D142, docs/historias/node.md). Se genera con stitch2.py: las hojas están en stitch2.json.
+    'node': {
+        'project': '9319469543672046950',
+        'region': 'la Central',
+        'cierre': 'Imagen solo de dibujo, sin escritura; papeles, fichas, carteles y tableros con rayitas, colores y luces, sin letras, números ni símbolos.',
+        'ambiente': 'en una ciudad subterránea de pasillos de cobre viejo, con miles de cables, lámparas verdes y un tablero de operadora enorme',
+        'ambientes': {
+            '02-express.md': 'en una estación de tren subterránea de cobre y bronce, con andenes, vagones de bronce, vapor verde y lámparas verdes, dentro de una ciudad llena de cables',
+            '03-la-base.md': 'en un archivo subterráneo inmenso, con estantes y cajones de hierro oscuro hasta el techo, manijas de cobre, hilos de cobre y lámparas verdes',
+            '04-la-aduana.md': 'en una aduana subterránea de cobre, con mostradores de madera, balanzas, cintas de paquetes y lámparas verdes, dentro de una ciudad llena de cables',
+            '05-las-dos-puertas.md': 'en un pasillo largo de cobre que termina en dos puertas altas de bronce, con cables en el techo y lámparas verdes',
+            '06-el-ultimo-vagon.md': 'en la ciudad subterránea de cobre llena de cables, con un tren de bronce listo para salir por un túnel, vapor verde y lámparas verdes',
+            '07-senda-examenes.md': 'en una biblioteca subterránea redonda, de piedra y cobre, con estantes altos, pilas de hojas y lámparas verdes',
+        },
+        'chars': [
+            (r'\bNima\b', 'Nima', [], 'Nima es una mujer de 20 años, alta, de piel morena oscura, trenza negra alta, campera negra cerrada hasta el cuello con líneas de neón amarillo y auriculares de bronce.'),
+            (r'Telma', 'Telma', [], 'Telma es un PULPO enorme color cobre viejo, del tamaño de un escritorio grande, con ocho brazos, ventosas verdes, chaleco verde y auriculares de bronce: un animal, no una persona.'),
+            (r'\bRulo\b', 'Rulo', [], 'Rulo es un chico de 13 años, flaquito, le llega a Nima al hombro.'),
+            (r'Contestador', 'el Contestador', [], 'El Contestador es una cajita de metal gris del tamaño de un velador, con un parlante por boca y dos bracitos de alambre: una máquina, sin cara ni ojos.'),
+            (r'Quirque', 'Quirque', [], 'Quirque es un armadillo en dos patas, bajito (1,10 m: le llega a Nima a la cintura), con gorra y saco azules.'),
+            (r'Perpetua', 'Perpetua', [], 'Perpetua es una tortuga gigante, del tamaño de un auto chico, con cajoncitos en el caparazón: un animal en cuatro patas.'),
+            (r'[Oo]gro enorme|[Ee]l ogro', 'el Ogro de la Cinta', [], 'El Ogro es gigante, del alto de dos vagones, verde musgo y bonachón.', ('02-express.md',)),
+            (r'Falsario, sin máscaras|Anselmo', 'Anselmo', [], 'Anselmo es un hombre flaco de unos 60 años, canoso, de cara amable, sin ninguna máscara.'),
+            (r'Falsario(?!, sin)|silueta alta con máscara|silueta de traje gris', 'el Falsario', [], 'El Falsario es un hombre alto y delgado, de traje gris cerrado, guantes blancos y una máscara de papel blanco que le tapa toda la cara.'),
+            (r'Nicanora', 'Nicanora', [], 'Nicanora es una osa hormiguera en dos patas, de hocico larguísimo y fino, un poco más baja que Nima.'),
+            (r'Doblefondo', 'Doblefondo', [], 'Doblefondo es un goblin verde bajito (1,10 m), de bigote finito y saco a cuadros.'),
+            (r'Quién|[Pp]orteros? de bronce|[Ee]l portero|los porteros|dos porteros|cada una con su portero', 'Quién', [], 'Quién es una estatua de bronce viva, muy alta (2,20 m), con gorra de portero y UN solo ojo abierto, verde.', ('05-las-dos-puertas.md', '06-el-ultimo-vagon.md', '07-senda-examenes.md')),
+            (r'Podés|porteros de bronce|los porteros|dos porteros|cada una con su portero', 'Podés', [], 'Podés es una estatua de bronce viva, muy alta (2,20 m), pelada, de bigote de bronce y los dos ojos abiertos, ámbar.', ('05-las-dos-puertas.md', '06-el-ultimo-vagon.md', '07-senda-examenes.md')),
+            (r'[Dd]ragón', 'el Dragón de los Mil Pedidos', [], 'El Dragón es inmenso, hecho de cables de colores trenzados con lucecitas; simpático, nada de miedo.', ('06-el-ultimo-vagon.md',)),
+            (r'[Ee]sfinge', 'la Esfinge', [], 'La Esfinge es de piedra gris, del tamaño de un caballo, acostada, con anteojos de piedra.'),
+            (r'\bLucio\b', 'Lucio', [], 'Lucio es un viejo flaco y alto, con gorra de lana y abrigo largo abotonado.'),
+            (r'[Dd]oña Mirta', 'Doña Mirta', [], 'Doña Mirta es petisa y redonda.'),
+            (r'\bBruno\b', 'Bruno', [], 'Bruno es un chico de 12 años, con gorra ROJA al revés y chaleco rojo.'),
+            (r'\bTati\b', 'Tati', [], 'Tati es una chica de 11 años, bajita, con dos colitas y delantal amarillo.'),
+            (r'Gheco|gecko', 'Gheco', [], 'Gheco es un gecko chiquito, que cabe en la palma de una mano, exactamente como en su referencia: FLACO y ALARGADO, aguamarina claro y liso, antiparras de UN SOLO lente redondo y, sobre el otro ojo, un visor holográfico chico rectangular; cola larga y fina.'),
+        ],
+    },
     'react-native': {
         # El Archipiélago de los Espejos (D133, docs/historias/react-native.md). Mismo proyecto que Prismalia: ahí están las
         # hojas de Vex, Gheco, Vatio, Jexa y Elefa. En el camino principal Vex es la de la capa de React con el hueco vacío y
@@ -579,7 +616,15 @@ def scenes(folder: Path):
     for md in sorted(folder.glob('*.md')):
         lines = md.read_text(encoding='utf-8').splitlines()
         current = None
+        fence = 0  # adentro de un bloque de código (los pedidos de Node se separan con «### »)
         for i, line in enumerate(lines):
+            f = re.match(r'(`{3,})(.*)', line)
+            if f and not fence:
+                fence = len(f.group(1))
+            elif f and len(f.group(1)) >= fence and not f.group(2).strip():
+                fence = 0
+            if fence:
+                continue
             m = HEAD.match(line)
             if m:
                 current = {'id': m.group(1), 'title': m.group(2).strip(), 'file': md.name, 'lugar': '', 'imagen': ''}

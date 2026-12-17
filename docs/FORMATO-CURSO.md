@@ -260,8 +260,8 @@ consultas o marcas.
   - En TypeScript, `#### Archivos` también acepta una biblioteca de JavaScript sin tipos (`brujula.js`, en un bloque ```` ```javascript ````) junto a su declaración (`brujula.d.ts`): el compilador lee el `.d.ts` y la caja ejecuta el `.js`.
   - **Node** (D142, `lenguaje: node`): el código, en bloques ```` ```javascript ````, es `index.js` y corre en el Node del navegador. La salida es la consola y, si hay pedidos, cada uno con lo que contestó el servidor (`→ GET /faroles` y `← 200 OK`). Suma:
     - `#### Pedidos`: lo que se le pide al servidor, en orden, en un bloque ```` ```http ```` (como los de REST Client, separados con `###`). Un renglón `# @cabeceras Location` encima del verbo muestra esas cabeceras de la respuesta;
-    - `#### Archivo`: qué archivo escribe el alumno si no es `index.js` (`pedidos.http`, `package.json`, `rutas/faroles.js`). En ese caso, `index.js` va en `#### Archivos`;
-    - `#### Archivos`: los otros del proyecto, también `.json`, `.sql`, `.txt`, `.xml`, `.env` y con carpetas;
+    - `#### Archivo`: qué archivo escribe el alumno si no es `index.js` (`pedidos.http`, `package.json`, `rutas/faroles.js`). En ese caso, `index.js` va en `#### Archivos`. Un archivo de pruebas (`app.test.js`) corre solo: no lo necesita;
+    - `#### Archivos`: los otros del proyecto, también `.html`, `.json`, `.sql`, `.txt`, `.xml`, `.env` y con carpetas;
     - el `### Código de ejemplo` con varios archivos (su nombre entre comillas invertidas y su bloque) corre entero: se enciende `index.js` con los demás, y se mandan los de `pedidos.http`;
     - verificar (y escribir las salidas con `--fill`) con `node scripts/node-micro/probar-curso.mjs cursos/node`.
   - El importador lo junta en un JSON (`App\Support\JsMission`). La salida esperada es la consola y, debajo, `── Estado ──` con el informe.

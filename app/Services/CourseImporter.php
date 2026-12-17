@@ -198,10 +198,10 @@ class CourseImporter
                         $this->report->error("{$step['where']}: la micro-misión {$step['code']} {$problem}.");
                     }
                 }
-                // Node (D142): sin pedidos ni consola no hay nada que comparar; y si se escribe otro archivo, hace falta el que se enciende.
+                // Node (D142): sin pedidos ni consola no hay nada que comparar; y si se escribe otro archivo, hace falta el que se enciende (salvo un archivo de pruebas, que corre solo).
                 if ($courseLanguage === Language::Node) {
                     $file = trim((string) ($step['fields']['main'] ?? '')) ?: 'index.js';
-                    if ($file !== 'index.js' && ! isset(JsMission::files((string) ($step['fields']['files'] ?? ''))['index.js'])) {
+                    if ($file !== 'index.js' && ! str_ends_with($file, '.test.js') && ! isset(JsMission::files((string) ($step['fields']['files'] ?? ''))['index.js'])) {
                         $this->report->error("{$step['where']}: en la micro-misión {$step['code']} se escribe «{$file}», pero falta «index.js» (el que se enciende) en «Archivos».");
                     }
                 }

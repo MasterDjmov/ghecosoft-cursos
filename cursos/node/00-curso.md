@@ -37,7 +37,8 @@ Tu servidor corre **en este navegador**, con los paquetes de verdad. No hace fal
 - MySQL: consultas seguras, altas, bajas y cambios, relaciones, páginas y transacciones
 - Validar lo que llega y ordenar el proyecto en capas: rutas, servicio y datos
 - Seguridad: bcrypt, registro, login, JWT, `passport-jwt`, roles y CORS
-- Probar y publicar la API (en preparación)
+- Probar y publicar la API: pruebas automáticas, configuración, un servidor en internet y conectarla con una página
+- Senda extra, la Biblioteca de exámenes: repaso para rendir, con verdadero o falso, opciones, rutas, códigos y errores para encontrar
 
 # DICCIONARIO
 

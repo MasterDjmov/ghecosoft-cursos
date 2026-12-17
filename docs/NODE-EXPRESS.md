@@ -152,3 +152,27 @@ El docente dio el OK para arrancar (2026-12-16) y se tomaron las cuatro recomend
 - Con `LIMIT ? OFFSET ?` se usa `db.query`: hay versiones de MySQL que no lo aceptan en una consulta preparada.
 
 **Al activarlo:** además de publicarlo en *Admin → Cursos*, pasar `proximamente` a `no` en `cursos/node/00-curso.md`; si no, la próxima importación lo vuelve a poner en Próximamente.
+
+## 10. El texto, completo (a probar)
+
+El docente pidió terminar todo el texto de una vez (2026-12-16), porque lo necesita para preparar alumnos. El curso queda en **41 nodos y 194 micro-misiones**.
+
+| Rama | Qué se ve |
+|---|---|
+| **R04 · Validar** (4 nodos, 19 micro-misiones) | `express-validator`: reglas del cuerpo, la ruta y la query, reglas propias, `matchedData`; las capas (rutas, servicio y datos) |
+| **R05 · La seguridad** (7 nodos, 34) | hashear y bcrypt, registro y login, JWT por dentro, el guardia del pase, `passport-jwt`, roles y dueño del dato, CORS y límite de intentos |
+| **R06 · Probar y publicar** (4 nodos, 19) | `node:test`, configuración por entorno, `helmet`, la bitácora, servir la página, el proxy, qué no se sube; jefe: `Promise.all`, caché y topes |
+| **S01 · La Biblioteca de exámenes** (senda, 4 nodos, 13) | repaso para rendir: verdadero o falso, opciones, verbo, ruta y código, leer código sin ejecutarlo, encontrar errores, y el login de memoria. Cada error trae su porqué |
+
+**Decidido al escribirlo:**
+- Las preguntas de la Senda son **propias**, con el estilo del parcial; no se copió ninguna del material de la cátedra.
+- Se corrigen con un `corregir.js` que el alumno puede abrir, y ahí están las respuestas. Es para practicar, no para evaluar.
+- La Senda cuelga del jefe de R05: no hace falta publicar la API para ponerse a repasar.
+- Un archivo de pruebas (`app.test.js`) puede ser lo que escribe el alumno, sin `index.js`.
+
+**Con qué se probó:** las soluciones y los ejemplos en la caja (`probar-curso.mjs`), los 19 nodos nuevos en Chrome (`probar-nodo.mjs`), `NodeCourseTest` y el repaso de palabras nuevas.
+
+**Falta:**
+- **«Para la compu»**: el `.zip` de cada ejercicio con el proyecto, el `.env.example` y el `.sql` de MySQL (es código, no texto).
+- **Fase 5**: imágenes (194 escenas y las hojas de los personajes), héroe jugable, ítems, mapa y su temporada en las Crónicas en Inglés.
+- Nada más de texto: el súper test (`app:simulate-course node`, con el curso publicado en local) ya pasó: 5 alumnos, 41 nodos y los 9 controles bien.

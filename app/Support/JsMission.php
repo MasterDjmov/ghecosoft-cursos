@@ -88,7 +88,7 @@ class JsMission
     /** «vec2.js» y su bloque de código, uno detrás del otro → ['vec2.js' => código]. */
     public static function files(string $text): array
     {
-        preg_match_all('/^\s*((?:[\w.()\[\]+-]+\/)*[\w.()\[\]+-]+\.(?:[jt]sx?|css|json|sql|txt|xml|http)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n(.*?)\n\s*\2\s*$/msu', $text, $found, PREG_SET_ORDER);
+        preg_match_all('/^\s*((?:[\w.()\[\]+-]+\/)*[\w.()\[\]+-]+\.(?:[jt]sx?|css|json|sql|txt|xml|http|html)|\.env(?:\.[a-z]+)?)\s*\n(`{3,}|~{3,})[\w-]*\n(.*?)\n\s*\2\s*$/msu', $text, $found, PREG_SET_ORDER);
 
         return collect($found)->mapWithKeys(fn ($m) => [$m[1] => $m[3]])->all();
     }

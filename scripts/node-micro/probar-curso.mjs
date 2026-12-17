@@ -15,7 +15,7 @@ const FIELD = { 'solución': 'solution', 'código inicial': 'starter', archivo: 
 
 const block = (text) => text.match(/^\s*(`{3,}|~{3,})[\w+-]*[ \t]*\n([\s\S]*?)\n[ \t]*\1\s*$/)?.[2] ?? text.trim();
 const normalize = (t) => String(t ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, '');
-const filesOf = (text) => Object.fromEntries([...String(text ?? '').matchAll(/^\s*`?((?:[\w.()\[\]+-]+\/)*[\w.()\[\]+-]+\.(?:m?js|json|sql|txt|xml|http|css)|\.env(?:\.[a-z]+)?)`?\s*\n+(`{3,}|~{3,})[\w-]*\n([\s\S]*?)\n\s*\2\s*$/gm)].map((m) => [m[1], m[3]]));
+const filesOf = (text) => Object.fromEntries([...String(text ?? '').matchAll(/^\s*`?((?:[\w.()\[\]+-]+\/)*[\w.()\[\]+-]+\.(?:m?js|json|sql|txt|xml|http|css|html)|\.env(?:\.[a-z]+)?)`?\s*\n+(`{3,}|~{3,})[\w-]*\n([\s\S]*?)\n\s*\2\s*$/gm)].map((m) => [m[1], m[3]]));
 
 /** El mismo texto con el # de adentro de los bloques tapado (los pedidos .http separan con ###): no cuenta como título. */
 function masked(text) {

@@ -15,7 +15,7 @@ padre: R04-N04
 precio: 10
 criatura: esqueleto
 temas: node.bcrypt
-usa: web.auth, node.basico, js.promesas
+usa: web.auth, node.basico, js.fetch
 ```
 
 ### Crónica
@@ -321,6 +321,8 @@ diccionario[picar('miel')] = 'miel';
 ```
 
 Para buscar: `diccionario[hashRobado]`. Si no está, da `undefined`.
+
+Al final, `Object.entries(robados)` convierte el objeto en una lista de pares, `['mirta', '3f…']`, para recorrerla de a uno con `for … of`.
 
 #### Desafío
 Llená el diccionario adentro del `for`.
@@ -801,6 +803,8 @@ Registrar es un `INSERT`, como los de siempre. Lo nuevo es el paso del medio: an
 En este ejercicio hay una ruta de más, `GET /revision`, que mira la columna y dice si lo guardado empieza con `$2b$`, como los hashes de bcrypt. Es solo para comprobar.
 
 Fijate también lo que se contesta: el `id` y el nombre. La clave no vuelve nunca.
+
+(`username` es el nombre de usuario, y `startsWith` quiere decir «empieza con»: contesta sí o no.)
 
 #### Desafío
 Guardá el hash de la clave.
@@ -1665,6 +1669,8 @@ const pase = jwt.sign({ panId: 7 }, SECRETO);
 `split('.')` corta el texto en cada punto y devuelve una lista. Sirve para contar las partes.
 
 Van los datos **mínimos**: quién es y si es administrador.
+
+El secreto no se escribe en el código: está en el `.env`, con el nombre `JWT_SECRET`, y se lee con `process.env.JWT_SECRET`.
 
 #### Desafío
 Firmá un pase con `userId: 2` y `esAdmin: false`.
@@ -3474,6 +3480,8 @@ Se configura con un objeto de dos datos:
 - **`secretOrKey`**: el secreto o la llave para revisar la firma.
 
 Después viene una función que recibe los datos del pase (`payload`) y avisa con **`done`** (listo): el primer dato es el error, `null` si no hay, y el segundo, lo que va a quedar en **`req.user`**.
+
+El último renglón ya está: **`passport.authenticate('jwt', …)`** («autenticar») fabrica el middleware con esa estrategia, y **`session: false`** le pide que no guarde nada en el servidor.
 
 #### Desafío
 Completá los dos datos de la estrategia.

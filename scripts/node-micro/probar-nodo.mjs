@@ -70,7 +70,7 @@ const check = (name, got, want) => {
 };
 
 const url = process.env.NODE_URL;
-if (! url || ! /^R\d+-N\d+$/.test(CODE ?? '')) throw new Error('Uso: NODE_URL=/cursos/node/nodos/… node scripts/node-micro/probar-nodo.mjs R00-N01 [carpeta]');
+if (! url || ! /^[RS]\d+-N\d+$/.test(CODE ?? '')) throw new Error('Uso: NODE_URL=/cursos/node/nodos/… node scripts/node-micro/probar-nodo.mjs R00-N01 [carpeta]');
 const course = fs.readdirSync('cursos/node').filter((f) => f.endsWith('.md')).map((f) => fs.readFileSync(`cursos/node/${f}`, 'utf8')).join('\n');
 const part = (code, title) => course.split(new RegExp(`^### Micro-misión ${code} .*$`, 'm'))[1].split(`#### ${title}\n`)[1]?.match(/```[a-z]*\n([\s\S]*?)\n```/)?.[1];
 // El editor de la micro-misión que toca (el componente codeRunner que tiene la ayuda abajo).

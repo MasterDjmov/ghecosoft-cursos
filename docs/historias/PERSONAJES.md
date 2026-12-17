@@ -2324,6 +2324,36 @@ Historia en [node.md](node.md). La ciudad de abajo de la Feria: miles de cables,
 - **Cómo habla:** en voz baja, muy educado.
 - **Cómo se lo vence:** no dejándole ninguna frase sin terminar: un `?` para cada valor y una lista propia para cada nombre.
 - **Primera aparición:** Node y Express, R03-N02 (su tinta, desde R02-N03).
+- **Quién es de verdad:** **Anselmo**, de unos 60 años, canoso, de manos manchadas de tinta: el copista del Vidriero, que hace treinta años copió el pedido `GET /portal`. Se le cae la última máscara en R05-N07. Desde R06, con guardapolvo gris y **tinta verde**, es el probador de puertas y lleva la bitácora.
+
+### Nicanora
+- **Rol:** la aduanera de la Central; mentora de R04 (validar).
+- **Qué animal es:** una **osa hormiguera** adulta, de hocico larguísimo.
+- **Ropa:** delantal gris cerrado y un pañuelo enorme.
+- **Personalidad:** minuciosa y directa. Huele cada paquete, y estornuda una vez por cada error.
+- **Primera aparición:** Node y Express, R04-N01.
+
+### Doblefondo
+- **Rol:** el jefe de R04 de Node; después trabaja en la Aduana.
+- **Qué error representa:** los datos de más, los que nadie declaró.
+- **Qué es:** un goblin petiso, de bigote finito, con saco a cuadros cerrado y una **valija de cuatro fondos**.
+- **Primera aparición:** Node y Express, R04-N04.
+
+### Quién y Podés
+- **Rol:** los dos porteros de bronce, hermanos. **Quién** pregunta «¿Quién sos?» (401, autenticar) y tiene un solo ojo abierto. **Podés** pregunta «¿Y podés?» (403, autorizar) y mira las manos.
+- **Regla:** van siempre en ese orden. Dos estatuas altas, de uniforme de bronce cerrado.
+- **Primera aparición:** Node y Express, R05-N04 y R05-N05.
+
+### El Dragón de los Mil Pedidos
+- **Rol:** el jefe de R06 de Node. Representa la carga: mil pedidos juntos.
+- **Qué es:** un dragón largo hecho de lucecitas, una por pedido. No ataca: pide. Termina de **guirnalda**.
+- **Primera aparición:** Node y Express, R06-N04.
+
+### La Esfinge
+- **Rol:** la guardiana de la Biblioteca de exámenes (Senda S01 de Node).
+- **Qué es:** una esfinge de **piedra**, del tamaño de un caballo, acostada sobre pilas de hojas, a veces con anteojos de piedra.
+- **Personalidad:** seca y justa. No miente: dice la verdad y le cambia **una palabra**.
+- **Primera aparición:** Node y Express, S01-N01.
 
 ---
 

@@ -13,7 +13,7 @@ use App\Support\JsMission;
 use Livewire\Livewire;
 
 /*
- * El curso de Node y Express (D142, fases 1 y 2): cada micro-misión es un proyecto (el archivo que escribe el alumno, los otros y
+ * El curso de Node y Express (D142, completo en texto: 41 nodos): cada micro-misión es un proyecto (el archivo que escribe el alumno, los otros y
  * los pedidos) y se aprueba por lo que sale: la consola y cada pedido con su respuesta.
  * Las soluciones se corren con node scripts/node-micro/probar-curso.mjs cursos/node.
  */
@@ -53,7 +53,7 @@ test('el curso se importa entero: cada micro-misión con su salida, su solución
 
     expect($course->language)->toBe(Language::Node)
         ->and($course->steps_complete_nodes)->toBeTrue()
-        ->and($course->nodes()->count())->toBe(22);
+        ->and($course->nodes()->count())->toBe(41);
 
     foreach ($course->nodes()->with('steps')->get() as $node) {
         expect($node->steps)->not->toBeEmpty();

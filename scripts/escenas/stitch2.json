@@ -71,7 +71,9 @@
    "Kira": "scripts/escenas/referencias/12453694413360128121/kira.webp",
    "Bron": "public/img/enciclopedia/bron-cuerpo.webp",
    "la Polilla del Olvido": "scripts/escenas/referencias/3840449369193161917/polilla-hoja.webp",
-   "el Nudo Ciego": "scripts/escenas/referencias/3840449369193161917/nudo-hoja.webp"
+   "el Nudo Ciego": "scripts/escenas/referencias/3840449369193161917/nudo-hoja.webp",
+   "logo de referencia": "cursos/react/marca/logo.webp",
+   "moneda de referencia": "cursos/react/marca/moneda.webp"
   },
   "nota": "Los papeles, hojas y libros se ven escritos con rayitas onduladas, nunca con palabras ni letras sueltas. Colofón mide 1,30 m: le llega al hombro a un adulto, y es apenas más bajo que Ada."
  },
@@ -98,7 +100,9 @@
    "Quién": "scripts/escenas/referencias/9319469543672046950/quien-hoja.webp",
    "Podés": "scripts/escenas/referencias/9319469543672046950/podes-hoja.webp",
    "el Dragón de los Mil Pedidos": "scripts/escenas/referencias/9319469543672046950/dragon-pedidos-hoja.webp",
-   "la Esfinge": "scripts/escenas/referencias/9319469543672046950/esfinge-hoja.webp"
+   "la Esfinge": "scripts/escenas/referencias/9319469543672046950/esfinge-hoja.webp",
+   "logo de referencia": "cursos/react/marca/logo.webp",
+   "moneda de referencia": "cursos/react/marca/moneda.webp"
   },
   "nota": "Si Nima está en la escena, aparece UNA sola vez, con la campera larga hasta la cadera, sin panza a la vista. Los papeles se ven escritos con rayitas onduladas, nunca con palabras ni números. Los ogros, orcos, trolls y goblins, si aparecen, son criaturas verdes y simpáticas, vestidas con camisa de mangas largas y overol cerrado.",
   "cambios": [

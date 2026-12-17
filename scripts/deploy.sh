@@ -115,6 +115,8 @@ php artisan app:game-items   # ítems de ejemplo del juego que falten (D90; no t
 php artisan app:prune-access-logs   # IP y navegador de más de 12 meses (D113, Privacidad § 6)
 if [[ $CURSOS == 1 ]]; then
     for c in cursos/python/ cursos/c/ cursos/cpp/ cursos/java/ cursos/php/ cursos/html/ cursos/ingles-primaria/ cursos/ingles-secundaria/ cursos/ensamblador/ cursos/csharp/ cursos/javascript/ cursos/typescript/ cursos/videojuegos/ cursos/react/ cursos/react-native/ cursos/git/ cursos/node/; do php artisan app:import-course "\$c" --apply; done
+    # El logo y la moneda de cada curso que los tenga (cursos/<slug>/marca/): si ya están, el nombre no cambia y no se toca nada.
+    for m in cursos/*/marca/; do s=\$(basename "\$(dirname "\$m")"); [[ -f \${m}logo.webp && -f \${m}moneda.webp ]] && php artisan app:course-brand "\$s" "\$m"; done
 fi
 git log --oneline -1
 EOF

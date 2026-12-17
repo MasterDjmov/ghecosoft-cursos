@@ -1,0 +1,63 @@
+{
+ "react-native": {
+  "proyecto": "1079368532948957963",
+  "hojas": {
+   "Vex en el muelle": "scripts/escenas/referencias/3341349858880405501/vex-f-capa-hoja.webp",
+   "Vex completa": "scripts/escenas/referencias/3341349858880405501/vex-g-completa-hoja.webp",
+   "Reacta": "scripts/escenas/referencias/3341349858880405501/reacta-hoja.webp",
+   "Anselmo": "scripts/escenas/referencias/3341349858880405501/anselmo-hoja.webp",
+   "Doña Nácar": "scripts/escenas/referencias/3341349858880405501/nacar-hoja.webp",
+   "Bruma": "scripts/escenas/referencias/3341349858880405501/bruma-hoja.webp",
+   "Mareo": "scripts/escenas/referencias/3341349858880405501/mareo-hoja.webp",
+   "Ola": "scripts/escenas/referencias/3341349858880405501/ola-hoja.webp",
+   "Jexa": "scripts/escenas/referencias/3341349858880405501/jexa-hoja.webp",
+   "Zus": "scripts/escenas/referencias/3341349858880405501/zus-hoja.webp",
+   "Vatio": "scripts/escenas/referencias/3341349858880405501/vatio-hoja.webp",
+   "el Gólem de Cristal": "scripts/escenas/referencias/3341349858880405501/golem-cristal-hoja.webp",
+   "la Hidra de los Re-renders": "scripts/escenas/referencias/3341349858880405501/hidra-hoja.webp",
+   "la Sirena Desconectada": "scripts/escenas/referencias/3341349858880405501/sirena-hoja.webp",
+   "el Dragón del Archipiélago": "scripts/escenas/referencias/3341349858880405501/dragon-archipielago-hoja.webp",
+   "el Pulpo de las Gemas Locas": "scripts/escenas/referencias/3341349858880405501/pulpo-gemas-hoja.webp",
+   "la Gran Marea": "scripts/escenas/referencias/3341349858880405501/gran-marea-hoja.webp",
+   "Gheco": "scripts/escenas/referencias/3341349858880405501/gheco.webp",
+   "Elefa": "public/img/enciclopedia/elefa-cuerpo.webp"
+  },
+  "nota": "El aparato que usan es un celular: rectangular, chico, de esquinas redondeadas y marco de vidrio, con figuras de colores en la pantalla. No hay espejos de mano, de pared ni de pie. Sin palabras de sonido (onomatopeyas). Reacta es grande como un auto: más alta y mucho más ancha que Vex.",
+  "cambios": [
+   [
+    "\\b([Mm])arcos de espejo\\b",
+    "celulares de marco de vidrio"
+   ],
+   [
+    "\\bmarco de espejo\\b",
+    "celular de marco de vidrio"
+   ],
+   [
+    "\\bespejos de bolsillo\\b",
+    "celulares de marco de vidrio"
+   ],
+   [
+    "\\bespejo de bolsillo\\b",
+    "celular de marco de vidrio"
+   ],
+   [
+    "\\b(el|un|su|del|al|otro|cada|este|ese) (espejo)\\b(?! de(?! (?:Vex|Bruma))| roto)",
+    "\\1 celular de marco de vidrio"
+   ],
+   [
+    "\\b(los|unos|sus|dos|tres) (espejos)\\b(?! de(?! (?:Vex|Bruma))| rotos)",
+    "\\1 celulares de marco de vidrio"
+   ]
+  ]
+ },
+ "react": {
+  "proyecto": "15500464674471358906",
+  "hojas": {
+   "Gheco": "scripts/escenas/referencias/15500464674471358906/gheco-hoja.webp",
+   "Herminia": "scripts/escenas/referencias/15500464674471358906/herminia-hoja.webp",
+   "Fausto": "scripts/escenas/referencias/15500464674471358906/fausto-hoja.webp",
+   "el Falsario": "scripts/escenas/referencias/15500464674471358906/falsario-papel-hoja.webp",
+   "Vex 6 (capa)": "scripts/escenas/referencias/15500464674471358906/vex-hoja.webp"
+  }
+ }
+}

@@ -3170,7 +3170,7 @@ export default function App() {
 
 #### Imagen
 - el Almacén de los Faroles (un galpón alto de vidrio ámbar, con estantes hasta el techo llenos de faroles encendidos, escaleras con ruedas y un mostrador de bronce); Fausto (aprendiz de unos 17 años, gorra verde, mameluco gris cerrado, un farolito prendido colgado del cinturón) bosteza arriba de la escalera con ruedas, con el pase opaco cosido al guante.
-- Herminia (mujer de unos 55 años, rodete castaño sujeto con un lápiz de luz, overol de trabajo cerrado bordó, un manojo de sellos de bronce en el cinturón), de brazos cruzados, señala el reloj de arena vacío.
+- Herminia (mujer de unos 55 años, rodete castaño sujeto con un lápiz de luz, overol de trabajo cerrado bordó, un manojo de sellos de bronce en el cinturón), con una mano en la cintura, señala con la otra el reloj de arena vacío.
 - Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco se ríen.
 
 ### Micro-misión S05-N03-P5 · Un farol nuevo

@@ -282,7 +282,7 @@ Al final, una figura celeste de espaldas (Reacta, todavía sin forma decidida) c
 
 En el Puerto, `/puerto/almacen/…` (entrar, revisar, faroles con filtros, usuarios) con un JWT firmado con HMAC-SHA256 de verdad, que coincide con el de Node, y pases de 15 minutos; los manejadores del Puerto ahora reciben las **cabeceras** (en la caja, en el `.zip` de React y en el de React Native). `http://almacen.prismalia` es el origen que el navegador bloquea por CORS. Usuarios: *herminia*/*farol* (administra) y *fausto*/*mecha*.
 
-Faltan de S05: las 26 escenas (con las hojas de Herminia, Fausto y el Falsario), y el ítem del jefe.
+Las 26 escenas de S05 están hechas (2026-12-17). Falta el ítem del jefe.
 
 Falta la simulación.
 

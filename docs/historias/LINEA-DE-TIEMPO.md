@@ -48,7 +48,7 @@ FullCursos (cap. 28) ya cuenta el camino: «La Forja» (32 bits), «Supernova» 
 | Etapa | Curso | Cómo es | Estado |
 |---|---|---|---|
 | 1 · Arquera de la Feria | JavaScript (la Feria de las Luces) | 17 años, chaqueta de cuero negro con costuras amarillas y el arco; aprende a soltar una flecha y a esperar | hecha |
-| 2 · Operadora de la Central | Node y Express (la Central) | 20 años, chaqueta técnica negra con líneas de neón amarillo; **gana los auriculares de bronce** de Telma; el arco, plegado a la espalda | historia y ficha escritas ([node.md](node.md)); imágenes pendientes |
+| 2 · Operadora de la Central | Node y Express (la Central, el Expreso y el archivo de hierro) | 20 años, chaqueta técnica negra con líneas de neón amarillo; **gana los auriculares de bronce** de Telma; el arco, plegado a la espalda | historia y ficha escritas ([node.md](node.md)); imágenes pendientes |
 
 ### Los demás héroes (por ahora, una sola etapa)
 

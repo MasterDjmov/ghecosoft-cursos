@@ -1,6 +1,6 @@
-# Node y Express (D142) — fases 0 y 1 hechas, a probar
+# Node y Express (D142) — fases 0, 1 y 2 hechas, a probar
 
-Pedido del docente (2026-12-16): un curso aparte de **Node y Express, con REST, MySQL, bcrypt y JWT**. Es lo que más falta para cubrir Programación IV de la UTN (la carpeta `4to UTN`, que es solo lectura), y ningún curso de la plataforma lo enseña. **Las fases 0 y 1 están hechas y a probar:** el motor y *Herramientas → La Central* (§ 7), y la Clase 0 con R01 (§ 8). Falta tu OK para la fase 2.
+Pedido del docente (2026-12-16): un curso aparte de **Node y Express, con REST, MySQL, bcrypt y JWT**. Es lo que más falta para cubrir Programación IV de la UTN (la carpeta `4to UTN`, que es solo lectura), y ningún curso de la plataforma lo enseña. **Las fases 0, 1 y 2 están hechas y a probar:** el motor y *Herramientas → La Central* (§ 7), la Clase 0 con R01 (§ 8), y Express y la base de datos (§ 9). Se sube como **Próximamente**. Falta tu OK para la fase 3.
 
 > **Material base (2026-12-16):** el capítulo `31-Node-Express` de FullCursos, creado a pedido del docente para preparar a un alumno mientras tanto. Tiene 14 prácticas probadas con MariaDB y MySQL 8.4 (Node, REST, Express, MySQL, validaciones, bcrypt, JWT, roles, la API completa, la sesión en React y el repaso de los parciales). Este curso parte de ahí. Dos cosas para no olvidar: `mysql2` con MySQL 8 pide `allowPublicKeyRetrieval` en localhost, y 403 (no 401) para quien no es administrador, avisando que la cátedra contesta 401.
 
@@ -120,4 +120,35 @@ El docente dio el OK para arrancar (2026-12-16) y se tomaron las cuatro recomend
 - R01 usa `node:http`, **sin Express**: es como trabaja el capítulo 31, y al llegar a R02 se entiende qué le ahorra.
 - JavaScript **se recomienda y no se exige**: quien cursa Programación IV en la UTN puede entrar directo. Si preferís exigirlo, es un renglón (`requiere: javascript:…`) en `00-curso.md`.
 
-**Falta:** imágenes, héroe jugable, ítems y mapa (fase 5). Todavía no está en `deploy.sh --cursos`.
+**Falta:** imágenes, héroe jugable, ítems y mapa (fase 5).
+
+## 9. La fase 2, hecha (a probar)
+
+**R02 · Express** (6 nodos y el jefe, 34 micro-misiones) y **R03 · La base de datos** (7 nodos y el jefe, 39). El curso va por **22 nodos y 109 micro-misiones**.
+
+| Nodo | Qué se ve |
+|---|---|
+| R02-N01 | `express()`, `app.get` y los otros verbos, `res.json`, `res.status`, el 404 propio, el orden de las rutas |
+| R02-N02 | `req.params`, `req.query`, `express.json()` y `req.body`; los tipos, el cero que sí vino, `Number.isInteger` |
+| R02-N03 | el CRUD en memoria: 201 con `Location`, PATCH con valores por defecto, borrar, no guardar `req.body` entero |
+| R02-N04 | middlewares: `next()`, guardias en una ruta, pasar datos por `req`, el orden |
+| R02-N05 | `Router`, un guardia para todo un grupo, rutas y datos en archivos separados |
+| R02-N06 | el manejador de cuatro parámetros, errores con `status`, `async` en Express 5, no mostrar el detalle |
+| R02-N07 | jefe, el Ogro de la Cinta Desordenada |
+| R03-N01 | qué es una base, `createPool`, el `.env`, `SELECT`, `WHERE`, `ORDER BY`, `COUNT` |
+| R03-N02 | los `?` y `execute`, `LIKE`, la **inyección SQL** |
+| R03-N03 | `INSERT`, `UPDATE`, `DELETE`, `insertId`, `affectedRows`, el repetido (409) |
+| R03-N04 | filtros opcionales, `LIMIT` y `OFFSET`, total y páginas, ordenar con una lista propia |
+| R03-N05 | uno a muchos: `JOIN`, `LEFT JOIN` con `GROUP BY`, las claves foráneas (400 y 409) |
+| R03-N06 | muchos a muchos: la **tabla intermedia**, desde los dos lados y sin mostrarla en la ruta |
+| R03-N07 | transacciones: una sola orden, `commit` y `rollback`, `release` en `finally`, ACID |
+| R03-N08 | jefe, el Falsario: cuatro puertas (valor, nombre, campos y trámite) |
+
+**Con qué se probó:** las 109 soluciones y los 19 ejemplos en la caja (`probar-curso.mjs`, que ahora con `--fill` también escribe la salida de los ejemplos), los nodos de la fase en Chrome (`probar-nodo.mjs`) y `NodeCourseTest`.
+
+**Decidido al escribirla:**
+- R03 tiene **un nodo más** que el temario de § 3: la tabla intermedia y las transacciones van aparte, para no juntar dos temas difíciles.
+- El SQL que hace falta **se explica acá**, desde `SELECT`. No se pide ningún curso antes.
+- Con `LIMIT ? OFFSET ?` se usa `db.query`: hay versiones de MySQL que no lo aceptan en una consulta preparada.
+
+**Al activarlo:** además de publicarlo en *Admin → Cursos*, pasar `proximamente` a `no` en `cursos/node/00-curso.md`; si no, la próxima importación lo vuelve a poner en Próximamente.

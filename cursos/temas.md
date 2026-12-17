@@ -269,6 +269,8 @@ alcance: compartido
 - node.basico · Node · JavaScript fuera del navegador, process, configuración con .env, el módulo http
 - node.npm · npm y package.json · la ficha del proyecto, dependencias, scripts
 - node.archivos · Archivos con Node · fs/promises, leer y escribir con await
+- node.express · Express · rutas, params, query y body, Router, respuestas
+- node.middleware · Middlewares · next, el orden, guardias, el manejador de errores
 
 ## web · Desarrollo web del lado del servidor
 alcance: compartido

@@ -2268,6 +2268,63 @@ Historia en [node.md](node.md). La ciudad de abajo de la Feria: miles de cables,
 - **Cómo se lo vence:** enseñándole a decir que no, con el número justo: 404, 400, 201, 204 y 405.
 - **Primera aparición:** Node y Express, R01-N05 (su voz, desde R01-N01).
 
+### Quirque
+- **Rol:** maquinista del **Expreso**, el tren de bronce de la Central (Express). Mentor de R02.
+- **Qué animal es:** un **quirquincho** (armadillo).
+- **Edad y sexo:** mayor, macho.
+- **Altura y contextura:** 1,10 m parado, robusto, de patas cortas.
+- **Rasgos:** caparazón color bronce con las bandas gastadas, orejas largas, hocico fino y bigotes ralos; pelos de punta cuando algo está fuera de lugar.
+- **Ropa:** gorra azul de maquinista, saco azul abotonado con botones de cobre y pañuelo al cuello.
+- **Objeto:** **dos relojes de bolsillo** (uno se lo regala al Ogro) y la libreta donde anota «el orden».
+- **Color:** azul y bronce.
+- **Personalidad:** puntual, formal, trata de usted a todo el mundo. Se emociona con los enganches.
+- **Le gusta:** el sonido de un enganche («clanc»).
+- **Defecto o miedo:** que alguien le cambie algo de lugar.
+- **Frase:** «El orden. Siempre es el orden.»
+- **Cómo habla:** de usted, en frases cortas, mirando la hora.
+- **Primera aparición:** Node y Express, R02-N01.
+
+### El Ogro de la Cinta Desordenada
+- **Rol:** el jefe de R02 de Node (R02-N07); después, **jefe de andén** del Expreso.
+- **Qué error representa:** los middlewares en el **orden** equivocado. No falta nada: está todo en otro lugar.
+- **Qué es:** un ogro del alto de dos vagones, verde musgo, panzón, de manos enormes y cuidadosas. Sin armas ni sangre.
+- **Ropa:** overol de maquinista gris, cerrado, y **botas gigantes**; al final, gorra de jefe de andén y un relojito de bolsillo que en su muñeca parece un anillo.
+- **Color:** verde musgo y gris.
+- **Personalidad:** travieso; le gusta cómo suena cuando todos se confunden. Descubre que el orden también suena bien.
+- **Frase:** «¡NO ROMPO NADA! ¡ESTÁ TODO! ¡CONTÁ!»
+- **Cómo se lo vence:** poniendo cada puesto en su lugar.
+- **Primera aparición:** Node y Express, R02-N04 (su huella) y R02-N07.
+
+### Perpetua
+- **Rol:** la **Archivista** de la Central: cuida el archivo de hierro (la base de datos). Mentora de R03.
+- **Qué animal es:** una **tortuga** enorme.
+- **Edad y sexo:** más de cien años; hembra.
+- **Altura y contextura:** del tamaño de un auto chico, muy ancha, lentísima.
+- **Rasgos:** caparazón oscuro **lleno de cajoncitos** con manijas de cobre; piel gris verdosa, ojos chicos y claros, anteojos redondos en la punta del pico.
+- **Ropa:** un chal de lana bordó, cruzado y prendido.
+- **Objeto:** el atril de las fichas con huecos, un sello de hierro y la **pizarra** de los trámites.
+- **Color:** hierro oscuro, cobre y bordó.
+- **Personalidad:** paciente, exacta, con un humor muy seco. No perdona una ficha escrita a mano.
+- **Le gusta:** la lechuga y el pan con miel de Doña Mirta.
+- **Defecto o miedo:** no llegar a tiempo; perdió el sector oeste por un `DELETE` sin `WHERE`.
+- **Frase:** «Lo que entra acá, queda.»
+- **Cómo habla:** despacio, de usted, con pausas.
+- **Primera aparición:** Node y Express, R03-N01.
+
+### El Falsario
+- **Rol:** el jefe de R03 de Node (R03-N08) y el rival del curso: vuelve en R05.
+- **Qué error representa:** la **inyección**: un dato que se convierte en orden. En R05, el pase falsificado.
+- **Altura y contextura:** 1,90 m, delgado, elegante.
+- **Rasgos:** nunca se le ve la cara: lleva una **máscara de papel blanco** con una sonrisa dibujada en tinta violeta. Abajo de la máscara hay otra.
+- **Ropa:** traje gris cerrado, camisa abotonada hasta el cuello, **guantes blancos** y zapatos que no hacen ruido. Nada de miedo: parece un empleado de museo.
+- **Objeto:** una lapicera de tinta violeta. Deja una **comilla**.
+- **Color:** gris y violeta.
+- **Personalidad:** amable, culto, vanidoso. No roba ni golpea: «corrige». Reconoce un trabajo bien hecho.
+- **Frase:** «Yo termino frases. Es todo lo que hago.»
+- **Cómo habla:** en voz baja, muy educado.
+- **Cómo se lo vence:** no dejándole ninguna frase sin terminar: un `?` para cada valor y una lista propia para cada nombre.
+- **Primera aparición:** Node y Express, R03-N02 (su tinta, desde R02-N03).
+
 ---
 
 ## 4. Los líderes de los otros mundos (se completan con cada curso)

@@ -102,7 +102,9 @@ try {
     const total = [...course.matchAll(new RegExp(`^### Micro-misión ${CODE}-P\\d+ `, 'gm'))].length;
     for (let n = await js('document.querySelectorAll("[data-test=step-done]").length') + 1; n <= total; n++) {
         const code = `${CODE}-P${n}`;
-        await until(`(${RUNNER}) && Alpine.$data(${RUNNER}).editor`);
+        // El editor de esta misión, y no el de la anterior: todavía no se ejecutó nada en él.
+        await until(`(${RUNNER}) && Alpine.$data(${RUNNER}).editor && Alpine.$data(${RUNNER}).output === null && !Alpine.$data(${RUNNER}).running`, 60000);
+        await sleep(400);
         await js(`(${RUNNER}).scrollIntoView({ block: 'start' })`);
         await run();
         check(`${code}: con el código inicial no se supera`, await data('d.matches !== true'), true);

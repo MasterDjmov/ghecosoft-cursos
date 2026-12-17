@@ -58,7 +58,10 @@ function examples(text) {
         if (!section) return [];
         const named = filesOf(unmask(section));
         const files = Object.keys(named).length ? named : { 'index.js': section.match(/(`{3,})\w*\n([\s\S]*?)\n\1/)?.[2] ?? '' };
-        return [{ code: node.split(' ')[0], files, expected }];
+        // Lo que se escriba después del bloque entraría en la salida al importar, y el ejemplo nunca daría bien.
+        const after = node.match(/^### Salida esperada\s*\n([\s\S]*?)(?=^###? )/m)?.[1] ?? '';
+        const loose = after.includes('```') && !/```$/.test(after.trim());
+        return [{ code: node.split(' ')[0], files, expected, loose, bare: unmask(section).match(/^([\w./-]*\.\w+)[ \t]*\n+`{3}/m)?.[1] }];
     });
 }
 
@@ -71,6 +74,14 @@ function writeExpected(file, title, output) {
     const section = `#### Salida esperada\n\`\`\`\n${output}\n\`\`\`\n\n`;
     const body = text.slice(start, end).replace(/^#### Salida esperada\n[\s\S]*?(?=^#### )/m, '').replace(/^#### Solución/m, () => `${section}#### Solución`);
     fs.writeFileSync(file, unmask(text.slice(0, start) + body + text.slice(end)));
+}
+
+/** La «### Salida esperada» del ejemplo de un nodo: cambia su bloque, o la marca @SALIDA@. */
+function writeExample(file, title, output) {
+    const text = masked(fs.readFileSync(file, 'utf8'));
+    const start = text.indexOf('### Salida esperada', text.indexOf(`\n${title}`));
+    const rest = text.slice(start).replace(/@SALIDA@|(`{3,})\w*\n[\s\S]*?\n\1/, () => `\`\`\`\n${output}\n\`\`\``);
+    fs.writeFileSync(file, unmask(text.slice(0, start) + rest));
 }
 
 const bench = await openBench();
@@ -90,9 +101,17 @@ try {
         const text = masked(fs.readFileSync(file, 'utf8'));
         for (const example of examples(text)) {
             if (!example.code.startsWith(only)) continue;
+            if (example.bare) fail(`${example.code}: en el ejemplo, «${example.bare}» va entre comillas invertidas (si no, la plataforma no le pone el nombre).`);
+            if (example.loose) fail(`${example.code}: hay texto después de la «Salida esperada» del ejemplo (movelo a otra sección).`);
             const result = await run(example.files, 'index.js');
             if (show || result.error || normalize(result.output) !== normalize(example.expected)) {
                 console.log(`── ${example.code}, el ejemplo:\n${result.output}${result.error ?? ''}`);
+            }
+            if (fill && !result.error && (!example.expected || force) && normalize(result.output) !== normalize(example.expected)) {
+                writeExample(file, `## ${example.code} ·`, normalize(result.output));
+                console.log(`  ✎ ${example.code}: la salida del ejemplo, escrita`);
+                ok++;
+                continue;
             }
             if (result.error || normalize(result.output) !== normalize(example.expected)) fail(`${example.code}: el código de ejemplo no da su salida esperada.`);
             else ok++;

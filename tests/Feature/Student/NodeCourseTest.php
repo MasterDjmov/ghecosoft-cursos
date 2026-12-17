@@ -13,7 +13,7 @@ use App\Support\JsMission;
 use Livewire\Livewire;
 
 /*
- * El curso de Node y Express (D142, fase 1): cada micro-misión es un proyecto (el archivo que escribe el alumno, los otros y
+ * El curso de Node y Express (D142, fases 1 y 2): cada micro-misión es un proyecto (el archivo que escribe el alumno, los otros y
  * los pedidos) y se aprueba por lo que sale: la consola y cada pedido con su respuesta.
  * Las soluciones se corren con node scripts/node-micro/probar-curso.mjs cursos/node.
  */
@@ -30,7 +30,7 @@ function importNodeCourse(): Course
     $report = app(CourseImporter::class)->import(nodeCourseFiles(), dryRun: false);
     expect($report->errors)->toBe([]);
 
-    return tap(Course::where('slug', 'node')->firstOrFail())->update(['is_published' => true, 'is_coming_soon' => false]);
+    return tap(Course::where('slug', 'node')->firstOrFail())->update(['is_published' => true, 'is_upcoming' => false]);
 }
 
 test('los archivos del proyecto aceptan json, env, http y carpetas', function () {
@@ -53,10 +53,15 @@ test('el curso se importa entero: cada micro-misión con su salida, su solución
 
     expect($course->language)->toBe(Language::Node)
         ->and($course->steps_complete_nodes)->toBeTrue()
-        ->and($course->nodes()->count())->toBe(7);
+        ->and($course->nodes()->count())->toBe(22);
 
     foreach ($course->nodes()->with('steps')->get() as $node) {
         expect($node->steps)->not->toBeEmpty();
+        // El ejemplo corre como un proyecto: cada archivo con su nombre, y la salida sin texto pegado atrás.
+        if ($node->example_code) {
+            expect(implode(' ', array_column(CodeFiles::split($node->example_code, 'node', 'index', 'js')['files'], 'name')))->not->toContain('(2)')->not->toContain('terminal');
+            expect($node->expected_output)->not->toContain('**');
+        }
         foreach ($node->steps as $step) {
             // El código es ```javascript, pero corre en Node (no en la Feria).
             expect($step->language)->toBeNull()
@@ -70,6 +75,9 @@ test('el curso se importa entero: cada micro-misión con su salida, su solución
     expect($mission['main'])->toBe('pedidos.http')->and($mission['files'])->toHaveKey('index.js');
     $mission = json_decode($course->nodes()->where('code', 'R01-N02')->first()->steps()->where('code', 'R01-N02-P5')->first()->checks, true);
     expect($mission['requests'])->toContain('### Por las dudas, otra vez')->and($mission['files'])->toHaveKey('leer.js');
+    // La base (R03): la conexión, el .env y las tablas viajan con la micro-misión.
+    $mission = json_decode($course->nodes()->where('code', 'R03-N01')->first()->steps()->where('code', 'R03-N01-P1')->first()->checks, true);
+    expect(array_keys($mission['files']))->toBe(['db.js', '.env', 'base.sql']);
 });
 
 test('si se escribe otro archivo, hace falta el index.js que se enciende', function () {
@@ -117,4 +125,11 @@ test('un alumno con abono abre la Clase 0, la supera y sigue con R01; la soluci�
     $next = $course->nodes()->where('code', 'R01-N01')->firstOrFail();
     app(NodeUnlocker::class)->unlock($student, $next);
     expect($access->isUnlocked($student, $next))->toBeTrue();
+});
+
+test('el curso se sube como Próximamente y sin publicar', function () {
+    app(CourseImporter::class)->import(nodeCourseFiles(), dryRun: false);
+    $course = Course::where('slug', 'node')->firstOrFail();
+
+    expect($course->is_upcoming)->toBeTrue()->and($course->is_published)->toBeFalse();
 });

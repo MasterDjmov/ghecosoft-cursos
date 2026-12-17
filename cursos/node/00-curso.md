@@ -9,7 +9,7 @@ descripcion_corta: El otro lado de la página: armá el servidor que contesta lo
 precio_raiz: 10
 dias_abono: 30
 destacado: no
-proximamente: no
+proximamente: si
 publicado: no
 micromisiones_completan: si
 ```
@@ -33,8 +33,8 @@ Tu servidor corre **en este navegador**, con los paquetes de verdad. No hace fal
 - Clase 0: Node fuera del navegador, módulos, `package.json`, archivos y tu primer servidor
 - HTTP: qué viaja en un pedido y en una respuesta, los verbos y los códigos
 - REST: recursos y rutas bien nombradas, las seis restricciones y lo que se gana
-- Express: rutas, `Router`, *middlewares* y errores en un solo lugar (en preparación)
-- MySQL: consultas seguras, altas, bajas y cambios, relaciones y transacciones (en preparación)
+- Express: rutas, `Router`, *middlewares* y errores en un solo lugar
+- MySQL: consultas seguras, altas, bajas y cambios, relaciones, páginas y transacciones
 - Validar lo que llega y ordenar el proyecto en capas (en preparación)
 - Seguridad: bcrypt, registro, login, JWT, roles y CORS (en preparación)
 - Probar y publicar la API (en preparación)

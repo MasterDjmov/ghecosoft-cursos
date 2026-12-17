@@ -12,14 +12,16 @@ La clave va en ~/.config/ghecosoft/stitch.key (nunca en el repo). Stitch rechaza
 have permission»): hay que pedir una página cuya única cosa es una ilustración principal, y la imagen queda aparte en images/.
 Lo de cada curso (proyecto, hoja de cada personaje) está en scripts/escenas/stitch2.json.
 """
-import base64, json, re, sys, time, urllib.request
+import base64, json, os, re, sys, time, urllib.request
 from pathlib import Path
 
 AQUI = Path(__file__).parent; RAIZ = AQUI.parent.parent
 sys.path.insert(0, str(AQUI))
 import pendientes as pen  # noqa: E402
 CONF = AQUI / 'stitch2.json'; conf = json.loads(CONF.read_text())
-CLAVE = (Path.home() / '.config/ghecosoft/stitch.key').read_text().strip()
+# STITCH_CUENTA=vieja usa ~/.config/ghecosoft/stitch-vieja.key y los proyectos de esa cuenta («proyecto-vieja» en el json).
+CUENTA = os.environ.get('STITCH_CUENTA', ''); SUF = f'-{CUENTA}' if CUENTA else ''
+CLAVE = (Path.home() / f'.config/ghecosoft/stitch{SUF}.key').read_text().strip()
 
 
 def call(nombre, args, espera=600):
@@ -54,7 +56,7 @@ def nodos(p):
 
 
 def subir(curso):
-    c = conf[curso]; p = c['proyecto']; hay = nodos(p)
+    c = conf[curso]; p = c['proyecto' + SUF]; hay = nodos(p)
     for archivo in sorted(set(c['hojas'].values())):
         destino = 'uploads/' + Path(archivo).name
         if destino in hay:
@@ -97,7 +99,7 @@ def pedir(p, texto, refs, destino):
 
 
 def generar(curso, ids):
-    p = conf[curso]['proyecto']; nod = nodos(p); fuera = Path('/tmp/escenas-nuevas') / curso
+    p = conf[curso]['proyecto' + SUF]; nod = nodos(p); fuera = Path('/tmp/escenas-nuevas') / curso
     escenas = {e['id']: e for e in pen.scenes(RAIZ / 'cursos' / curso)}
     lista = ids or [i for i in escenas if not pen.done(RAIZ / 'cursos' / curso, i) and not (fuera / f'{i}.jpg').exists()]
     seguidas = 0
@@ -134,6 +136,6 @@ if __name__ == '__main__':
     elif que == 'guardar': guardar(a[0], a[1:])
     elif que == 'pedido': print(*armar(a[0], next(e for e in pen.scenes(RAIZ / 'cursos' / a[0]) if e['id'] == a[1])), sep='\n\n')
     elif que == 'hoja':  # con un 4.º dato, la imagen del lienzo que va de referencia (uploads/…)
-        p = conf[a[0]]['proyecto']; nod = nodos(p) if a[3:] else {}
+        p = conf[a[0]]['proyecto' + SUF]; nod = nodos(p) if a[3:] else {}
         print(Path(a[2]).stem, 'ok' if pedir(p, Path(a[1]).read_text(), [nod['uploads/' + x] for x in a[3:]], Path(a[2])) else 'SIN IMAGEN', flush=True)
     else: sys.exit(__doc__)

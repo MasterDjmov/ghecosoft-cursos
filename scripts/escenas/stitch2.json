@@ -1,6 +1,7 @@
 {
  "react-native": {
   "proyecto": "1079368532948957963",
+  "proyecto-vieja": "16526555127502219059",
   "hojas": {
    "Vex en el muelle": "scripts/escenas/referencias/3341349858880405501/vex-f-capa-hoja.webp",
    "Vex completa": "scripts/escenas/referencias/3341349858880405501/vex-g-completa-hoja.webp",
@@ -76,6 +77,7 @@
  },
  "node": {
   "proyecto": "9319469543672046950",
+  "proyecto-vieja": "11833944902501047219",
   "hojas": {
    "Gheco": "scripts/escenas/referencias/3341349858880405501/gheco.webp",
    "Lucio": "scripts/escenas/referencias/9229721314509917104/lucio.webp",

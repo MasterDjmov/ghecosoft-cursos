@@ -174,5 +174,5 @@ El docente pidió terminar todo el texto de una vez (2026-12-16), porque lo nece
 
 **Falta:**
 - **«Para la compu»**: el `.zip` de cada ejercicio con el proyecto, el `.env.example` y el `.sql` de MySQL (es código, no texto).
-- **Fase 5**: imágenes (194 escenas y las hojas de los personajes), héroe jugable, ítems, mapa y su temporada en las Crónicas en Inglés.
+- **Fase 5**: imágenes (las 15 hojas hechas y 18 de las 194 escenas, al 2026-12-17), héroe jugable, ítems, mapa y su temporada en las Crónicas en Inglés.
 - Nada más de texto: el súper test (`app:simulate-course node`, con el curso publicado en local) ya pasó: 5 alumnos, 41 nodos y los 9 controles bien.

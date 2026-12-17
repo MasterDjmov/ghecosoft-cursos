@@ -108,7 +108,7 @@ El código del alumno **nunca** corre en el servidor.
 
 - **Fondo e ítems:** el fondo del Archipiélago (`marca/mundo_reacta.webp`, con Reacta tejiendo en el cielo) y las imágenes de los 22 ítems (`cursos/react-native/items/`, de tres hojas de Stitch recortadas por casillero).
 
-Falta: las 184 escenas y el afiche. Después, `proximamente: no` en `00-curso.md` y, después de `deploy.sh --cursos`, una sola vez en el servidor:
+Falta: 140 de las 184 escenas (al 2026-12-17) y el afiche. Después, `proximamente: no` en `00-curso.md` y, después de `deploy.sh --cursos`, una sola vez en el servidor:
 
 ```bash
 ssh ghecosoft-prod 'cd ~/gamificado.lariojaclick.ar && php artisan app:game-items && php artisan app:course-brand react-native cursos/react-native/marca && php artisan app:glossary-portraits cursos/react-native/marca --apply && php artisan app:glossary-portraits cursos/react-native/marca/figuras --figuras --apply && php artisan app:item-images cursos/react-native/items --apply'

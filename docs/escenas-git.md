@@ -2,6 +2,8 @@
 
 Todo va en el proyecto de Stitch **«Escenas Arcadia (cuenta 2)»** (`16785161260827782111`): ya tiene las hojas de Gheco, Mia y Kira. Los ids que falten van en `REFS['git']` de `scripts/escenas/pendientes.py`.
 
+> **2026-12-17:** las hojas están hechas y van 44 de 57 escenas, con `scripts/escenas/stitch2.py` (proyecto V2 `3840449369193161917`). Lo que sigue es el método anterior; siguen valiendo los pedidos del logo, la moneda y los ítems.
+
 ## 1. Antes de las escenas: cinco hojas
 
 | Personaje | Escenas | Cómo |

@@ -100,7 +100,7 @@
    "el Dragón de los Mil Pedidos": "scripts/escenas/referencias/9319469543672046950/dragon-pedidos-hoja.webp",
    "la Esfinge": "scripts/escenas/referencias/9319469543672046950/esfinge-hoja.webp"
   },
-  "nota": "Nima aparece UNA sola vez, con la campera larga hasta la cadera, sin panza a la vista. Los papeles se ven escritos con rayitas onduladas, nunca con palabras ni números.",
+  "nota": "Si Nima está en la escena, aparece UNA sola vez, con la campera larga hasta la cadera, sin panza a la vista. Los papeles se ven escritos con rayitas onduladas, nunca con palabras ni números.",
   "cambios": [
    [
     "brilla 401 y sobre la otra, 403",
@@ -156,7 +156,19 @@
    ],
    [
     "[Uu]n esqueleto (hecho )?de cable( pelado)?",
-    "Un muñeco flaco hecho de cables de cobre trenzados (sin huesos ni calavera, con dos foquitos verdes por ojos)"
+    "Un muñequito simpático de alambre de cobre, como un juguete hecho a mano (cabeza redonda de bobina, dos botones verdes por ojos, brazos y piernas de alambre fino; nada anatómico)"
+   ],
+   [
+    "carteles? con (los )?nombres?",
+    "carteles lisos"
+   ],
+   [
+    " con cuatro flechas: norte, sur, este, oeste",
+    " de madera con cuatro flechas lisas, sin nada escrito"
+   ],
+   [
+    "uno marca la hora de prender y otro la de apagar, al revés",
+    "uno con un sol pintado y otro con una luna"
    ]
   ]
  }

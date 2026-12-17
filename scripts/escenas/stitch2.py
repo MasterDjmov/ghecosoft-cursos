@@ -3,6 +3,7 @@
 
   python3 scripts/escenas/stitch2.py proyecto "Título"                    # crea un proyecto V2 y dice su número
   python3 scripts/escenas/stitch2.py subir react-native                   # sube las hojas que usa el curso
+  python3 scripts/escenas/stitch2.py estrenar react-native              # proyecto limpio (generar lo hace solo cada 30 escenas)
   python3 scripts/escenas/stitch2.py generar react-native [ID …]          # las que faltan (o esas) → /tmp/escenas-nuevas/<curso>/<ID>.jpg
   python3 scripts/escenas/stitch2.py hoja git pedido.txt salida.jpg [ref.webp]  # una hoja de personaje desde un texto
   python3 scripts/escenas/stitch2.py pedido react-native R01-N01-P1       # muestra el pedido
@@ -22,6 +23,8 @@ CONF = AQUI / 'stitch2.json'; conf = json.loads(CONF.read_text())
 # STITCH_CUENTA=vieja usa ~/.config/ghecosoft/stitch-vieja.key y los proyectos de esa cuenta («proyecto-vieja» en el json).
 CUENTA = os.environ.get('STITCH_CUENTA', ''); SUF = f'-{CUENTA}' if CUENTA else ''
 CLAVE = (Path.home() / f'.config/ghecosoft/stitch{SUF}.key').read_text().strip()
+
+POR_PROYECTO = 30  # escenas por conversación
 
 
 def call(nombre, args, espera=600):
@@ -98,22 +101,38 @@ def pedir(p, texto, refs, destino):
     return True
 
 
+def estrenar(curso):
+    """Proyecto nuevo con las hojas subidas. Una conversación muy larga hace que Stitch olvide las hojas o no dibuje."""
+    n = call('project_create', {'title': f'{pen.REFS[curso]["region"]} ({curso}) {time.strftime("%d-%m %H:%M")}'})['name'].split('/')[-1]
+    conf.clear(); conf.update(json.loads(CONF.read_text())); conf[curso]['proyecto' + SUF] = n
+    CONF.write_text(json.dumps(conf, ensure_ascii=False, indent=1)); subir(curso)
+    print('proyecto nuevo', n, flush=True)
+    return n, nodos(n)
+
+
 def generar(curso, ids):
     p = conf[curso]['proyecto' + SUF]; nod = nodos(p); fuera = Path('/tmp/escenas-nuevas') / curso
     escenas = {e['id']: e for e in pen.scenes(RAIZ / 'cursos' / curso)}
     lista = ids or [i for i in escenas if not pen.done(RAIZ / 'cursos' / curso, i) and not (fuera / f'{i}.jpg').exists()]
-    seguidas = 0
+    seguidas = hechas = 0
     for i in lista:
         texto, hojas, sin = armar(curso, escenas[i])
         if sin:
             print(i, 'sin hoja:', ', '.join(sin), flush=True); continue
-        t0 = time.time()
-        try:
-            ok = pedir(p, texto, list(dict.fromkeys(nod['uploads/' + Path(h).name] for h in hojas)), fuera / f'{i}.jpg')
-            print(i, 'ok' if ok else 'SIN IMAGEN', f'{time.time() - t0:.0f} s', flush=True)
-        except Exception as e:  # la red o un rechazo: se anota y se sigue
-            ok = False; print(i, 'ERROR', str(e)[:200], flush=True)
-        seguidas = 0 if ok else seguidas + 1
+        for intento in (1, 2):
+            t0 = time.time()
+            try:
+                if intento == 2 or hechas >= POR_PROYECTO:
+                    p, nod = estrenar(curso); hechas = 0
+                ok = pedir(p, texto, list(dict.fromkeys(nod['uploads/' + Path(h).name] for h in hojas)), fuera / f'{i}.jpg')
+                print(i, 'ok' if ok else 'SIN IMAGEN', f'{time.time() - t0:.0f} s', flush=True)
+            except Exception as e:  # la red o un rechazo: se anota y se sigue
+                ok = None; print(i, 'ERROR', str(e)[:200], flush=True)
+                if 'credit' in str(e):
+                    print('CORTO: sin créditos', flush=True); return
+            if ok is not False:  # sin imagen: de nuevo, en un proyecto limpio
+                break
+        hechas += 1; seguidas = 0 if ok else seguidas + 1
         if seguidas >= 5:
             print('CORTO: cinco fallas seguidas', flush=True); return
         time.sleep(10 if ok else 60)
@@ -132,6 +151,7 @@ if __name__ == '__main__':
     que, a = sys.argv[1], sys.argv[2:]
     if que == 'proyecto': print(json.dumps(call('project_create', {'title': a[0]}))[:400])
     elif que == 'subir': subir(a[0])
+    elif que == 'estrenar': estrenar(a[0])
     elif que == 'generar': generar(a[0], a[1:])
     elif que == 'guardar': guardar(a[0], a[1:])
     elif que == 'pedido': print(*armar(a[0], next(e for e in pen.scenes(RAIZ / 'cursos' / a[0]) if e['id'] == a[1])), sep='\n\n')

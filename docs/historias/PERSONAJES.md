@@ -2018,7 +2018,7 @@ Historia en [react.md](react.md) y [../REACT.md](../REACT.md). Una ciudad de tor
 - **Qué es:** **un tranvía de niebla plateada**, con **ventanas que titilan** y **un farol que parpadea**, que pasa entre los andenes sin hacer ruido. Sin la niebla, era un tranvía plateado de verdad, perdido sin horario.
 - **Primera aparición:** React, S04-N04.
 
-### El Falsario
+### El Falsario de Papel
 - **Rol:** el jefe del Almacén de los Faroles (Senda S05) de React.
 - **Qué error representa:** la sesión mal cuidada: el pase mal presentado, el 403 confundido con el 401, creerle a lo que guarda el navegador.
 - **Cómo se lo vence:** leyendo los pedidos y sus números, y dejando que el sello lo revise el servidor.

@@ -271,6 +271,13 @@ alcance: compartido
 - node.archivos · Archivos con Node · fs/promises, leer y escribir con await
 - node.express · Express · rutas, params, query y body, Router, respuestas
 - node.middleware · Middlewares · next, el orden, guardias, el manejador de errores
+- node.validar · Validar lo que llega · express-validator, reglas, sanear, 400, 404 y 409
+- node.capas · Capas de una API · rutas, servicio y datos, errores traducidos
+- node.bcrypt · Contraseñas con bcrypt · hash, sal, costo, comparar
+- node.jwt · Pases con JWT en el servidor · firmar, verificar, vencimiento, passport-jwt, roles, dueño del dato
+- node.defensas · Defensas de una API · CORS, límite de intentos, helmet, no mostrar de más
+- node.pruebas · Probar una API · node:test, assert, pruebas de rutas
+- node.publicar · Publicar una API · variables de entorno, producción, estado, conectar con la página
 
 ## web · Desarrollo web del lado del servidor
 alcance: compartido

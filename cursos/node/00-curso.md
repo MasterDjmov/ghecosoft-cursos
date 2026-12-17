@@ -35,8 +35,8 @@ Tu servidor corre **en este navegador**, con los paquetes de verdad. No hace fal
 - REST: recursos y rutas bien nombradas, las seis restricciones y lo que se gana
 - Express: rutas, `Router`, *middlewares* y errores en un solo lugar
 - MySQL: consultas seguras, altas, bajas y cambios, relaciones, páginas y transacciones
-- Validar lo que llega y ordenar el proyecto en capas (en preparación)
-- Seguridad: bcrypt, registro, login, JWT, roles y CORS (en preparación)
+- Validar lo que llega y ordenar el proyecto en capas: rutas, servicio y datos
+- Seguridad: bcrypt, registro, login, JWT, `passport-jwt`, roles y CORS
 - Probar y publicar la API (en preparación)
 
 # DICCIONARIO

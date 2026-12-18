@@ -1341,6 +1341,7 @@ class Assembler {
         return {
             format,
             image,
+            spaces: this.segments.filter((s) => !s.implicit || s.bytes.length).map((s) => s.space),
             lineMap: this.lineMap.map(({ addr, ...l }) => ({ ...l, ...place(addr) })),
             symbols: this.symbolList().filter((s) => isTagged(s.value) && spaceOf(s.value) < EXTERN).map(({ value, addr, ...s }) => ({ ...s, ...place(value) })),
             display: this.displayed ?? '',

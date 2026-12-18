@@ -1,7 +1,7 @@
 // Prueba de aceptación del emulador x86 de la Constelación (D139): cada programa (Linux y Windows, 32 y 64 bits) del cap. 28 de
 // FullCursos tiene que dar en el emulador la misma salida y el mismo código de salida que en la PC.
 //
-//   node scripts/asm3264/probar-material.mjs [--parte=1|2] [--fasm] [filtro]
+//   node scripts/asm3264/probar-material.mjs [--parte=1|2|3] [--fasm] [filtro]
 //
 // Con --fasm corre los binarios que arma el fasm2 real del material (prueba solo la CPU y el Linux);
 // sin --fasm, los arma nuestro ensamblador y además compara los bytes con los de fasm2.
@@ -14,6 +14,8 @@ import { basename, dirname, join } from 'node:path';
 import { LinuxProcess, Folder } from '../../resources/js/runners/x86/linux.js';
 import { WindowsProcess } from '../../resources/js/runners/x86/windows.js';
 import { assemble } from '../../resources/js/runners/x86/assembler.js';
+import { buildProject } from '../../resources/js/runners/x86/project.js';
+import { parts3, cObjectFrom, projectFiles } from './material3.mjs';
 
 const MATERIAL = join(homedir(), 'Programas/Cursos/FullCursos/28-Ensamblador-32-64');
 const PARTS = { 1: '1-x86-32-La-Forja', 2: '2-x86-64-Supernova', 3: '3-Bibliotecas-Ventanas-Ganchos', 4: '4-SIMD-y-el-Juego' };
@@ -27,7 +29,14 @@ const out = mkdtempSync(join(tmpdir(), 'asm3264-'));
 
 const read = (f) => (existsSync(f) ? readFileSync(f) : null);
 
+// Los de la parte 3 (D139, fase 6) pueden necesitar enlazador, un .c y bibliotecas o programas armados al lado.
 function programs() {
+    if (part === PARTS[3]) {
+        return parts3().filter((p) => p.id.includes(filter)).map((p) => {
+            const format = /^\s*format\s+([^\n;]*)/im.exec(readFileSync(p.asm, 'utf8'))[1].toLowerCase();
+            return { ...p, base: p.asm.slice(0, -4), gui: /\bgui\b/.test(format), project: true };
+        });
+    }
     const root = join(MATERIAL, part);
     const list = [];
     for (const ej of readdirSync(root).filter((d) => /^\d\d-/.test(d)).sort()) {
@@ -55,7 +64,34 @@ function programs() {
 const hexdump = (b, at) => [...b.subarray(Math.max(0, at - 4), at + 8)].map((x) => x.toString(16).padStart(2, '0')).join(' ');
 let ok = 0;
 let bad = 0;
+/** Los bytes de fasm2 para un .asm (para comparar con los nuestros). */
+function real(asm) {
+    const bin = join(out, `${basename(asm)}.real`);
+    execFileSync(fasm2, [basename(asm), bin], { cwd: dirname(asm), stdio: 'pipe' });
+    return new Uint8Array(readFileSync(bin));
+}
+
+const same = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
+
 for (const p of programs()) {
+    if (p.project) {
+        let program;
+        try {
+            const bytes = real(p.asm);
+            const view = new DataView(bytes.buffer);
+            const stamp = bytes[0] === 0x4d ? view.getUint32(0x88, true) : bytes[0] === 0x64 ? view.getUint32(4, true) : undefined;
+            // $OUT es la carpeta de verificar.sh donde queda todo: acá, la del programa.
+            const here = (f) => join(dirname(p.asm), f);
+            program = buildProject(readFileSync(p.asm, 'utf8').replaceAll('$OUT', '.'), { name: basename(p.asm), files: projectFiles(p), cObject: cObjectFrom(dirname(p.asm)), stamp, include: (f) => (existsSync(here(f)) ? readFileSync(here(f), 'utf8') : null) });
+            if (!same(program.object ?? program.image, bytes)) throw new Error('los bytes no son los de fasm2');
+        } catch (e) {
+            bad++;
+            console.log(`  ✘ ${p.id}: ${e.message} ${e.loc ? `«${e.loc.text}»` : ''}${verbose ? e.stack : ''}`);
+            continue;
+        }
+        check(p, program.image, './main', program.built);
+        continue;
+    }
     const bin = join(out, p.id.replace(/\//g, '_') + '.bin');
     try {
         execFileSync(fasm2, [basename(p.asm), bin], { cwd: dirname(p.asm), stdio: 'pipe' });
@@ -92,21 +128,27 @@ for (const p of programs()) {
         }
         image = ours;
     }
+    check(p, image, bin);
+}
+
+/** Corre el programa en el sistema de mentira y compara la salida y el código con los del material. */
+function check(p, image, name, built = new Map()) {
     const cwd = dirname(p.asm);
     const folder = new Folder({}, cwd);
     folder.loader = (f) => (existsSync(f) && !f.endsWith('/') ? new Uint8Array(readFileSync(f)) : null);
+    for (const [file, b] of built) folder.put(file, b.image);
     const stdin = read(p.base + '.entrada.txt') ?? new Uint8Array();
     const argv = (read(p.base + '.args.txt')?.toString().trim().split(/\s+/).filter(Boolean)) ?? [];
     const expectedCode = Number(read(p.base + '.codigo.txt')?.toString().trim() ?? 0);
     const expected = read(p.base + '.salida.txt')?.toString().replace(/\r/g, '');
     let proc;
     try {
-        const opts = { stdin: new Uint8Array(stdin), args: argv, folder, name: bin, now: Date.UTC(2026, 11, 14) };
+        const opts = { stdin: new Uint8Array(stdin), args: argv, folder, name, now: Date.UTC(2026, 11, 14) };
         proc = p.windows ? new WindowsProcess(image, opts) : new LinuxProcess(image, opts);
     } catch (e) {
-        console.log(`  ✘ ${p.id}: no carga (${e.message} ${e.detail ?? ''})`);
+        console.log(`  ✘ ${p.id}: no carga (${e.message} ${e.detail ?? ''})${verbose ? e.stack : ''}`);
         bad++;
-        continue;
+        return;
     }
     let status = 'running';
     let total = 0;

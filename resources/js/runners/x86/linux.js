@@ -6,20 +6,15 @@
 import { Memory, Memory64, Fault, PAGE, PERM } from './memory.js';
 import { Cpu } from './cpu.js';
 import { Cpu64 } from './cpu64.js';
+import { Block, Exit, Native } from './calls.js';
+import { CRuntime } from './libc.js';
+import { loadDynamic } from './dynamic.js';
 
 const STACK_TOP = { 32: 0xc0000000, 64: 0x7ffe00000000 };
 const STACK_PAGES = 256; // 1 MB: más abajo es la falla de segmento por desbordar la pila
 const E = { ENOENT: 2, EBADF: 9, EFAULT: 14, EEXIST: 17, EISDIR: 21, EINVAL: 22, ENOTTY: 25, ENOSYS: 38, ESPIPE: 29 };
 
-export const SIGNAL_NUMBER = { SIGILL: 4, SIGTRAP: 5, SIGFPE: 8, SIGSEGV: 11 };
-
-class Exit {
-    constructor(code) {
-        this.code = code;
-    }
-}
-
-class Block {}
+export const SIGNAL_NUMBER = { SIGILL: 4, SIGTRAP: 5, SIGABRT: 6, SIGFPE: 8, SIGSEGV: 11 };
 
 /** Lee la cabecera de un ELF; null si no es un ELF que el kernel acepte (con el motivo). */
 export function parseElf(bytes) {
@@ -49,7 +44,7 @@ export function parseElf(bytes) {
         segments.push(s);
     }
     if (!segments.some((s) => s.type === 1)) return { error: 'format', detail: 'no tiene segmentos para cargar' };
-    return { bits, entry, segments, phoff, phnum };
+    return { bits, type, entry, segments, phoff, phnum };
 }
 
 /** La carpeta de mentira: rutas → bytes. */
@@ -88,14 +83,20 @@ export class Folder {
     }
 }
 
-export class LinuxProcess {
+export class LinuxProcess extends Native(class {}) {
     /**
      * @param {Uint8Array} image  el ejecutable ELF
      * @param {{ args?: string[], stdin?: string|Uint8Array, eof?: boolean, folder?: Folder, name?: string, now?: number, terminal?: boolean, keyboard?: boolean }} opts
+     *   lines: printf muestra cada renglón cuando lo termina, como en la terminal (si no, junta todo, como con «> archivo»).
      *   keyboard: la entrada es un teclado (el tablero y las micro-misiones): read entrega de a un renglón, como una terminal.
      */
     constructor(image, opts = {}) {
+        super();
+        this.os = 'linux';
         this.bits = image[4] === 2 ? 64 : 32;
+        this.initCalls();
+        this.lines = opts.lines ?? false;
+        this.env = opts.env ?? {};
         this.mem = this.bits === 64 ? new Memory64() : new Memory();
         this.cpu = this.bits === 64 ? new Cpu64(this.mem, this) : new Cpu(this.mem, this);
         this.folder = opts.folder ?? new Folder();
@@ -119,44 +120,62 @@ export class LinuxProcess {
         const elf = parseElf(image);
         if (elf.error) throw Object.assign(new Error('exec-format'), { detail: elf.detail });
         this.elf = elf;
+        const dynamic = elf.bits === 64 && elf.segments.some((s) => s.type === 2);
+        this.base = dynamic && elf.type === 3 ? 0x555555554000 : 0; // PIE: en la compu cambia cada vez (ASLR); acá, siempre acá
+        const end = this.mapElf(image, elf, this.base);
+        this.brkStart = this.brk = Math.ceil(end / PAGE) * PAGE;
+        this.setupStack(argv, elf);
+        if (dynamic) loadDynamic(this, image, elf);
+    }
+
+    /** Los segmentos de un ELF (el programa o una biblioteca) en sus páginas; devuelve dónde termina. */
+    mapElf(image, elf, base) {
         let end = 0;
         for (const s of elf.segments) {
-            if (s.type !== 1) continue;
+            if (s.type !== 1 || !s.memsz) continue;
+            const vaddr = s.vaddr + base;
             const perm = (s.flags & 4 ? PERM.R : 0) | (s.flags & 2 ? PERM.W : 0) | (s.flags & 1 ? PERM.X : 0);
-            const pageStart = s.vaddr - (s.vaddr % PAGE);
-            const fileStart = s.offset - (s.vaddr - pageStart);
+            const pageStart = vaddr - (vaddr % PAGE);
+            const fileStart = s.offset - (vaddr - pageStart);
             if (fileStart < 0) throw Object.assign(new Error('exec-format'), { detail: 'segmento desalineado' });
-            const memEnd = s.vaddr + s.memsz;
+            const memEnd = vaddr + s.memsz;
             this.mem.map(pageStart, memEnd - pageStart, perm);
             // Como el kernel: la página entera viene del archivo, salvo lo que es .bss (memsz > filesz).
-            const fileEnd = s.memsz > s.filesz ? s.offset + s.filesz : Math.min(image.length, s.offset + s.filesz + ((PAGE - ((s.vaddr + s.filesz) % PAGE)) % PAGE));
+            const fileEnd = s.memsz > s.filesz ? s.offset + s.filesz : Math.min(image.length, s.offset + s.filesz + ((PAGE - ((vaddr + s.filesz) % PAGE)) % PAGE));
             this.mem.load(pageStart, image.subarray(fileStart, Math.min(fileEnd, image.length)));
             end = Math.max(end, memEnd);
         }
-        this.brkStart = this.brk = Math.ceil(end / PAGE) * PAGE;
+        return end;
+    }
 
+    setupStack(argv, elf) {
         // La pila: los textos arriba, después auxv, envp, argv y argc (lo que el programa ve en [esp]).
         const top = STACK_TOP[this.bits];
         this.stackLow = top - STACK_PAGES * PAGE;
         this.mem.map(this.stackLow, STACK_PAGES * PAGE, PERM.R | PERM.W);
         let sp = top - 16;
         const enc = new TextEncoder();
-        const ptrs = [];
-        for (const a of [...argv].reverse()) {
-            const b = enc.encode(a + '\0');
-            sp -= b.length;
-            this.mem.load(sp, b);
-            ptrs.unshift(sp);
-        }
+        const pushTexts = (list) => {
+            const ptrs = [];
+            for (const a of [...list].reverse()) {
+                const b = enc.encode(a + '\0');
+                sp -= b.length;
+                this.mem.load(sp, b);
+                ptrs.unshift(sp);
+            }
+            return ptrs;
+        };
+        const envp = pushTexts(Object.entries(this.env).map(([k, v]) => `${k}=${v}`));
+        const ptrs = pushTexts(argv);
         sp -= sp % 16;
-        const words = [argv.length, ...ptrs, 0, 0, 6, PAGE, 9, elf.entry, 0, 0];
+        const words = [argv.length, ...ptrs, 0, ...envp, 0, 6, PAGE, 9, elf.entry + this.base, 0, 0];
         const w = this.bits / 8;
         sp -= words.length * w;
         sp -= sp % 16;
         words.forEach((v, i) => this.mem.write(sp + i * w, w, w === 8 ? BigInt(v) : v));
         if (w === 8) this.cpu.q[4] = BigInt(sp);
         else this.cpu.r[4] = sp >>> 0;
-        this.cpu.eip = elf.entry;
+        this.cpu.eip = elf.entry + this.base;
         this.cpu.eflags = 0x202;
     }
 
@@ -170,34 +189,108 @@ export class LinuxProcess {
         if (this.exitCode !== null) return this.fault ? 'fault' : 'exit';
         const cpu = this.cpu;
         cpu.tickLimit = cpu.ticks + limit;
-        try {
-            if (this.snapAt === undefined) while (cpu.ticks < cpu.tickLimit) cpu.step();
-            else {
-                while (cpu.ticks < cpu.tickLimit) {
-                    // D139: como en el Gólem, al llegar a «fin:» se guarda cómo quedaron registros y banderas.
-                    if (cpu.eip === this.snapAt && !this.snapshot) this.snapshot = cpu.saved();
-                    cpu.step();
+        for (;;) {
+            try {
+                if (this.snapAt === undefined) while (cpu.ticks < cpu.tickLimit) cpu.step();
+                else {
+                    while (cpu.ticks < cpu.tickLimit) {
+                        // D139: como en el Gólem, al llegar a «fin:» se guarda cómo quedaron registros y banderas.
+                        if (cpu.eip === this.snapAt && !this.snapshot) this.snapshot = cpu.saved();
+                        cpu.step();
+                    }
                 }
+                return 'running';
+            } catch (e) {
+                const thunk = e instanceof Fault && e.kind === 'exec-nx' ? this.thunks.get(e.addr) : null;
+                if (!thunk) return this.stop(e);
+                try {
+                    this.callNative(thunk);
+                } catch (inner) {
+                    if (inner instanceof Block) {
+                        cpu.eip = e.addr;
+                        cpu.ticks--;
+                        return inner.kind;
+                    }
+                    return this.stop(inner);
+                }
+                if (cpu.ticks >= cpu.tickLimit) return 'running';
             }
-        } catch (e) {
-            if (e instanceof Exit) {
-                this.exitCode = e.code & 0xff;
-                return 'exit';
-            }
-            if (e instanceof Block) {
-                cpu.eip = cpu.start;
-                cpu.ticks--;
-                return 'input';
-            }
-            if (e instanceof Fault) {
-                this.fault = e;
-                e.bits = this.bits;
-                this.exitCode = 128 + SIGNAL_NUMBER[e.signal];
-                return 'fault';
-            }
-            throw e;
         }
-        return 'running';
+    }
+
+    stop(e) {
+        const cpu = this.cpu;
+        if (e instanceof Exit) {
+            this.exitCode = e.code & 0xff;
+            return 'exit';
+        }
+        if (e instanceof Block) {
+            cpu.eip = cpu.start;
+            cpu.ticks--;
+            return e.kind;
+        }
+        if (e instanceof Fault) {
+            this.fault = e;
+            e.bits = this.bits;
+            this.exitCode = 128 + SIGNAL_NUMBER[e.signal];
+            return 'fault';
+        }
+        throw e;
+    }
+
+    // ── Lo que usa la biblioteca de C (libc.js) ──────────────────────────────────────────────────────────
+
+    /** Enciende la biblioteca de C, con sus datos en esa página. */
+    startC(data) {
+        this.c = new CRuntime(this, { data });
+    }
+
+    stdioId(k) {
+        return k;
+    }
+
+    stdoutMode() {
+        return this.terminal || this.lines ? 'line' : 'full';
+    }
+
+    cstr(ptr) {
+        if (!ptr) return 'NULL';
+        try {
+            return quote(this.mem.bytes(ptr, Math.max(0, this.mem.cstringLength(ptr, 200))));
+        } catch {
+            return hexs(ptr);
+        }
+    }
+
+    /** Memoria nueva (malloc): se le pide al sistema con brk, como hace la de verdad. */
+    alloc(size) {
+        this.heap ??= this.brk;
+        const at = Math.ceil(this.heap / 16) * 16;
+        const end = at + size;
+        if (end > this.brk) {
+            const top = this.brk + Math.max(0x21000, Math.ceil((end - this.brk) / PAGE) * PAGE);
+            this.mem.map(this.brk, top - this.brk, PERM.R | PERM.W);
+            this.brk = top;
+        }
+        this.heap = end;
+        return at;
+    }
+
+    ioOpen(path, m) {
+        return this.openPath(path, (m.read && m.write ? 2 : m.write ? 1 : 0) | (m.create ? 0x40 : 0) | (m.trunc ? 0x200 : 0) | (m.append ? 0x400 : 0));
+    }
+
+    ioRead(fd, count) {
+        const data = this.readFd(fd, count);
+        return typeof data === 'number' ? null : data;
+    }
+
+    ioWrite(fd, data) {
+        this.writeFd(fd, data);
+    }
+
+    ioClose(fd) {
+        this.closeFd(fd);
     }
 
     /** Una orden (para el paso a paso). */
@@ -300,24 +393,30 @@ export class LinuxProcess {
         return Math.floor((this.now ?? Date.now()) / 1000);
     }
 
-    sysRead(fd, buf, count) {
+    /** Lee de un descriptor: los bytes, o el error en negativo. */
+    readFd(fd, count) {
         const f = this.fds.get(fd);
-        if (!f) return this.note('read', [fd, hexs(buf), count], -E.EBADF);
-        let data;
+        if (!f) return -E.EBADF;
         if (f.std === 0) {
             const left = this.stdin.length - this.inPos;
             if (left === 0 && !this.eof && count > 0) throw new Block();
             // Un teclado entrega de a un renglón (hasta el Enter incluido), como una terminal de verdad.
             const nl = this.keyboard ? this.stdin.subarray(this.inPos).indexOf(10) : -1;
             if (this.keyboard && nl < 0 && !this.eof && count > 0) throw new Block();
-            data = this.stdin.subarray(this.inPos, this.inPos + Math.min(nl < 0 ? left : nl + 1, count));
+            const data = this.stdin.subarray(this.inPos, this.inPos + Math.min(nl < 0 ? left : nl + 1, count));
             this.inPos += data.length;
-        } else if (f.file) {
-            if (!f.read) return this.note('read', [fd, hexs(buf), count], -E.EBADF);
-            const bytes = this.folder.get(f.path) ?? new Uint8Array();
-            data = bytes.subarray(f.pos, f.pos + count);
-            f.pos += data.length;
-        } else return this.note('read', [fd, hexs(buf), count], -E.EBADF);
+            return data;
+        }
+        if (!f.file || !f.read) return -E.EBADF;
+        const bytes = this.folder.get(f.path) ?? new Uint8Array();
+        const data = bytes.subarray(f.pos, f.pos + count);
+        f.pos += data.length;
+        return data;
+    }
+
+    sysRead(fd, buf, count) {
+        const data = this.readFd(fd, count);
+        if (typeof data === 'number') return this.note('read', [fd, hexs(buf), count], data);
         try {
             for (let i = 0; i < data.length; i++) this.mem.write8(this.bits === 64 ? buf + i : (buf + i) >>> 0, data[i]);
         } catch {
@@ -326,30 +425,48 @@ export class LinuxProcess {
         return this.note('read', [fd, quote(data), count], data.length);
     }
 
-    sysWrite(fd, buf, count) {
+    /** Escribe en un descriptor: cuántos bytes, o el error en negativo. */
+    writeFd(fd, data) {
         const f = this.fds.get(fd);
-        if (!f) return this.note('write', [fd, hexs(buf), count], -E.EBADF);
+        if (!f) return -E.EBADF;
+        // En una terminal, el 0 también es la pantalla (es el mismo aparato, abierto para leer y escribir).
+        if (f.std === 1 || f.std === 2 || (f.std === 0 && this.terminal)) {
+            for (const b of data) this.output.push(b);
+            this.chunks.push([f.std, data]);
+            return data.length;
+        }
+        if (!f.file || !f.write) return -E.EBADF;
+        const old = this.folder.get(f.path) ?? new Uint8Array();
+        const pos = f.append ? old.length : f.pos;
+        const next = new Uint8Array(Math.max(old.length, pos + data.length));
+        next.set(old);
+        next.set(data, pos);
+        this.folder.put(f.path, next);
+        f.pos = pos + data.length;
+        return data.length;
+    }
+
+    sysWrite(fd, buf, count) {
+        if (!this.fds.has(fd)) return this.note('write', [fd, hexs(buf), count], -E.EBADF);
         let data;
         try {
             data = this.mem.bytes(buf, count);
         } catch {
             return this.note('write', [fd, hexs(buf), count], -E.EFAULT);
         }
-        // En una terminal, el 0 también es la pantalla (es el mismo aparato, abierto para leer y escribir).
-        if (f.std === 1 || f.std === 2 || (f.std === 0 && this.terminal)) {
-            for (const b of data) this.output.push(b);
-            this.chunks.push([f.std, data]);
-        } else if (f.file) {
-            if (!f.write) return this.note('write', [fd, quote(data), count], -E.EBADF);
-            const old = this.folder.get(f.path) ?? new Uint8Array();
-            const pos = f.append ? old.length : f.pos;
-            const next = new Uint8Array(Math.max(old.length, pos + data.length));
-            next.set(old);
-            next.set(data, pos);
-            this.folder.put(f.path, next);
-            f.pos = pos + data.length;
-        } else return this.note('write', [fd, quote(data), count], -E.EBADF);
-        return this.note('write', [fd, quote(data), count], data.length);
+        return this.note('write', [fd, quote(data), count], this.writeFd(fd, data));
+    }
+
+    openPath(path, flags) {
+        const acc = flags & 3;
+        const exists = this.folder.get(path) !== null;
+        if (!exists && !(flags & 0x40)) return -E.ENOENT;
+        if (exists && flags & 0x40 && flags & 0x80) return -E.EEXIST;
+        if (!exists || flags & 0x200) this.folder.put(path, new Uint8Array());
+        let fd = 3;
+        while (this.fds.has(fd)) fd++;
+        this.fds.set(fd, { file: true, path, pos: 0, read: acc !== 1, write: acc !== 0, append: !!(flags & 0x400) });
+        return fd;
     }
 
     sysOpen(pathPtr, flags) {
@@ -359,21 +476,17 @@ export class LinuxProcess {
         } catch {
             return this.note('open', [hexs(pathPtr), flags], -E.EFAULT);
         }
-        const acc = flags & 3;
-        const exists = this.folder.get(path) !== null;
-        if (!exists && !(flags & 0x40)) return this.note('open', [JSON.stringify(path), openFlags(flags)], -E.ENOENT);
-        if (exists && flags & 0x40 && flags & 0x80) return this.note('open', [JSON.stringify(path), openFlags(flags)], -E.EEXIST);
-        if (!exists || flags & 0x200) this.folder.put(path, new Uint8Array());
-        let fd = 3;
-        while (this.fds.has(fd)) fd++;
-        this.fds.set(fd, { file: true, path, pos: 0, read: acc !== 1, write: acc !== 0, append: !!(flags & 0x400) });
-        return this.note('open', [JSON.stringify(path), openFlags(flags)], fd);
+        return this.note('open', [JSON.stringify(path), openFlags(flags)], this.openPath(path, flags));
+    }
+
+    closeFd(fd) {
+        if (!this.fds.has(fd)) return -E.EBADF;
+        this.fds.delete(fd);
+        return 0;
     }
 
     sysClose(fd) {
-        if (!this.fds.has(fd)) return this.note('close', [fd], -E.EBADF);
-        this.fds.delete(fd);
-        return this.note('close', [fd], 0);
+        return this.note('close', [fd], this.closeFd(fd));
     }
 
     sysSeek(fd, offset, whence) {
@@ -406,11 +519,11 @@ export class LinuxProcess {
     }
 }
 
-function hexs(v) {
+export function hexs(v) {
     return '0x' + (v < 0 ? v >>> 0 : v).toString(16);
 }
 
-function quote(bytes) {
+export function quote(bytes) {
     const max = 32;
     let s = '';
     for (const b of bytes.subarray(0, max)) {

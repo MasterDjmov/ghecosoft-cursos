@@ -113,6 +113,12 @@ export class Memory {
         return new TextDecoder().decode(new Uint8Array(out));
     }
 
+    /** El largo de un texto terminado en 0. */
+    cstringLength(addr, max = 4096) {
+        for (let i = 0; i < max; i++) if (this.read8(addr + i) === 0) return i;
+        return max;
+    }
+
     /** Lee sin fallar (para el tablero): null si no hay página. */
     peek(addr) {
         const p = this.pages.get(Math.floor(addr / PAGE));

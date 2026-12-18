@@ -14,20 +14,34 @@ import { Cpu } from './cpu.js';
 import { Cpu64 } from './cpu64.js';
 import { Folder } from './linux.js';
 import { API } from './windows-api.js';
+import { Block, Exit, Native } from './calls.js';
+import { C, CRuntime, format } from './libc.js';
+import { GDI32, MSVCRT } from './libs.js';
 
 const STACK_TOP = { 32: 0x001a0000, 64: 0x00150000 }; // como en Windows: la pila del hilo principal, abajo de todo
 const STACK_PAGES = 256;
 const HEAP_BASE = 0x10000000;
 const DLLS = {
-    32: { 'kernel32.dll': 0x76000000, 'user32.dll': 0x77000000 },
-    64: { 'kernel32.dll': 0x7ffd58a00000, 'user32.dll': 0x7ffd59c00000 }, // en 64 bits, las DLL viven lejísimos
+    32: { 'kernel32.dll': 0x76000000, 'user32.dll': 0x77000000, 'msvcrt.dll': 0x75000000, 'gdi32.dll': 0x75800000 },
+    64: { 'kernel32.dll': 0x7ffd58a00000, 'user32.dll': 0x7ffd59c00000, 'msvcrt.dll': 0x7ffd59700000, 'gdi32.dll': 0x7ffd58e00000 }, // en 64 bits, las DLL viven lejísimos
 };
 const RETURN_OFFSET = 0xff0; // a dónde vuelve «ret» desde la entrada: termina el proceso con EAX
+const CALLBACK_OFFSET = 0xfe0; // y a dónde vuelve una función del programa que llamó Windows (un WndProc, un DllMain)
+const CODE_OFFSET = 0x1000; // dónde empiezan las funciones: cada una, siempre en el mismo lugar de su DLL
+// Funciones de KERNEL32 y USER32 que no están en las listas de fasm, pero existen.
+const EXTRA = {
+    'kernel32.dll': ['GetTickCount64', 'VirtualAllocEx', 'VirtualFreeEx', 'VirtualProtectEx', 'VirtualQueryEx', 'CreateRemoteThread', 'CreateToolhelp32Snapshot', 'Module32First', 'Module32Next', 'Process32First', 'Process32Next', 'GetModuleHandleExA', 'GetCurrentProcessId', 'GetCurrentThreadId', 'IsWow64Process', 'SetDllDirectoryA', 'GetConsoleWindow', 'lstrcmpiA', 'lstrcpynA'],
+    'user32.dll': [],
+};
+const DLL_NAMES = { 'msvcrt.dll': MSVCRT, 'gdi32.dll': GDI32 };
+for (const dll of ['kernel32', 'user32']) DLL_NAMES[`${dll}.dll`] = new Set([...API[dll].imports.map((p) => (Array.isArray(p) ? p[1] : p)), ...EXTRA[`${dll}.dll`]]);
+// En el orden de la tabla de exportaciones (alfabético): el lugar de cada función.
+const DLL_ORDER = Object.fromEntries(Object.entries(DLL_NAMES).map(([dll, set]) => [dll, new Map([...set].sort().map((n, k) => [n, k]))]));
 export const HANDLES = { 3: 'teclado', 7: 'pantalla', 11: 'errores' };
 const INVALID = 0xffffffff;
 // Los errores de GetLastError, con su nombre (winerror.h).
 export const WIN_ERRORS = {
-    0: 'ERROR_SUCCESS', 2: 'ERROR_FILE_NOT_FOUND', 3: 'ERROR_PATH_NOT_FOUND', 5: 'ERROR_ACCESS_DENIED', 6: 'ERROR_INVALID_HANDLE',
+    0: 'ERROR_SUCCESS', 126: 'ERROR_MOD_NOT_FOUND', 127: 'ERROR_PROC_NOT_FOUND', 1114: 'ERROR_DLL_INIT_FAILED', 193: 'ERROR_BAD_EXE_FORMAT', 2: 'ERROR_FILE_NOT_FOUND', 3: 'ERROR_PATH_NOT_FOUND', 5: 'ERROR_ACCESS_DENIED', 6: 'ERROR_INVALID_HANDLE',
     8: 'ERROR_NOT_ENOUGH_MEMORY', 38: 'ERROR_HANDLE_EOF', 80: 'ERROR_FILE_EXISTS', 87: 'ERROR_INVALID_PARAMETER', 183: 'ERROR_ALREADY_EXISTS',
     998: 'ERROR_NOACCESS',
 };
@@ -36,18 +50,6 @@ export const NTSTATUS = {
     read: 0xc0000005, write: 0xc0000005, 'write-ro': 0xc0000005, exec: 0xc0000005, 'exec-nx': 0xc0000005, interrupt: 0xc0000005,
     divide: 0xc0000094, overflow: 0xc0000095, illegal: 0xc000001d, privileged: 0xc0000096, trap: 0x80000003, api: 0xc0000139, misaligned: 0xc0000005, syscall: 0xc000001c,
 };
-
-class Exit {
-    constructor(code) {
-        this.code = code;
-    }
-}
-
-class Block {
-    constructor(kind) {
-        this.kind = kind;
-    }
-}
 
 /** Lee la cabecera de un .exe (PE de 32 o PE32+ de 64 bits); { error, detail } si Windows no lo acepta. */
 export function parsePe(bytes) {
@@ -71,6 +73,7 @@ export function parsePe(bytes) {
         sizeOfHeaders: dv.getUint32(o + 60, true),
         subsystem: dv.getUint16(o + 68, true),
         stackReserve: dv.getUint32(o + 72, true),
+        dll: !!(dv.getUint16(h + 22, true) & 0x2000),
         dirs: [],
         sections: [],
     };
@@ -104,7 +107,7 @@ function crlf(bytes) {
     return Uint8Array.from(out);
 }
 
-export class WindowsProcess {
+export class WindowsProcess extends Native(class {}) {
     /**
      * @param {Uint8Array} image  el .exe
      * @param {{ stdin?: string|Uint8Array, eof?: boolean, folder?: Folder, name?: string, now?: number, terminal?: boolean, args?: string[] }} opts
@@ -112,6 +115,7 @@ export class WindowsProcess {
      *   y ReadFile da los bytes tal cual vienen).
      */
     constructor(image, opts = {}) {
+        super();
         const pe = parsePe(image);
         if (pe.error) throw Object.assign(new Error('exec-format'), { detail: pe.detail });
         this.bits = pe.bits;
@@ -141,14 +145,62 @@ export class WindowsProcess {
         this.dialogs = []; // las que ya se mostraron (para el tablero)
         this.answer = undefined;
         this.heapTop = HEAP_BASE;
-        this.thunks = new Map(); // dirección → { dll, name }
         this.os = 'windows';
+        this.initCalls();
+        this.modules = []; // el .exe y las DLL propias que cargó
+        this.systemDlls = new Map(); // las de Windows, cuando alguien las pide
+        this.env = opts.env ?? {};
+        this.lines = opts.lines ?? false;
         this.load(image, pe);
     }
 
     load(image, pe) {
         this.pe = pe;
         const base = pe.base;
+        const dlls = DLLS[this.bits];
+        const returnThunk = dlls['kernel32.dll'] + RETURN_OFFSET;
+        this.callbackReturn = dlls['kernel32.dll'] + CALLBACK_OFFSET;
+        this.thunks.set(this.callbackReturn, { dll: 'kernel32.dll', name: '(callback)' });
+        this.thunks.set(returnThunk, { dll: 'kernel32.dll', name: 'BaseThreadInitThunk', fn: FUNCTIONS.BaseThreadInitThunk });
+        this.systemDll('kernel32.dll');
+        this.systemDll('user32.dll');
+        const main = this.mapImage(this.name, image, pe, base);
+        this.imageEnd = base + pe.sizeOfImage;
+        this.resolveImports(main);
+        // La pila: arriba, la vuelta a KERNEL32 (si la entrada termina con ret, el proceso sale con EAX).
+        const top = STACK_TOP[this.bits];
+        this.mem.map(top - STACK_PAGES * PAGE, STACK_PAGES * PAGE, PERM.R | PERM.W);
+        const entry = base + pe.entry;
+        let sp;
+        if (this.bits === 64) {
+            // La entrada llega como a cualquier función: RSP termina en 8 (la vuelta ocupa 8 de los 16).
+            sp = top - 0xa8;
+            this.mem.write(sp, 8, BigInt(returnThunk));
+            this.cpu.q[4] = BigInt(sp);
+        } else {
+            sp = top - 0x7c;
+            this.mem.write(sp, 4, returnThunk);
+            this.cpu.r[4] = sp >>> 0;
+        }
+        this.cpu.eip = entry;
+        this.cpu.eflags = 0x202;
+        // Antes del programa, el DllMain de cada DLL propia. Si alguno devuelve 0, el programa no arranca.
+        const mine = this.modules.filter((m) => m !== main).reverse();
+        if (mine.some((m) => m.pe.entry)) {
+            const self = this;
+            this.advance((function* () {
+                for (const m of mine) {
+                    if (yield* self.attach(m)) continue;
+                    self.note('(carga cancelada)', [m.name], 'DllMain devolvió 0');
+                    throw new Fault('SIGSEGV', 'dll-init', m.base, m.name);
+                }
+                return 0;
+            })(), { fn: { leaf: true, r: 'p', cdecl: true }, sp: sp - this.bits / 8, ret: entry, count: 0 });
+        }
+    }
+
+    /** Un .exe o una DLL en la memoria: la cabecera y las secciones, con sus permisos. */
+    mapImage(name, image, pe, base) {
         // La cabecera queda a la vista, en la base (solo lectura): el ejemplo 14 la lee.
         this.mem.map(base, Math.max(pe.sizeOfHeaders, PAGE), PERM.R);
         this.mem.load(base, image.subarray(0, Math.min(pe.sizeOfHeaders, image.length)));
@@ -162,28 +214,9 @@ export class WindowsProcess {
                 this.loadForced(base + s.rva, data);
             }
         }
-        // Las DLL: una página por cada una, sin permiso de ejecutar.
-        const dlls = DLLS[this.bits];
-        const returnThunk = dlls['kernel32.dll'] + RETURN_OFFSET;
-        for (const at of Object.values(dlls)) this.mem.map(at, 0x10000, PERM.R);
-        this.thunks.set(returnThunk, { dll: 'kernel32.dll', name: 'BaseThreadInitThunk' });
-        this.resolveImports(image);
-        // La pila: arriba, la vuelta a KERNEL32 (si la entrada termina con ret, el proceso sale con EAX).
-        const top = STACK_TOP[this.bits];
-        this.mem.map(top - STACK_PAGES * PAGE, STACK_PAGES * PAGE, PERM.R | PERM.W);
-        if (this.bits === 64) {
-            // La entrada llega como a cualquier función: RSP termina en 8 (la vuelta ocupa 8 de los 16).
-            const sp = top - 0xa8;
-            this.mem.write(sp, 8, BigInt(returnThunk));
-            this.cpu.q[4] = BigInt(sp);
-        } else {
-            const sp = top - 0x7c;
-            this.mem.write(sp, 4, returnThunk);
-            this.cpu.r[4] = sp >>> 0;
-        }
-        this.cpu.eip = base + pe.entry;
-        this.cpu.eflags = 0x202;
-        this.imageEnd = base + pe.sizeOfImage;
+        const m = { name, pe, base, end: base + pe.sizeOfImage, image, exports: new Map(), ordinals: [] };
+        this.modules.push(m);
+        return m;
     }
 
     /** Carga bytes aunque la página sea de solo lectura (lo hace el cargador, no el programa). */
@@ -191,34 +224,184 @@ export class WindowsProcess {
         this.mem.load(addr, bytes);
     }
 
-    resolveImports(image) {
-        const dir = this.pe.dirs[1];
+    poke(addr, value) {
+        const w = this.bits / 8;
+        this.mem.load(addr, Array.from({ length: w }, (_, i) => Math.floor(value / 2 ** (8 * i)) % 256));
+    }
+
+    /** Una DLL de Windows: una dirección por función, en páginas que no se pueden ejecutar. */
+    systemDll(dll) {
+        const known = this.systemDlls.get(dll);
+        if (known) return known;
+        const base = DLLS[this.bits][dll];
+        if (!base) return null;
+        this.mem.map(base, 0x10000, PERM.R);
+        const m = { name: dll.toUpperCase(), dll, base, end: base + 0x10000, system: true };
+        this.systemDlls.set(dll, m);
+        if (dll === 'msvcrt.dll') {
+            this.mem.map(base + 0x10000, 2 * PAGE, PERM.R | PERM.W);
+            this.c = new CRuntime(this, { data: base + 0x10000 });
+        }
+        return m;
+    }
+
+    /** La dirección de una función de una DLL (por nombre), o 0. */
+    procAddress(m, name) {
+        if (!m.system) return m.exports.get(name) ?? 0;
+        const k = DLL_ORDER[m.dll].get(name);
+        if (k === undefined) return 0;
+        const at = m.base + CODE_OFFSET + 16 * k;
+        if (!this.thunks.has(at)) this.thunks.set(at, { dll: m.dll, name, fn: m.dll === 'msvcrt.dll' ? MS_C[name] : FUNCTIONS[name] });
+        return at;
+    }
+
+    moduleByHandle(h) {
+        return [...this.modules, ...this.systemDlls.values()].find((m) => m.base === h) ?? null;
+    }
+
+    moduleByName(name) {
+        const short = name.replace(/\\/g, '/').split('/').pop().toLowerCase();
+        const full = /\.[^.]*$/.test(short) ? short : `${short}.dll`;
+        return this.systemDlls.get(full) ?? this.modules.find((m) => m.name.replace(/\\/g, '/').split('/').pop().toLowerCase() === full) ?? null;
+    }
+
+    /** Busca y carga una DLL: las de Windows, o una propia en la carpeta del programa. null si no está. */
+    loadLibrary(name) {
+        const known = this.moduleByName(name);
+        if (known) return known;
+        const short = name.replace(/\\/g, '/').split('/').pop().toLowerCase();
+        const full = /\.[^.]*$/.test(short) ? short : `${short}.dll`;
+        const path = /[\\/]/.test(name) ? name : [...this.folder.files.keys()].find((f) => f.split('/').pop().toLowerCase() === full) ?? full;
+        const image = this.folder.get(path);
+        if (!image) return full in DLLS[this.bits] ? this.systemDll(full) : null;
+        const pe = parsePe(image);
+        if (pe.error || pe.bits !== this.bits) throw Object.assign(new Error('dll-format'), { detail: name });
+        // Su lugar preferido, si está libre; si no, otro, y se corrigen las direcciones anotadas en .reloc.
+        let base = pe.base;
+        const taken = (b) => this.modules.some((m) => b < m.end && b + pe.sizeOfImage > m.base);
+        while (taken(base)) base = base === pe.base ? (this.bits === 64 ? 0x7ffd30000000 : 0x6a000000) : base + 0x100000;
+        const m = this.mapImage(path.split('/').pop(), image, pe, base);
+        m.path = path;
+        if (base !== pe.base) this.rebase(m, base - pe.base);
+        this.readExports(m);
+        this.resolveImports(m);
+        return m;
+    }
+
+    rebase(m, delta) {
+        const dir = m.pe.dirs[5];
+        if (!dir?.rva) throw Object.assign(new Error('dll-fixed'), { detail: m.name });
+        for (let p = m.base + dir.rva; p < m.base + dir.rva + dir.size;) {
+            const page = this.mem.read(p, 4);
+            const size = this.mem.read(p + 4, 4);
+            if (!size) break;
+            for (let q = p + 8; q < p + size; q += 2) {
+                const e = this.mem.read(q, 2);
+                const at = m.base + page + (e & 0xfff);
+                if (e >> 12 === 10) this.poke(at, Number(this.mem.read(at, 8)) + delta);
+                else if (e >> 12 === 3) this.mem.load(at, [0, 8, 16, 24].map((s) => ((this.mem.read(at, 4) + delta) >>> s) & 255));
+            }
+            p += size;
+        }
+    }
+
+    readExports(m) {
+        const dir = m.pe.dirs[0];
+        if (!dir?.rva) return;
+        const t = m.base + dir.rva;
+        const rd = (a) => this.mem.read(a, 4);
+        const [functions, names, ordinals] = [28, 32, 36].map((o) => m.base + rd(t + o));
+        m.ordinalBase = rd(t + 16);
+        m.ordinals = Array.from({ length: rd(t + 20) }, (_, k) => m.base + rd(functions + 4 * k));
+        for (let k = 0; k < rd(t + 24); k++) m.exports.set(this.mem.cstring(m.base + rd(names + 4 * k)), m.ordinals[this.mem.read(ordinals + 2 * k, 2)]);
+    }
+
+    /** DllMain(dll, DLL_PROCESS_ATTACH, 0): si devuelve 0, la DLL no se pudo preparar. */
+    * attach(m) {
+        if (!m.pe.entry) return true;
+        this.note('(DllMain)', [m.name, 'DLL_PROCESS_ATTACH'], '');
+        const r = yield { call: m.base + m.pe.entry, args: [m.base, 1, 0] };
+        return Number(r & 0xffffffffn) !== 0;
+    }
+
+    resolveImports({ pe, base }) {
+        const dir = pe.dirs[1];
         if (!dir || !dir.rva) return;
-        const base = this.pe.base;
         const rd = (addr) => this.mem.read(addr, 4);
         const w = this.bits / 8;
         const HIGH = 1n << BigInt(this.bits - 1); // importar por número (ordinal)
-        const dlls = DLLS[this.bits];
-        const known = Object.fromEntries(Object.entries(API).map(([dll, l]) => [`${dll}.dll`, new Set(l.imports.map((p) => (Array.isArray(p) ? p[1] : p)))]));
-        const counters = {};
         for (let d = base + dir.rva; ; d += 20) {
             const lookup = rd(d);
             const nameRva = rd(d + 12);
             const iat = rd(d + 16);
             if (!lookup && !nameRva && !iat) break;
-            const dll = this.mem.cstring(base + nameRva).toLowerCase();
-            if (!(dll in dlls)) throw Object.assign(new Error('dll-missing'), { detail: dll.toUpperCase() });
+            const name = this.mem.cstring(base + nameRva);
+            const dll = this.loadLibrary(name);
+            if (!dll) throw Object.assign(new Error('dll-missing'), { detail: name.toUpperCase() });
             for (let k = 0; ; k++) {
                 const entry = BigInt(this.mem.read(base + (lookup || iat) + w * k, w));
                 if (!entry) break;
-                const name = entry & HIGH ? `#${entry & 0xffffn}` : this.mem.cstring(base + Number(entry) + 2);
-                if (!known[dll]?.has(name)) throw Object.assign(new Error('entry-missing'), { detail: `${name} (${dll.toUpperCase()})` });
-                counters[dll] = (counters[dll] ?? 0) + 1;
-                const at = dlls[dll] + 0x100 + 16 * counters[dll];
-                this.thunks.set(at, { dll, name });
-                this.mem.load(base + iat + w * k, Array.from({ length: w }, (_, i) => Math.floor(at / 2 ** (8 * i)) % 256));
+                const fn = entry & HIGH ? `#${entry & 0xffffn}` : this.mem.cstring(base + Number(entry) + 2);
+                const at = entry & HIGH && !dll.system ? dll.ordinals[Number(entry & 0xffffn) - dll.ordinalBase] : this.procAddress(dll, fn);
+                if (!at) throw Object.assign(new Error('entry-missing'), { detail: `${fn} (${name.toUpperCase()})` });
+                this.poke(base + iat + w * k, at);
             }
         }
+    }
+
+    // ── Lo que usa la biblioteca de C (libc.js) ──────────────────────────────────────────────────────────
+
+    stdioId(k) {
+        return [3, 7, 11][k];
+    }
+
+    stdoutMode() {
+        return this.terminal || this.lines ? 'none' : 'full'; // en la consola de Windows, printf muestra enseguida
+    }
+
+    cstr(ptr) {
+        return this.str(ptr);
+    }
+
+    ioOpen(path, m) {
+        const exists = this.folder.get(path) !== null;
+        if (!exists && !m.create) return -2;
+        if (!exists || m.trunc) this.folder.put(path, new Uint8Array());
+        const h = this.nextHandle;
+        this.nextHandle += 4;
+        this.handles.set(h, { file: true, path, pos: 0, read: !!m.read, write: !!m.write, append: !!m.append });
+        return h;
+    }
+
+    /** La biblioteca de C lee en modo texto: el 13, 10 de Windows le llega al programa como un solo 10. */
+    ioRead(h, count) {
+        const f = this.handles.get(h);
+        if (!f) return null;
+        if (f.std === 0) return this.readStdin(count).filter((b) => b !== 13);
+        if (!f.file || !f.read) return null;
+        const data = (this.folder.get(f.path) ?? new Uint8Array()).subarray(f.pos, f.pos + count);
+        f.pos += data.length;
+        return data;
+    }
+
+    ioWrite(h, data) {
+        this.writeHandle(h, data);
+    }
+
+    ioClose(h) {
+        this.handles.delete(h);
+    }
+
+    writeHandle(h, data) {
+        const f = this.handles.get(h);
+        if (f.std === 1 || f.std === 2) return this.writeOut(f.std, data);
+        const old = this.folder.get(f.path) ?? new Uint8Array();
+        const pos = f.append ? old.length : f.pos;
+        const next = new Uint8Array(Math.max(old.length, pos + data.length));
+        next.set(old);
+        next.set(data, pos);
+        this.folder.put(f.path, next);
+        f.pos = pos + data.length;
     }
 
     // ── Ejecutar ─────────────────────────────────────────────────────────────────────────────────────────
@@ -241,7 +424,7 @@ export class WindowsProcess {
             } catch (e) {
                 if (e instanceof Fault && e.kind === 'exec-nx' && this.thunks.has(e.addr)) {
                     try {
-                        this.callApi(this.thunks.get(e.addr));
+                        this.callNative(this.thunks.get(e.addr));
                     } catch (inner) {
                         if (inner instanceof Exit) {
                             this.exitCode = inner.code >>> 0;
@@ -306,59 +489,7 @@ export class WindowsProcess {
         throw new Fault('SIGILL', 'syscall', cpu.start, 'syscall');
     }
 
-    // ── Las llamadas a las DLL ───────────────────────────────────────────────────────────────────────────
-
-    callApi({ dll, name }) {
-        if (this.bits === 64) return this.callApi64({ dll, name });
-        const cpu = this.cpu;
-        const sp = cpu.r[4];
-        const ret = this.mem.read(sp, 4);
-        const arg = (k) => this.mem.read(sp + 4 + 4 * k, 4);
-        const fn = FUNCTIONS[name];
-        if (!fn) {
-            this.note(name, ['…'], 'no está en el Windows de mentira');
-            throw new Fault('SIGILL', 'api', cpu.start, `${name} (${dll.toUpperCase()})`);
-        }
-        const args = Array.from({ length: fn.n }, (_, k) => arg(k));
-        const result = fn.f.call(this, args, arg);
-        cpu.r[0] = (result ?? 0) >>> 0;
-        cpu.eip = ret >>> 0;
-        cpu.r[4] = (sp + 4 + (fn.cdecl ? 0 : 4 * fn.n)) >>> 0;
-    }
-
-    /** La convención Microsoft x64, con lo que pasa de verdad adentro de la función. */
-    callApi64({ dll, name }) {
-        const cpu = this.cpu;
-        const q = cpu.q;
-        const fn = FUNCTIONS[name];
-        if (!fn) {
-            this.note(name, ['…'], 'no está en el Windows de mentira');
-            throw new Fault('SIGILL', 'api', cpu.start, `${name} (${dll.toUpperCase()})`);
-        }
-        const sp = Number(q[4]);
-        // El call dejó la vuelta en la pila: al entrar, RSP tiene que terminar en 8.
-        if (sp % 16 !== 8 && !fn.leaf) throw new Fault('SIGSEGV', 'misaligned', sp, name);
-        const ret = this.mem.read(sp, 8);
-        const raw = (k) => (k < 4 ? q[[1, 2, 8, 9][k]] : this.mem.read(sp + 8 + 8 * k, 8));
-        // Los DWORD y los BOOL miran solo la mitad de abajo del registro; -1 es INVALID_HANDLE_VALUE.
-        const arg = (k) => {
-            const v = raw(k);
-            const kind = fn.s?.[k] ?? 'p';
-            if (kind === 'd') return Number(v & 0xffffffffn);
-            return kind === 'h' && v === 0xffffffffffffffffn ? INVALID : Number(v);
-        };
-        const args = Array.from({ length: fn.n }, (_, k) => arg(k));
-        const result = fn.f.call(this, args, arg) ?? 0;
-        // La sombra es de la función: guarda ahí lo que quiere (acá, los registros que tiene que devolver).
-        if (!fn.leaf) [q[3], q[6], q[7], q[1]].forEach((v, k) => this.mem.write(sp + 8 + 8 * k, 8, v));
-        // Y los volátiles vuelven con cualquier cosa.
-        if (!fn.leaf) [[1, 0x7ffd5a3d0f84n], [2, 0n], [8, 0x14fe08n], [9, 0x7ffd58a1c3d0n], [10, 0n], [11, 0x246n]].forEach(([n, v]) => (q[n] = v));
-        if (fn.r === 'p') q[0] = BigInt(result);
-        else if (fn.r === 'h') q[0] = result === INVALID ? 0xffffffffffffffffn : BigInt(result);
-        else cpu.set(0, 4, result >>> 0);
-        cpu.eip = Number(ret);
-        q[4] = BigInt(sp + 8);
-    }
+    // ── Las llamadas a las DLL (cómo se leen los datos y se vuelve: calls.js) ────────────────────────────
 
     note(name, args, ret) {
         if (this.log.length < 5000) this.log.push({ name, args, ret, at: this.cpu.start, os: 'windows' });
@@ -472,12 +603,7 @@ const FUNCTIONS = {
         else if (f.std === 0) return this.fail('WriteFile', args(data), 6);
         else {
             if (!f.write) return this.fail('WriteFile', args(data), 5);
-            const old = this.folder.get(f.path) ?? new Uint8Array();
-            const next = new Uint8Array(Math.max(old.length, f.pos + data.length));
-            next.set(old);
-            next.set(data, f.pos);
-            this.folder.put(f.path, next);
-            f.pos += data.length;
+            this.writeHandle(h, data);
         }
         if (pDone) this.mem.write(pDone, 4, data.length);
         this.note('WriteFile', args(data), 'TRUE');
@@ -543,6 +669,7 @@ const FUNCTIONS = {
     // ── KERNEL32: el proceso ──
     ExitProcess: { n: 1, s: 'd', f([code]) {
         this.note('ExitProcess', [code | 0], '(no vuelve)');
+        this.c?.flushAll(); // al cerrarse, MSVCRT.DLL muestra lo que printf tenía guardado
         throw new Exit(code);
     } },
     ExitThread: { n: 1, s: 'd', f([code]) {
@@ -553,6 +680,7 @@ const FUNCTIONS = {
         // El programa terminó la entrada con ret: Windows lo cierra con lo que quedó en EAX.
         const code = this.cpu.get(0, 4);
         this.note('(ret desde la entrada)', [], `ExitThread(${code | 0})`);
+        this.c?.flushAll();
         throw new Exit(code);
     } },
     GetLastError: { n: 0, leaf: true, f() {
@@ -575,9 +703,58 @@ const FUNCTIONS = {
         return this.note('Beep', [freq, ms], 'TRUE') && 1;
     } },
     GetModuleHandleA: { n: 1, s: 'p', r: 'p', f([p]) {
-        const h = p ? 0 : this.pe.base;
-        return this.note('GetModuleHandleA', [this.str(p)], hexs(h)) && h;
+        const m = p ? this.moduleByName(this.mem.cstring(p)) : this.modules[0];
+        if (!m) return this.fail('GetModuleHandleA', [this.str(p)], 126);
+        return this.note('GetModuleHandleA', [this.str(p)], hexs(m.base)) && m.base;
     } },
+    // ── KERNEL32: las bibliotecas mientras el programa corre ──
+    LoadLibraryA: { n: 1, s: 'p', r: 'p', * f([p]) {
+        const name = this.mem.cstring(p);
+        const before = this.modules.length;
+        let m;
+        try {
+            m = this.loadLibrary(name);
+        } catch (e) {
+            if (!e.detail) throw e;
+            return this.fail('LoadLibraryA', [JSON.stringify(name)], e.message === 'dll-missing' ? 126 : e.message === 'entry-missing' ? 127 : 193);
+        }
+        if (!m) return this.fail('LoadLibraryA', [JSON.stringify(name)], 126);
+        for (const x of this.modules.slice(before).reverse()) {
+            if (yield* this.attach(x)) continue;
+            this.modules.splice(before);
+            return this.fail('LoadLibraryA', [JSON.stringify(name)], 1114);
+        }
+        m.uses = (m.uses ?? 0) + 1;
+        this.note('LoadLibraryA', [JSON.stringify(name)], hexs(m.base));
+        return m.base;
+    } },
+    FreeLibrary: { n: 1, s: 'p', f([h]) {
+        const m = this.moduleByHandle(h);
+        if (!m) return this.fail('FreeLibrary', [hexs(h)], 126);
+        return this.note('FreeLibrary', [`${hexs(h)} (${m.name})`], 'TRUE') && 1;
+    } },
+    GetProcAddress: { n: 2, s: 'pp', r: 'p', f([h, p]) {
+        const m = this.moduleByHandle(h);
+        const name = p < 0x10000 ? `#${p}` : this.mem.cstring(p);
+        const args = [m ? `${hexs(h)} (${m.name})` : hexs(h), JSON.stringify(name)];
+        if (!m) return this.fail('GetProcAddress', args, 126);
+        const at = p < 0x10000 && !m.system ? m.ordinals[p - m.ordinalBase] : this.procAddress(m, name);
+        if (!at) return this.fail('GetProcAddress', args, 127);
+        this.note('GetProcAddress', args, hexs(at));
+        return at;
+    } },
+    FormatMessageA: { n: 7, s: 'dpddpdp', f([flags, , code, , buf, size]) {
+        const text = { 0: 'La operación se completó correctamente.', 2: 'El sistema no puede encontrar el archivo especificado.', 5: 'Acceso denegado.', 6: 'Controlador no válido.', 87: 'El parámetro no es correcto.', 126: 'No se puede encontrar el módulo especificado.', 127: 'No se encontró el proceso especificado.', 193: 'No es una aplicación Win32 válida.', 1114: 'Error en una rutina de inicialización de biblioteca de vínculos dinámicos (DLL).' }[code];
+        if (!text) return this.fail('FormatMessageA', [hexs(flags), code], 317);
+        const bytes = new TextEncoder().encode(text + '\r\n\0');
+        if (flags & 0x100) { // FORMAT_MESSAGE_ALLOCATE_BUFFER: la memoria la pide Windows y deja la dirección
+            const at = this.alloc(bytes.length);
+            this.mem.load(at, bytes);
+            this.poke(buf, at);
+        } else bytes.slice(0, size).forEach((b, k) => this.mem.write8(buf + k, b));
+        return this.note('FormatMessageA', [hexs(flags), code, hexs(buf), size], bytes.length - 1);
+    } },
+    LocalFree: { n: 1, s: 'p', r: 'p', f([p]) { this.note('LocalFree', [hexs(p)], 0); return 0; } },
     GetCommandLineA: { n: 0, r: 'p', leaf: true, f() {
         if (!this.cmdline) {
             const text = new TextEncoder().encode([this.name, ...this.args].join(' ') + '\0');
@@ -586,6 +763,8 @@ const FUNCTIONS = {
         }
         return this.note('GetCommandLineA', [], hexs(this.cmdline)) && this.cmdline;
     } },
+    GetTickCount64: { n: 0, r: 'p', leaf: true, f() { return FUNCTIONS.GetTickCount.f.call(this); } },
+    GetCurrentProcessId: { n: 0, leaf: true, f() { return this.note('GetCurrentProcessId', [], this.pid ?? 4242); } },
     GetLocalTime: { n: 1, f([p]) {
         const d = new Date(this.now ?? Date.now());
         const vals = [d.getFullYear(), d.getMonth() + 1, d.getDay(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()];
@@ -712,8 +891,8 @@ const FUNCTIONS = {
         return this.note('MessageBeep', [hexs(t)], 'TRUE') && 1;
     } },
     wsprintfA: { n: 2, cdecl: true, f([dst, fmt], arg) {
-        const out = sprintf(this, this.mem.cstring(fmt, 1024), (k) => arg(2 + k));
-        const bytes = new TextEncoder().encode(out.slice(0, 1023) + '\0');
+        let k = 2;
+        const bytes = [...format(this, fmt, (kind) => arg(k++, kind)).slice(0, 1023), 0];
         for (let i = 0; i < bytes.length; i++) this.mem.write8(dst + i, bytes[i]);
         this.note('wsprintfA', [hexs(dst), this.str(fmt), '…'], bytes.length - 1);
         return bytes.length - 1;
@@ -738,21 +917,40 @@ function mbType(t) {
     return i ? `${b} + ${i}` : b;
 }
 
-/** El formato de wsprintf: %d %i %u %x %X %c %s %%, con ancho, ceros y «-». */
-function sprintf(proc, fmt, next) {
-    let k = 0;
-    return fmt.replace(/%(-?)(0?)(\d*)(l?)([diuxXcs%])/g, (m, left, zero, width, l, conv) => {
-        if (conv === '%') return '%';
-        const v = next(k++);
-        let s;
-        if (conv === 'd' || conv === 'i') s = String(v | 0);
-        else if (conv === 'u') s = String(v >>> 0);
-        else if (conv === 'x') s = (v >>> 0).toString(16);
-        else if (conv === 'X') s = (v >>> 0).toString(16).toUpperCase();
-        else if (conv === 'c') s = String.fromCharCode(v & 0xff);
-        else s = v ? proc.mem.cstring(v, 1024) : '(null)';
-        const w = Number(width || 0);
-        if (s.length < w) s = left ? s.padEnd(w) : zero && conv !== 's' ? (s.startsWith('-') ? '-' + s.slice(1).padStart(w - 1, '0') : s.padStart(w, '0')) : s.padStart(w);
-        return s;
-    });
-}
+// ── MSVCRT.DLL: la biblioteca de C, con sus nombres propios ─────────────────────────────────────────────
+
+const cdecl = (fn) => ({ ...fn, n: fn.n ?? (fn.s ?? '').length, cdecl: true });
+const letters = (name, change) => cdecl({ s: 'p', r: 'p', leaf: true, f([p]) {
+    for (let k = 0; this.mem.read8(p + k); k++) this.mem.write8(p + k, change(this.mem.read8(p + k)));
+    this.note(name, [hexs(p)], this.str(p));
+    return p;
+} });
+const MS_C = Object.fromEntries(Object.entries(C).filter(([n]) => MSVCRT.has(n)).map(([n, fn]) => [n, cdecl(fn)]));
+Object.assign(MS_C, {
+    _snprintf: cdecl(C.snprintf),
+    _strdup: cdecl(C.strdup),
+    _stricmp: cdecl(C.strcasecmp),
+    _atoi64: cdecl(C.atoll),
+    _strtoi64: cdecl(C.strtoll),
+    _strlwr: letters('_strlwr', (c) => (c >= 65 && c <= 90 ? c + 32 : c)),
+    _strupr: letters('_strupr', (c) => (c >= 97 && c <= 122 ? c - 32 : c)),
+    _exit: cdecl({ s: 'i', f([code]) { this.note('_exit', [code], '(no vuelve)'); throw new Exit(code); } }),
+    _errno: cdecl({ s: '', r: 'p', leaf: true, f() { return this.c.errnoAt; } }),
+    _getpid: cdecl({ s: '', r: 'i', leaf: true, f() { return this.pid ?? 4242; } }),
+    _isatty: cdecl({ s: 'i', r: 'i', f() { return this.terminal ? 1 : 0; } }),
+    __iob_func: cdecl({ s: '', r: 'p', leaf: true, f() { return this.note('__iob_func', [], hexs(this.c.iob())) && this.c.iob(); } }),
+    // __getmainargs(&argc, &argv, &envp, 0, &info): los argumentos, ya separados
+    __getmainargs: cdecl({ s: 'pppip', r: 'i', f([pArgc, pArgv, pEnv]) {
+        const list = [this.name, ...this.args];
+        const w = this.bits / 8;
+        const table = this.alloc(w * (list.length + 1));
+        list.forEach((a, k) => this.poke(table + w * k, this.c.text(a)));
+        this.poke(table + w * list.length, 0);
+        const env = this.alloc(w);
+        this.poke(env, 0);
+        this.mem.write(pArgc, 4, list.length);
+        this.poke(pArgv, table);
+        this.poke(pEnv, env);
+        return this.note('__getmainargs', [hexs(pArgc), hexs(pArgv), hexs(pEnv)], 0);
+    } }),
+});

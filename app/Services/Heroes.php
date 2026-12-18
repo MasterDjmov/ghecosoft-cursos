@@ -57,6 +57,25 @@ class Heroes
             : null;
     }
 
+    /**
+     * La cara de la tarjeta de un curso (Mundos y landing): su protagonista o, si no tiene (Git, D143: el héroe es
+     * el alumno), su maestro con el medallón de la Enciclopedia. null si no hay ninguno de los dos.
+     *
+     * @return array{name: string, title: string, image: string}|null
+     */
+    public static function faceOf(Course $course, int $look = 1): ?array
+    {
+        if ($card = self::cardOf($course, $look)) {
+            return $card;
+        }
+        $name = term('mentor.name', $course);
+        $path = 'img/enciclopedia/'.Str::slug($name).'-medallon.webp';
+
+        return $name !== '' && is_file(public_path($path))
+            ? ['name' => $name, 'title' => term('world.region', $course), 'image' => img_url($path)]
+            : null;
+    }
+
     public static function lookUrl(array $protagonist, int $look): string
     {
         return img_url('img/protagonistas/'.$protagonist['slug'].'/'.$look.'.webp');

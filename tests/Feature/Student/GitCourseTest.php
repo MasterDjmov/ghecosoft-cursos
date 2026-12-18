@@ -120,3 +120,10 @@ test('la ayuda muestra los comandos de a uno, después de fallar', function () {
         expect(count($help->changedLines($step)))->toBe(count(array_filter(explode("\n", $step->solution), 'trim')));
     }
 });
+
+test('en Mundos, Git no tiene protagonista: la tarjeta muestra a su maestro, como en la landing', function () {
+    $course = importGitCourse();
+
+    $this->actingAs(enrolledStudent($course))->get(route('student.worlds'))->assertOk()
+        ->assertSee('img/enciclopedia/colofon-medallon.webp', false)->assertSee('Colofón');
+});

@@ -101,10 +101,10 @@ class Worlds extends Component
             -($lastUsed[$world['course']->id] ?? 0),
         ])->values();
 
-        // En el carrusel, cada mundo con su protagonista, con el aspecto que eligió el alumno en ese curso.
+        // En el carrusel, cada mundo con su protagonista, con el aspecto que eligió el alumno en ese curso (sin protagonista, su maestro).
         $looks = Hero::where('user_id', $user->id)->pluck('look', 'course_id');
         $mine = $mine->map(function (array $world) use ($looks) {
-            $world['protagonist'] = Heroes::cardOf($world['course'], $looks[$world['course']->id] ?? 1);
+            $world['protagonist'] = Heroes::faceOf($world['course'], $looks[$world['course']->id] ?? 1);
 
             return $world;
         });

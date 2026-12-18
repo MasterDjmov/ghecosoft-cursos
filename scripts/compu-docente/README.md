@@ -71,6 +71,8 @@ scripts/compu-docente/instalar-javarunner.sh
 
 Instala `javarunner.service` (el de esta carpeta) en `~/.config/systemd/user/`.
 
+**La caja (2026-12-18):** el ejecutor corre cada programa adentro de **bubblewrap** (`sudo apt install bubblewrap`; en esta compu ya está, 0.9.0): sin red, sin la carpeta personal (ve `/home` vacío), con el sistema en modo lectura y sin dejar procesos vivos. Es lo que impide que la entrega de un alumno lea las llaves SSH o mande archivos afuera cuando el docente la ejecuta al corregir. Al arrancar, el ejecutor dice «Caja: cada programa corre con bubblewrap…»; si dice «ATENCIÓN: no está bubblewrap», instalarlo antes de corregir. Después de cambiar `scripts/JavaRunner.java`: `systemctl --user restart javarunner`.
+
 En Chrome, la página de la plataforma necesita dos permisos (ícono a la izquierda de la dirección → *Configuración del sitio*): **Red local** y **Aplicaciones en el dispositivo**. Y **ninguna extensión que cambie el origen de los pedidos a 127.0.0.1** activa: *CORS Unblock* y **Page Assist** (la de IA local, que lo hace para hablarle a Ollama) rompen *Ejecutar*; apagarlas mientras se corrige. Cada pedido queda anotado en `journalctl --user -u javarunner`.
 
 Comandos útiles:

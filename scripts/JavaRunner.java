@@ -10,6 +10,13 @@
 // (encabezado Origin, que una página no puede falsificar) dirigidos a 127.0.0.1/localhost (frena el DNS rebinding).
 // Una extensión que reescriba el Origin (como CORS Unblock) rompe esto: hay que apagarla para esta plataforma.
 // Anota cada pedido (método, ruta y origen, nunca el código) en la salida: con el servicio, journalctl --user -u javarunner.
+//
+// La caja (versión 4): en Linux, si está bubblewrap (bwrap), javac y java corren adentro de una caja sin red, sin la
+// carpeta personal (solo ven el sistema en modo lectura y una carpeta de trabajo vacía), con sus propios procesos
+// (al terminar, o al cortarse por tiempo, no queda ninguno vivo) y sin las variables de entorno de la compu. Así, el
+// programa de un alumno que corre el docente al corregir no puede leer sus archivos ni mandar nada afuera. Sin
+// bubblewrap avisa al arrancar y corre como antes (alcanza para el alumno que prueba su propio código).
+// Instalarlo: sudo apt install bubblewrap. Para correr sin caja a propósito: --sin-caja.
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -42,7 +49,9 @@ import java.util.stream.Stream;
 
 public class JavaRunner {
     static final int PORT = 17017;
-    static final String VERSION = "3";
+    static final String VERSION = "4";
+    /** El programa que arma la caja, o null si corre sin caja. */
+    static String bwrap;
     static final Set<String> ORIGINS = new TreeSet<>(List.of(
         "https://gamificado.lariojaclick.ar", "http://localhost:8000", "http://127.0.0.1:8000"));
     static final long COMPILE_SECONDS = 20;
@@ -50,9 +59,12 @@ public class JavaRunner {
     static final int MAX_OUTPUT = 256 * 1024;
 
     public static void main(String[] args) throws IOException {
-        for (int i = 0; i + 1 < args.length; i++) {
-            if (args[i].equals("--origin")) ORIGINS.add(args[++i].replaceAll("/+$", ""));
+        boolean noBox = false;
+        for (int i = 0; i < args.length; i++) {
+            if (args[i].equals("--origin") && i + 1 < args.length) ORIGINS.add(args[++i].replaceAll("/+$", ""));
+            if (args[i].equals("--sin-caja")) noBox = true;
         }
+        bwrap = noBox ? null : findBwrap();
         HttpServer server;
         try {
             server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT), 0);
@@ -64,6 +76,12 @@ public class JavaRunner {
         server.start();
         System.out.println("Ejecutor de Java listo en http://127.0.0.1:" + PORT + " (Java " + Runtime.version() + ").");
         System.out.println("Atiende a: " + String.join(", ", ORIGINS));
+        if (bwrap != null) {
+            System.out.println("Caja: cada programa corre con bubblewrap, sin red y sin ver tus archivos.");
+        } else if (System.getProperty("os.name").toLowerCase().contains("linux") && !noBox) {
+            System.out.println("ATENCIÓN: no está bubblewrap, los programas corren SIN caja. Si vas a corregir entregas de otros,");
+            System.out.println("instalalo (sudo apt install bubblewrap) y volvé a abrir el ejecutor.");
+        }
         System.out.println("Dejalo abierto mientras uses la plataforma; para cerrarlo, Ctrl+C o cerrá esta ventana.");
     }
 
@@ -85,7 +103,7 @@ public class JavaRunner {
             }
             String path = ex.getRequestURI().getPath();
             if (path.equals("/ping")) {
-                send(ex, 200, "{\"ok\":true,\"version\":\"" + VERSION + "\",\"java\":" + json(Runtime.version().toString()) + "}", origin);
+                send(ex, 200, "{\"ok\":true,\"version\":\"" + VERSION + "\",\"sandbox\":" + json(bwrap != null ? "bwrap" : "none") + ",\"java\":" + json(Runtime.version().toString()) + "}", origin);
             } else if (path.equals("/run") && ex.getRequestMethod().equals("POST")) {
                 Map<String, String> body = parseObject(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
                 send(ex, 200, run(body.getOrDefault("code", ""), body.getOrDefault("stdin", "")), origin);
@@ -154,7 +172,7 @@ public class JavaRunner {
                 "-Duser.language=en", "-Duser.country=US", "-Duser.language.format=en", "-Duser.country.format=US",
                 "-cp", "out", mainClass), dir, stdin, RUN_MS);
             long ms = (System.nanoTime() - started) / 1_000_000;
-            return "{\"version\":\"" + VERSION + "\",\"compiled\":true,\"diagnostics\":" + json(compiled.err) + ",\"output\":" + json(ran.out) + ",\"errors\":" + json(ran.err)
+            return "{\"version\":\"" + VERSION + "\",\"sandbox\":" + json(bwrap != null ? "bwrap" : "none") + ",\"compiled\":true,\"diagnostics\":" + json(compiled.err) + ",\"output\":" + json(ran.out) + ",\"errors\":" + json(ran.err)
                 + ",\"exit\":" + ran.exit + ",\"timedOut\":" + ran.timedOut + ",\"truncated\":" + ran.truncated + ",\"ms\":" + ms + "}";
         } finally {
             try (Stream<Path> files = Files.walk(dir)) {
@@ -216,8 +234,48 @@ public class JavaRunner {
         return names.isEmpty() ? file : String.join("$", names);
     }
 
+    /**
+     * bubblewrap, si está y anda en esta compu (Linux). Se prueba de verdad: en algunas compus los espacios de
+     * nombres de usuario están apagados y bwrap existe pero no puede armar la caja.
+     */
+    static String findBwrap() {
+        if (!System.getProperty("os.name").toLowerCase().contains("linux")) return null;
+        for (String candidate : List.of("/usr/bin/bwrap", "/bin/bwrap", "/usr/local/bin/bwrap")) {
+            if (!Files.isExecutable(Path.of(candidate))) continue;
+            try {
+                Process p = new ProcessBuilder(candidate, "--ro-bind", "/", "/", "--unshare-all", "--die-with-parent", "true")
+                    .redirectErrorStream(true).start();
+                if (p.waitFor(5, TimeUnit.SECONDS) && p.exitValue() == 0) return candidate;
+            } catch (Exception ignored) {
+                // Probamos el siguiente.
+            }
+        }
+        return null;
+    }
+
+    /**
+     * La orden adentro de la caja: el sistema en modo lectura (/usr, /etc y el JDK), /proc y /dev propios, /tmp
+     * vacío y la carpeta de trabajo como única carpeta escribible; sin red, sin ver otros procesos, sin la carpeta
+     * personal y sin las variables de entorno de la compu.
+     */
+    static List<String> boxed(List<String> command, Path dir) throws IOException {
+        if (bwrap == null) return command;
+        List<String> box = new ArrayList<>(List.of(bwrap, "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
+            "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc",
+            "--ro-bind-try", "/lib", "/lib", "--ro-bind-try", "/lib64", "/lib64", "--ro-bind-try", "/lib32", "/lib32",
+            "--ro-bind-try", "/bin", "/bin", "--ro-bind-try", "/sbin", "/sbin",
+            "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", "/home", "--tmpfs", "/root"));
+        // Un JDK fuera de /usr (SDKMAN, una carpeta bajada a mano): se ve solo esa carpeta, en modo lectura.
+        String home = Path.of(System.getProperty("java.home")).toRealPath().toString();
+        if (!home.startsWith("/usr/")) box.addAll(List.of("--ro-bind", home, home));
+        box.addAll(List.of("--bind", dir.toRealPath().toString(), "/work", "--chdir", "/work",
+            "--setenv", "HOME", "/work", "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "LANG", "C.UTF-8", "--"));
+        box.addAll(command);
+        return box;
+    }
+
     static Result exec(List<String> command, Path dir, String stdin, long timeoutMs) throws Exception {
-        Process process = new ProcessBuilder(command).directory(dir.toFile()).start();
+        Process process = new ProcessBuilder(boxed(command, dir)).directory(dir.toFile()).start();
         Capture out = new Capture(process.getInputStream());
         Capture err = new Capture(process.getErrorStream());
         out.start();
@@ -228,8 +286,9 @@ public class JavaRunner {
             // El programa terminó sin leer toda la entrada.
         }
         boolean finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS);
+        // Siempre, no solo al cortarse: un programa que lanza otro y termina no deja a ese otro andando.
+        process.descendants().forEach(ProcessHandle::destroyForcibly);
         if (!finished) {
-            process.descendants().forEach(ProcessHandle::destroyForcibly);
             process.destroyForcibly();
             process.waitFor(2, TimeUnit.SECONDS);
         }

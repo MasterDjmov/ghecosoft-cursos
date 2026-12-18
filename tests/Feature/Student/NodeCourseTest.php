@@ -127,9 +127,9 @@ test('un alumno con abono abre la Clase 0, la supera y sigue con R01; la soluciÃ
     expect($access->isUnlocked($student, $next))->toBeTrue();
 });
 
-test('el curso se sube como PrÃ³ximamente y sin publicar', function () {
+test('el curso se sube activo, publicado y destacado (activado el 2026-12-18)', function () {
     app(CourseImporter::class)->import(nodeCourseFiles(), dryRun: false);
     $course = Course::where('slug', 'node')->firstOrFail();
 
-    expect($course->is_upcoming)->toBeTrue()->and($course->is_published)->toBeFalse();
+    expect($course->is_upcoming)->toBeFalse()->and($course->is_published)->toBeTrue()->and($course->is_featured)->toBeTrue();
 });

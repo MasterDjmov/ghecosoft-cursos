@@ -4559,6 +4559,7 @@ personajes: Nima, Quirque, Telma, Rulo, El Contestador, Gheco
 criatura: ogro
 carta: La cinta entera | registrar → json → rutas → 404 → errores (cuatro parámetros)
 recompensa: xp 30, oro 20
+item: Silbato de Jefe de Andén
 ```
 
 #### Escena

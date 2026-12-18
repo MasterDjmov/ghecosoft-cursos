@@ -78,6 +78,6 @@ Viene de «La Central de los Pedidos» del capítulo 31 de FullCursos, con la mi
 - **React (S05, el Almacén de los Faroles):** es el otro lado del mismo pase de JWT. Se cruza en R05.
 
 ## Pendiente (fase 5)
-- Imágenes: Nima etapa 2 (hoja, 6 aspectos con marco y medallón), Telma, Rulo, el Contestador, Quirque, Perpetua, el Ogro de la Cinta y el Falsario (cuerpo, retrato y hoja de 8 ángulos; Lucio, Doña Mirta, Bruno y Tati ya existen), las 194 escenas de R00 a R06 y la Senda (Nicanora, Doblefondo, Quién, Podés, Anselmo, el Dragón y la Esfinge también necesitan su hoja), el logo, el fusible, el fondo del mundo y el mapa.
-- Juego: protagonista en `config/game.php`, tienda, ítems, expediciones, montura. Hasta entonces el curso no tiene héroe jugable.
+- Imágenes: Nima etapa 2 (hoja, 6 aspectos con marco y medallón), Telma, Rulo, el Contestador, Quirque, Perpetua, el Ogro de la Cinta y el Falsario (cuerpo, retrato y hoja de 8 ángulos; Lucio, Doña Mirta, Bruno y Tati ya existen), las 194 escenas de R00 a R06 y la Senda (Nicanora, Doblefondo, Quién, Podés, Anselmo, el Dragón y la Esfinge también necesitan su hoja), el logo, el fusible, el fondo del mundo y el mapa (todo hecho: escenas, logo y fusible el 2026-12-17; fondo, mapa, aspectos e ítems el 2026-12-18).
+- Juego: **hecho (2026-12-18)**: Nima jugable con 6 aspectos, la tienda de Quirque en el vagón comedor, los premios de los jefes, las expediciones por la Central y su mapa (ver NODE-EXPRESS.md § 10). La montura es la de siempre (`config/game.php`, `mounts`).
 - Su temporada en las Crónicas en Inglés.

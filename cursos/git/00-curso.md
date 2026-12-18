@@ -9,7 +9,7 @@ descripcion_corta: Guardá tu trabajo sin miedo a perderlo: Git desde cero, con 
 precio_raiz: 0
 dias_abono: 30
 destacado: no
-proximamente: si
+proximamente: no
 publicado: no
 incluido_con_cualquier_abono: si
 ```

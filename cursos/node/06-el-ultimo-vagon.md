@@ -2439,6 +2439,7 @@ personajes: Nima, Telma, Rulo, Quirque, Perpetua, Anselmo, El Contestador, Gheco
 criatura: dragon
 carta: De punta a punta | helmet → express.json → rutas públicas → guardias → 404 → errores
 recompensa: xp 30, oro 20
+item: Guirnalda del Dragón
 ```
 
 #### Escena

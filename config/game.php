@@ -660,6 +660,57 @@ return [
                 ],
             ],
         ],
+        // Node (docs/historias/node.md, D142): Nima, etapa 2, baja a la Central y aprende a contestar. Sus 6 aspectos
+        // van de la recién bajada a la que se sienta en la silla de Telma.
+        'node' => [
+            'name' => 'Nima',
+            'slug' => 'nima-central',
+            'title' => 'Operadora de la Central',
+            // Su ficha de la Enciclopedia es la de la Feria (la misma Nima).
+            'own_sheet' => false,
+            'looks' => [
+                1 => 'La Recién Bajada',
+                2 => 'Auriculares de Cobre',
+                3 => 'Silbato del Expreso',
+                4 => 'Llave del Archivo',
+                5 => 'Pase con Sello',
+                6 => 'La que Contesta',
+            ],
+            // El vagón comedor del Expreso, con Quirque (R02-N01).
+            'shop' => ['name' => 'El vagón comedor del Expreso', 'keeper' => 'Quirque', 'portrait' => 'img/enciclopedia/quirque.webp', 'figure' => 'img/enciclopedia/quirque-cuerpo.webp',
+                'greeting' => '—Pase, que el tren sale en hora. Primero se elige, después se paga, y recién ahí se come. El orden. Siempre es el orden.'],
+            // La Central: los lugares siguen el recorrido de Nima, de la reja de la avenida al nido del Dragón.
+            'expeditions' => [
+                'opens_after' => 'R01-N04',
+                'map' => 'img/mundos/central/mapa.webp',
+                'places' => [
+                    ['code' => 'reja-de-la-avenida', 'name' => 'La Reja de la Avenida', 'node' => 'R00-N01', 'level' => 1, 'creatures' => ['slime'], 'x' => 12, 'y' => 82,
+                        'text' => 'Por donde cayó la flecha de Nima. Arriba se oye la Feria; abajo, algún slime pegado a los cables.'],
+                    ['code' => 'gran-tablero', 'name' => 'El Gran Tablero', 'node' => 'R01-N01', 'level' => 2, 'creatures' => ['slime', 'goblin'], 'x' => 12, 'y' => 45,
+                        'text' => 'El tablero del tamaño de una plaza. Los goblins enchufan cables donde no van, a ver qué pasa.'],
+                    ['code' => 'pasillo-de-las-palancas', 'name' => 'El Pasillo de las Palancas', 'node' => 'R01-N02', 'level' => 3, 'creatures' => ['goblin'], 'x' => 28, 'y' => 55,
+                        'text' => 'Cinco palancas grandes: la dirección dice con qué cosa, la palanca dice qué le hacés.'],
+                    ['code' => 'hilera-de-las-lamparas', 'name' => 'La Hilera de las Lámparas', 'node' => 'R01-N03', 'level' => 3, 'creatures' => ['goblin', 'slime'], 'x' => 28, 'y' => 20,
+                        'text' => 'Una lámpara numerada por cada respuesta. Alguien prendió la del 200 cuando no tocaba.'],
+                    ['code' => 'rincon-del-contestador', 'name' => 'El Rincón del Contestador', 'node' => 'R01-N06', 'level' => 4, 'creatures' => ['goblin', 'esqueleto'], 'x' => 38, 'y' => 85,
+                        'text' => 'Donde el Contestador aprendió a decir que no. Ahora tiene una luz de cada color.'],
+                    ['code' => 'anden-del-expreso', 'name' => 'El Andén del Expreso', 'node' => 'R02-N01', 'level' => 5, 'creatures' => ['esqueleto', 'orco'], 'x' => 50, 'y' => 50,
+                        'text' => 'El tren de bronce llega siempre en hora. Quirque mira sus dos relojes y no deja subir a nadie sin boleto.'],
+                    ['code' => 'la-cinta', 'name' => 'La Cinta', 'node' => 'R02-N04', 'level' => 6, 'creatures' => ['orco', 'ogro'], 'x' => 56, 'y' => 82,
+                        'text' => 'Cada pedido pasa por todos los puestos. Los orcos los cambian de lugar de noche.'],
+                    ['code' => 'archivo-de-hierro', 'name' => 'El Archivo de Hierro', 'node' => 'R03-N01', 'level' => 7, 'creatures' => ['ogro', 'esqueleto'], 'x' => 45, 'y' => 15,
+                        'text' => 'Los cajones de Perpetua llegan al techo. Lo que entra acá, queda.'],
+                    ['code' => 'calle-del-vidriero', 'name' => 'La Calle del Vidriero', 'node' => 'R03-N07', 'level' => 8, 'creatures' => ['ogro', 'troll'], 'x' => 66, 'y' => 18,
+                        'text' => 'Nació de una pizarra que no se sopló. Entre las vidrieras, alguien camina sin hacer ruido.'],
+                    ['code' => 'la-aduana', 'name' => 'La Aduana', 'node' => 'R04-N01', 'level' => 9, 'creatures' => ['troll', 'ogro'], 'x' => 85, 'y' => 80,
+                        'text' => 'Nicanora huele cada paquete antes de que entre. Los trolls esconden cosas en valijas de doble fondo.'],
+                    ['code' => 'puertas-de-bronce', 'name' => 'Las Puertas de Bronce', 'node' => 'R05-N04', 'level' => 11, 'creatures' => ['ogro', 'dragon'], 'x' => 80, 'y' => 45,
+                        'text' => 'Quién mira la cara y Podés mira las manos. Sin pase, no se pasa.'],
+                    ['code' => 'nido-del-dragon', 'name' => 'El Nido del Dragón', 'node' => 'R06-N04', 'level' => 12, 'creatures' => ['dragon', 'ogro'], 'x' => 87, 'y' => 15,
+                        'text' => 'Donde dormía el Dragón de los Mil Pedidos. Ahora es una guirnalda, y todavía tibia.'],
+                ],
+            ],
+        ],
         'asm' => [
             'name' => 'Nova',
             'slug' => 'nova',
@@ -850,6 +901,11 @@ return [
         ['code' => 'remo-dentado', 'gives' => ['remo-dentado' => 1], 'needs' => ['remo-de-faro' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],
         ['code' => 'pulover-forrado', 'gives' => ['pulover-forrado' => 1], 'needs' => ['pulover-de-red' => 1, 'musgo-de-troll' => 3, 'baba-de-slime' => 4], 'minutes' => 15, 'min_level' => 6],
         ['code' => 'arpon-de-garras', 'gives' => ['arpon-de-garras' => 1], 'needs' => ['arpon-de-nacar' => 1, 'garra-de-ogro' => 4, 'escama-de-dragon' => 2], 'minutes' => 30, 'min_level' => 10],
+        // La Central (Node): los mismos materiales, con los ítems del vagón comedor de Quirque.
+        ['code' => 'pan-con-miel-doble', 'gives' => ['pan-con-miel' => 2], 'needs' => ['baba-de-slime' => 3], 'minutes' => 5, 'min_level' => 1],
+        ['code' => 'arco-de-cable-dentado', 'gives' => ['arco-de-cable-dentado' => 1], 'needs' => ['arco-de-cable' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],
+        ['code' => 'chaleco-forrado', 'gives' => ['chaleco-forrado' => 1], 'needs' => ['chaleco-de-maquinista' => 1, 'musgo-de-troll' => 3, 'baba-de-slime' => 4], 'minutes' => 15, 'min_level' => 6],
+        ['code' => 'ballesta-de-garras', 'gives' => ['ballesta-de-garras' => 1], 'needs' => ['ballesta-del-expreso' => 1, 'garra-de-ogro' => 4, 'escama-de-dragon' => 2], 'minutes' => 30, 'min_level' => 10],
         // El Corazón del Gólem (Ensamblador): los mismos materiales, con los ítems de la taberna del pie.
         ['code' => 'aceite-doble', 'gives' => ['aceite-de-rodilla' => 2], 'needs' => ['baba-de-slime' => 3], 'minutes' => 5, 'min_level' => 1],
         ['code' => 'llave-dentada', 'gives' => ['llave-dentada' => 1], 'needs' => ['llave-de-palanca' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],

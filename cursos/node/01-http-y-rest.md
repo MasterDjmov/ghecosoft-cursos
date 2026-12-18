@@ -3867,6 +3867,7 @@ personajes: Nima, Telma, Rulo, Gheco
 criatura: dragon
 carta: Borrar y el 405 | DELETE: 404 si no está, 204 si se borró · otro verbo: 405, y Allow dice cuáles sí
 recompensa: xp 30, oro 20
+item: Bracito del Contestador
 ```
 
 #### Escena

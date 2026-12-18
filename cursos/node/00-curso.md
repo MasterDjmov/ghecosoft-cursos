@@ -9,7 +9,7 @@ descripcion_corta: El otro lado de la página: armá el servidor que contesta lo
 precio_raiz: 10
 dias_abono: 30
 destacado: no
-proximamente: si
+proximamente: no
 publicado: no
 micromisiones_completan: si
 ```

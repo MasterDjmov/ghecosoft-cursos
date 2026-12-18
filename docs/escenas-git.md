@@ -52,7 +52,7 @@ Cuidado con las hojas, libros y etiquetas: Stitch escribe ahí. Se piden con ray
 | Qué | Dónde va |
 |---|---|
 | logo del curso y la puntada | hecho (2026-12-17): `cursos/git/marca/`; los carga `deploy.sh --cursos` |
-| los 10 ítems de las micro-misiones (pedidos en `GameItems::PROMPTS`, códigos `git-…`) | `cursos/git/items/`, y `app:item-images` |
+| los 10 ítems de las micro-misiones (pedidos en `GameItems::PROMPTS`, códigos `git-…`) | hecho (2026-12-18): `cursos/git/items/`, y `app:item-images` |
 | retrato, cuerpo y medallón de Colofón; retrato y cuerpo de la Polilla y del Nudo | `public/img/enciclopedia/` con `scripts/enciclopedia/imagenes.py` |
-| fondo 16:9 de la Encuadernadora | `app:glossary-portraits` (`world.region`) |
+| fondo 16:9 de la Encuadernadora | hecho (2026-12-18): `cursos/git/marca/mundo_colofon.webp`, con `app:glossary-portraits` (`world.region`) |
 | afiche | `publicidad/logos cursos/propaganda/` (fuera del repo) |

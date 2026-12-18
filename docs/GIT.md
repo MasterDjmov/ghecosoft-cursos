@@ -131,6 +131,7 @@ Los pedidos de imágenes, listos para Stitch, están en [escenas-git.md](escenas
 | Qué | Cuándo |
 |---|---|
 | Imágenes: Colofón, la Polilla y el Nudo Ciego, logo, puntada y las 57 escenas | **hecho (2026-12-17)**: el curso ya se puede activar con el OK del docente |
-| Ítems con imagen, portal en Mis Crónicas, landing, afiche, alcance en PDF | fase 3 |
+| Ítems con imagen (los 10, en `cursos/git/items/`), el fondo de la Encuadernadora (`marca/mundo_colofon.webp`) y el medallón de Colofón | **hecho (2026-12-18)**, con Stitch |
+| Portal en Mis Crónicas, afiche, alcance en PDF | fase 3 |
 | ~~Súper test~~ | **hecho** (2026-12-16): los cinco alumnos terminan los 11 nodos y pasan los 9 controles. El simulador aprendió a pagar el abono de otro curso cuando el que se prueba viene incluido |
 | Su temporada en las Crónicas en Inglés | cuando le toque |

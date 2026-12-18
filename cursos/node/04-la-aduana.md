@@ -2986,6 +2986,7 @@ personajes: Nima, Nicanora, Doblefondo, Telma, Gheco
 criatura: goblin
 carta: Revisar una lista | body('cosas').isArray({ min: 1 }) · body('cosas.*.cantidad'): el * es «cada una»
 recompensa: xp 30, oro 20
+item: Valija de Cuatro Fondos
 ```
 
 #### Escena

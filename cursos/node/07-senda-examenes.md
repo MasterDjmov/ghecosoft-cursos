@@ -1990,6 +1990,7 @@ criatura: dragon
 carta: De memoria | buscar → compare → 401 → sign → { token }
 recompensa: xp 30, oro 20
 recompensa: xp 15, monedas 4
+item: Reloj de Arena de la Esfinge
 ```
 
 #### Escena

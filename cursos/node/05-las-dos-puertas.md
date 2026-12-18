@@ -4980,6 +4980,7 @@ personajes: Nima, El Falsario, Telma, Quién, Podés, Gheco
 criatura: goblin
 carta: La ruta completa | conPase, soloAdmin, reglas, revisar, trabajo · 401 → 403 → 400 → 201
 recompensa: xp 30, oro 20
+item: Pluma de Tinta Verde
 ```
 
 #### Escena

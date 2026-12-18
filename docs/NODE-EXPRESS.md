@@ -120,7 +120,7 @@ El docente dio el OK para arrancar (2026-12-16) y se tomaron las cuatro recomend
 - R01 usa `node:http`, **sin Express**: es como trabaja el capítulo 31, y al llegar a R02 se entiende qué le ahorra.
 - JavaScript **se recomienda y no se exige**: quien cursa Programación IV en la UTN puede entrar directo. Si preferís exigirlo, es un renglón (`requiere: javascript:…`) en `00-curso.md`.
 
-**Falta:** imágenes, héroe jugable, ítems y mapa (fase 5).
+**Falta:** nada de la fase 5 (hecha el 2026-12-18, ver § 10).
 
 ## 9. La fase 2, hecha (a probar)
 
@@ -174,5 +174,11 @@ El docente pidió terminar todo el texto de una vez (2026-12-16), porque lo nece
 
 **Falta:**
 - **«Para la compu»**: el `.zip` de cada ejercicio con el proyecto, el `.env.example` y el `.sql` de MySQL (es código, no texto).
-- **Fase 5**: imágenes (las 15 hojas, las 194 escenas, el logo y el fusible hechos el 2026-12-17; faltan los ítems, el fondo y el mapa), héroe jugable, ítems, mapa y su temporada en las Crónicas en Inglés.
+- **Fase 5**, hecha salvo su temporada en las Crónicas en Inglés: las 15 hojas, las 194 escenas, el logo y el fusible (2026-12-17); y el 2026-12-18, con Stitch:
+  - **Nima jugable**, etapa 2 (`protagonists.node`, slug `nima-central`, «Operadora de la Central»), con sus 6 aspectos: La Recién Bajada, Auriculares de Cobre, Silbato del Expreso, Llave del Archivo, Pase con Sello y La que Contesta (`public/img/protagonistas/nima-central/`).
+  - **La tienda**: el vagón comedor del Expreso, con Quirque (desde R02-N01): 13 ítems, 3 de taller y 4 recetas (`GameItems`, `config/game.php`).
+  - **Los premios de los 7 jefes** (`item:` en su última micro-misión): el Bracito del Contestador, el Silbato de Jefe de Andén, la Máscara de Papel, la Valija de Cuatro Fondos, la Pluma de Tinta Verde, la Guirnalda del Dragón y el Reloj de Arena de la Esfinge.
+  - Las imágenes de los 23 ítems, en `cursos/node/items/`.
+  - **Las expediciones** por 12 lugares de la Central (desde R01-N04, cuando Rulo dibuja el primer mapa), con el mapa en `img/mundos/central/mapa.webp`.
+  - El fondo de la Central (`marca/mundo_telma.webp`) y el medallón de Telma.
 - Nada más de texto: el súper test (`app:simulate-course node`, con el curso publicado en local) ya pasó: 5 alumnos, 41 nodos y los 9 controles bien.

@@ -7093,6 +7093,7 @@ personajes: Nima, Perpetua, Telma, Rulo, Lucio, El Falsario, Gheco
 criatura: goblin
 carta: Validar y todo o nada | Number.isInteger(cantidad) && cantidad > 0 · throw si no alcanza · beginTransaction, commit, rollback
 recompensa: xp 30, oro 20
+item: Máscara de Papel
 ```
 
 #### Escena

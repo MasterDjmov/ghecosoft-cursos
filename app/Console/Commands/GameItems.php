@@ -473,6 +473,30 @@ class GameItems extends Command
             ['code' => 'pulover-forrado', 'name' => 'Pulóver Forrado', 'kind' => 'armor', 'rarity' => 'rare', 'defense' => 5, 'dexterity' => 2, 'description' => 'El Pulóver de Red forrado con musgo de troll: ni el viento del mar lo atraviesa.'],
             ['code' => 'arpon-de-garras', 'name' => 'Arpón de Garras', 'kind' => 'weapon', 'rarity' => 'epic', 'attack' => 10, 'strength' => 4, 'description' => 'El Arpón de Nácar con garras de ogro en la punta y escamas de dragón en el mango.'],
         ],
+        // La Central (Node, D142, docs/historias/node.md): el vagón comedor del Expreso, con Quirque, desde R02-N01.
+        'node' => [
+            // Armas (Nima sigue siendo arquera)
+            ['code' => 'arco-de-cable', 'name' => 'Arco de Cable', 'kind' => 'weapon', 'rarity' => 'common', 'attack' => 2, 'price' => 120, 'min_level' => 1, 'droppable' => true, 'description' => 'Un caño de cobre doblado y un cable trenzado de cuerda. Lo armó Rulo con lo que sobraba del tablero.'],
+            ['code' => 'arco-de-palanca', 'name' => 'Arco de Palanca', 'kind' => 'weapon', 'rarity' => 'common', 'attack' => 3, 'dexterity' => 1, 'price' => 300, 'min_level' => 3, 'droppable' => true, 'description' => 'Con dos palancas del tablero en las puntas: cada flecha sale con su verbo.'],
+            ['code' => 'ballesta-del-expreso', 'name' => 'Ballesta del Expreso', 'kind' => 'weapon', 'rarity' => 'rare', 'attack' => 5, 'strength' => 2, 'price' => 900, 'min_level' => 6, 'droppable' => true, 'description' => 'Bronce del tren, remaches y una ruedita. Quirque dice que dispara siempre en el orden correcto.'],
+            ['code' => 'arco-del-archivo', 'name' => 'Arco del Archivo', 'kind' => 'weapon', 'rarity' => 'rare', 'attack' => 6, 'intelligence' => 2, 'price' => 1200, 'min_level' => 8, 'droppable' => true, 'description' => 'De hierro, con cajoncitos en el mango. Perpetua lo presta, pero anota quién se lo llevó.'],
+            ['code' => 'arco-de-ocho-cables', 'name' => 'Arco de Ocho Cables', 'kind' => 'weapon', 'rarity' => 'epic', 'attack' => 9, 'intelligence' => 4, 'droppable' => true, 'description' => 'Ocho cables de luz que se enroscan como los brazos de Telma: atiende varias flechas a la vez.'],
+            // Ropa
+            ['code' => 'campera-de-operadora', 'name' => 'Campera de Operadora', 'kind' => 'armor', 'rarity' => 'common', 'defense' => 2, 'price' => 100, 'min_level' => 1, 'droppable' => true, 'description' => 'Negra, de cuello alto y con ribetes amarillos que se ven en el pasillo más oscuro.'],
+            ['code' => 'chaleco-de-maquinista', 'name' => 'Chaleco de Maquinista', 'kind' => 'armor', 'rarity' => 'common', 'defense' => 3, 'dexterity' => 1, 'price' => 280, 'min_level' => 3, 'droppable' => true, 'description' => 'Azul como la gorra de Quirque, con botones de bronce y un bolsillo para el reloj.'],
+            ['code' => 'guardapolvo-de-archivista', 'name' => 'Guardapolvo de Archivista', 'kind' => 'armor', 'rarity' => 'rare', 'defense' => 5, 'luck' => 1, 'price' => 850, 'min_level' => 6, 'droppable' => true, 'description' => 'Gris hierro y largo, con los bolsillos llenos de fichas. Lo que entra en sus bolsillos, queda.'],
+            ['code' => 'tapado-de-la-aduana', 'name' => 'Tapado de la Aduana', 'kind' => 'armor', 'rarity' => 'epic', 'defense' => 9, 'intelligence' => 3, 'luck' => 1, 'droppable' => true, 'description' => 'Verde oscuro, con sellos de lacre cosidos como medallas. Nicanora lo huele y te deja pasar.'],
+            // Accesorios
+            ['code' => 'auriculares-de-cobre', 'name' => 'Auriculares de Cobre', 'kind' => 'accessory', 'rarity' => 'common', 'intelligence' => 1, 'luck' => 1, 'price' => 150, 'min_level' => 2, 'droppable' => true, 'description' => 'Como los de Telma, pero para una sola cabeza. Se oye hasta la línea muda.'],
+            ['code' => 'reloj-doble', 'name' => 'Reloj Doble', 'kind' => 'accessory', 'rarity' => 'rare', 'intelligence' => 2, 'price' => 900, 'min_level' => 7, 'droppable' => true, 'description' => 'Dos relojes en la misma cadena, como los de Quirque: uno marca cuándo llegó el pedido y el otro, cuándo se contestó.'],
+            ['code' => 'pase-de-tinta-verde', 'name' => 'Pase de Tinta Verde', 'kind' => 'accessory', 'rarity' => 'epic', 'intelligence' => 2, 'luck' => 3, 'droppable' => true, 'description' => 'Un pase con sello verde, como el de Anselmo: se lee, pero no se cambia.'],
+            // Pociones
+            ['code' => 'pan-con-miel', 'name' => 'Pan con Miel', 'kind' => 'potion', 'rarity' => 'common', 'heal' => 40, 'price' => 30, 'min_level' => 1, 'description' => 'Lo que Telma sube a comer cuando la Central queda tranquila. Quirque lo corta en rodajas gruesas.'],
+            // Solo se fabrican en el taller (D93)
+            ['code' => 'arco-de-cable-dentado', 'name' => 'Arco de Cable Dentado', 'kind' => 'weapon', 'rarity' => 'rare', 'attack' => 5, 'intelligence' => 2, 'description' => 'El Arco de Cable con dientes de goblin en las puntas y huesos atados en el mango.'],
+            ['code' => 'chaleco-forrado', 'name' => 'Chaleco Forrado', 'kind' => 'armor', 'rarity' => 'rare', 'defense' => 5, 'dexterity' => 2, 'description' => 'El Chaleco de Maquinista forrado con musgo de troll: ni la corriente del andén lo atraviesa.'],
+            ['code' => 'ballesta-de-garras', 'name' => 'Ballesta de Garras', 'kind' => 'weapon', 'rarity' => 'epic', 'attack' => 10, 'strength' => 4, 'description' => 'La Ballesta del Expreso con garras de ogro en las puntas y escamas de dragón en el mango.'],
+        ],
         null => [
             ['code' => 'pocion-grande', 'name' => 'Poción Grande', 'kind' => 'potion', 'rarity' => 'rare', 'heal' => 90, 'price' => 80, 'min_level' => 6, 'description' => 'Sirve en cualquier mundo.'],
             ['code' => Item::RESPEC, 'name' => 'Pergamino del Reinicio', 'kind' => 'special', 'rarity' => 'epic', 'price' => 1500, 'min_level' => 5, 'description' => 'Al usarlo sobre un héroe, deja reacomodar sus puntos del principio una vez.'],
@@ -880,6 +904,30 @@ class GameItems extends Command
         'git-sello-del-faro' => 'Un sello de mano con mango de madera y la base de bronce tallada con un faro y sus rayos de luz.',
         'git-pluma-de-paloma' => 'Una pluma gris perla de paloma, un poco despeinada, atada con una cinta de cartero roja.',
         'git-senalador-del-nudo' => 'Un señalador de libro tejido con cordones de barco de cuatro colores, terminado en un nudo prolijo y un fleco.',
+        // Node: la Central (D142), la tienda de Quirque y los premios de los jefes
+        'arco-de-cable' => 'Un arco corto hecho con un caño de cobre doblado y una cuerda de cable trenzado, con una lucecita ámbar en el medio.',
+        'arco-de-palanca' => 'Un arco de madera oscura con dos palancas de tablero de bronce en las puntas, con perillas rojas.',
+        'ballesta-del-expreso' => 'Una ballesta de bronce pulido con remaches y una ruedita de tren, que echa un poquito de vapor (rara).',
+        'arco-del-archivo' => 'Un arco de hierro con cajoncitos de archivo en el mango y una cuerda de cobre brillante (raro).',
+        'arco-de-ocho-cables' => 'Un arco dorado con ocho cables de luz que se enroscan como brazos de pulpo alrededor (épico).',
+        'campera-de-operadora' => 'Una campera negra de cuello alto, cerrada, con ribetes amarillos que brillan, doblada y prolija.',
+        'chaleco-de-maquinista' => 'Un chaleco azul de maquinista de tren, abotonado, con botones de bronce y un bolsillo para el reloj.',
+        'guardapolvo-de-archivista' => 'Un guardapolvo largo gris hierro, cerrado, con bolsillos llenos de fichas y un lápiz (raro).',
+        'tapado-de-la-aduana' => 'Un tapado largo verde oscuro, cerrado hasta el cuello, con sellos de lacre cosidos como medallas (épico).',
+        'auriculares-de-cobre' => 'Unos auriculares de operadora de cobre con un micrófono chiquito y un cable enrulado.',
+        'reloj-doble' => 'Dos relojes de bolsillo de bronce unidos por la misma cadena, con agujas de luz cian (raro).',
+        'pase-de-tinta-verde' => 'Una tarjeta de pase de papel grueso con un sello de lacre verde brillante y una cinta para colgar (épico).',
+        'pan-con-miel' => 'Una rodaja gruesa de pan casero con miel dorada que chorrea, sobre una servilleta a cuadros.',
+        'arco-de-cable-dentado' => 'El arco de caño de cobre con dientes de goblin en las puntas y huesitos atados al mango (raro).',
+        'chaleco-forrado' => 'El chaleco azul de maquinista forrado con musgo verde por dentro, abrigado (raro).',
+        'ballesta-de-garras' => 'La ballesta de bronce con garras de ogro en las puntas y escamas de dragón en el mango (épica).',
+        'node-bracito-del-contestador' => 'Un bracito mecánico chiquito de lata, con tres lucecitas de colores (verde, ámbar y roja) en la muñeca.',
+        'node-silbato-de-jefe-de-anden' => 'Un silbato grande de bronce con un cordón rojo, un poco abollado.',
+        'node-mascara-de-papel' => 'Una máscara lisa de papel gris doblado, con una sonrisa simple y una mancha de tinta violeta en el borde (no da miedo).',
+        'node-valija-de-cuatro-fondos' => 'Una valija chiquita de cuero marrón abierta que muestra cuatro fondos uno debajo del otro, como cajoncitos.',
+        'node-pluma-de-tinta-verde' => 'Una pluma de escribir de copista con la punta mojada en tinta verde que brilla, al lado de un tintero.',
+        'node-guirnalda-del-dragon' => 'Una guirnalda de lamparitas de colores enroscada, con una escama de dragón dorada colgando en el medio.',
+        'node-reloj-de-arena-de-la-esfinge' => 'Un reloj de arena de bronce con arena dorada, con dos patitas de esfinge en la base.',
         // Comunes (sirven en cualquier mundo)
         'pocion-grande' => 'Un frasco grande de vidrio facetado con líquido rojo y dorado luminoso, tapón lacrado.',
         Item::RESPEC => 'Un pergamino enrollado con sello de cera dorado, del que salen flechas de luz que vuelven al centro.',

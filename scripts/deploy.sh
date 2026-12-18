@@ -5,7 +5,7 @@
 # así que se compilan acá y se sube public/build/ por SSH.
 #
 #   scripts/deploy.sh            # código + assets + migraciones (+ public/toolchains si cambió)
-#   scripts/deploy.sh --cursos   # además reimporta cursos/python, cursos/c, cursos/cpp, cursos/java, cursos/php, cursos/html, las Crónicas en Inglés (cursos/ingles-primaria, cursos/ingles-secundaria) Ensamblador (cursos/ensamblador), C# (cursos/csharp), JavaScript (cursos/javascript) TypeScript (cursos/typescript), Videojuegos (cursos/videojuegos), React (cursos/react) React Native (cursos/react-native, Próximamente), Git (cursos/git, Próximamente) y Node y Express (cursos/node, Próximamente)
+#   scripts/deploy.sh --cursos   # además reimporta cursos/python, cursos/c, cursos/cpp, cursos/java, cursos/php, cursos/html, las Crónicas en Inglés (cursos/ingles-primaria, cursos/ingles-secundaria) Ensamblador (cursos/ensamblador), C# (cursos/csharp), JavaScript (cursos/javascript) TypeScript (cursos/typescript), Videojuegos (cursos/videojuegos), React (cursos/react) React Native (cursos/react-native), Git (cursos/git, Próximamente) y Node y Express (cursos/node, Próximamente)
 #
 # El orden importa para que nadie vea un error mientras sube:
 #   1. public/build y public/toolchains primero, sin borrar los archivos de la versión anterior (Vite les pone

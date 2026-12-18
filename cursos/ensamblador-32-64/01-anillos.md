@@ -11584,3 +11584,4862 @@ Nova se gana el **Sello del Troll de la Pila Torcida**.
 #### Imagen
 - La cima de la torre de cristal, otra vez derecha, con una puerta de luz abierta de par en par; el troll se deshace en piedritas brillantes.
 - Nova de Cobre con el guantelete en alto; Sinapsis y Gheco celebran a su lado.
+
+## R01-N14 · Macros y plataforma: un fuente, dos sistemas
+
+```meta
+tipo: tema
+criatura: slime
+padre: R01-N13
+precio: 0
+temas: prog.modulos
+usa: prog.funciones, prog.bucles, prog.condicionales, maq.pila, maq.convenciones, prog.salida
+```
+
+### Crónica
+
+Hasta ahora Nova escribía cada hechizo dos veces: uno para la orilla de Linux y otro para la de Windows. Le duelen los dedos de cobre.
+
+—Es mucho trabajo y te vas a equivocar —dice Sinapsis—. Escribí el hechizo **una** vez, y armá dos traductores chiquitos: uno por reino. Eso es una **capa de plataforma**.
+
+### Objetivos
+
+Escribir tus propias **macros** (`macro`, `local`, `repeat` e `if`), saber cuándo conviene una macro y cuándo
+una rutina, y usar una **capa de plataforma**: dos archivos chicos, uno por sistema, que permiten escribir el
+programa **una sola vez** y ensamblarlo para Linux o para Windows.
+
+### Antes de empezar
+
+- Las rutinas, la pila y qué registros hay que cuidar (los nodos de la pila y de las convenciones).
+- Las macros que ya usaste sin escribirlas: `invoke`, `proc`, `stdcall` y `ccall`.
+- El grimorio de Nova (`imprimir_cadena`, `imprimir_dec`…).
+
+### Explicación
+
+#### Requisitos: fasm2 en tu compu
+Acá en el tablero no hay que instalar nada. Pero si practicás en tu compu, **desde este nodo hace falta fasm2**: las macros que vamos a escribir **no andan en fasm 1.73**, que es el que instalaste en la Clase 0. Los dos pueden convivir.
+
+En <https://flatassembler.net/download.php>, buscá **flat assembler 2** y bajá `fasm2.zip` (el mismo archivo sirve para los dos sistemas).
+
+**En Windows:**
+1. Descomprimilo en `C:\fasm2`. Adentro tiene que quedar `C:\fasm2\fasm2.cmd` y la carpeta `C:\fasm2\include`.
+2. Sumalo al PATH, en una consola: `setx PATH "%PATH%;C:\fasm2"`. Cerrala y abrí otra.
+3. **Para comprobar que quedó:** escribí `fasm2` y Enter. Tiene que aparecer `flat assembler  version g…` (la **g** es la del motor nuevo).
+
+**En Linux:**
+```bash
+mkdir -p ~/fasm2 && unzip fasm2.zip -d ~/fasm2
+chmod +x ~/fasm2/fasm2 ~/fasm2/fasmg.x64
+sudo ln -s ~/fasm2/fasm2 /usr/local/bin/fasm2
+fasm2          # para comprobar que quedó: flat assembler  version g…
+```
+(`ln -s` crea un **enlace**: un acceso directo, para poder escribir `fasm2` desde cualquier carpeta.)
+
+Se usa igual que fasm: `fasm2 programa.asm programa` en Linux y `fasm2 programa.asm programa.exe` en Windows.
+
+#### Del 8086 a acá
+| | En el 8086 (emu8086, MASM) | fasm 1.73 | **fasm2** (el del tablero) |
+|---|---|---|---|
+| Definir una macro | `nombre MACRO a, b` … `ENDM` | `macro nombre a, b { … }` | `macro nombre a, b` … `end macro` |
+| Etiquetas propias | `LOCAL x` | `local x` | `local x` |
+| Repetir al ensamblar | `REPT n` … `ENDM` | `repeat n` … `end repeat` | `repeat n, i:1` … `end repeat` |
+| Elegir al ensamblar | `IF` … `ENDIF` | `if` … `end if` | `if` … `end if` |
+
+Si copiás una macro de internet, fijate para cuál es: con llaves `{ }` es de fasm 1.73; con `end macro`, de fasm2.
+
+#### Qué es una macro
+Una **macro** es un **molde de texto** con nombre. Cada vez que la usás, fasm **copia** su contenido en ese lugar y cambia los parámetros por lo que le pasaste:
+```asm
+macro triplicar registro
+        imul    registro, registro, 3
+end macro
+
+        triplicar eax           ; fasm escribe: imul eax, eax, 3
+        triplicar ebx           ; fasm escribe: imul ebx, ebx, 3
+```
+No es una rutina: no hay `call` ni `ret`, y nada pasa por la pila. La CPU nunca se entera de que hubo una macro.
+
+| | Macro | Rutina |
+|---|---|---|
+| Cómo se usa | se **copia** en cada uso | se **llama** con `call` |
+| Tamaño | crece con cada uso | el código está una sola vez |
+| Los datos | texto que fasm cambia **al ensamblar** | valores que llegan **al ejecutar** |
+| Qué puede hacer de más | escribir datos, elegir órdenes, repetir | — |
+
+Lo habitual es combinarlas: la macro arma lo que cambia en cada uso y llama a una rutina que hace el trabajo.
+
+#### `local`: etiquetas propias en cada copia
+Si la macro tiene una etiqueta adentro, la segunda vez que la usás fasm la encuentra **repetida** y protesta. Con **`local`**, cada copia recibe sus propias etiquetas. Así es `escribir`, la macro que más vas a usar:
+```asm
+macro escribir texto
+        local cadena, despues
+        jmp     despues                 ; saltar por encima del texto
+cadena  db texto, 0                     ; el texto queda en medio del código
+despues:
+        push    esi                     ; cuidar ESI: quien la usa no sabe que se toca
+        mov     esi, cadena
+        call    imprimir_cadena
+        pop     esi
+end macro
+```
+Con eso, `escribir 'Hola'` muestra un texto sin declararlo en los datos.
+
+#### Al ensamblar y al ejecutar
+Hay dos momentos muy distintos:
+1. **Al ensamblar**, trabaja **fasm**: copia las macros, hace las cuentas con constantes y escribe el ejecutable.
+2. **Al ejecutar**, trabaja **la CPU**: recién ahí existen `EAX`, la pila y la memoria.
+
+`repeat` e `if` son **directivas** (órdenes para fasm, no para la CPU):
+```asm
+cuadrados:
+repeat 10, i:1          ; i va de 1 a 10
+        dd i * i        ; fasm escribe 1, 4, 9, … 100
+end repeat
+```
+La tabla ya está calculada **adentro del ejecutable**: la CPU no hace ninguna multiplicación.
+```asm
+if ES_WINDOWS
+        escribir_linea 'Estoy en Windows'
+else
+        escribir_linea 'Estoy en Linux'
+end if
+```
+Solo **una** de las dos ramas llega al ejecutable. No hay `cmp` ni saltos: la otra nunca existió.
+
+Y dos formas de poner nombre a algo: `ES_WINDOWS = 1` es una **constante** (un número); `SISTEMA equ 'Linux'` es un **reemplazo de texto** (donde dice `SISTEMA`, fasm pone `'Linux'`).
+
+#### La capa de plataforma
+Todo lo que **cambia** entre los sistemas va en dos archivos chicos, y el programa usa solo lo que **no cambia**:
+
+| | `plataforma/linux32.inc` | `plataforma/windows32.inc` |
+|---|---|---|
+| Formato | `format ELF executable 3` | `format PE console 4.0` |
+| `SISTEMA` | `'Linux'` | `'Windows'` |
+| `ES_LINUX` / `ES_WINDOWS` | 1 / 0 | 0 / 1 |
+| `seccion_codigo` | `segment readable executable` | `section '.text' code readable executable` |
+| `seccion_datos` | `segment readable writeable` | `section '.data' data readable writeable` |
+| El grimorio | el de `int 0x80` | el de KERNEL32 |
+
+Los dos traen además las mismas macros, que están en `comun.inc`:
+
+| Macro | Qué hace |
+|---|---|
+| `escribir 'texto'` | muestra un texto |
+| `escribir_linea 'texto'` | muestra un texto y baja de renglón |
+| `mostrar_valor 'Vida: ', valor` | muestra el texto, el número (con su signo) y baja de renglón |
+| `terminar codigo` | termina el programa con ese código de salida |
+
+Un programa con plataforma queda así, y **cambiando la primera línea** es de Linux o de Windows:
+```asm
+include 'plataforma/linux32.inc'        ; o 'plataforma/windows32.inc'
+
+seccion_codigo
+inicio:
+        escribir_linea 'Hola desde cualquier orilla'
+        terminar 0
+```
+¿Por qué se puede incluir el grimorio **antes** del programa? Porque el programa empieza donde dice `entry inicio` (lo pone la plataforma), no en la primera línea.
+
+Es lo mismo que hacen los programas grandes (los juegos, los navegadores): una capa delgada por sistema y todo lo demás compartido.
+
+### Código de ejemplo
+
+```asm
+; Un fuente, dos sistemas. Cambia linux32 por windows32 en la primera linea y volve a ejecutar.
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        escribir_linea '== Un fuente, dos sistemas =='
+
+        ; [1] SISTEMA lo define la plataforma: el mismo codigo dice cosas distintas
+        escribir 'Este programa fue ensamblado para: '
+        escribir SISTEMA
+        call    nueva_linea
+
+        ; [2] una tabla que calculo FASM al ensamblar (repeat), no la CPU al ejecutar
+        escribir 'Cuadrados calculados por fasm al ensamblar:'
+        xor     ebx, ebx
+mostrar_cuadrados:
+        escribir ' '
+        mov     eax, [cuadrados + ebx*4]
+        call    imprimir_dec
+        inc     ebx
+        cmp     ebx, 10
+        jb      mostrar_cuadrados
+        call    nueva_linea
+
+        ; [3] una macro con datos: mostrar_valor 'texto', valor
+        mov     ecx, 17
+        mostrar_valor 'Ataque de Nova: ', 42
+        mostrar_valor 'Escudo de Nova: ', ecx
+
+        ; [4] if: elegir que se ensambla segun el sistema
+if ES_WINDOWS
+        escribir_linea 'En Windows el fin de renglon son dos bytes: 13 y 10.'
+else
+        escribir_linea 'En Linux el fin de renglon es un byte: 10.'
+end if
+
+        terminar 0
+
+seccion_datos
+cuadrados:
+repeat 10, i:1                          ; i va de 1 a 10...
+        dd i * i                        ; ...y fasm escribe 1, 4, 9, ... 100
+end repeat
+```
+
+### Salida esperada
+
+```
+== Un fuente, dos sistemas ==
+Este programa fue ensamblado para: Linux
+Cuadrados calculados por fasm al ensamblar: 1 4 9 16 25 36 49 64 81 100
+Ataque de Nova: 42
+Escudo de Nova: 17
+En Linux el fin de renglon es un byte: 10.
+```
+
+### ¿Para qué sirve?
+
+- Las macros de fasm son el `#define` de C, pero más potentes: `repeat` e `if` se parecen a las plantillas y al `constexpr` de C++ (cuentas que hace el compilador).
+- `#ifdef _WIN32 … #else … #endif` en C es exactamente el `if ES_WINDOWS` de la plataforma.
+- En Python, `sys.platform` se pregunta **al ejecutar**; acá se decide **al ensamblar**, y el ejecutable de cada sistema ni siquiera contiene el código del otro.
+
+### Errores habituales
+
+**Slime: la macro sin `local`, usada dos veces:**
+```
+Error: definition of 'salto' in conflict with already defined symbol.
+```
+**Slime: una macro de fasm 1.73 (con llaves) en fasm2:**
+```
+Error: missing end directive.
+```
+**Ogro: confundir el `if` de fasm con una decisión del programa.** `if eax = 0` no pregunta cuánto vale `EAX`: cuando fasm ensambla, `EAX` todavía no existe. fasm2 lo frena:
+```
+Error: values not comparable.
+```
+Para decidir al ejecutar van `cmp` y un salto.
+
+**Ogro: la macro que pisa registros.** Si la macro usa `EAX` por dentro sin guardarlo, rompe el código de quien la usa, que no ve esas órdenes porque están escondidas.
+
+**Esqueleto: `file not found`.** En tu compu, los `include` se buscan **desde la carpeta del archivo que los incluye**: si movés el `.asm`, se pierde el camino.
+
+### Prueba del sello
+
+- ¿Qué diferencia hay entre una macro y una rutina? ¿Cuándo conviene cada una?
+- ¿Para qué sirve `local` adentro de una macro?
+- ¿Quién hace las cuentas de un `repeat`: fasm o la CPU?
+- ¿Qué diferencia hay entre el `if` de fasm y un `cmp` con un salto?
+- ¿Qué va en la capa de plataforma y qué va en el programa?
+
+### Micro-misión R01-N14-P1 · El primer molde
+
+```meta
+lugar: El taller de los moldes
+personajes: Nova, Sinapsis
+carta: macro | macro nombre parámetro … end macro · fasm copia su contenido en cada uso · no hay call ni ret
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+En un taller de la Constelación hay estantes llenos de moldes. Sinapsis baja uno vacío. —Se llena una vez —dice— y después se estampa todas las veces que quieras.
+
+#### Gheco sugiere
+Una **macro** es un molde de texto con nombre. Se escribe entre `macro` y `end macro`, y lo que va al lado del nombre es el **parámetro**: una palabra que fasm cambia por lo que le pases.
+
+```asm
+macro poner_cinco registro
+        mov     registro, 5
+end macro
+
+        poner_cinco ecx         ; fasm escribe: mov ecx, 5
+```
+**`imul registro, registro, 3`** multiplica por 3 y deja el resultado en el mismo registro.
+
+#### Desafío
+Completá la macro `triplicar` para que multiplique por 3 el registro que le pasen: EAX = 21 y EBX = 30.
+
+#### Pasos
+1. Buscá la línea `imul    ___, ___, 3`, adentro de la macro.
+2. Cambiá los dos `___` por `registro`, el nombre del parámetro.
+3. Tocá **Ejecutar**: EAX = 21 y EBX = 30.
+4. Con **Paso a paso** vas a ver que la CPU ejecuta dos `imul`: la macro se copió dos veces.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+; triplicar registro -> registro = registro * 3
+macro triplicar registro
+        imul    ___, ___, 3
+end macro
+
+segment readable executable
+inicio:
+        mov     eax, 7
+        mov     ebx, 10
+        triplicar eax
+        triplicar ebx
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Estado esperado
+```
+EAX = 21
+EBX = 30
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+; triplicar registro -> registro = registro * 3
+macro triplicar registro
+        imul    registro, registro, 3
+end macro
+
+segment readable executable
+inicio:
+        mov     eax, 7
+        mov     ebx, 10
+        triplicar eax
+        triplicar ebx
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Al superarla
+—Un molde, dos estampas —dice Nova, mirando las dos luces.
+
+—Y la CPU nunca vio el molde —dice Sinapsis—. Solo vio las estampas.
+
+#### Imagen
+- Un taller luminoso con estantes llenos de moldes de cobre; uno estampa dos placas de luz iguales, una con 21 y otra con 30.
+- Nova de Cobre presiona el molde con el guantelete; Sinapsis flota a su lado.
+
+### Micro-misión R01-N14-P2 · El molde del cambalache
+
+```meta
+lugar: El taller de los moldes
+personajes: Nova, Gheco
+carta: macro con dos parámetros | macro intercambiar a, b · push a · mov a, b · pop b · la pila guarda el valor viejo
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Dos cajas llegaron con las etiquetas cambiadas. Nova podría arreglarlas a mano, pero mañana van a llegar cien más.
+
+#### Gheco sugiere
+Una macro puede tener **varios parámetros**, separados por comas. Esta intercambia dos registros usando la pila como mesa de apoyo:
+1. `push a` guarda el valor de `a` en la pila;
+2. `mov a, b` copia `b` en `a`;
+3. `pop b` saca de la pila el valor **viejo** de `a` y lo deja en `b`.
+
+(`xchg` hace lo mismo en una orden; acá practicamos el molde.)
+
+#### Desafío
+Completá la última orden de `intercambiar` para que EAX quede en 25 y EBX en 10.
+
+#### Pasos
+1. Buscá `pop     ___`, adentro de la macro.
+2. Cambiá `___` por `b`.
+3. Tocá **Ejecutar**: EAX = 25 y EBX = 10.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+; intercambiar a, b -> cada uno queda con el valor del otro
+macro intercambiar a, b
+        push    a                       ; guardar a
+        mov     a, b                    ; a = b
+        pop     ___                       ; b = el a de antes
+end macro
+
+segment readable executable
+inicio:
+        mov     eax, 10
+        mov     ebx, 25
+        intercambiar eax, ebx
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Estado esperado
+```
+EAX = 25
+EBX = 10
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+; intercambiar a, b -> cada uno queda con el valor del otro
+macro intercambiar a, b
+        push    a                       ; guardar a
+        mov     a, b                    ; a = b
+        pop     b                       ; b = el a de antes
+end macro
+
+segment readable executable
+inicio:
+        mov     eax, 10
+        mov     ebx, 25
+        intercambiar eax, ebx
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Al superarla
+—Tres órdenes adentro, un solo nombre afuera —dice Gheco—. En C++ se llama `std::swap`, y es casi igual de corta.
+
+#### Imagen
+- Dos cajas de luz con los números 10 y 25 que cruzan de lugar por encima de una bandeja.
+- Nova de Cobre sostiene el molde; Gheco acomoda las etiquetas.
+
+### Micro-misión R01-N14-P3 · La etiqueta repetida
+
+```meta
+lugar: El taller de los moldes
+personajes: Nova, Sinapsis
+criatura: slime
+carta: local | etiquetas propias en cada copia de la macro · sin local, el segundo uso da «in conflict with already defined symbol»
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El molde anduvo perfecto la primera vez. La segunda, una baba verde salió del estante: había dos placas con **el mismo nombre**.
+
+#### Gheco sugiere
+Esta macro convierte un número negativo en positivo. Con **`jns`** (*jump if not sign*: salta si no es negativo) saltea el cambio de signo cuando no hace falta, y para eso tiene una etiqueta adentro: `listo`. Como fasm **copia** todo, el segundo uso define `listo` **otra vez**, y dos etiquetas no pueden llamarse igual.
+
+La solución es **`local listo`**, en el primer renglón de la macro: le pide a fasm que cada copia tenga su propia `listo`.
+
+#### Desafío
+Agregá la línea `local listo` en la macro para que se pueda usar dos veces: EAX = 8 y EBX = 15.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé el error: `listo` ya está definido.
+2. Debajo de `macro positivo registro`, agregá una línea con `local listo`.
+3. Tocá **Ejecutar**: EAX = 8 y EBX = 15.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+; positivo registro -> si era negativo, le cambia el signo
+macro positivo registro
+        test    registro, registro
+        jns     listo                   ; ya era positivo
+        neg     registro
+listo:
+end macro
+
+segment readable executable
+inicio:
+        mov     eax, -8
+        mov     ebx, 15
+        positivo eax
+        positivo ebx
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Estado esperado
+```
+EAX = 8
+EBX = 15
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+; positivo registro -> si era negativo, le cambia el signo
+macro positivo registro
+        local listo
+        test    registro, registro
+        jns     listo                   ; ya era positivo
+        neg     registro
+listo:
+end macro
+
+segment readable executable
+inicio:
+        mov     eax, -8
+        mov     ebx, 15
+        positivo eax
+        positivo ebx
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Al superarla
+La baba se seca y se cae del estante. —Cada copia con sus etiquetas —dice Sinapsis—. Si la macro tiene una etiqueta adentro, `local` va siempre.
+
+#### Imagen
+- Un estante de moldes del que chorrea una baba verde luminosa; dos placas con el mismo nombre se separan con colores distintos.
+- Nova de Cobre escribe en un molde; Sinapsis ilumina la etiqueta repetida.
+
+### Micro-misión R01-N14-P4 · La tabla que se calcula sola
+
+```meta
+lugar: El taller de los moldes
+personajes: Nova, Gheco
+carta: repeat | repeat 11, i:0 … end repeat · fasm copia 11 veces con i = 0, 1 … 10 · dd 1 shl i = 2 elevado a la i
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El Gremio pide la tabla de las potencias de 2 grabada en una placa. —¿La calculo cuando arranque el programa? —pregunta Nova. —¿Para qué, si ya se sabe cuánto da? —dice Gheco.
+
+#### Gheco sugiere
+**`repeat 11, i:0`** le dice a **fasm** que copie 11 veces lo que hay hasta `end repeat`, con `i` valiendo 0, 1, 2… 10. Es un bucle que corre **al ensamblar**: la CPU no da ninguna vuelta por él.
+
+**`shl`** (*shift left*, correr a la izquierda) ya la conocés como orden; en una cuenta de fasm es un operador. Correr el 1 `i` lugares es 2 elevado a la `i`: `1 shl 3` es 8.
+
+#### Desafío
+Completá la cuenta para que la tabla tenga las potencias de 2, de 1 a 1024.
+
+#### Pasos
+1. Buscá la línea `dd ___`, adentro del `repeat`.
+2. Cambiá `___` por `1 shl i`.
+3. Tocá **Ejecutar**.
+4. Mirá la pestaña **Memoria**: `potencias` ya está completa antes de la primera orden.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_titulo
+        call    imprimir_cadena
+        xor     ebx, ebx
+mostrar:
+        mov     esi, t_espacio
+        call    imprimir_cadena
+        mov     eax, [potencias + ebx*4]
+        call    imprimir_dec
+        inc     ebx
+        cmp     ebx, CANTIDAD
+        jb      mostrar
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+t_titulo    db 'Potencias de 2:', 0
+t_espacio   db ' ', 0
+potencias:
+repeat 11, i:0                          ; i = 0, 1, ... 10
+        dd ___
+end repeat
+CANTIDAD    = ($ - potencias) / 4
+
+include 'grimorio/linux32.inc' 
+```
+
+#### Salida esperada
+```
+Potencias de 2: 1 2 4 8 16 32 64 128 256 512 1024
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     esi, t_titulo
+        call    imprimir_cadena
+        xor     ebx, ebx
+mostrar:
+        mov     esi, t_espacio
+        call    imprimir_cadena
+        mov     eax, [potencias + ebx*4]
+        call    imprimir_dec
+        inc     ebx
+        cmp     ebx, CANTIDAD
+        jb      mostrar
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+t_titulo    db 'Potencias de 2:', 0
+t_espacio   db ' ', 0
+potencias:
+repeat 11, i:0                          ; i = 0, 1, ... 10
+        dd 1 shl i
+end repeat
+CANTIDAD    = ($ - potencias) / 4
+
+include 'grimorio/linux32.inc' 
+```
+
+#### Al superarla
+La placa sale grabada y todavía tibia. —Once números y ninguna cuenta al arrancar —dice Gheco—. Los juegos hacen lo mismo con los senos y los cosenos: tablas listas de antemano.
+
+#### Imagen
+- Una placa de cobre recién grabada con las potencias de 2, de 1 a 1024, saliendo de una prensa de luz.
+- Nova de Cobre la levanta con el guantelete; Gheco, sobre la prensa.
+
+### Micro-misión R01-N14-P5 · El renglón que nunca existió
+
+```meta
+lugar: El taller de los moldes
+personajes: Nova, Sinapsis
+carta: if de fasm | if DEPURAR … end if · con DEPURAR = 0, esas órdenes ni llegan al ejecutable · se decide al ensamblar
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Para encontrar un error, Nova llenó su programa de carteles. Ahora anda, y el Gremio no quiere ver los carteles. Pero si mañana falla, los va a necesitar.
+
+#### Gheco sugiere
+**`if … end if`** (sin `cmp`, sin saltos) es una pregunta para **fasm**. Si la condición da 0, fasm **saltea** esos renglones: no ocupan lugar en el ejecutable, no existen. Se llama **compilación condicional**.
+
+`DEPURAR` es una constante: con `DEPURAR = 1` aparecen los carteles (*depurar* es buscar errores) y con `DEPURAR = 0` desaparecen, sin borrar nada.
+
+#### Desafío
+El cartel de depuración tiene que salir solo si `DEPURAR` vale 1. Encerralo entre `if DEPURAR` y `end if`.
+
+#### Pasos
+1. Tocá **Ejecutar**: con `DEPURAR = 0`, el cartel sale igual.
+2. Arriba de la línea `mov     esi, t_cartel`, agregá `if DEPURAR`.
+3. Debajo del `call nueva_linea` que está justo después, agregá `end if`.
+4. Tocá **Ejecutar**: queda solo la respuesta.
+5. Probá con `DEPURAR = 1` y volvé a dejarlo en 0.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+DEPURAR = 0                             ; 1 = con carteles, 0 = sin carteles
+
+segment readable executable
+inicio:
+        mov     eax, 6
+        imul    eax, eax, 7
+
+        mov     esi, t_cartel
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+
+        mov     esi, t_respuesta
+        call    imprimir_cadena
+        call    imprimir_dec
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+t_cartel    db '[depuracion] EAX = ', 0
+t_respuesta db 'La respuesta es ', 0
+
+include 'grimorio/linux32.inc' 
+```
+
+#### Salida esperada
+```
+La respuesta es 42
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+DEPURAR = 0                             ; 1 = con carteles, 0 = sin carteles
+
+segment readable executable
+inicio:
+        mov     eax, 6
+        imul    eax, eax, 7
+
+if DEPURAR
+        mov     esi, t_cartel
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+end if
+
+        mov     esi, t_respuesta
+        call    imprimir_cadena
+        call    imprimir_dec
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+t_cartel    db '[depuracion] EAX = ', 0
+t_respuesta db 'La respuesta es ', 0
+
+include 'grimorio/linux32.inc' 
+```
+
+#### Al superarla
+—No está escondido —dice Sinapsis—. **No está.** El ejecutable pesa menos.
+
+Así se arman las versiones *Debug* y *Release* de los programas grandes: el mismo código, con y sin carteles.
+
+#### Imagen
+- Unos carteles de luz con flechas que se desvanecen en el aire, y detrás queda una sola placa con el número 42.
+- Nova de Cobre baja una palanca chiquita; Sinapsis asiente.
+
+### Micro-misión R01-N14-P6 · La pregunta a destiempo
+
+```meta
+lugar: El taller de los moldes
+personajes: Nova, Sinapsis
+criatura: ogre
+carta: al ensamblar y al ejecutar | if de fasm: solo constantes · un registro se pregunta con cmp y un salto, cuando el programa corre
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Un ogro se sienta en la puerta del taller y pregunta cuánto vale EAX. Nadie le contesta: el programa todavía no arrancó.
+
+#### Gheco sugiere
+`if eax = 0` le pregunta a **fasm** por un registro. Pero fasm trabaja **antes** de que el programa corra, y en ese momento `EAX` no vale nada. Por eso avisa: *values not comparable* («no se pueden comparar»).
+
+Para preguntar **cuando el programa corre** va lo de siempre: `cmp` y un salto al final si la respuesta es que no.
+
+```asm
+        cmp     eax, 0
+        jne     no_es_cero      ; si NO es cero, se saltea
+        ...
+no_es_cero:
+```
+
+#### Desafío
+Cambiá el `if` de fasm por un `cmp` y un `jne` para que EBX quede en 1 cuando EAX vale 0.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé el mensaje.
+2. Cambiá `if eax = 0` por dos líneas: `cmp     eax, 0` y `jne     no_es_cero`.
+3. Cambiá `end if` por la etiqueta `no_es_cero:`.
+4. Tocá **Ejecutar**: EBX = 1.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     ebx, 9
+        mov     eax, 12
+        sub     eax, 12                 ; EAX = 0
+
+if eax = 0
+        mov     ebx, 1                  ; solo si EAX es cero
+end if
+
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Estado esperado
+```
+EBX = 1
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     ebx, 9
+        mov     eax, 12
+        sub     eax, 12                 ; EAX = 0
+
+        cmp     eax, 0
+        jne     no_es_cero
+        mov     ebx, 1                  ; solo si EAX es cero
+no_es_cero:
+
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Al superarla
+El ogro se levanta, conforme: le contestaron cuando correspondía.
+
+—`if`, para lo que se sabe de antemano —repasa Nova—. `cmp`, para lo que recién se sabe al correr.
+
+#### Imagen
+- Un ogro de piedra sentado frente a la puerta de un taller, con un signo de pregunta de luz; dos relojes marcan momentos distintos.
+- Nova de Cobre le muestra el segundo reloj; Sinapsis flota arriba.
+
+### Micro-misión R01-N14-P7 · La macro que ensucia
+
+```meta
+lugar: El taller de los moldes
+personajes: Nova, Gheco
+criatura: ogre
+carta: macros que cuidan | si la macro usa un registro por dentro: push al empezar, pop al terminar · quien la usa no ve esas órdenes
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+La vida de Nova era 80. Mostró un cartel y ahora vale cualquier cosa. —Yo no toqué EAX —dice Nova. —Vos no —dice Gheco—. El molde sí.
+
+#### Gheco sugiere
+La macro `mostrar` pone el número en `EAX` para llamar a `imprimir_dec`. Quien la usa **no ve** ese `mov eax`, porque está escondido adentro del molde, y pierde lo que tenía en `EAX`.
+
+La regla es la misma que en las rutinas: **lo que usás, lo guardás**. `push eax` antes de tocarlo y `pop eax` al terminar.
+
+#### Desafío
+Hacé que `mostrar` cuide EAX, para que la vida siga en 80 después del cartel.
+
+#### Pasos
+1. Tocá **Ejecutar**: EAX no quedó en 80.
+2. Adentro de la macro, arriba de `mov     eax, valor`, agregá `push    eax`.
+3. Debajo de `call    imprimir_dec`, agregá `pop     eax`.
+4. Tocá **Ejecutar**: EAX = 80.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+; mostrar texto, valor -> muestra el texto y el numero
+macro mostrar texto, valor
+        mov     esi, texto
+        call    imprimir_cadena
+        mov     eax, valor
+        call    imprimir_dec
+        call    nueva_linea
+end macro
+
+segment readable executable
+inicio:
+        mov     eax, 80                 ; la vida de Nova
+        mostrar t_nivel, 14
+fin:
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+t_nivel     db 'Nivel: ', 0
+
+include 'grimorio/linux32.inc' 
+```
+
+#### Salida esperada
+```
+Nivel: 14
+```
+
+#### Estado esperado
+```
+EAX = 80
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+; mostrar texto, valor -> muestra el texto y el numero
+macro mostrar texto, valor
+        mov     esi, texto
+        call    imprimir_cadena
+        push    eax
+        mov     eax, valor
+        call    imprimir_dec
+        pop     eax
+        call    nueva_linea
+end macro
+
+segment readable executable
+inicio:
+        mov     eax, 80                 ; la vida de Nova
+        mostrar t_nivel, 14
+fin:
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+t_nivel     db 'Nivel: ', 0
+
+include 'grimorio/linux32.inc' 
+```
+
+#### Al superarla
+—Entró, hizo lo suyo y dejó todo como estaba —dice Gheco—. Así da gusto prestar los registros.
+
+#### Imagen
+- Un molde de cobre que deja manchas de tinta de luz sobre una mesa; después, la mesa limpia con el número 80 intacto.
+- Nova de Cobre limpia con el guantelete; Gheco señala el molde.
+
+### Micro-misión R01-N14-P8 · La primera capa
+
+```meta
+lugar: El puente de las dos orillas
+personajes: Nova, Sinapsis, Gheco
+carta: la plataforma | include 'plataforma/linux32.inc' · seccion_codigo · escribir_linea 'texto' · mostrar_valor 'texto', valor · terminar 0
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Entre la orilla de Linux y la de Windows hay un puente a medio hacer. Sinapsis pone la primera piedra: una capa finita, del grueso de una hoja.
+
+#### Gheco sugiere
+La **capa de plataforma** ya trae el `format`, el `entry` y el grimorio. Se incluye en la primera línea, y después el programa usa sus macros:
+- **`escribir_linea 'texto'`** muestra un texto y baja de renglón;
+- **`mostrar_valor 'texto', valor`** muestra un texto, un número y baja de renglón;
+- **`terminar 0`** termina con el código 0.
+
+Fijate que ya no hay `int 0x80` ni textos declarados aparte: la plataforma se ocupa.
+
+#### Desafío
+Completá la macro que falta para que el programa muestre `Escudo de Nova: 17`.
+
+#### Pasos
+1. Buscá `___ 'Escudo de Nova: ', ecx`.
+2. Cambiá `___` por `mostrar_valor`.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        escribir_linea '== Ficha de combate =='
+        mov     ecx, 17
+        mostrar_valor 'Ataque de Nova: ', 42
+        ___ 'Escudo de Nova: ', ecx
+        terminar 0
+```
+
+#### Salida esperada
+```
+== Ficha de combate ==
+Ataque de Nova: 42
+Escudo de Nova: 17
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        escribir_linea '== Ficha de combate =='
+        mov     ecx, 17
+        mostrar_valor 'Ataque de Nova: ', 42
+        mostrar_valor 'Escudo de Nova: ', ecx
+        terminar 0
+```
+
+#### Al superarla
+—Siete renglones —cuenta Nova—. Antes eran treinta.
+
+—No desaparecieron —dice Sinapsis—. Están en la capa. Los escribiste vos, en los nodos anteriores.
+
+#### Imagen
+- Un puente de luz a medio construir entre dos orillas, una con un pingüino tallado en piedra y la otra con una ventana de vidrio.
+- Nova de Cobre coloca la primera losa; Sinapsis sostiene los hilos y Gheco mira desde la baranda.
+
+### Micro-misión R01-N14-P9 · La otra orilla
+
+```meta
+lugar: El puente de las dos orillas
+personajes: Nova, Gheco
+carta: un fuente, dos sistemas | cambiar linux32.inc por windows32.inc en el include · el resto del programa no se toca
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El puente está listo. Del otro lado, en la orilla de las Ventanas, esperan **el mismo** mensaje de Nova.
+
+—¿Cuánto hay que reescribir? —pregunta Nova, resignada.
+
+#### Gheco sugiere
+**Una palabra.** Todo lo que cambia de un sistema a otro está en la plataforma, así que alcanza con incluir **la otra**: `plataforma/windows32.inc`.
+
+`SISTEMA` es un `equ` que define cada plataforma (un **reemplazo de texto**), y el `if ES_WINDOWS` elige qué renglón se ensambla. El mismo programa, sin tocarlo, va a decir otra cosa.
+
+#### Desafío
+Pasá el programa a Windows cambiando solamente la primera línea.
+
+#### Pasos
+1. En la primera línea, cambiá `linux32.inc` por `windows32.inc`.
+2. Tocá **Ejecutar**.
+3. Abrí la pestaña **Sistema**: los pedidos ya no son `write`, son `WriteFile`.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        escribir 'Nova saluda desde '
+        escribir SISTEMA
+        call    nueva_linea
+if ES_WINDOWS
+        escribir_linea 'Aca el fin de renglon son dos bytes: 13 y 10.'
+else
+        escribir_linea 'Aca el fin de renglon es un byte: 10.'
+end if
+        terminar 0
+```
+
+#### Salida esperada
+```
+Nova saluda desde Windows
+Aca el fin de renglon son dos bytes: 13 y 10.
+```
+
+#### Solución
+```asm
+include 'plataforma/windows32.inc'
+
+seccion_codigo
+inicio:
+        escribir 'Nova saluda desde '
+        escribir SISTEMA
+        call    nueva_linea
+if ES_WINDOWS
+        escribir_linea 'Aca el fin de renglon son dos bytes: 13 y 10.'
+else
+        escribir_linea 'Aca el fin de renglon es un byte: 10.'
+end if
+        terminar 0
+```
+
+#### Al superarla
+—¿Eso era todo? —Nova cruza el puente de un salto.
+
+—Todo lo que cambia, en la capa —dice Gheco—. Todo lo demás, una sola vez. Así viajan los juegos de una consola a otra.
+
+#### Imagen
+- El puente de luz terminado, uniendo las dos orillas; un mismo mensaje brilla en las dos.
+- Nova de Cobre cruza corriendo hacia la orilla de las ventanas, con Gheco en el hombro.
+
+## R01-N15 · Anatomía de un ejecutable: la armadura de Nova
+
+```meta
+tipo: tema
+criatura: goblin
+padre: R01-N14
+precio: 0
+temas: maq.ejecutables
+usa: maq.memoria, maq.direcciones, maq.modo-protegido, prog.bits, prog.bucles, prog.salida
+```
+
+### Crónica
+
+Cada programa que Nova arma viaja adentro de una **armadura**: una caja con etiquetas que le dicen al guardián del sistema qué hay adentro, dónde ponerlo y por dónde empezar.
+
+—Hasta ahora la armadura te la cosía fasm —dice Sinapsis—. Hoy la vas a abrir. Y al final vas a coser una vos misma, byte por byte.
+
+### Objetivos
+
+Entender **qué hay adentro** de un ejecutable de Linux (**ELF**) y de uno de Windows (**PE**): las cabeceras, los
+segmentos o secciones, el punto de entrada y los permisos. Leerlos **desde el propio programa** y, como
+trofeo, **escribir un ELF a mano**, sin que fasm arme nada.
+
+### Antes de empezar
+
+- Los datos: `db`, `dw` y `dd`, *little endian* y los campos de una ficha (`[ebx + 12]`).
+- `format`, `segment` y `section`, con sus permisos.
+- `test`, los bits y los bucles.
+
+### Explicación
+
+#### Del 8086 a acá
+El `.EXE` de DOS ya tenía una cabecera: empezaba con las letras **`MZ`** (las iniciales de Mark Zbikowski, que diseñó el formato). Los `.exe` de Windows **todavía empiezan con `MZ`**: adentro llevan un programita de DOS que muestra *This program cannot be run in DOS mode* y, más adelante, la cabecera nueva. Los ELF de Linux no tienen esa herencia.
+
+Una **cabecera** (*header*) es una ficha al comienzo del archivo: campos de tamaño fijo, cada uno a una distancia fija del principio. Se lee igual que la ficha del viajero del nodo de los datos.
+
+#### ELF, el de Linux
+```
+ byte 0   ┌───────────────────────────────┐
+          │ cabecera ELF (52 bytes)       │  firma 7F 'E' 'L' 'F', 32 bits, Intel 386,
+          │                               │  PUNTO DE ENTRADA, dónde están los encabezados
+ byte 52  ├───────────────────────────────┤
+          │ encabezados de programa       │  uno por segmento (32 bytes cada uno):
+          │                               │  «copiá N bytes del archivo a la dirección D,
+          ├───────────────────────────────┤   con estos permisos»
+          │ segmento 1: código            │
+          │ segmento 2: datos             │
+          └───────────────────────────────┘
+```
+Los campos de la cabecera que vamos a leer:
+
+| Distancia | Tamaño | Campo | En nuestros programas |
+|---|---|---|---|
+| +0 | 4 bytes | la **firma** | `7F 45 4C 46` = `7F 'E' 'L' 'F'` |
+| +4 | 1 | clase | 1 = 32 bits, 2 = 64 |
+| +5 | 1 | orden de los bytes | 1 = little endian |
+| +16 | 2 | tipo | 2 = ejecutable |
+| +18 | 2 | máquina | 3 = Intel 386 |
+| +24 | 4 | **punto de entrada** | la dirección de `inicio` |
+| +28 | 4 | dónde empiezan los encabezados de programa | 52 |
+| +42 | 2 | cuánto mide cada encabezado | 32 |
+| +44 | 2 | cuántos hay | uno por `segment` |
+
+Y los de cada **encabezado de programa** (uno por segmento):
+
+| Distancia | Campo | Nombre oficial |
+|---|---|---|
+| +0 | tipo: 1 = cargar en memoria | `p_type` |
+| +4 | en qué byte **del archivo** empieza | `p_offset` |
+| +8 | a qué **dirección de memoria** va | `p_vaddr` |
+| +16 | cuántos bytes ocupa en el archivo | `p_filesz` |
+| +20 | cuántos bytes ocupa en memoria | `p_memsz` |
+| +24 | permisos: 4 = leer, 2 = escribir, 1 = ejecutar | `p_flags` |
+
+**Linux copia el archivo a la memoria tal cual**, a partir de `0x08048000`. Como el primer segmento empieza en el byte 0, **la cabecera también queda en memoria**: el programa puede leer su propia armadura en esa dirección.
+
+#### PE, el de Windows
+```
+ byte 0     ┌──────────────────────────────┐
+            │ cabecera de DOS ('MZ')       │  en +0x3C: a qué distancia está la cabecera PE
+            │ + el programita de DOS       │
+ byte 0x80  ├──────────────────────────────┤
+            │ 'PE', 0, 0                   │
+            │ cabecera COFF (20 bytes)     │  máquina y cuántas secciones
+            │ cabecera «opcional» (224)    │  punto de entrada, base, consola o ventanas…
+            │ tabla de secciones           │  40 bytes cada una: nombre, dirección, permisos
+ byte 512   ├──────────────────────────────┤
+            │ .text · .data · .idata       │  cada una ocupa un MÚLTIPLO de 512 bytes
+            └──────────────────────────────┘
+```
+Windows carga nuestros `.exe` a partir de `0x00400000`, la **base de la imagen** (la *imagen* es el programa ya puesto en la memoria).
+
+| Dónde | Campo | Valor |
+|---|---|---|
+| base + 0 | firma de DOS | `'MZ'` |
+| base + 0x3C | distancia hasta la cabecera PE (`e_lfanew`) | `0x80` en los de fasm |
+| PE + 0 | firma | `'PE', 0, 0` |
+| PE + 4 | máquina | `0x014C` = Intel 386 |
+| PE + 6 | cuántas secciones | |
+| PE + 20 | cuánto mide la cabecera opcional | 224 |
+| PE + 40 | **punto de entrada** (+24 + 16) | **relativo** a la base |
+| PE + 52 | base de la imagen (+24 + 28) | `0x00400000` |
+| PE + 84 | cuánto ocupan todas las cabeceras (+24 + 60) | 512 (1024 si hay muchas secciones) |
+| PE + 92 | subsistema (+24 + 68) | 2 = ventanas, 3 = consola |
+
+Dos diferencias con ELF:
+- Las direcciones son **relativas a la base** (*RVA*, *Relative Virtual Address*): un punto de entrada `0x1000` quiere decir `0x00400000 + 0x1000`.
+- **Cada sección ocupa en el archivo un múltiplo de 512 bytes**, aunque use menos: lo que sobra se rellena con ceros. Por eso un `.exe` mínimo de fasm pesa 2048 bytes (512 de cabeceras y tres secciones de 512) y el mismo programa en ELF, menos de 250.
+
+La tabla de importaciones (`.idata`) es otra estructura adentro del PE. La vamos a desarmar en la región de las bibliotecas.
+
+#### Coser una armadura a mano
+Con **`format binary`**, fasm **no arma ningún formato**: escribe exactamente los bytes que le pedís, ni uno más. Entonces podés escribir **vos** la cabecera ELF con `db`, `dw` y `dd`, campo por campo, y poner el código a continuación. Tres detalles:
+- **`as ''`**: el archivo sale sin extensión, como los programas de Linux.
+- **`use32`**: `format binary` arranca armando código de **16 bits**, como un `.COM` de DOS. `use32` le dice que es para una CPU de 32.
+- **`org 0x08048000`** (de *origin*, origen): las etiquetas cuentan sus direcciones desde ahí, que es donde Linux va a poner el archivo.
+
+#### Para mirar cualquier ejecutable en tu compu
+- **Linux:** `readelf -h -l programa` muestra la cabecera y los segmentos; `xxd programa | head`, los bytes.
+- **Windows:** en PowerShell, `Format-Hex programa.exe | Select-Object -First 8` muestra los primeros bytes.
+
+### Código de ejemplo
+
+```asm
+; El programa lee SU PROPIA cabecera ELF en memoria. En tu compu, comparalo con: readelf -h -l main
+format ELF executable 3
+entry inicio
+
+BASE    = 0x08048000                    ; aca carga Linux el primer segmento, que empieza con la cabecera
+
+segment readable executable
+inicio:
+        mov     esi, t_titulo
+        call    imprimir_cadena
+
+        ; [1] la firma: los primeros 4 bytes de todo ELF son 7F 'E' 'L' 'F'
+        mov     esi, t_firma
+        call    imprimir_cadena
+        mov     ecx, 2
+        xor     ebx, ebx
+firma:
+        movzx   eax, byte [BASE + ebx]
+        call    imprimir_hex
+        mov     esi, t_espacio
+        call    imprimir_cadena
+        inc     ebx
+        cmp     ebx, 4
+        jb      firma
+        call    nueva_linea
+
+        ; [2] campos de la cabecera, cada uno a una distancia fija del comienzo
+        mov     esi, t_clase
+        movzx   eax, byte [BASE + 4]    ; 1 = 32 bits, 2 = 64 bits
+        call    mostrar_campo
+        mov     esi, t_datos
+        movzx   eax, byte [BASE + 5]    ; 1 = little endian
+        call    mostrar_campo
+        mov     esi, t_tipo
+        movzx   eax, word [BASE + 16]   ; 2 = ejecutable
+        call    mostrar_campo
+        mov     esi, t_maquina
+        movzx   eax, word [BASE + 18]   ; 3 = Intel 386
+        call    mostrar_campo
+
+        ; [3] el punto de entrada: la direccion de "inicio"
+        mov     esi, t_entrada
+        call    imprimir_cadena
+        mov     eax, [BASE + 24]
+        mov     ecx, 8
+        call    imprimir_hex
+        mov     esi, t_es_inicio
+        call    imprimir_cadena
+        mov     esi, t_si
+        cmp     eax, inicio
+        je      mostrar_si
+        mov     esi, t_no
+mostrar_si:
+        call    imprimir_cadena
+
+        ; [4] los encabezados de programa: un renglon por segmento
+        mov     esi, t_segmentos
+        movzx   eax, word [BASE + 44]   ; cuantos hay
+        call    mostrar_campo
+        mov     ebx, [BASE + 28]        ; donde empiezan (distancia desde el comienzo)
+        add     ebx, BASE
+        movzx   edi, word [BASE + 44]   ; EDI = cuantos faltan
+        mov     ebp, 1                  ; EBP = numero de segmento
+segmento:
+        mov     esi, t_seg
+        call    imprimir_cadena
+        mov     eax, ebp
+        call    imprimir_dec
+        mov     esi, t_dir
+        call    imprimir_cadena
+        mov     eax, [ebx + 8]          ; p_vaddr: la direccion en memoria
+        mov     ecx, 8
+        call    imprimir_hex
+        mov     esi, t_tam
+        call    imprimir_cadena
+        mov     eax, [ebx + 16]         ; p_filesz: cuantos bytes del archivo
+        call    imprimir_dec
+        mov     esi, t_permisos
+        call    imprimir_cadena
+        mov     edx, [ebx + 24]         ; p_flags: 4 = leer, 2 = escribir, 1 = ejecutar
+        mov     al, 'R'
+        test    edx, 4
+        call    letra_permiso
+        mov     al, 'W'
+        test    edx, 2
+        call    letra_permiso
+        mov     al, 'X'
+        test    edx, 1
+        call    letra_permiso
+        call    nueva_linea
+        movzx   eax, word [BASE + 42]   ; el tamano de cada encabezado (32)
+        add     ebx, eax
+        inc     ebp
+        dec     edi
+        jnz     segmento
+
+        mov     ebx, 0
+        call    salir
+
+; mostrar_campo: ESI = texto, EAX = valor -> "texto valor"
+mostrar_campo:
+        call    imprimir_cadena
+        call    imprimir_dec
+        call    nueva_linea
+        ret
+
+; letra_permiso: muestra AL si ZF = 0 (el bit estaba prendido), o '-' si no
+letra_permiso:
+        jnz     .mostrar
+        mov     al, '-'
+.mostrar:
+        mov     [t_letra], al
+        mov     esi, t_letra
+        call    imprimir_cadena
+        ret
+
+segment readable writeable
+t_titulo    db '== La armadura de Nova (ELF) ==', 10, 0
+t_firma     db '[1] firma: ', 0
+t_espacio   db ' ', 0
+t_clase     db '[2] clase (1 = 32 bits): ', 0
+t_datos     db '    datos (1 = little endian): ', 0
+t_tipo      db '    tipo (2 = ejecutable): ', 0
+t_maquina   db '    maquina (3 = Intel 386): ', 0
+t_entrada   db '[3] punto de entrada: ', 0
+t_es_inicio db '  (es la etiqueta inicio: ', 0
+t_si        db 'si)', 10, 0
+t_no        db 'no)', 10, 0
+t_segmentos db '[4] segmentos: ', 0
+t_seg       db '    segmento ', 0
+t_dir       db ': direccion ', 0
+t_tam       db ', ', 0
+t_permisos  db ' bytes, permisos ', 0
+t_letra     db '?', 0
+
+include 'grimorio/linux32.inc'
+```
+
+### Salida esperada
+
+```
+== La armadura de Nova (ELF) ==
+[1] firma: 0x7F 0x45 0x4C 0x46 
+[2] clase (1 = 32 bits): 1
+    datos (1 = little endian): 1
+    tipo (2 = ejecutable): 2
+    maquina (3 = Intel 386): 3
+[3] punto de entrada: 0x080480B4  (es la etiqueta inicio: si)
+[4] segmentos: 4
+    segmento 1: direccion 0x08048000, 580 bytes, permisos R-X
+    segmento 2: direccion 0x08049244, 289 bytes, permisos RW-
+    segmento 3: direccion 0x0804A365, 316 bytes, permisos R-X
+    segmento 4: direccion 0x0804B4A1, 36 bytes, permisos RW-
+```
+
+### ¿Para qué sirve?
+
+- `gcc` arma estas mismas cabeceras por vos, con muchas secciones más (nombres, información para depurar). Por eso un «hola» de C pesa varios KB.
+- En Python, el módulo `struct` lee cabeceras así: `struct.unpack_from('<I', datos, 0x3C)` es leer la distancia hasta la cabecera PE.
+- Los antivirus y los depuradores leen estas estructuras para saber qué es un programa **antes** de ejecutarlo. Es lo que vas a construir en el próximo nodo.
+
+### Errores habituales
+
+**Goblin: `format binary` sin `use32`.** Ensambla sin quejarse, pero `mov eax, 4` sale en su versión de 16 bits, la CPU de 32 la lee torcida y el programa se cae con *Segmentation fault*.
+
+**Goblin: leer un campo con el tamaño equivocado.** El campo de +44 mide 2 bytes. Con `mov eax, [BASE + 44]` se leen 4, y el número sale mezclado con el campo de al lado.
+
+**Troll: olvidarse del `chmod +x`.** En tu compu, un `format binary` es para fasm «un archivo de bytes», así que no lo marca como programa: `bash: ./armadura: Permiso denegado`. Se arregla con `chmod +x armadura`.
+
+**Ogro: olvidarse de sumar la base.** En un PE, el punto de entrada es relativo. Saltar a `0x1000` en vez de `0x00401000` es salirse de la memoria.
+
+**Slime: restar un registro en una dirección** (`[ebx - eax]`): `Error: invalid expression.` Entre corchetes los registros solo se **suman**.
+
+> **Curiosidad.** En un ELF de 32 bits a mano, si le sacás el permiso de ejecutar y dejás solo el de leer, en un Linux de verdad **igual se ejecuta**: es una regla vieja que se mantiene para no romper programas antiguos. En 64 bits esa excepción ya no está.
+
+### Prueba del sello
+
+- ¿Con qué bytes empieza un ELF? ¿Y un `.exe`? ¿Por qué el `.exe` empieza con `MZ`?
+- ¿Qué le dice a Linux un encabezado de programa?
+- ¿Qué quiere decir que una dirección sea relativa a la base?
+- ¿Por qué un `.exe` de fasm siempre pesa un múltiplo de 512 bytes?
+- ¿Qué hace `format binary`? ¿Por qué hace falta `use32`?
+
+### Micro-misión R01-N15-P1 · La firma
+
+```meta
+lugar: La sala de las armaduras
+personajes: Nova, Sinapsis
+carta: la firma de ELF | los primeros 4 bytes del archivo: 7F 'E' 'L' 'F' · en memoria, en 0x08048000 · leídos como dd: 464C457Fh
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+En la sala hay cientos de armaduras colgadas. Todas las de Linux tienen grabado lo mismo en el cuello: un símbolo raro y tres letras.
+
+#### Gheco sugiere
+Linux pone el archivo entero en la memoria a partir de **`0x08048000`**, y lo primero del archivo es su **cabecera**: una ficha con datos sobre el programa. Los primeros 4 bytes son la **firma**: el byte `7F` y las letras `E`, `L`, `F`.
+
+`mov eax, [BASE]` lee esos 4 bytes juntos. Como la memoria es *little endian* (el primer byte queda abajo), en el registro se ven al revés: **`46 4C 45 7F`**.
+
+#### Desafío
+Leé la firma de tu propio programa en EAX.
+
+#### Pasos
+1. Buscá `mov     eax, [___]`.
+2. Cambiá `___` por `BASE`, que es la dirección donde empieza la cabecera.
+3. Tocá **Ejecutar**: EAX = 464C457Fh.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+BASE    = 0x08048000                    ; aca pone Linux el comienzo del archivo
+
+segment readable executable
+inicio:
+        mov     eax, [___]             ; la firma: 7F 'E' 'L' 'F'
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Estado esperado
+```
+EAX = 464C457Fh
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+BASE    = 0x08048000                    ; aca pone Linux el comienzo del archivo
+
+segment readable executable
+inicio:
+        mov     eax, [BASE]             ; la firma: 7F 'E' 'L' 'F'
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Al superarla
+—Un programa que se lee el cuello de la camisa —dice Nova, encantada.
+
+—Ahí dice quién es —contesta Sinapsis—. Todo archivo serio empieza con su firma: un PNG, un PDF, un ZIP.
+
+#### Imagen
+- Una sala con armaduras de luz colgadas en hileras; en el cuello de una se lee grabado ELF.
+- Nova de Cobre acerca el guantelete a la etiqueta; Sinapsis ilumina desde atrás.
+
+### Micro-misión R01-N15-P2 · Por dónde se entra
+
+```meta
+lugar: La sala de las armaduras
+personajes: Nova, Gheco
+carta: el punto de entrada | cabecera + 24: la dirección de la primera orden · es la etiqueta que pusiste en entry
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Una armadura sin marcar por dónde se entra no sirve: el guardián no sabría dónde meter la cabeza.
+
+#### Gheco sugiere
+Cada dato de la cabecera está a una **distancia fija** del comienzo. El **punto de entrada** (la dirección de la primera orden que corre) está en **+24** y mide 4 bytes.
+
+Es lo que anotó fasm cuando escribiste `entry inicio`. El programa lo compara con la etiqueta `inicio`: si son iguales, EBX queda en 1.
+
+#### Desafío
+Leé el punto de entrada de la cabecera y comprobá que es `inicio`: EBX = 1.
+
+#### Pasos
+1. Buscá `mov     eax, [BASE + ___]`.
+2. Cambiá `___` por `24`, la distancia del punto de entrada.
+3. Tocá **Ejecutar**: EBX = 1.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+BASE    = 0x08048000
+
+segment readable executable
+inicio:
+        mov     ebx, 0
+        mov     eax, [BASE + ___]        ; el punto de entrada, segun la cabecera
+        cmp     eax, inicio             ; es la etiqueta inicio?
+        jne     fin
+        mov     ebx, 1                  ; si
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Estado esperado
+```
+EBX = 1
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+BASE    = 0x08048000
+
+segment readable executable
+inicio:
+        mov     ebx, 0
+        mov     eax, [BASE + 24]        ; el punto de entrada, segun la cabecera
+        cmp     eax, inicio             ; es la etiqueta inicio?
+        jne     fin
+        mov     ebx, 1                  ; si
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+```
+
+#### Al superarla
+—Así que `entry` era esto —dice Nova—. Un número en el casillero 24.
+
+—Cuatro bytes —dice Gheco—. Sin ellos, Linux no sabría por dónde empezar.
+
+#### Imagen
+- Una armadura de luz con una flecha brillante que marca la entrada, y el número 24 en una etiqueta.
+- Nova de Cobre se asoma por la abertura; Gheco señala la flecha.
+
+### Micro-misión R01-N15-P3 · El campo de dos bytes
+
+```meta
+lugar: La sala de las armaduras
+personajes: Nova, Sinapsis
+criatura: goblin
+carta: el tamaño de cada campo | cabecera + 44: cuántos segmentos, en 2 bytes · movzx eax, word [BASE + 44] · con mov eax se lee de más
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Nova cuenta los segmentos de su armadura: dos. El número que sale de la cabecera dice **dos millones seiscientos mil**. Un goblin se ríe atrás de una hombrera.
+
+#### Gheco sugiere
+Los campos de una cabecera no miden todos igual. **Cuántos segmentos hay** está en **+44** y mide **2 bytes** (un *word*). `mov eax, […]` lee **4**: se trae también el campo de al lado, y los dos quedan pegados.
+
+Para leer 2 bytes en un registro de 32 va `movzx`, que rellena con ceros lo de arriba: `movzx eax, word […]`.
+
+#### Desafío
+Arreglá la lectura para que EAX quede en 2: un segmento para el código y otro para los datos.
+
+#### Pasos
+1. Tocá **Ejecutar**: EAX queda en un número enorme.
+2. Cambiá `mov     eax, [BASE + 44]` por `movzx   eax, word [BASE + 44]`.
+3. Tocá **Ejecutar**: EAX = 2.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+BASE    = 0x08048000
+
+segment readable executable
+inicio:
+        mov     eax, [BASE + 44]   ; cuantos segmentos tiene la armadura
+        mov     [cuantos], eax
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+
+segment readable writeable
+cuantos     dd 0
+```
+
+#### Estado esperado
+```
+EAX = 2
+dword [cuantos] = 2
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+BASE    = 0x08048000
+
+segment readable executable
+inicio:
+        movzx   eax, word [BASE + 44]   ; cuantos segmentos tiene la armadura
+        mov     [cuantos], eax
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+
+segment readable writeable
+cuantos     dd 0
+```
+
+#### Al superarla
+El goblin sale corriendo con una hombrera puesta. —Una cabecera es una ficha con casilleros de distinto tamaño —dice Sinapsis—. Antes de leer, mirá cuánto mide el casillero.
+
+#### Imagen
+- Una ficha de luz con casilleros de distinto ancho; un goblin intenta pegar dos casilleros.
+- Nova de Cobre separa los casilleros con el dedo; Sinapsis ilumina el correcto.
+
+### Micro-misión R01-N15-P4 · El inspector del Gremio
+
+```meta
+lugar: La sala de las armaduras
+personajes: Nova, Gheco
+carta: recorrer los encabezados | el primero: BASE + [BASE + 28] · el siguiente: + 32 · permisos en +24: 4 leer, 2 escribir, 1 ejecutar
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El inspector del Gremio revisa armaduras con una lupa. —¿Cuántas partes tiene? ¿Y cuántas **se pueden escribir**? Eso es lo que me importa.
+
+#### Gheco sugiere
+Después de la cabecera vienen los **encabezados de programa**: una ficha de 32 bytes por cada segmento, que dice a qué dirección va y con qué permisos. Los **permisos** están en **+24** de cada ficha y son bits: **4** es leer, **2** es escribir y **1** es ejecutar.
+
+**`test`** mira un bit sin cambiar nada: `test dword [ebx + 24], 2` prende ZF si el bit de escribir está apagado. Entonces `jz` saltea la cuenta.
+
+(El grimorio trae dos segmentos propios: por eso el total es 4.)
+
+#### Desafío
+Completá el bit que hay que mirar para contar los segmentos que se pueden **escribir**.
+
+#### Pasos
+1. Buscá `test    dword [ebx + 24], ___`.
+2. Cambiá `___` por `2`, el bit de escribir.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+BASE    = 0x08048000
+
+segment readable executable
+inicio:
+        movzx   ecx, word [BASE + 44]   ; cuantos segmentos
+        mov     ebx, [BASE + 28]        ; donde empiezan sus fichas
+        add     ebx, BASE               ; EBX = la primera ficha
+        xor     edi, edi                ; EDI = cuantos se pueden escribir
+revisar:
+        test    dword [ebx + 24], ___     ; el bit de escribir
+        jz      siguiente
+        inc     edi
+siguiente:
+        add     ebx, 32                 ; cada ficha mide 32 bytes
+        loop    revisar
+
+        mov     esi, t_partes
+        call    imprimir_cadena
+        movzx   eax, word [BASE + 44]
+        call    imprimir_dec
+        mov     esi, t_escribibles
+        call    imprimir_cadena
+        mov     eax, edi
+        call    imprimir_dec
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+t_partes      db 'Segmentos: ', 0
+t_escribibles db ' - se pueden escribir: ', 0
+
+include 'grimorio/linux32.inc' 
+```
+
+#### Salida esperada
+```
+Segmentos: 4 - se pueden escribir: 2
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+BASE    = 0x08048000
+
+segment readable executable
+inicio:
+        movzx   ecx, word [BASE + 44]   ; cuantos segmentos
+        mov     ebx, [BASE + 28]        ; donde empiezan sus fichas
+        add     ebx, BASE               ; EBX = la primera ficha
+        xor     edi, edi                ; EDI = cuantos se pueden escribir
+revisar:
+        test    dword [ebx + 24], 2     ; el bit de escribir
+        jz      siguiente
+        inc     edi
+siguiente:
+        add     ebx, 32                 ; cada ficha mide 32 bytes
+        loop    revisar
+
+        mov     esi, t_partes
+        call    imprimir_cadena
+        movzx   eax, word [BASE + 44]
+        call    imprimir_dec
+        mov     esi, t_escribibles
+        call    imprimir_cadena
+        mov     eax, edi
+        call    imprimir_dec
+        call    nueva_linea
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+t_partes      db 'Segmentos: ', 0
+t_escribibles db ' - se pueden escribir: ', 0
+
+include 'grimorio/linux32.inc' 
+```
+
+#### Al superarla
+—Cuatro partes, dos escribibles —anota el inspector—. Los datos del programa y los del grimorio. El código, con candado. Aprobada.
+
+Un programa que se puede escribir a sí mismo es sospechoso: los antivirus miran justo eso.
+
+#### Imagen
+- Un inspector anciano con lupa revisa una armadura abierta en cuatro partes; dos tienen un lápiz dibujado y dos, un candado.
+- Nova de Cobre espera con los brazos cruzados; Gheco sostiene la planilla.
+
+### Micro-misión R01-N15-P5 · Cuánto peso
+
+```meta
+lugar: La sala de las armaduras
+personajes: Nova, Sinapsis
+carta: el tamaño del archivo | en la última ficha: dónde empieza en el archivo (+4) + cuántos bytes ocupa (+16) = dónde termina el archivo
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—¿Cuánto pesa tu armadura? —pregunta Sinapsis. Nova busca una balanza. —No hace falta —dice Sinapsis—. Está escrito adentro.
+
+#### Gheco sugiere
+En un ELF, los segmentos van uno atrás del otro, sin relleno. Entonces el archivo termina **donde termina el último segmento**. Su ficha dice dos cosas:
+- en **+4**, en qué byte **del archivo** empieza (`p_offset`, de *offset*, distancia);
+- en **+16**, cuántos bytes ocupa en el archivo (`p_filesz`, de *file size*, tamaño en el archivo).
+
+La suma es el tamaño del archivo entero: lo mismo que diría `ls -l`.
+
+#### Desafío
+Sumá lo que ocupa el último segmento para que EAX tenga el tamaño del archivo. `TAMANO` lo calculó fasm: si coinciden, EBX queda en 1.
+
+#### Pasos
+1. Buscá `add     eax, [ebx + ___]`.
+2. Cambiá `___` por `16`, la distancia de `p_filesz`.
+3. Tocá **Ejecutar**: EBX = 1.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+BASE    = 0x08048000
+
+segment readable executable
+inicio:
+        movzx   ecx, word [BASE + 44]   ; cuantos segmentos
+        dec     ecx                     ; el ultimo: cantidad - 1
+        shl     ecx, 5                  ; por 32 bytes cada ficha (2 a la 5)
+        add     ecx, [BASE + 28]        ; + donde empieza la primera
+        lea     ebx, [BASE + ecx]       ; EBX = la ultima ficha
+
+        mov     eax, [ebx + 4]          ; en que byte del archivo empieza
+        add     eax, [ebx + ___]         ; + cuantos bytes ocupa
+        xor     ebx, ebx
+        cmp     eax, TAMANO             ; lo mismo que conto fasm?
+        jne     fin
+        mov     ebx, 1
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+final_codigo:
+
+segment readable writeable
+mensaje     db 'Peso pluma', 10
+largo       = $ - mensaje
+TAMANO      = 52 + 2*32 + (final_codigo - inicio) + largo
+```
+
+#### Estado esperado
+```
+EBX = 1
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+BASE    = 0x08048000
+
+segment readable executable
+inicio:
+        movzx   ecx, word [BASE + 44]   ; cuantos segmentos
+        dec     ecx                     ; el ultimo: cantidad - 1
+        shl     ecx, 5                  ; por 32 bytes cada ficha (2 a la 5)
+        add     ecx, [BASE + 28]        ; + donde empieza la primera
+        lea     ebx, [BASE + ecx]       ; EBX = la ultima ficha
+
+        mov     eax, [ebx + 4]          ; en que byte del archivo empieza
+        add     eax, [ebx + 16]         ; + cuantos bytes ocupa
+        xor     ebx, ebx
+        cmp     eax, TAMANO             ; lo mismo que conto fasm?
+        jne     fin
+        mov     ebx, 1
+fin:
+        mov     eax, 1
+        mov     ebx, 0
+        int     0x80
+final_codigo:
+
+segment readable writeable
+mensaje     db 'Peso pluma', 10
+largo       = $ - mensaje
+TAMANO      = 52 + 2*32 + (final_codigo - inicio) + largo
+```
+
+#### Al superarla
+—Liviana como una pluma —dice Nova.
+
+—Sin relleno —dice Sinapsis—. En un ELF no sobra un byte. Esperá a ver la de Windows.
+
+#### Imagen
+- Una armadura de luz sobre una balanza que marca muy poco; en su interior se lee una cifra grabada.
+- Nova de Cobre mira la cifra; Sinapsis apaga la balanza, que no hace falta.
+
+### Micro-misión R01-N15-P6 · La herencia de DOS
+
+```meta
+lugar: La sala de las ventanas
+personajes: Nova, Gheco
+carta: MZ y PE | base + 0 = 'MZ' · base + 0x3C = a qué distancia está la cabecera nueva · ahí dice 'PE', 0, 0 (4550h)
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Las armaduras de Windows tienen dos etiquetas en el cuello. La de arriba es viejísima y está en el idioma del Gólem: **MZ**.
+
+#### Gheco sugiere
+Windows pone el programa a partir de **`0x00400000`** (la **base**). Lo primero es la cabecera vieja de DOS, que empieza con `MZ`. En la distancia **`0x3C`** hay un número de 4 bytes que dice **a cuántos bytes está la cabecera nueva**, la que empieza con `PE`.
+
+Se lee en dos pasos: primero la distancia, después se le suma la base. `'PE'` seguido de dos ceros, leído como 4 bytes, es `00004550h`.
+
+#### Desafío
+Completá de dónde sale la distancia para llegar a la firma `PE`.
+
+#### Pasos
+1. Buscá `mov     ebx, [BASE + ___]`.
+2. Cambiá `___` por `0x3C`.
+3. Tocá **Ejecutar**: EDX = 5A4Dh (`MZ`) y EAX = 4550h (`PE`).
+
+#### Código inicial
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+BASE    = 0x00400000                    ; aca pone Windows el programa
+
+section '.text' code readable executable
+inicio:
+        movzx   edx, word [BASE]        ; 'MZ': la firma de DOS
+        mov     ebx, [BASE + ___]      ; a que distancia esta la cabecera PE
+        add     ebx, BASE               ; su direccion de verdad
+        mov     eax, [ebx]              ; 'PE', 0, 0
+fin:
+        invoke  ExitProcess, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL'
+include 'api/kernel32.inc' 
+```
+
+#### Estado esperado
+```
+EDX = 5A4Dh
+EAX = 4550h
+```
+
+#### Solución
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+BASE    = 0x00400000                    ; aca pone Windows el programa
+
+section '.text' code readable executable
+inicio:
+        movzx   edx, word [BASE]        ; 'MZ': la firma de DOS
+        mov     ebx, [BASE + 0x3C]      ; a que distancia esta la cabecera PE
+        add     ebx, BASE               ; su direccion de verdad
+        mov     eax, [ebx]              ; 'PE', 0, 0
+fin:
+        invoke  ExitProcess, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL'
+include 'api/kernel32.inc' 
+```
+
+#### Al superarla
+—¿Cuarenta años con la etiqueta vieja? —dice Nova.
+
+—Por si alguien lo corre en DOS —dice Gheco—. Se llama compatibilidad. Es como el apéndice: no molesta, y ahí está.
+
+#### Imagen
+- Una armadura de vidrio con dos etiquetas en el cuello: una antigua de bronce que dice MZ y una moderna que dice PE, unidas por una flecha.
+- Nova de Cobre sigue la flecha con el dedo; Gheco mira la etiqueta vieja con una lupa.
+
+### Micro-misión R01-N15-P7 · La dirección a medias
+
+```meta
+lugar: La sala de las ventanas
+personajes: Nova, Sinapsis
+criatura: ogre
+carta: RVA | en un PE las direcciones de la cabecera son relativas: dirección de verdad = base + RVA · punto de entrada en PE + 40
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+La etiqueta dice que se entra por la puerta 1000. Nova cuenta mil pasos desde la calle y choca contra una pared. —Mil desde **dónde**, es la pregunta —dice Sinapsis.
+
+#### Gheco sugiere
+En un PE, las direcciones de la cabecera son **relativas a la base**. Se llaman **RVA** (*Relative Virtual Address*, dirección virtual relativa). El punto de entrada está en **PE + 40** y vale `1000h`: quiere decir «mil (en hexa) **desde la base**».
+
+La dirección de verdad sale de una suma: base + RVA. La base también está escrita en la cabecera, en **PE + 52**.
+
+#### Desafío
+Sumale la base al punto de entrada para que coincida con `inicio`: ECX = 1.
+
+#### Pasos
+1. Tocá **Ejecutar**: ECX queda en 0, porque `1000h` no es la dirección de `inicio`.
+2. Debajo de `mov     eax, [ebx + 40]`, agregá `add     eax, [ebx + 52]`.
+3. Tocá **Ejecutar**: ECX = 1.
+
+#### Código inicial
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+BASE    = 0x00400000
+
+section '.text' code readable executable
+inicio:
+        mov     ebx, [BASE + 0x3C]
+        add     ebx, BASE               ; EBX = la cabecera PE
+        xor     ecx, ecx
+        mov     eax, [ebx + 40]         ; el punto de entrada (relativo)
+        cmp     eax, inicio             ; es la etiqueta inicio?
+        jne     fin
+        mov     ecx, 1
+fin:
+        invoke  ExitProcess, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL'
+include 'api/kernel32.inc' 
+```
+
+#### Estado esperado
+```
+ECX = 1
+```
+
+#### Solución
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+BASE    = 0x00400000
+
+section '.text' code readable executable
+inicio:
+        mov     ebx, [BASE + 0x3C]
+        add     ebx, BASE               ; EBX = la cabecera PE
+        xor     ecx, ecx
+        mov     eax, [ebx + 40]         ; el punto de entrada (relativo)
+        add     eax, [ebx + 52]         ; + la base de la imagen
+        cmp     eax, inicio             ; es la etiqueta inicio?
+        jne     fin
+        mov     ecx, 1
+fin:
+        invoke  ExitProcess, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL'
+include 'api/kernel32.inc' 
+```
+
+#### Al superarla
+—Mil desde la base —repite Nova, y la puerta aparece donde tenía que estar.
+
+—Así Windows puede mudar un programa entero a otra base sin reescribir la ficha —dice Sinapsis.
+
+#### Imagen
+- Un pasillo de vidrio con un cartel que dice BASE y una puerta de luz a lo lejos marcada 1000.
+- Nova de Cobre cuenta los pasos desde el cartel; Sinapsis ilumina el camino.
+
+### Micro-misión R01-N15-P8 · El relleno de los 512
+
+```meta
+lugar: La sala de las ventanas
+personajes: Nova, Gheco
+carta: alineación en el archivo | cada sección de un .exe ocupa un múltiplo de 512 bytes · tamaño = cabeceras (PE + 84) + lo que ocupa cada sección (+16)
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+La armadura de Windows hace lo mismo que la de Linux y pesa diez veces más. Nova la sacude, y adentro suena a hueco.
+
+#### Gheco sugiere
+La **tabla de secciones** tiene una ficha de **40 bytes** por sección. En **+16** dice cuántos bytes ocupa **en el archivo**, y siempre es un múltiplo de **512**: Windows pide las secciones **alineadas**, y fasm rellena con ceros lo que sobra.
+
+El tamaño del `.exe` es la suma: lo que ocupan las cabeceras (en **PE + 84**) más lo que ocupa cada sección.
+
+#### Desafío
+Completá el tamaño de cada ficha para recorrer la tabla y sumar el peso del archivo.
+
+#### Pasos
+1. Buscá `add     ebx, ___`, adentro del bucle.
+2. Cambiá `___` por `40`: cada ficha de sección mide 40 bytes.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+BASE    = 0x00400000
+
+section '.text' code readable executable
+inicio:
+        mov     ebx, [BASE + 0x3C]
+        add     ebx, BASE               ; EBX = la cabecera PE
+        mov     eax, [ebx + 84]         ; lo que ocupan todas las cabeceras
+        movzx   ecx, word [ebx + 6]     ; cuantas secciones
+        movzx   edx, word [ebx + 20]    ; cuanto mide la cabecera opcional
+        lea     ebx, [ebx + 24 + edx]   ; EBX = la ficha de la primera seccion
+sumar:
+        add     eax, [ebx + 16]         ; + lo que ocupa en el archivo
+        add     ebx, ___                 ; la ficha siguiente
+        loop    sumar
+
+        mov     esi, t_peso
+        call    imprimir_cadena
+        call    imprimir_dec
+        mov     esi, t_bytes
+        call    imprimir_cadena
+        mov     ebx, 0
+        call    salir
+
+section '.data' data readable writeable
+t_peso      db 'Mi archivo pesa ', 0
+t_bytes     db ' bytes', 13, 10, 0
+
+include 'grimorio/win32.inc' 
+```
+
+#### Salida esperada
+```
+Mi archivo pesa 3584 bytes
+```
+
+#### Solución
+```asm
+format PE console 4.0
+entry inicio
+include 'win32a.inc'
+
+BASE    = 0x00400000
+
+section '.text' code readable executable
+inicio:
+        mov     ebx, [BASE + 0x3C]
+        add     ebx, BASE               ; EBX = la cabecera PE
+        mov     eax, [ebx + 84]         ; lo que ocupan todas las cabeceras
+        movzx   ecx, word [ebx + 6]     ; cuantas secciones
+        movzx   edx, word [ebx + 20]    ; cuanto mide la cabecera opcional
+        lea     ebx, [ebx + 24 + edx]   ; EBX = la ficha de la primera seccion
+sumar:
+        add     eax, [ebx + 16]         ; + lo que ocupa en el archivo
+        add     ebx, 40                 ; la ficha siguiente
+        loop    sumar
+
+        mov     esi, t_peso
+        call    imprimir_cadena
+        call    imprimir_dec
+        mov     esi, t_bytes
+        call    imprimir_cadena
+        mov     ebx, 0
+        call    salir
+
+section '.data' data readable writeable
+t_peso      db 'Mi archivo pesa ', 0
+t_bytes     db ' bytes', 13, 10, 0
+
+include 'grimorio/win32.inc' 
+```
+
+#### Al superarla
+—Siete bloques de 512 —cuenta Gheco—: dos de cabeceras y cinco secciones, con más aire que metal.
+
+—Por eso hasta el `.exe` más chiquito pesa lo suyo —dice Nova.
+
+#### Imagen
+- Una armadura de vidrio abierta en bloques iguales de 512, cada uno con mucho espacio vacío adentro.
+- Nova de Cobre golpea un bloque con el nudillo; Gheco escucha el eco.
+
+### Micro-misión R01-N15-P9 · La aguja de 16 bits
+
+```meta
+lugar: El costurero de Sinapsis
+personajes: Nova, Sinapsis, Gheco
+criatura: goblin
+carta: coser un ELF a mano | format binary as '' · use32 · org 0x08048000 · la cabecera campo por campo con db, dw y dd
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+Sobre la mesa hay aguja, hilo de luz y ninguna armadura hecha. —Fasm no te va a ayudar —dice Sinapsis—. Va a escribir los bytes que le pidas, y nada más.
+
+#### Gheco sugiere
+**`format binary`** le dice a fasm que no arme ningún formato: escribe solo los bytes que le pedís. La cabecera ELF la ponemos **nosotros**, campo por campo, con `db` (1 byte), `dw` (2) y `dd` (4); `8 dup 0` es «el 0, ocho veces» (*dup*, de duplicar). **`org`** dice en qué dirección va a quedar el archivo, para que las etiquetas cuenten desde ahí.
+
+Pero hay una trampa: `format binary` arranca armando órdenes de **16 bits**, como las del 8086. La CPU de 32 las lee torcidas y el programa se cae. Hace falta **`use32`**.
+
+#### Desafío
+La armadura está bien cosida, pero con la aguja equivocada. Agregá `use32` para que el programa salude.
+
+#### Pasos
+1. Tocá **Ejecutar**: el programa se cae.
+2. Debajo de `format binary as ''`, agregá una línea con `use32`.
+3. Tocá **Ejecutar**.
+4. Mirá la cabecera: cada renglón es un campo de la tabla del nodo.
+
+#### Código inicial
+```asm
+format binary as ''
+org 0x08048000                          ; donde Linux va a poner el archivo
+
+; ---------------- la cabecera ELF (52 bytes) ----------------
+cabecera:
+        db      0x7F, 'ELF'             ; la firma
+        db      1, 1, 1, 0              ; 32 bits, little endian, version 1, sistema 0
+        db      8 dup 0                 ; relleno
+        dw      2, 3                    ; ejecutable, Intel 386
+        dd      1                       ; version
+        dd      inicio                  ; EL PUNTO DE ENTRADA
+        dd      programa - cabecera     ; donde empiezan las fichas de los segmentos
+        dd      0, 0                    ; (secciones y banderas: no hay)
+        dw      52, 32, 1               ; tamano de esta cabecera, de cada ficha, y cuantas
+        dw      0, 0, 0                 ; (secciones: no hay)
+
+; ---------------- la ficha del unico segmento (32 bytes) ----------------
+programa:
+        dd      1                       ; tipo 1: cargar en memoria
+        dd      0                       ; desde el byte 0 del archivo
+        dd      cabecera, cabecera      ; a esta direccion
+        dd      tamano, tamano          ; cuantos bytes: en el archivo y en memoria
+        dd      5                       ; permisos: 4 (leer) + 1 (ejecutar)
+        dd      0x1000                  ; alineacion: una pagina
+
+; ---------------- el codigo y los datos ----------------
+inicio:
+        mov     eax, 4                  ; write
+        mov     ebx, 1
+        mov     ecx, mensaje
+        mov     edx, largo
+        int     0x80
+        mov     eax, 1                  ; exit
+        xor     ebx, ebx
+        int     0x80
+mensaje db      'Nova: esta armadura la cosi byte por byte.', 10
+largo   =       $ - mensaje
+
+tamano  =       $ - cabecera            ; el archivo entero
+```
+
+#### Salida esperada
+```
+Nova: esta armadura la cosi byte por byte.
+```
+
+#### Solución
+```asm
+format binary as ''
+use32
+org 0x08048000                          ; donde Linux va a poner el archivo
+
+; ---------------- la cabecera ELF (52 bytes) ----------------
+cabecera:
+        db      0x7F, 'ELF'             ; la firma
+        db      1, 1, 1, 0              ; 32 bits, little endian, version 1, sistema 0
+        db      8 dup 0                 ; relleno
+        dw      2, 3                    ; ejecutable, Intel 386
+        dd      1                       ; version
+        dd      inicio                  ; EL PUNTO DE ENTRADA
+        dd      programa - cabecera     ; donde empiezan las fichas de los segmentos
+        dd      0, 0                    ; (secciones y banderas: no hay)
+        dw      52, 32, 1               ; tamano de esta cabecera, de cada ficha, y cuantas
+        dw      0, 0, 0                 ; (secciones: no hay)
+
+; ---------------- la ficha del unico segmento (32 bytes) ----------------
+programa:
+        dd      1                       ; tipo 1: cargar en memoria
+        dd      0                       ; desde el byte 0 del archivo
+        dd      cabecera, cabecera      ; a esta direccion
+        dd      tamano, tamano          ; cuantos bytes: en el archivo y en memoria
+        dd      5                       ; permisos: 4 (leer) + 1 (ejecutar)
+        dd      0x1000                  ; alineacion: una pagina
+
+; ---------------- el codigo y los datos ----------------
+inicio:
+        mov     eax, 4                  ; write
+        mov     ebx, 1
+        mov     ecx, mensaje
+        mov     edx, largo
+        int     0x80
+        mov     eax, 1                  ; exit
+        xor     ebx, ebx
+        int     0x80
+mensaje db      'Nova: esta armadura la cosi byte por byte.', 10
+largo   =       $ - mensaje
+
+tamano  =       $ - cabecera            ; el archivo entero
+```
+
+#### Al superarla
+La armadura se prende de una sola vez, de la cabeza a los pies.
+
+—**Ciento cincuenta y ocho bytes** —dice Sinapsis—. Nadie te la armó. Ni fasm.
+
+#### Imagen
+- Una mesa de costura con hilo de luz cian y una armadura pequeña, recién cosida, que se enciende.
+- Nova de Cobre levanta la aguja; Sinapsis y Gheco miran asombrados.
+
+### Micro-misión R01-N15-P10 · La armadura más chica del mundo
+
+```meta
+lugar: El costurero de Sinapsis
+personajes: Nova, Gheco
+carta: el ELF mínimo | 52 bytes de cabecera + 32 de una ficha + el código · el campo del punto de entrada: dd inicio
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+—¿Cuánto es lo mínimo? —pregunta Nova, con la aguja todavía en la mano. Gheco saca un dedal.
+
+#### Gheco sugiere
+Una armadura que no saluda: solo termina con el **código de salida 42**. Son 84 bytes de fichas y 12 de código.
+
+Le falta un dato: **por dónde se entra**. Es el campo que está después de la versión, y lleva la dirección de la etiqueta del código.
+
+#### Desafío
+Completá el punto de entrada para que Linux acepte la armadura y el programa termine con el código 42.
+
+#### Pasos
+1. Buscá el renglón `dd      ___`, el del punto de entrada.
+2. Cambiá `___` por `inicio`.
+3. Tocá **Ejecutar**: el código de salida es 42.
+
+#### Código inicial
+```asm
+format binary as ''
+use32
+org 0x08048000
+
+cabecera:
+        db      0x7F, 'ELF', 1, 1, 1, 0
+        db      8 dup 0
+        dw      2, 3                    ; ejecutable, Intel 386
+        dd      1                       ; version
+        dd      ___                  ; el punto de entrada
+        dd      programa - cabecera, 0, 0
+        dw      52, 32, 1, 0, 0, 0
+programa:
+        dd      1, 0, cabecera, cabecera, tamano, tamano, 5, 0x1000
+inicio:
+        mov     eax, 1                  ; exit(42)
+        mov     ebx, 42
+        int     0x80
+tamano  =       $ - cabecera            ; 84 + 12 = 96 bytes
+```
+
+#### Estado esperado
+```
+código = 42
+```
+
+#### Solución
+```asm
+format binary as ''
+use32
+org 0x08048000
+
+cabecera:
+        db      0x7F, 'ELF', 1, 1, 1, 0
+        db      8 dup 0
+        dw      2, 3                    ; ejecutable, Intel 386
+        dd      1                       ; version
+        dd      inicio                  ; el punto de entrada
+        dd      programa - cabecera, 0, 0
+        dw      52, 32, 1, 0, 0, 0
+programa:
+        dd      1, 0, cabecera, cabecera, tamano, tamano, 5, 0x1000
+inicio:
+        mov     eax, 1                  ; exit(42)
+        mov     ebx, 42
+        int     0x80
+tamano  =       $ - cabecera            ; 84 + 12 = 96 bytes
+```
+
+#### Al superarla
+—**Noventa y seis bytes** —dice Nova—. Entera. Un programa de verdad.
+
+—Cabe en este dedal —dice Gheco—, y sobra lugar.
+
+Para hacerlo en tu compu, con Linux: `fasm2 minimo.asm minimo`, después `chmod +x minimo` (le da permiso de ejecutarse), `./minimo` y `echo $?`, que muestra el 42.
+
+#### Imagen
+- Una armadura diminuta y brillante de pie adentro de un dedal, con el número 42 en el pecho.
+- Nova de Cobre la mira de cerca, agachada; Gheco sostiene el dedal con las dos manos.
+
+## R01-N16 · Proyecto: el visor de armaduras
+
+```meta
+tipo: tema
+criatura: orc
+padre: R01-N15
+precio: 0
+temas: arch.binarios
+usa: maq.ejecutables, prog.modulos, prog.condicionales, prog.bucles, prog.funciones, err.validacion, maq.llamadas-sistema
+```
+
+### Crónica
+
+El Gremio recibe programas de todos los reinos y no sabe si confiar en ellos.
+
+—Antes de abrir un cofre, mirá su etiqueta —dice Sinapsis.
+
+Nova va a armar un **visor**: le das cualquier archivo y te dice qué armadura trae, para qué máquina es, por dónde empieza y qué partes tiene. Y como lo va a escribir una sola vez, va a andar igual en las dos orillas.
+
+### Objetivos
+
+Construir una **herramienta de verdad**: un programa que lee **cualquier archivo** y reconoce si es un ejecutable
+**ELF** o **PE**, de **32 o 64 bits**, o un `.EXE` de DOS, y muestra su cabecera. En el camino: abrir, leer y
+cerrar archivos, leer uno entero de a pedazos y **no confiar** en lo que dice un archivo ajeno.
+
+### Antes de empezar
+
+- Las cabeceras ELF y PE (el nodo anterior).
+- La capa de plataforma (`escribir`, `mostrar_valor`, `terminar`).
+- Los bucles, las comparaciones y `leer_linea`.
+
+### Explicación
+
+#### La carpeta de muestras
+Tus programas tienen una carpeta **`muestras`** con seis archivos para revisar. Los programas que hay adentro **solo se leen**, no se ejecutan:
+
+| Archivo | Qué es | Bytes |
+|---|---|---|
+| `muestras/hola32` | un ELF de 32 bits | 183 |
+| `muestras/hola64` | un ELF de 64 bits | 245 |
+| `muestras/hola32.exe` | un PE de 32 bits | 2048 |
+| `muestras/hola64.exe` | un PE de 64 bits | 2048 |
+| `muestras/dos.exe` | un `.EXE` de DOS, como los del 8086 | 146 |
+| `muestras/nota.txt` | una nota de texto | 102 |
+
+#### Leer un archivo
+Un archivo se usa en tres pasos: **abrir, leer y cerrar**. El grimorio tiene una rutina para cada uno, con la misma forma en los dos sistemas:
+
+| Rutina | Recibe | Devuelve en `EAX` | Por dentro (Linux / Windows) |
+|---|---|---|---|
+| `abrir_archivo` | `ESI` = el nombre, terminado en 0 | el **número de archivo**, o −1 si no pudo | `open` (pedido 5) / `CreateFileA` |
+| `leer_archivo` | `EAX` = el número, `EDI` = dónde guardar, `ECX` = cuántos bytes como máximo | cuántos leyó: 0 = no hay más; −1 = error | `read` (3) / `ReadFile` |
+| `cerrar_archivo` | `EAX` = el número | — | `close` (6) / `CloseHandle` |
+
+El **número de archivo** es el ticket del guardarropa: el sistema se queda con el archivo y te da un número para pedirle cosas. En Linux se llama *descriptor* (el 0 es el teclado y el 1, la pantalla: los ya abiertos); en Windows, *handle* o manija.
+
+#### Un archivo entero, de a pedazos
+¿Y si el archivo es más grande que tu memoria reservada? Se lee **de a pedazos**, en un bucle, hasta que `leer_archivo` devuelva 0. Cada lectura **sigue donde quedó la anterior**: el sistema se acuerda.
+
+Ese lugar de la memoria donde van cayendo los pedazos se llama **buffer** (*almacenamiento intermedio*).
+
+#### Reconocer la armadura
+1. **¿Empieza con `7F 'E' 'L' 'F'`?** Es un ELF. Se comparan los 4 bytes de una sola vez: `cmp dword [datos], 0x464C457F` (los mismos bytes, leídos como `dd`).
+2. **¿Empieza con `'MZ'`?** Puede ser un PE… o un `.EXE` de DOS. Se lee la distancia de `+0x3C` y se mira si ahí dice `'PE', 0, 0`. Si no, es de DOS.
+3. Si no es ninguno, no es un ejecutable.
+
+#### 32 y 64 bits: las mismas ideas en otros lugares
+El visor entiende también los formatos de **64 bits**, los de la próxima región. Las ideas son iguales; cambia **dónde están** los campos, porque las direcciones pasan a ocupar 8 bytes (`dq`, *quad word*):
+
+| Campo de ELF | 32 bits | 64 bits |
+|---|---|---|
+| punto de entrada | `dd` en +24 | **`dq`** en +24 |
+| dónde empiezan las fichas de los segmentos | +28 | +32 |
+| cuánto mide cada ficha / cuántas hay | +42 / +44 | +54 / +56 |
+| en cada ficha: permisos / dirección / bytes | +24 / +8 / +16 | **+4** / +16 / +32 |
+
+| Campo de PE | 32 bits | 64 bits |
+|---|---|---|
+| marca de la cabecera opcional | `0x10B` | `0x20B` |
+| base de la imagen | `dd` en +28 | **`dq`** en +24 |
+| máquina | `0x014C` | `0x8664` |
+
+Un `dq` no entra en un registro de 32, así que el visor lo muestra en dos mitades: `0x00000000:0x00400000`.
+
+#### Cuidar los bordes
+Un archivo puede ser **cualquier cosa**: un texto, uno roto o uno armado a propósito para engañar. Antes de leer un campo, el visor comprueba que esté **adentro de lo que leyó**:
+```asm
+        lea     eax, [ebx + 32]         ; hasta donde llega la ficha que voy a leer
+        cmp     eax, [leidos]
+        ja      fin_elf                 ; se pasa: no la leo
+```
+Sin esa pregunta, un archivo con una distancia mentirosa en `+0x3C` haría que el visor lea memoria que no le corresponde. **Es la regla número uno de cualquier programa que lee datos de afuera.**
+
+### Código de ejemplo
+
+```asm
+; El visor de armaduras, entero. Cambia linux32 por windows32 y anda igual en la otra orilla.
+; Proba tambien con: muestras/hola32 - muestras/dos.exe - muestras/nota.txt - main (el propio visor)
+include 'plataforma/linux32.inc'
+
+TAM_DATOS = 4096                        ; se leen como mucho los primeros 4 KB (alcanzan para las cabeceras)
+
+seccion_codigo
+inicio:
+        escribir_linea '== El visor de armaduras de Nova =='
+        escribir 'Archivo a revisar: '
+        mov     edi, nombre
+        mov     ecx, 256
+        call    leer_linea
+        call    nueva_linea
+
+        ; [1] abrir, leer el comienzo y cerrar (rutinas de archivos del grimorio)
+        mov     esi, nombre
+        call    abrir_archivo
+        cmp     eax, -1
+        je      no_abre
+        mov     [archivo], eax
+        mov     edi, datos
+        mov     ecx, TAM_DATOS
+        call    leer_archivo
+        mov     [leidos], eax
+        mov     eax, [archivo]
+        call    cerrar_archivo
+        mostrar_valor 'Bytes leidos: ', [leidos]
+        cmp     dword [leidos], 64
+        jl      muy_chico               ; con signo: tambien atrapa el -1 de error
+
+        ; [2] reconocer la firma
+        cmp     dword [datos], 0x464C457F       ; 7F 'E' 'L' 'F' en little endian
+        je      es_elf
+        cmp     word [datos], 'MZ'
+        je      es_mz
+        escribir_linea 'No es un ejecutable ELF ni PE. Primeros 16 bytes:'
+        call    mostrar_16_bytes
+        terminar 0
+
+no_abre:
+        escribir 'No pude abrir el archivo: '
+        mov     esi, nombre
+        call    imprimir_cadena
+        call    nueva_linea
+        terminar 1
+
+muy_chico:
+        escribir_linea 'El archivo es demasiado chico para ser un ejecutable.'
+        terminar 0
+
+; ============================== ELF ==============================
+es_elf:
+        escribir_linea 'Formato: ELF (Linux)'
+        movzx   eax, word [datos + 18]
+        call    mostrar_maquina
+        cmp     byte [datos + 4], 2     ; clase: 1 = 32 bits, 2 = 64 bits
+        je      elf64
+
+        escribir_linea 'Clase: 32 bits'
+        escribir 'Punto de entrada: '
+        mov     eax, [datos + 24]
+        mov     ecx, 8
+        call    imprimir_hex
+        call    nueva_linea
+        movzx   ebp, word [datos + 44]  ; cuantos segmentos
+        mostrar_valor 'Segmentos: ', ebp
+        mov     ebx, [datos + 28]       ; donde empiezan
+.segmento:
+        test    ebp, ebp
+        jz      fin_elf
+        lea     eax, [ebx + 32]
+        cmp     eax, [leidos]
+        ja      fin_elf                 ; no leer fuera de lo que trajimos
+        escribir '  direccion '
+        mov     eax, [datos + ebx + 8]  ; p_vaddr
+        mov     ecx, 8
+        call    imprimir_hex
+        escribir ', '
+        mov     eax, [datos + ebx + 16] ; p_filesz
+        call    imprimir_dec
+        escribir ' bytes, '
+        mov     edx, [datos + ebx + 24] ; p_flags
+        call    permisos_elf
+        call    nueva_linea
+        movzx   eax, word [datos + 42]
+        add     ebx, eax
+        dec     ebp
+        jmp     .segmento
+
+elf64:
+        escribir_linea 'Clase: 64 bits'
+        escribir 'Punto de entrada: '
+        mov     eax, [datos + 28]       ; un dq: primero la mitad alta...
+        mov     ecx, 8
+        call    imprimir_hex
+        escribir ':'
+        mov     eax, [datos + 24]       ; ...despues la baja
+        call    imprimir_hex
+        call    nueva_linea
+        movzx   ebp, word [datos + 56]  ; en 64 bits los campos estan corridos
+        mostrar_valor 'Segmentos: ', ebp
+        mov     ebx, [datos + 32]       ; (la mitad baja alcanza: el archivo es chico)
+.segmento:
+        test    ebp, ebp
+        jz      fin_elf
+        lea     eax, [ebx + 56]
+        cmp     eax, [leidos]
+        ja      fin_elf
+        escribir '  direccion '
+        mov     eax, [datos + ebx + 20] ; p_vaddr (dq en +16): mitad alta
+        mov     ecx, 8
+        call    imprimir_hex
+        escribir ':'
+        mov     eax, [datos + ebx + 16] ; mitad baja
+        call    imprimir_hex
+        escribir ', '
+        mov     eax, [datos + ebx + 32] ; p_filesz (dq en +32)
+        call    imprimir_dec
+        escribir ' bytes, '
+        mov     edx, [datos + ebx + 4]  ; en 64 bits los permisos van en +4
+        call    permisos_elf
+        call    nueva_linea
+        movzx   eax, word [datos + 54]
+        add     ebx, eax
+        dec     ebp
+        jmp     .segmento
+fin_elf:
+        terminar 0
+
+; ============================== MZ / PE ==============================
+es_mz:
+        mov     ebx, [datos + 0x3C]     ; la distancia a la cabecera PE
+        lea     eax, [ebx + 24 + 240]
+        cmp     eax, [leidos]
+        ja      solo_dos                ; apunta fuera de lo leido: no hay PE
+        cmp     dword [datos + ebx], 0x00004550 ; 'P','E',0,0
+        jne     solo_dos
+        escribir_linea 'Formato: PE (Windows)'
+        movzx   eax, word [datos + ebx + 4]
+        call    mostrar_maquina
+        lea     edi, [ebx + 24]         ; EDI = la cabecera opcional
+        cmp     word [datos + edi], 0x20B
+        je      pe64
+        escribir_linea 'Clase: 32 bits (PE32)'
+        escribir 'Base de la imagen: '
+        mov     eax, [datos + edi + 28]
+        mov     ecx, 8
+        call    imprimir_hex
+        call    nueva_linea
+        jmp     pe_comun
+pe64:
+        escribir_linea 'Clase: 64 bits (PE32+)'
+        escribir 'Base de la imagen: '
+        mov     eax, [datos + edi + 28] ; en PE32+ la base es un dq en +24: mitad alta...
+        mov     ecx, 8
+        call    imprimir_hex
+        escribir ':'
+        mov     eax, [datos + edi + 24] ; ...y baja
+        call    imprimir_hex
+        call    nueva_linea
+pe_comun:
+        escribir 'Punto de entrada (relativo): '
+        mov     eax, [datos + edi + 16]
+        mov     ecx, 8
+        call    imprimir_hex
+        call    nueva_linea
+        escribir 'Subsistema: '
+        cmp     word [datos + edi + 68], 2
+        jne     .consola
+        escribir_linea 'ventanas (GUI)'
+        jmp     .secciones
+.consola:
+        escribir_linea 'consola'
+.secciones:
+        movzx   ebp, word [datos + ebx + 6]
+        mostrar_valor 'Secciones: ', ebp
+        movzx   eax, word [datos + ebx + 20]
+        add     edi, eax                ; EDI = la primera seccion
+.seccion:
+        test    ebp, ebp
+        jz      fin_pe
+        lea     eax, [edi + 40]
+        cmp     eax, [leidos]
+        ja      fin_pe
+        escribir '  '
+        mov     eax, [datos + edi]      ; el nombre: 8 bytes
+        mov     dword [nombre_sec], eax
+        mov     eax, [datos + edi + 4]
+        mov     dword [nombre_sec + 4], eax
+        mov     esi, nombre_sec
+        call    imprimir_cadena
+        escribir ': base + '
+        mov     eax, [datos + edi + 12]
+        mov     ecx, 8
+        call    imprimir_hex
+        escribir ', '
+        mov     eax, [datos + edi + 8]
+        call    imprimir_dec
+        escribir ' bytes, '
+        mov     edx, [datos + edi + 36]
+        mov     al, 'R'
+        test    edx, 0x40000000
+        call    letra
+        mov     al, 'W'
+        test    edx, 0x80000000
+        call    letra
+        mov     al, 'X'
+        test    edx, 0x20000000
+        call    letra
+        call    nueva_linea
+        add     edi, 40
+        dec     ebp
+        jmp     .seccion
+fin_pe:
+        terminar 0
+
+solo_dos:
+        escribir_linea 'Formato: MZ sin cabecera PE: un .EXE de DOS (como los del 8086).'
+        terminar 0
+
+; ============================== rutinas ==============================
+; mostrar_maquina: EAX = codigo de maquina (ELF o PE)
+mostrar_maquina:
+        escribir 'Maquina: '
+        cmp     eax, 3                  ; ELF: Intel 386
+        je      .x86
+        cmp     eax, 0x14C              ; PE: Intel 386
+        je      .x86
+        cmp     eax, 62                 ; ELF: AMD64
+        je      .x64
+        cmp     eax, 0x8664             ; PE: AMD64
+        je      .x64
+        escribir 'desconocida, codigo '
+        mov     ecx, 4
+        call    imprimir_hex
+        call    nueva_linea
+        ret
+.x86:
+        escribir_linea 'x86 de 32 bits (Intel 386)'
+        ret
+.x64:
+        escribir_linea 'x86-64 (AMD64)'
+        ret
+
+; permisos_elf: EDX = p_flags (4 leer, 2 escribir, 1 ejecutar)
+permisos_elf:
+        mov     al, 'R'
+        test    edx, 4
+        call    letra
+        mov     al, 'W'
+        test    edx, 2
+        call    letra
+        mov     al, 'X'
+        test    edx, 1
+        call    letra
+        ret
+
+; letra: muestra AL si ZF = 0, o '-' si ZF = 1
+letra:
+        jnz     .mostrar
+        mov     al, '-'
+.mostrar:
+        mov     [una_letra], al
+        mov     esi, una_letra
+        call    imprimir_cadena
+        ret
+
+; mostrar_16_bytes: los primeros 16 bytes de datos, en hexa
+mostrar_16_bytes:
+        xor     ebx, ebx
+        mov     ecx, 2
+.byte:
+        movzx   eax, byte [datos + ebx]
+        call    imprimir_hex
+        escribir ' '
+        inc     ebx
+        cmp     ebx, 16
+        jb      .byte
+        call    nueva_linea
+        ret
+
+seccion_datos
+archivo     dd 0
+leidos      dd 0
+una_letra   db '?', 0
+nombre_sec  db 9 dup 0
+nombre      rb 256
+datos       rd TAM_DATOS / 4             ; rd: la etiqueta queda de tamano dword
+```
+
+### Entrada de ejemplo
+
+```
+muestras/hola64.exe
+```
+
+### Salida esperada
+
+```
+== El visor de armaduras de Nova ==
+Archivo a revisar: 
+Bytes leidos: 2048
+Formato: PE (Windows)
+Maquina: x86-64 (AMD64)
+Clase: 64 bits (PE32+)
+Base de la imagen: 0x00000000:0x00400000
+Punto de entrada (relativo): 0x00001000
+Subsistema: ventanas (GUI)
+Secciones: 3
+  .text: base + 0x00001000, 67 bytes, R-X
+  .data: base + 0x00002000, 34 bytes, RW-
+  .idata: base + 0x00003000, 182 bytes, R--
+```
+
+### ¿Para qué sirve?
+
+- `file`, `readelf` y `objdump`, de Linux, son visores como este, con muchos más formatos.
+- Todo programa que abre una imagen, un video o un documento hace lo mismo: mira la firma, lee la cabecera y recién después decide. Una foto renombrada a `.txt` sigue siendo una foto: manda la firma, no la extensión.
+- La regla de cuidar los bordes vale oro: muchos agujeros de seguridad famosos de los visores de imágenes y de documentos fueron **confiar en un número que venía en el archivo**.
+
+**Para probarlo en tu compu:** guardá el visor como `visor.asm`, con las carpetas `grimorio` y `plataforma` al lado. En Linux, `fasm2 visor.asm visor` y `./visor`; probá con `/bin/ls`. En Windows, cambiá la primera línea a `windows32.inc`, `fasm2 visor.asm visor.exe` y `visor.exe`; probá con `C:\Windows\notepad.exe`.
+
+### Errores habituales
+
+**Orco: confiar en el archivo.** Leer `[datos + ebx]` con un `EBX` que salió del propio archivo, sin comprobar que esté adentro de lo leído: *Segmentation fault*, o algo peor, datos ajenos.
+
+**Esqueleto: el nombre con el Enter adentro.** Si leyeras el nombre con `read` directo, quedaría `nota.txt` más un salto de renglón, y `open` no lo encontraría. `leer_linea` ya saca el Enter.
+
+**Ogro: no preguntar si abrió.** Con −1 en vez de un número de archivo, todo lo que sigue falla y no se sabe por qué.
+
+**Ogro: los campos de 64 bits en el lugar de 32.** Cada formato tiene su tabla.
+
+**Goblin: el buffer de tamaño byte.** `datos rb 4096` deja la etiqueta de tamaño byte, y leer 4 bytes da *operand sizes do not match*. Con `datos rd 4096 / 4` queda de tamaño *dword*.
+
+**Ogro: no cerrar.** El sistema cierra todo cuando el programa termina, pero uno que abre miles de archivos sin cerrarlos se queda sin números.
+
+### Prueba del sello
+
+- ¿Cómo distingue el visor un ELF de un PE? ¿Y un PE de un `.EXE` de DOS?
+- ¿Por qué `cmp dword [datos], 0x464C457F` compara la firma `7F 'E' 'L' 'F'`?
+- ¿Cómo se lee un archivo entero si no sabés cuánto mide?
+- ¿Por qué el visor comprueba que cada campo esté adentro de los bytes que leyó?
+- ¿Por qué cambian de lugar los campos entre ELF de 32 y de 64 bits?
+
+### Micro-misión R01-N16-P1 · Abrir el cofre
+
+```meta
+lugar: La aduana del Gremio
+personajes: Nova, Sinapsis
+carta: abrir, leer y cerrar | abrir_archivo (ESI = nombre) → EAX = su número · leer_archivo (EAX, EDI = dónde, ECX = máximo) → EAX = cuántos leyó
+recompensa: xp 15, oro 15
+```
+
+#### Escena
+En la aduana hay una mesa larga y una fila de cofres cerrados. El primero es una cajita con una nota.
+
+#### Gheco sugiere
+Un archivo se usa en tres pasos: **abrir, leer, cerrar**. Las tres rutinas vienen en el grimorio.
+
+`abrir_archivo` recibe en **ESI** el nombre y devuelve en EAX un **número de archivo**: es como el ticket del guardarropa. Con ese número se le pide a `leer_archivo`:
+- **EAX**: el número;
+- **EDI**: dónde guardar lo que lee. A ese lugar se le dice **buffer**;
+- **ECX**: cuántos bytes como máximo.
+
+En EAX vuelve cuántos bytes leyó. Acá, la carpeta `muestras` trae archivos para practicar.
+
+#### Desafío
+Decile a `leer_archivo` dónde guardar lo que lee, para mostrar la nota.
+
+#### Pasos
+1. Buscá `mov     edi, ___`.
+2. Cambiá `___` por `datos`, el lugar reservado abajo de todo.
+3. Tocá **Ejecutar**.
+4. En la pestaña **Sistema** están los tres pedidos: `open`, `read` y `close`.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo           ; EAX = el numero de archivo
+        mov     ebx, eax                ; guardarlo para cerrarlo despues
+
+        mov     edi, ___              ; donde guardar
+        mov     ecx, 200                ; como mucho, 200 bytes
+        call    leer_archivo            ; EAX = cuantos leyo
+        mov     byte [datos + eax], 0   ; el 0 del final, para mostrarlo como texto
+        mov     edx, eax
+
+        mov     eax, ebx
+        call    cerrar_archivo
+
+        mov     esi, datos
+        call    imprimir_cadena
+        mostrar_valor 'Bytes leidos: ', edx
+        terminar 0
+
+seccion_datos
+nombre  db 'muestras/nota.txt', 0
+datos   rb 201
+```
+
+#### Salida esperada
+```
+Esto no es un programa: es una nota del Gremio.
+Las armaduras de verdad empiezan con MZ o con 7F ELF.
+Bytes leidos: 102
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo           ; EAX = el numero de archivo
+        mov     ebx, eax                ; guardarlo para cerrarlo despues
+
+        mov     edi, datos              ; donde guardar
+        mov     ecx, 200                ; como mucho, 200 bytes
+        call    leer_archivo            ; EAX = cuantos leyo
+        mov     byte [datos + eax], 0   ; el 0 del final, para mostrarlo como texto
+        mov     edx, eax
+
+        mov     eax, ebx
+        call    cerrar_archivo
+
+        mov     esi, datos
+        call    imprimir_cadena
+        mostrar_valor 'Bytes leidos: ', edx
+        terminar 0
+
+seccion_datos
+nombre  db 'muestras/nota.txt', 0
+datos   rb 201
+```
+
+#### Al superarla
+—Una nota del Gremio —lee Nova—. Y da pistas de lo que viene.
+
+—Abrir, leer, cerrar —dice Sinapsis—. En C se llaman `fopen`, `fread` y `fclose`. Debajo, son estos mismos pedidos.
+
+#### Imagen
+- Una mesa de aduana de madera con cofres en fila; de uno chiquito sale una nota de papel iluminada.
+- Nova de Cobre lee la nota; Sinapsis sostiene un ticket de luz con un número.
+
+### Micro-misión R01-N16-P2 · El cofre que no está
+
+```meta
+lugar: La aduana del Gremio
+personajes: Nova, Gheco
+criatura: ogre
+carta: preguntar si abrió | abrir_archivo devuelve −1 si no pudo · cmp eax, -1 · je no_abre · código de salida 1 = algo falló
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El viajero jura que dejó un cofre. Nova estira la mano y agarra… aire. Y sigue adelante como si lo tuviera.
+
+#### Gheco sugiere
+Si el archivo no existe (o el nombre está mal escrito), `abrir_archivo` devuelve **−1** en vez de un número. Si no preguntás, el programa sigue de largo, lee de un archivo que no hay y muestra cualquier cosa.
+
+Se pregunta **apenas vuelve**: `cmp eax, -1` y `je` a la parte que avisa. Esa parte termina con el **código 1**, que para el sistema quiere decir «algo falló».
+
+#### Desafío
+Agregá la pregunta para que, si el archivo no existe, el programa avise y termine con el código 1.
+
+#### Pasos
+1. Tocá **Ejecutar**: dice que leyó −1 bytes.
+2. Debajo de `call    abrir_archivo`, agregá `cmp     eax, -1`.
+3. Debajo, agregá `je      no_abre`.
+4. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        mov     ebx, eax
+        mov     edi, datos
+        mov     ecx, 200
+        call    leer_archivo
+        mostrar_valor 'Bytes leidos: ', eax
+        mov     eax, ebx
+        call    cerrar_archivo
+        terminar 0
+
+no_abre:
+        escribir 'No pude abrir el archivo: '
+        mov     esi, nombre
+        call    imprimir_cadena
+        call    nueva_linea
+        terminar 1
+
+seccion_datos
+nombre  db 'muestras/tesoro.txt', 0
+datos   rb 200
+```
+
+#### Salida esperada
+```
+No pude abrir el archivo: muestras/tesoro.txt
+```
+
+#### Estado esperado
+```
+código = 1
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        cmp     eax, -1
+        je      no_abre
+        mov     ebx, eax
+        mov     edi, datos
+        mov     ecx, 200
+        call    leer_archivo
+        mostrar_valor 'Bytes leidos: ', eax
+        mov     eax, ebx
+        call    cerrar_archivo
+        terminar 0
+
+no_abre:
+        escribir 'No pude abrir el archivo: '
+        mov     esi, nombre
+        call    imprimir_cadena
+        call    nueva_linea
+        terminar 1
+
+seccion_datos
+nombre  db 'muestras/tesoro.txt', 0
+datos   rb 200
+```
+
+#### Al superarla
+—No hay tal cofre —anuncia Nova, y lo anota en la planilla.
+
+—Un error dicho a tiempo vale más que diez respuestas inventadas —dice Gheco.
+
+#### Imagen
+- Un estante de aduana con un hueco vacío entre los cofres y un cartel de luz que dice que falta.
+- Nova de Cobre anota en una planilla; Gheco señala el hueco.
+
+### Micro-misión R01-N16-P3 · ¿Es de Linux?
+
+```meta
+lugar: La aduana del Gremio
+personajes: Nova, Sinapsis
+carta: reconocer un ELF | cmp dword [datos], 0x464C457F · los 4 bytes 7F 'E' 'L' 'F' de una sola vez
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Llega un cofre sin etiqueta por fuera. —Da lo mismo cómo se llame —dice Sinapsis—. Mirá los primeros cuatro bytes.
+
+#### Gheco sugiere
+La firma de un ELF son los bytes `7F 'E' 'L' 'F'`. En vez de comparar de a uno, se comparan **los cuatro juntos** como un número de 32 bits. Ojo con el orden: en la memoria el primer byte es el de abajo, así que el número es `0x464C457F`.
+
+El buffer se reserva con **`rd 16`** (16 lugares de 4 bytes): así `datos` es de tamaño *dword* y se puede leer de a 4.
+
+El nombre no importa: un archivo se reconoce por su firma, no por su extensión.
+
+#### Desafío
+Completá la firma para reconocer que `hola64` es un programa de Linux.
+
+#### Pasos
+1. Buscá `cmp     dword [datos], ___`.
+2. Cambiá `___` por `0x464C457F`.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        cmp     eax, -1
+        je      no_es
+        mov     ebx, eax
+        mov     edi, datos
+        mov     ecx, 64
+        call    leer_archivo
+        mov     eax, ebx
+        call    cerrar_archivo
+
+        cmp     dword [datos], ___       ; 7F 'E' 'L' 'F'
+        jne     no_es
+        escribir_linea 'Es una armadura de Linux (ELF).'
+        cmp     byte [datos + 4], 2     ; la clase: 1 = 32 bits, 2 = 64
+        jne     de_32
+        escribir_linea 'Clase: 64 bits.'
+        terminar 0
+de_32:
+        escribir_linea 'Clase: 32 bits.'
+        terminar 0
+no_es:
+        escribir_linea 'No es una armadura de Linux.'
+        terminar 0
+
+seccion_datos
+nombre  db 'muestras/hola64', 0
+datos   rd 16
+```
+
+#### Salida esperada
+```
+Es una armadura de Linux (ELF).
+Clase: 64 bits.
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        cmp     eax, -1
+        je      no_es
+        mov     ebx, eax
+        mov     edi, datos
+        mov     ecx, 64
+        call    leer_archivo
+        mov     eax, ebx
+        call    cerrar_archivo
+
+        cmp     dword [datos], 0x464C457F       ; 7F 'E' 'L' 'F'
+        jne     no_es
+        escribir_linea 'Es una armadura de Linux (ELF).'
+        cmp     byte [datos + 4], 2     ; la clase: 1 = 32 bits, 2 = 64
+        jne     de_32
+        escribir_linea 'Clase: 64 bits.'
+        terminar 0
+de_32:
+        escribir_linea 'Clase: 32 bits.'
+        terminar 0
+no_es:
+        escribir_linea 'No es una armadura de Linux.'
+        terminar 0
+
+seccion_datos
+nombre  db 'muestras/hola64', 0
+datos   rd 16
+```
+
+#### Al superarla
+—De Linux, y de 64 bits —dice Nova—. ¿Sesenta y cuatro?
+
+Sinapsis no contesta. Pero brilla un poco más fuerte, como cuando sabe algo.
+
+#### Imagen
+- Un cofre abierto del que sale un resplandor con las letras ELF y el número 64.
+- Nova de Cobre, sorprendida, acerca el guantelete; Sinapsis brilla más de lo normal.
+
+### Micro-misión R01-N16-P4 · Dos que dicen MZ
+
+```meta
+lugar: La aduana del Gremio
+personajes: Nova, Gheco
+carta: PE o DOS | los dos empiezan con 'MZ' · en +0x3C está la distancia a la cabecera nueva · si ahí dice 'PE',0,0 (0x00004550), es de Windows
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Dos armaduras iguales por fuera, con las mismas letras: **MZ**. Una es de Windows; la otra, de los tiempos del Gólem.
+
+#### Gheco sugiere
+`MZ` no alcanza: los `.EXE` de DOS y los de Windows empiezan igual. La diferencia está en la **cabecera nueva**: en `+0x3C` dice a qué distancia está, y ahí los de Windows tienen `'PE'` y dos ceros (leído como 4 bytes, `0x00004550`).
+
+**`[datos + ebx]`** es «el buffer, más la distancia que leí».
+
+#### Desafío
+Completá la firma que distingue a un `.exe` de Windows de uno de DOS.
+
+#### Pasos
+1. Buscá `cmp     dword [datos + ebx], ___`.
+2. Cambiá `___` por `0x00004550`.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+include 'plataforma/windows32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        cmp     eax, -1
+        je      no_es
+        mov     ebx, eax
+        mov     edi, datos
+        mov     ecx, 4096
+        call    leer_archivo
+        mov     eax, ebx
+        call    cerrar_archivo
+
+        cmp     word [datos], 'MZ'
+        jne     no_es
+        mov     ebx, [datos + 0x3C]     ; a que distancia esta la cabecera nueva
+        cmp     dword [datos + ebx], ___ ; 'P', 'E', 0, 0
+        jne     de_dos
+        escribir_linea 'Es una armadura de Windows (PE).'
+        movzx   eax, word [datos + ebx + 6]
+        mostrar_valor 'Secciones: ', eax
+        terminar 0
+de_dos:
+        escribir_linea 'Es un .EXE de DOS.'
+        terminar 0
+no_es:
+        escribir_linea 'No empieza con MZ.'
+        terminar 0
+
+seccion_datos
+nombre  db 'muestras/hola32.exe', 0
+datos   rd 4096 / 4
+```
+
+#### Salida esperada
+```
+Es una armadura de Windows (PE).
+Secciones: 3
+```
+
+#### Solución
+```asm
+include 'plataforma/windows32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        cmp     eax, -1
+        je      no_es
+        mov     ebx, eax
+        mov     edi, datos
+        mov     ecx, 4096
+        call    leer_archivo
+        mov     eax, ebx
+        call    cerrar_archivo
+
+        cmp     word [datos], 'MZ'
+        jne     no_es
+        mov     ebx, [datos + 0x3C]     ; a que distancia esta la cabecera nueva
+        cmp     dword [datos + ebx], 0x00004550 ; 'P', 'E', 0, 0
+        jne     de_dos
+        escribir_linea 'Es una armadura de Windows (PE).'
+        movzx   eax, word [datos + ebx + 6]
+        mostrar_valor 'Secciones: ', eax
+        terminar 0
+de_dos:
+        escribir_linea 'Es un .EXE de DOS.'
+        terminar 0
+no_es:
+        escribir_linea 'No empieza con MZ.'
+        terminar 0
+
+seccion_datos
+nombre  db 'muestras/hola32.exe', 0
+datos   rd 4096 / 4
+```
+
+#### Al superarla
+—De Windows, con tres secciones —dicta Nova.
+
+—Y lo revisaste **desde** Windows —dice Gheco—. El de Linux lo revisaste desde Linux. Pero podría haber sido al revés: para el visor, un archivo son bytes.
+
+#### Imagen
+- Dos armaduras casi iguales con las letras MZ en el cuello; al levantar una solapa, una muestra PE.
+- Nova de Cobre levanta la solapa; Gheco compara las dos con una lupa.
+
+### Micro-misión R01-N16-P5 · El cofre mentiroso
+
+```meta
+lugar: La aduana del Gremio
+personajes: Nova, Sinapsis
+criatura: orc
+carta: cuidar los bordes | antes de leer [datos + ebx], con EBX sacado del archivo: cmp contra los bytes leídos · ja → no leer
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+El cofre de DOS tiene un papelito que dice: «la otra etiqueta está a 633.473.460 pasos». Nova sale corriendo a buscarla y se cae de la aduana.
+
+#### Gheco sugiere
+Un `.EXE` de DOS no tiene cabecera nueva, así que en `+0x3C` hay **cualquier cosa** (acá, un pedazo de código). Si el programa confía en ese número y lee `[datos + ebx]`, se va de la memoria: *Segmentation fault*.
+
+La regla de oro: **un número que vino de un archivo no se usa sin revisarlo**. Antes de leer 4 bytes en la distancia EBX, hay que ver que entren en lo leído:
+
+```asm
+        lea     eax, [ebx + 4]  ; hasta dónde llegaría la lectura
+        cmp     eax, [leidos]
+        ja      de_dos          ; se pasa: no hay cabecera nueva
+```
+Va `ja` (sin signo), porque una distancia nunca es negativa.
+
+#### Desafío
+Agregá las tres líneas que cuidan el borde, para que `dos.exe` se reconozca sin caerse.
+
+#### Pasos
+1. Tocá **Ejecutar** y leé qué pasó.
+2. Debajo de `mov     ebx, [datos + 0x3C]`, agregá `lea     eax, [ebx + 4]`.
+3. Debajo, `cmp     eax, [leidos]`.
+4. Debajo, `ja      de_dos`.
+5. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        cmp     eax, -1
+        je      no_es
+        mov     ebx, eax
+        mov     edi, datos
+        mov     ecx, 4096
+        call    leer_archivo
+        mov     [leidos], eax
+        mov     eax, ebx
+        call    cerrar_archivo
+
+        cmp     word [datos], 'MZ'
+        jne     no_es
+        mov     ebx, [datos + 0x3C]     ; un numero que dice EL ARCHIVO
+        cmp     dword [datos + ebx], 0x00004550
+        jne     de_dos
+        escribir_linea 'Es una armadura de Windows (PE).'
+        terminar 0
+de_dos:
+        escribir_linea 'Es un .EXE de DOS, como los del Golem.'
+        terminar 0
+no_es:
+        escribir_linea 'No empieza con MZ.'
+        terminar 0
+
+seccion_datos
+leidos  dd 0
+nombre  db 'muestras/dos.exe', 0
+datos   rd 4096 / 4
+```
+
+#### Salida esperada
+```
+Es un .EXE de DOS, como los del Golem.
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        cmp     eax, -1
+        je      no_es
+        mov     ebx, eax
+        mov     edi, datos
+        mov     ecx, 4096
+        call    leer_archivo
+        mov     [leidos], eax
+        mov     eax, ebx
+        call    cerrar_archivo
+
+        cmp     word [datos], 'MZ'
+        jne     no_es
+        mov     ebx, [datos + 0x3C]     ; un numero que dice EL ARCHIVO
+        lea     eax, [ebx + 4]
+        cmp     eax, [leidos]
+        ja      de_dos
+        cmp     dword [datos + ebx], 0x00004550
+        jne     de_dos
+        escribir_linea 'Es una armadura de Windows (PE).'
+        terminar 0
+de_dos:
+        escribir_linea 'Es un .EXE de DOS, como los del Golem.'
+        terminar 0
+no_es:
+        escribir_linea 'No empieza con MZ.'
+        terminar 0
+
+seccion_datos
+leidos  dd 0
+nombre  db 'muestras/dos.exe', 0
+datos   rd 4096 / 4
+```
+
+#### Al superarla
+—Del Gólem —dice Nova, y sonríe: conoce esa letra.
+
+—Una distancia mentirosa es la trampa más vieja —dice Sinapsis—. Visores de fotos, de documentos, de tipografías: a todos les pasó. El tuyo ya está curado.
+
+#### Imagen
+- Un cofre antiguo de bronce con un papelito que señala un abismo al borde de la aduana; una baranda de luz aparece justo a tiempo.
+- Nova de Cobre frena en la baranda; Sinapsis la sostiene de la capa.
+
+### Micro-misión R01-N16-P6 · De a pedazos
+
+```meta
+lugar: La aduana del Gremio
+personajes: Nova, Gheco
+carta: leer un archivo entero | repetir leer_archivo hasta que devuelva 0 · cada lectura sigue donde quedó la anterior · sumar cada EAX
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El cofre más grande no entra en la mesa. —Sacalo de a brazadas —dice Gheco—. Y contá.
+
+#### Gheco sugiere
+Si el archivo es más grande que el buffer, se lee **de a pedazos**. Cada `leer_archivo` **sigue donde quedó** la anterior, y devuelve cuántos bytes trajo. Cuando devuelve **0**, no hay más.
+
+El bucle: leer, preguntar si se terminó, sumar lo que llegó y volver a leer. Nunca hace falta saber de antemano cuánto mide el archivo.
+
+#### Desafío
+Completá el salto que vuelve a leer, para contar todos los bytes de `hola32.exe` de a 512.
+
+#### Pasos
+1. Buscá `jmp     ___`, debajo de la suma.
+2. Cambiá `___` por `otro_pedazo`.
+3. Tocá **Ejecutar**.
+4. En la pestaña **Sistema**, contá los `read`: cuatro de 512 y uno de 0.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        mov     ebx, eax                ; EBX = el archivo
+        xor     ebp, ebp                ; EBP = el total
+
+otro_pedazo:
+        mov     eax, ebx
+        mov     edi, pedazo
+        mov     ecx, 512
+        call    leer_archivo            ; EAX = cuantos llegaron
+        cmp     eax, 0
+        jle     listo                   ; 0 = no hay mas (o -1 = error)
+        add     ebp, eax
+        jmp     ___
+
+listo:
+        mov     eax, ebx
+        call    cerrar_archivo
+        mostrar_valor 'Bytes en total: ', ebp
+        terminar 0
+
+seccion_datos
+nombre  db 'muestras/hola32.exe', 0
+pedazo  rb 512
+```
+
+#### Salida esperada
+```
+Bytes en total: 2048
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        mov     ebx, eax                ; EBX = el archivo
+        xor     ebp, ebp                ; EBP = el total
+
+otro_pedazo:
+        mov     eax, ebx
+        mov     edi, pedazo
+        mov     ecx, 512
+        call    leer_archivo            ; EAX = cuantos llegaron
+        cmp     eax, 0
+        jle     listo                   ; 0 = no hay mas (o -1 = error)
+        add     ebp, eax
+        jmp     otro_pedazo
+
+listo:
+        mov     eax, ebx
+        call    cerrar_archivo
+        mostrar_valor 'Bytes en total: ', ebp
+        terminar 0
+
+seccion_datos
+nombre  db 'muestras/hola32.exe', 0
+pedazo  rb 512
+```
+
+#### Al superarla
+—Dos mil cuarenta y ocho —dice Nova, con los brazos cansados.
+
+—En cuatro brazadas —dice Gheco—. Así copia archivos tu compu: una película de 4 GB no entra entera en la memoria, y no hace falta.
+
+#### Imagen
+- Un cofre enorme del que salen paquetes de luz iguales, de a uno, hacia una mesa; un contador marca 2048.
+- Nova de Cobre carga un paquete; Gheco lleva la cuenta.
+
+### Micro-misión R01-N16-P7 · El sello del Gremio
+
+```meta
+lugar: La aduana del Gremio
+personajes: Nova, Sinapsis
+carta: suma de control | sumar todos los bytes de un archivo · si cambia uno, cambia el sello · lodsb: AL = [ESI], ESI + 1
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El Gremio quiere saber si alguien abrió un cofre por el camino. —Ponele un sello —dice Sinapsis—. Uno que cambie si cambia **un solo byte**.
+
+#### Gheco sugiere
+Una **suma de control** (*checksum*) es la suma de todos los bytes del archivo. Es fácil de calcular, y si alguien toca un byte, el número cambia. Se lee de a pedazos, y cada pedazo se suma byte por byte.
+
+**`lodsb`** trae en AL el byte de `[ESI]` y avanza ESI. Antes hay que poner EAX en 0: si no, arriba de AL queda basura y se suma también.
+
+#### Desafío
+Completá qué registro hay que sumarle al sello en cada vuelta.
+
+#### Pasos
+1. Buscá `add     ebp, ___`, adentro de `sumar`.
+2. Cambiá `___` por `eax`, que tiene el byte.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        mov     ebx, eax
+        xor     ebp, ebp                ; EBP = el sello
+otro_pedazo:
+        mov     eax, ebx
+        mov     edi, pedazo
+        mov     ecx, 512
+        call    leer_archivo
+        cmp     eax, 0
+        jle     listo
+        mov     ecx, eax                ; cuantos bytes hay que sumar
+        mov     esi, pedazo
+        cld
+sumar:
+        xor     eax, eax                ; limpio, para que solo quede el byte
+        lodsb
+        add     ebp, ___
+        loop    sumar
+        jmp     otro_pedazo
+listo:
+        mov     eax, ebx
+        call    cerrar_archivo
+        escribir 'Sello del Gremio: '
+        mov     eax, ebp
+        mov     ecx, 8
+        call    imprimir_hex
+        call    nueva_linea
+        terminar 0
+
+seccion_datos
+nombre  db 'muestras/nota.txt', 0
+pedazo  rb 512
+```
+
+#### Salida esperada
+```
+Sello del Gremio: 0x0000225E
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        mov     ebx, eax
+        xor     ebp, ebp                ; EBP = el sello
+otro_pedazo:
+        mov     eax, ebx
+        mov     edi, pedazo
+        mov     ecx, 512
+        call    leer_archivo
+        cmp     eax, 0
+        jle     listo
+        mov     ecx, eax                ; cuantos bytes hay que sumar
+        mov     esi, pedazo
+        cld
+sumar:
+        xor     eax, eax                ; limpio, para que solo quede el byte
+        lodsb
+        add     ebp, eax
+        loop    sumar
+        jmp     otro_pedazo
+listo:
+        mov     eax, ebx
+        call    cerrar_archivo
+        escribir 'Sello del Gremio: '
+        mov     eax, ebp
+        mov     ecx, 8
+        call    imprimir_hex
+        call    nueva_linea
+        terminar 0
+
+seccion_datos
+nombre  db 'muestras/nota.txt', 0
+pedazo  rb 512
+```
+
+#### Al superarla
+Un sello de lacre cian se estampa sobre la nota.
+
+—Para un descuido, alcanza —dice Sinapsis—. Para alguien con malas intenciones, no: dos cambios se pueden compensar. Para eso están los sellos fuertes, como SHA-256.
+
+#### Imagen
+- Una nota de papel con un sello de lacre de luz cian que muestra un número en hexadecimal.
+- Nova de Cobre presiona el sello; Sinapsis vigila los bytes que pasan en fila.
+
+### Micro-misión R01-N16-P8 · Los permisos corridos
+
+```meta
+lugar: La aduana del Gremio
+personajes: Nova, Sinapsis, Gheco
+criatura: ogre
+carta: ELF de 64 bits | las mismas ideas en otros lugares · en cada ficha, los permisos están en +4 (en 32 bits, en +24)
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+El último cofre del día es `hola64`. El visor lo abre, muestra las direcciones bien… y dice que los permisos son un disparate.
+
+#### Gheco sugiere
+En 64 bits las direcciones miden 8 bytes, y los campos de la ficha **cambiaron de lugar**. Este visor lee la dirección (+16) y el tamaño (+32) donde corresponde, pero busca los **permisos** en **+24**, que es donde están en 32 bits. En un ELF de 64, están en **+4**.
+
+Los bits son los mismos: 4 leer, 2 escribir, 1 ejecutar.
+
+#### Desafío
+Corregí la distancia de los permisos para que el visor diga `R-X` en el código y `RW-` en los datos.
+
+#### Pasos
+1. Tocá **Ejecutar** y mirá los permisos.
+2. Buscá `mov     edx, [datos + ebx + 24]`.
+3. Cambiá `24` por `4`.
+4. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        cmp     eax, -1
+        je      no_abre
+        mov     ebx, eax
+        mov     edi, datos
+        mov     ecx, 4096
+        call    leer_archivo
+        mov     [leidos], eax
+        mov     eax, ebx
+        call    cerrar_archivo
+
+        movzx   ebp, word [datos + 56]  ; cuantos segmentos (en 64 bits: +56)
+        mostrar_valor 'Segmentos: ', ebp
+        mov     ebx, [datos + 32]       ; donde empiezan las fichas (+32)
+segmento:
+        test    ebp, ebp
+        jz      fin_visor
+        lea     eax, [ebx + 56]         ; cada ficha mide 56 bytes
+        cmp     eax, [leidos]
+        ja      fin_visor               ; cuidar el borde
+
+        escribir '  direccion '
+        mov     eax, [datos + ebx + 16] ; la mitad baja de la direccion
+        mov     ecx, 8
+        call    imprimir_hex
+        escribir ', '
+        mov     eax, [datos + ebx + 32] ; cuantos bytes
+        call    imprimir_dec
+        escribir ' bytes, '
+        mov     edx, [datos + ebx + 24] ; los permisos
+        mov     al, 'R'
+        test    edx, 4
+        call    letra
+        mov     al, 'W'
+        test    edx, 2
+        call    letra
+        mov     al, 'X'
+        test    edx, 1
+        call    letra
+        call    nueva_linea
+
+        add     ebx, 56
+        dec     ebp
+        jmp     segmento
+fin_visor:
+        terminar 0
+no_abre:
+        escribir_linea 'No pude abrir el archivo.'
+        terminar 1
+
+; letra: muestra AL si el bit estaba prendido (ZF = 0), o un guion si no
+letra:
+        jnz     .mostrar
+        mov     al, '-'
+.mostrar:
+        mov     [una_letra], al
+        mov     esi, una_letra
+        call    imprimir_cadena
+        ret
+
+seccion_datos
+leidos      dd 0
+una_letra   db '?', 0
+nombre      db 'muestras/hola64', 0
+datos       rd 4096 / 4
+```
+
+#### Salida esperada
+```
+Segmentos: 2
+  direccion 0x00400000, 212 bytes, R-X
+  direccion 0x004010D4, 33 bytes, RW-
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     esi, nombre
+        call    abrir_archivo
+        cmp     eax, -1
+        je      no_abre
+        mov     ebx, eax
+        mov     edi, datos
+        mov     ecx, 4096
+        call    leer_archivo
+        mov     [leidos], eax
+        mov     eax, ebx
+        call    cerrar_archivo
+
+        movzx   ebp, word [datos + 56]  ; cuantos segmentos (en 64 bits: +56)
+        mostrar_valor 'Segmentos: ', ebp
+        mov     ebx, [datos + 32]       ; donde empiezan las fichas (+32)
+segmento:
+        test    ebp, ebp
+        jz      fin_visor
+        lea     eax, [ebx + 56]         ; cada ficha mide 56 bytes
+        cmp     eax, [leidos]
+        ja      fin_visor               ; cuidar el borde
+
+        escribir '  direccion '
+        mov     eax, [datos + ebx + 16] ; la mitad baja de la direccion
+        mov     ecx, 8
+        call    imprimir_hex
+        escribir ', '
+        mov     eax, [datos + ebx + 32] ; cuantos bytes
+        call    imprimir_dec
+        escribir ' bytes, '
+        mov     edx, [datos + ebx + 4]  ; los permisos
+        mov     al, 'R'
+        test    edx, 4
+        call    letra
+        mov     al, 'W'
+        test    edx, 2
+        call    letra
+        mov     al, 'X'
+        test    edx, 1
+        call    letra
+        call    nueva_linea
+
+        add     ebx, 56
+        dec     ebp
+        jmp     segmento
+fin_visor:
+        terminar 0
+no_abre:
+        escribir_linea 'No pude abrir el archivo.'
+        terminar 1
+
+; letra: muestra AL si el bit estaba prendido (ZF = 0), o un guion si no
+letra:
+        jnz     .mostrar
+        mov     al, '-'
+.mostrar:
+        mov     [una_letra], al
+        mov     esi, una_letra
+        call    imprimir_cadena
+        ret
+
+seccion_datos
+leidos      dd 0
+una_letra   db '?', 0
+nombre      db 'muestras/hola64', 0
+datos       rd 4096 / 4
+```
+
+#### Al superarla
+—Código con candado, datos con lápiz —lee Nova—. El visor está completo.
+
+El inspector del Gremio lo cuelga al lado de la puerta: desde hoy, ningún cofre entra sin pasar por ahí.
+
+El visor entero, con los formatos de Windows y los de 32 bits, está en el **Código de ejemplo** de este nodo. Probalo con las seis muestras… y con `main`: se revisa a sí mismo.
+
+#### Imagen
+- El visor terminado: un arco de luz por el que pasan cofres y que proyecta sus partes con sus permisos.
+- Nova de Cobre, orgullosa, al lado del arco; Sinapsis y Gheco lo prueban con el último cofre.
+
+## R01-N17 · Jefe: el Dragón de las Dos Caras
+
+```meta
+tipo: jefe
+criatura: dragon
+padre: R01-N16
+precio: 0
+insignia: Sello del Dragón de las Dos Caras
+insignia_descripcion: Venciste al Dragón de las Dos Caras: escribiste un juego entero de 32 bits una sola vez, y corre en Linux y en Windows.
+temas: prog.matematica-azar
+usa: prog.modulos, prog.bucles, prog.condicionales, prog.entrada, prog.funciones, err.validacion, alg.busqueda, maq.banderas
+```
+
+### Crónica
+
+En el último anillo duerme un dragón con **dos cabezas**. Una mira hacia la orilla de Linux; la otra, hacia la de Windows. Cada una habla su idioma, y si le contestás en el de la otra, te quema.
+
+—No se lo vence peleando —dice Sinapsis—. Se lo vence **jugando**. En el Gólem construiste un Oráculo que adivinaba números. Traelo. El mismo juego, escrito una vez, para las dos caras. Con colores, y con un azar que se pueda repetir, para que nadie diga que hiciste trampa.
+
+### Objetivos
+
+Armar un **juego completo** de consola que corre en los dos sistemas: el **Oráculo de la Constelación** (adivinar un
+número del 1 al 100 en 7 intentos). Junta todo lo de la región: decisiones y bucles, rutinas, leer y validar
+números y la capa de plataforma. Y suma dos cosas nuevas: **números al azar** con semilla y **colores** en la consola.
+
+### Antes de empezar
+
+- La capa de plataforma y sus macros.
+- Leer y validar un número; `CF` como respuesta de «sí o no».
+- `div` con `EDX` en 0, y las comparaciones con signo.
+- Del 8086: el Oráculo del Gólem.
+
+### Explicación
+
+#### Del 8086 a acá
+| | El Oráculo del Gólem (DOS) | El de la Constelación |
+|---|---|---|
+| Colores | `int 10h` con un atributo | Linux: **códigos ANSI** · Windows: **`SetConsoleTextAttribute`** |
+| Azar | el reloj de la BIOS (`int 1Ah`) | un **generador** propio, con semilla del reloj del sistema |
+| Leer un número | `leer_numero` de 16 bits | `leer_numero` de la plataforma |
+| Sistemas | uno | dos, con el mismo código |
+
+#### El azar es una cuenta
+La CPU no sabe «tirar un dado» como necesitamos. Lo que se usa es un **generador pseudoaleatorio**: una cuenta que, repetida, da números que **parecen** al azar (*pseudo* es «falso»). El nuestro es el clásico de la biblioteca de C:
+```
+semilla = semilla × 1103515245 + 12345        (se queda con los 32 bits de abajo)
+```
+Con eso, la rutina `azar` de la plataforma toma los bits de **arriba** (los de abajo son poco variados), divide por N y se queda con el **resto**: un número entre 0 y N − 1.
+
+La **semilla** es el punto de partida, y **la misma semilla da siempre la misma serie**. Parece un defecto y es una ventaja: se puede repetir una partida, probar el juego y saber que nadie hizo trampa. Para que cada partida sea distinta, la semilla sale del reloj.
+
+| Rutina de la plataforma | Qué hace |
+|---|---|
+| `elegir_semilla` | recibe en `EAX` la semilla |
+| `azar` | recibe en `EAX` un N y devuelve en `EAX` un número de 0 a N − 1 |
+| `semilla_del_reloj` | devuelve en `EAX` un número que cambia con el tiempo |
+| `leer_numero` | lee un renglón y devuelve el número en `EAX`; `CF = 1` si no era un número |
+| `poner_color` | recibe en `AL` el color de lo que se escriba desde ahí |
+
+> Para contraseñas y claves, este azar **no sirve**: quien descubre la semilla, descubre todo. Los sistemas tienen otro para eso (`getrandom` en Linux, `BCryptGenRandom` en Windows).
+
+#### Colores: la misma idea, dos idiomas
+- **Linux** (y las terminales modernas) entiende **códigos ANSI**: textos que empiezan con el byte 27 (*escape*) y que la terminal **obedece** en vez de mostrar. `27, '[1;36m'` pone cian brillante y `27, '[0m'` vuelve a lo normal.
+- **Windows** tiene una función, `SetConsoleTextAttribute(manija, atributo)`, donde el atributo suma 1 (azul), 2 (verde), 4 (rojo) y 8 (brillante). Cian brillante es 1 + 2 + 8 = 11.
+
+La plataforma esconde la diferencia en **`poner_color`**, con el color en `AL`: 0 normal, 1 rojo, 2 verde, 3 amarillo, 4 azul, 5 magenta, 6 cian y 7 blanco. Eso es una capa de plataforma haciendo su trabajo: **misma pregunta, dos respuestas por dentro**.
+
+Y solo pone colores **si la salida es una pantalla**. Si la mandás a un archivo (`./oraculo > partida.txt`), los códigos lo ensuciarían: por eso primero pregunta (`ioctl` en Linux, `GetConsoleMode` en Windows).
+
+#### Cómo se vence a un dragón
+Un dragón es un programa grande hecho de piezas chicas. Se lo divide:
+1. pedir la semilla;
+2. pensar el secreto: `azar(100) + 1`;
+3. pedir un intento y **validarlo**: si no es un número, o está fuera de 1 a 100, avisar y **no contarlo**;
+4. comparar y responder «más alto» o «más bajo»;
+5. ganar, o perder al séptimo;
+6. preguntar si jugar otra vez… y **volver a empezar de cero**.
+
+### Código de ejemplo
+
+```asm
+; El Oraculo de la Constelacion. Cambia linux32 por windows32: el mismo juego, en la otra orilla.
+include 'plataforma/linux32.inc'
+
+INTENTOS = 7
+MAXIMO   = 100
+
+NORMAL   = 0                            ; los colores de poner_color
+ROJO     = 1
+VERDE    = 2
+AMARILLO = 3
+CIAN     = 6
+
+seccion_codigo
+inicio:
+        mov     al, CIAN
+        call    poner_color
+        escribir_linea '== El Oraculo de la Constelacion =='
+        mov     al, NORMAL
+        call    poner_color
+
+        ; [1] la semilla del azar: un numero elegido, o el reloj
+        escribir 'Semilla (Enter = al azar): '
+        call    leer_numero
+        jnc     usar_semilla            ; escribio un numero: partidas repetibles
+        call    semilla_del_reloj       ; si no: cada partida distinta
+usar_semilla:
+        call    elegir_semilla
+
+nueva_partida:
+        ; [2] pensar el numero secreto
+        mov     eax, MAXIMO
+        call    azar                    ; 0 .. 99
+        inc     eax                     ; 1 .. 100
+        mov     [secreto], eax
+        mov     dword [intento], 0
+        call    nueva_linea
+        escribir 'Pense un numero del 1 al '
+        mov     eax, MAXIMO
+        call    imprimir_dec
+        escribir '. Tenes '
+        mov     eax, INTENTOS
+        call    imprimir_dec
+        escribir_linea ' intentos.'
+
+pedir:
+        ; [3] pedir un intento (y validarlo)
+        mov     eax, [intento]
+        inc     eax
+        escribir 'Intento '
+        call    imprimir_dec
+        escribir ': '
+        call    leer_numero
+        jc      no_es_numero
+        cmp     eax, 1
+        jl      fuera_de_rango
+        cmp     eax, MAXIMO
+        jg      fuera_de_rango
+        inc     dword [intento]
+
+        ; [4] comparar con el secreto
+        cmp     eax, [secreto]
+        je      gano
+        jl      es_mas_alto
+        mov     al, AMARILLO
+        call    poner_color
+        escribir_linea '  Mas bajo.'
+        jmp     siguiente
+es_mas_alto:
+        mov     al, AMARILLO
+        call    poner_color
+        escribir_linea '  Mas alto.'
+siguiente:
+        mov     al, NORMAL
+        call    poner_color
+        cmp     dword [intento], INTENTOS
+        jb      pedir
+
+        ; [5] se terminaron los intentos
+        mov     al, ROJO
+        call    poner_color
+        escribir 'Se terminaron los intentos. Era el '
+        mov     eax, [secreto]
+        call    imprimir_dec
+        escribir_linea '.'
+        jmp     otra_vez
+
+no_es_numero:
+        escribir_linea '  Eso no es un numero (no cuenta como intento).'
+        jmp     pedir
+fuera_de_rango:
+        escribir_linea '  Tiene que ser del 1 al 100 (no cuenta como intento).'
+        jmp     pedir
+
+gano:
+        mov     al, VERDE
+        call    poner_color
+        escribir 'Adivinaste en '
+        mov     eax, [intento]
+        call    imprimir_dec
+        escribir_linea ' intentos!'
+
+otra_vez:
+        ; [6] jugar otra vez
+        mov     al, NORMAL
+        call    poner_color
+        escribir 'Jugar otra vez? (s/n): '
+        mov     edi, respuesta
+        mov     ecx, 8
+        call    leer_linea
+        mov     al, [respuesta]
+        or      al, 0x20                ; 'S' -> 's'
+        cmp     al, 's'
+        je      nueva_partida
+        call    nueva_linea
+        escribir_linea 'Hasta la proxima, Nova.'
+        terminar 0
+
+seccion_datos
+secreto     dd 0
+intento     dd 0
+respuesta   rb 8
+```
+
+### Entrada de ejemplo
+
+```
+2026
+50
+75
+88
+94
+91
+89
+s
+hola
+150
+10
+20
+30
+40
+45
+48
+49
+n
+```
+
+### Salida esperada
+
+```
+== El Oraculo de la Constelacion ==
+Semilla (Enter = al azar): 
+Pense un numero del 1 al 100. Tenes 7 intentos.
+Intento 1:   Mas alto.
+Intento 2:   Mas alto.
+Intento 3:   Mas alto.
+Intento 4:   Mas bajo.
+Intento 5:   Mas bajo.
+Intento 6: Adivinaste en 6 intentos!
+Jugar otra vez? (s/n): 
+Pense un numero del 1 al 100. Tenes 7 intentos.
+Intento 1:   Eso no es un numero (no cuenta como intento).
+Intento 1:   Tiene que ser del 1 al 100 (no cuenta como intento).
+Intento 1:   Mas alto.
+Intento 2:   Mas alto.
+Intento 3:   Mas alto.
+Intento 4:   Mas alto.
+Intento 5:   Mas alto.
+Intento 6:   Mas alto.
+Intento 7:   Mas alto.
+Se terminaron los intentos. Era el 59.
+Jugar otra vez? (s/n): 
+Hasta la proxima, Nova.
+```
+
+### ¿Para qué sirve?
+
+- `srand(semilla)` y `rand()` de C son exactamente `elegir_semilla` y `azar`. `random.seed(2026)` en Python hace lo mismo.
+- Los juegos con mundos que se arman solos guardan **la semilla**, no el mundo: con ese número, el mismo mapa vuelve a aparecer en cualquier compu.
+- Separar lo que cambia de lo que no cambia es lo que permite que un juego salga en varias consolas.
+
+**Para jugarlo en tu compu:** guardalo como `oraculo.asm`, con las carpetas `grimorio` y `plataforma` al lado. En Linux: `fasm2 oraculo.asm oraculo` y `./oraculo`. En Windows, con `windows32.inc` en la primera línea: `fasm2 oraculo.asm oraculo.exe` y `oraculo.exe`. Ahí vas a ver los colores en tu propia consola.
+
+### Errores habituales
+
+**Ogro: `div` sin limpiar `EDX`.** En `azar`, el resto es el número al azar. Con `EDX` sucio, el cociente no entra y el programa se cae.
+
+**Ogro: la semilla que no cambia.** Si el juego usa siempre la misma, siempre piensa el mismo número.
+
+**Troll: el intento inválido que cuenta.** Si se suma el intento **antes** de validar, escribir `hola` gasta uno. Primero se valida, después se cuenta.
+
+**Ogro: la segunda partida que arranca por la mitad.** Al volver a empezar, hay que volver a poner **todo** en su valor inicial.
+
+**Ogro: cuando se termina la entrada.** Si cortás la entrada en medio de una partida (Ctrl+D en Linux), este Oráculo pide y pide para siempre: `leer_linea` devuelve un renglón vacío, que no es un número. Lo vamos a resolver cuando lo mudemos a 64 bits.
+
+### Prueba del sello
+
+- ¿Por qué la misma semilla da siempre la misma serie? ¿Para qué sirve eso?
+- ¿De dónde sale la semilla cuando apretás Enter?
+- ¿Cómo pone colores Linux? ¿Y Windows? ¿En qué archivo está esa diferencia?
+- ¿Qué partes del juego son iguales en los dos sistemas y cuáles no?
+- ¿Por qué adivinar un número del 1 al 100 nunca necesita más de 7 intentos, si se prueba siempre el medio?
+
+### Micro-misión R01-N17-P1 · El dado del dragón
+
+```meta
+lugar: El último anillo
+personajes: Nova, Sinapsis
+criatura: ogre
+carta: azar con div | resto de dividir por N = un número de 0 a N − 1 · xor edx, edx antes del div · + 1 para que empiece en 1
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+La primera cabeza abre un ojo y empuja un dado de piedra. —Tirá —dice—. Pero si el dado explota, perdés.
+
+El dado explota.
+
+#### Gheco sugiere
+El azar de un programa es **una cuenta**. Se parte de un número, la **semilla**; se lo multiplica por uno enorme y se le suma otro; el resultado es la semilla nueva. Después se divide por las caras del dado y se usa el **resto**: dividir por 6 deja un resto de 0 a 5.
+
+El resto queda en EDX. Pero `div` divide **EDX:EAX**: si EDX trae basura, el cociente no entra y el programa se cae. Antes va **`xor edx, edx`**.
+
+#### Desafío
+Limpiá EDX antes de dividir para que el dado dé un número de 1 a 6.
+
+#### Pasos
+1. Tocá **Ejecutar**: el programa se cae en la división.
+2. Arriba de `div     ecx`, agregá `xor     edx, edx`.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     edx, 2026               ; EDX venia con otra cosa
+        mov     eax, [semilla]
+        imul    eax, eax, 1103515245    ; la cuenta del azar
+        add     eax, 12345
+        mov     [semilla], eax          ; la semilla nueva
+        shr     eax, 16                 ; los bits de arriba son mas variados
+
+        mov     ecx, 6                  ; un dado de 6 caras
+        div     ecx                     ; EDX = el resto: 0 a 5
+        inc     edx                     ; 1 a 6
+        mov     [dado], edx
+
+        mov     esi, t_dado
+        call    imprimir_cadena
+        mov     eax, [dado]
+        call    imprimir_dec
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+semilla     dd 7
+dado        dd 0
+t_dado      db 'Salio el ', 0
+
+include 'grimorio/linux32.inc' 
+```
+
+#### Salida esperada
+```
+Salio el 1
+```
+
+#### Solución
+```asm
+format ELF executable 3
+entry inicio
+
+segment readable executable
+inicio:
+        mov     edx, 2026               ; EDX venia con otra cosa
+        mov     eax, [semilla]
+        imul    eax, eax, 1103515245    ; la cuenta del azar
+        add     eax, 12345
+        mov     [semilla], eax          ; la semilla nueva
+        shr     eax, 16                 ; los bits de arriba son mas variados
+
+        mov     ecx, 6                  ; un dado de 6 caras
+        xor     edx, edx
+        div     ecx                     ; EDX = el resto: 0 a 5
+        inc     edx                     ; 1 a 6
+        mov     [dado], edx
+
+        mov     esi, t_dado
+        call    imprimir_cadena
+        mov     eax, [dado]
+        call    imprimir_dec
+        mov     ebx, 0
+        call    salir
+
+segment readable writeable
+semilla     dd 7
+dado        dd 0
+t_dado      db 'Salio el ', 0
+
+include 'grimorio/linux32.inc' 
+```
+
+#### Al superarla
+El dado rueda y se queda quieto. El dragón acerca un ojo, desconfiado.
+
+—No hay magia —dice Sinapsis—. Hay una cuenta que no se deja adivinar a simple vista.
+
+#### Imagen
+- Un dragón enorme de dos cabezas, una de piedra y otra de vidrio, con un dado de piedra luminoso entre las garras.
+- Nova de Cobre tira el dado; Sinapsis flota detrás.
+
+### Micro-misión R01-N17-P2 · La noche que se repite
+
+```meta
+lugar: La taberna del último anillo
+personajes: Nova, Gheco
+carta: la semilla | la misma semilla da la misma serie · elegir_semilla (EAX = semilla) · azar (EAX = N) → 0 a N − 1
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Anoche me ganaste con trampa —dice la segunda cabeza—. Quiero ver **los mismos** dados otra vez.
+
+Nova se queda helada. ¿Cómo se repite el azar?
+
+#### Gheco sugiere
+La capa de plataforma ya trae el generador en dos rutinas: **`elegir_semilla`** recibe en EAX el punto de partida y **`azar`** recibe en EAX cuántas posibilidades hay y devuelve un número desde 0.
+
+Como es una cuenta, **la misma semilla da siempre la misma serie**. La noche de los dados se jugó con la semilla **7**: alcanza con volver a ponerla. Los juegos que arman mundos solos hacen lo mismo: guardan la semilla, no el mundo.
+
+#### Desafío
+Poné la semilla de anoche para que los cinco dados se repitan.
+
+#### Pasos
+1. Buscá `mov     eax, ___`, arriba de `elegir_semilla`.
+2. Cambiá `___` por `7`.
+3. Tocá **Ejecutar**.
+4. Probá con otra semilla: cambian los cinco. Volvé a poner el 7.
+
+#### Código inicial
+```asm
+include 'plataforma/windows32.inc'
+
+seccion_codigo
+inicio:
+        mov     eax, ___
+        call    elegir_semilla
+
+        escribir 'Los dados de anoche:'
+        mov     ebx, 5                  ; cinco tiros
+tirar:
+        escribir ' '
+        mov     eax, 6
+        call    azar                    ; 0 a 5
+        inc     eax                     ; 1 a 6
+        call    imprimir_dec
+        dec     ebx
+        jnz     tirar
+        call    nueva_linea
+        terminar 0
+```
+
+#### Salida esperada
+```
+Los dados de anoche: 1 3 3 1 6
+```
+
+#### Solución
+```asm
+include 'plataforma/windows32.inc'
+
+seccion_codigo
+inicio:
+        mov     eax, 7
+        call    elegir_semilla
+
+        escribir 'Los dados de anoche:'
+        mov     ebx, 5                  ; cinco tiros
+tirar:
+        escribir ' '
+        mov     eax, 6
+        call    azar                    ; 0 a 5
+        inc     eax                     ; 1 a 6
+        call    imprimir_dec
+        dec     ebx
+        jnz     tirar
+        call    nueva_linea
+        terminar 0
+```
+
+#### Al superarla
+La segunda cabeza los cuenta uno por uno. —Son los mismos —gruñe—. No hubo trampa.
+
+—Con la misma semilla, la misma noche —dice Gheco—. Y en las dos orillas.
+
+#### Imagen
+- Una mesa de taberna con cinco dados brillantes en fila y, encima, la misma fila repetida como un eco de luz.
+- Nova de Cobre señala los dados; la cabeza de vidrio del dragón los cuenta; Gheco sonríe.
+
+### Micro-misión R01-N17-P3 · El fuego de colores
+
+```meta
+lugar: El último anillo
+personajes: Nova, Sinapsis
+carta: poner_color | AL = 0 normal, 1 rojo, 2 verde, 3 amarillo, 6 cian · Linux lo hace con códigos ANSI y Windows con una función · al terminar, volver a 0
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Cada cabeza respira fuego de un color distinto. —Contestanos —dicen a la vez—, cada una en su idioma.
+
+#### Gheco sugiere
+Para escribir con color, Linux manda un **código ANSI** (un texto que empieza con el byte 27 y que la terminal obedece en vez de mostrar) y Windows llama a `SetConsoleTextAttribute`. La plataforma esconde la diferencia en **`poner_color`**: el color va en **AL**, y vale para todo lo que se escriba después.
+
+Los colores tienen número: 0 es el normal, 1 rojo, **2 verde**, 3 amarillo, 6 cian. Acá les pusimos nombre con constantes.
+
+#### Desafío
+Hacé que «Adivinaste!» salga en **verde**, y que AL quede en 2 al llegar a `fin:`.
+
+#### Pasos
+1. Buscá `mov     al, ___`.
+2. Cambiá `___` por `VERDE`.
+3. Tocá **Ejecutar** y mirá el color en la pestaña **Consola**.
+4. Probá con `windows32.inc` en la primera línea: mismo color, otro pedido en la pestaña **Sistema**.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+NORMAL   = 0
+ROJO     = 1
+VERDE    = 2
+AMARILLO = 3
+
+seccion_codigo
+inicio:
+        mov     al, ___
+        call    poner_color             ; desde aca, todo sale de ese color
+        escribir_linea 'Adivinaste!'
+fin:
+        mov     al, NORMAL              ; dejar la consola como estaba
+        call    poner_color
+        terminar 0
+```
+
+#### Salida esperada
+```
+Adivinaste!
+```
+
+#### Estado esperado
+```
+AL = 2
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+NORMAL   = 0
+ROJO     = 1
+VERDE    = 2
+AMARILLO = 3
+
+seccion_codigo
+inicio:
+        mov     al, VERDE
+        call    poner_color             ; desde aca, todo sale de ese color
+        escribir_linea 'Adivinaste!'
+fin:
+        mov     al, NORMAL              ; dejar la consola como estaba
+        call    poner_color
+        terminar 0
+```
+
+#### Al superarla
+Las dos cabezas se miran, desconcertadas: les contestaron a las dos, con las mismas palabras.
+
+—Una pregunta, dos respuestas por dentro —dice Sinapsis—. Para eso es la capa.
+
+#### Imagen
+- El dragón de dos cabezas rodeado de un fuego verde que sale igual de las dos bocas.
+- Nova de Cobre, iluminada de verde, con el guantelete abierto; Sinapsis une las dos cabezas con un hilo de luz.
+
+### Micro-misión R01-N17-P4 · El intento robado
+
+```meta
+lugar: El último anillo
+personajes: Nova, Gheco
+criatura: troll
+carta: primero validar, después contar | jc (no era un número) va ANTES de inc dword [intento] · lo que no vale, no cuenta
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Te quedan menos intentos —dice la primera cabeza. —¡Si escribí mal uno! —protesta Nova. —Lo escribiste, lo conté —dice el dragón, y se ríe por las dos bocas.
+
+#### Gheco sugiere
+`leer_numero` (de la plataforma) devuelve el número en EAX y prende **CF** si lo escrito no era un número. El programa pregunta con `jc`.
+
+El problema es el **orden**: `inc dword [intento]` está **antes** de la pregunta, así que `hola` también gasta un intento. Primero se **valida**; recién cuando el intento es bueno, se **cuenta**.
+
+#### Desafío
+Mové `inc dword [intento]` para que solo cuenten los números: con `hola`, `50` y `75`, son 2 intentos.
+
+#### Pasos
+1. Tocá **Ejecutar**: cuenta 3.
+2. Borrá la línea `inc     dword [intento]` que está debajo de `call    leer_numero`… o mejor, cortala.
+3. Pegala debajo de `jc      no_vale`.
+4. Tocá **Ejecutar**: cuenta 2.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     ebx, 3                  ; tres renglones del teclado
+pedir:
+        call    leer_numero             ; CF = 1 si no era un numero
+        inc     dword [intento]
+        jc      no_vale
+        mostrar_valor 'Intento con el ', eax
+        jmp     siguiente
+no_vale:
+        escribir_linea 'Eso no es un numero (no cuenta).'
+siguiente:
+        dec     ebx
+        jnz     pedir
+
+        mostrar_valor 'Intentos usados: ', [intento]
+        terminar 0
+
+seccion_datos
+intento     dd 0
+```
+
+#### Entrada
+```
+hola
+50
+75
+```
+
+#### Salida esperada
+```
+Eso no es un numero (no cuenta).
+Intento con el 50
+Intento con el 75
+Intentos usados: 2
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     ebx, 3                  ; tres renglones del teclado
+pedir:
+        call    leer_numero             ; CF = 1 si no era un numero
+        jc      no_vale
+        inc     dword [intento]
+        mostrar_valor 'Intento con el ', eax
+        jmp     siguiente
+no_vale:
+        escribir_linea 'Eso no es un numero (no cuenta).'
+siguiente:
+        dec     ebx
+        jnz     pedir
+
+        mostrar_valor 'Intentos usados: ', [intento]
+        terminar 0
+
+seccion_datos
+intento     dd 0
+```
+
+#### Al superarla
+—Dos —admite el dragón, de mala gana.
+
+`inc` no toca CF, así que el `jc` de abajo igual andaba: el programa parecía bien. —Los errores de orden son los más callados —dice Gheco.
+
+#### Imagen
+- Un marcador de piedra con muescas de luz; una de ellas se borra sola mientras el dragón se tapa la boca con una garra.
+- Nova de Cobre señala la muesca robada; Gheco sostiene la planilla de intentos.
+
+### Micro-misión R01-N17-P5 · El Oráculo al revés
+
+```meta
+lugar: El último anillo
+personajes: Nova, Sinapsis
+carta: búsqueda binaria | probar siempre el medio: (desde + hasta) / 2 · cada respuesta descarta la mitad · de 1 a 100, nunca más de 7
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Ahora al revés —dice la segunda cabeza—. **Yo** pienso un número del 1 al 100 y **vos** lo adivinás. Tenés siete.
+
+Nova sonríe. Con siete le sobra.
+
+#### Gheco sugiere
+El truco se llama **búsqueda binaria**: probar siempre **el medio** de lo que queda. Con cada respuesta se descarta la mitad: 100, 50, 25, 13, 7, 4, 2, 1. Por eso nunca hacen falta más de **7** intentos.
+
+El medio es `(desde + hasta) / 2`. Dividir por 2 un número sin signo es correr los bits **un lugar a la derecha**: `shr eax, 1`.
+
+El dragón responde `+` (es más alto), `-` (más bajo) o `=` (acertaste). Pensó el **73**.
+
+#### Desafío
+Completá el corrimiento para que Nova pruebe siempre el medio.
+
+#### Pasos
+1. Buscá `shr     eax, ___`.
+2. Cambiá `___` por `1`.
+3. Tocá **Ejecutar**.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     dword [desde], 1
+        mov     dword [hasta], 100
+probar:
+        mov     eax, [desde]
+        add     eax, [hasta]
+        shr     eax, ___                  ; el medio
+        mov     [medio], eax
+        inc     dword [intentos]
+        escribir 'Es el '
+        call    imprimir_dec
+        escribir '? '
+
+        mov     edi, respuesta
+        mov     ecx, 8
+        call    leer_linea
+        call    nueva_linea
+        cmp     byte [respuesta], '+'
+        je      mas_alto
+        cmp     byte [respuesta], '-'
+        je      mas_bajo
+        mostrar_valor 'Lo adivine! Intentos: ', [intentos]
+        terminar 0
+mas_alto:
+        mov     eax, [medio]
+        inc     eax
+        mov     [desde], eax            ; queda la mitad de arriba
+        jmp     probar
+mas_bajo:
+        mov     eax, [medio]
+        dec     eax
+        mov     [hasta], eax            ; queda la mitad de abajo
+        jmp     probar
+
+seccion_datos
+desde       dd 0
+hasta       dd 0
+medio       dd 0
+intentos    dd 0
+respuesta   rb 8
+```
+
+#### Entrada
+```
++
+-
++
++
++
+=
+```
+
+#### Salida esperada
+```
+Es el 50? 
+Es el 75? 
+Es el 62? 
+Es el 68? 
+Es el 71? 
+Es el 73? 
+Lo adivine! Intentos: 6
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+seccion_codigo
+inicio:
+        mov     dword [desde], 1
+        mov     dword [hasta], 100
+probar:
+        mov     eax, [desde]
+        add     eax, [hasta]
+        shr     eax, 1                  ; el medio
+        mov     [medio], eax
+        inc     dword [intentos]
+        escribir 'Es el '
+        call    imprimir_dec
+        escribir '? '
+
+        mov     edi, respuesta
+        mov     ecx, 8
+        call    leer_linea
+        call    nueva_linea
+        cmp     byte [respuesta], '+'
+        je      mas_alto
+        cmp     byte [respuesta], '-'
+        je      mas_bajo
+        mostrar_valor 'Lo adivine! Intentos: ', [intentos]
+        terminar 0
+mas_alto:
+        mov     eax, [medio]
+        inc     eax
+        mov     [desde], eax            ; queda la mitad de arriba
+        jmp     probar
+mas_bajo:
+        mov     eax, [medio]
+        dec     eax
+        mov     [hasta], eax            ; queda la mitad de abajo
+        jmp     probar
+
+seccion_datos
+desde       dd 0
+hasta       dd 0
+medio       dd 0
+intentos    dd 0
+respuesta   rb 8
+```
+
+#### Al superarla
+—**Setenta y tres** —dice Nova, sin apuro.
+
+Las dos cabezas se quedan con la boca abierta.
+
+—Con veinte preguntas, encontrás uno entre un millón —dice Sinapsis—. Así busca una base de datos con índice.
+
+#### Imagen
+- Una regla de luz del 1 al 100 que se parte por la mitad una y otra vez hasta dejar encendido el 73.
+- Nova de Cobre señala el 73, tranquila; las dos cabezas del dragón, boquiabiertas.
+
+### Micro-misión R01-N17-P6 · El corazón de las dos caras
+
+```meta
+lugar: El último anillo
+personajes: Nova, Sinapsis, Gheco
+criatura: dragon
+carta: volver a empezar de cero | al empezar otra partida se reinicia TODO lo que cambia: el secreto y los intentos · mov dword [intento], 0
+recompensa: xp 40, oro 40
+```
+
+#### Escena
+El dragón juega la primera partida y pierde. Pide la revancha. Nova acepta, escribe su primer número… y el juego le dice que va por el **intento 5**.
+
+#### Gheco sugiere
+El Oráculo está casi entero: semilla, secreto, validación, colores y la pregunta de jugar otra vez. Pero `[intento]` **sigue con el valor de la partida anterior**: al volver a `nueva_partida` se piensa un secreto nuevo, pero la cuenta no arranca de 0.
+
+(`jnc`, el contrario de `jc`, salta si CF es 0: en la semilla, «si escribió un número, usalo».)
+
+Todo lo que cambia durante una partida hay que ponerlo en su valor inicial **al empezar cada una**, no solo la primera vez. Se hace justo después de guardar el secreto: `mov dword [intento], 0`.
+
+#### Desafío
+Reiniciá la cuenta al empezar cada partida. Con la semilla 2026, las dos partidas se ganan.
+
+#### Pasos
+1. Tocá **Ejecutar**: la revancha empieza en el intento 5.
+2. Debajo de `mov     [secreto], eax`, agregá `mov     dword [intento], 0`.
+3. Tocá **Ejecutar**.
+4. Cambiá `linux32.inc` por `windows32.inc` y jugá en la otra orilla: el mismo juego, los mismos secretos.
+
+#### Código inicial
+```asm
+include 'plataforma/linux32.inc'
+
+INTENTOS = 7
+MAXIMO   = 100
+
+NORMAL   = 0
+ROJO     = 1
+VERDE    = 2
+AMARILLO = 3
+
+seccion_codigo
+inicio:
+        escribir_linea '== El Oraculo de la Constelacion =='
+        escribir_linea 'Semilla (Enter = al azar):'
+        call    leer_numero
+        jnc     usar_semilla            ; escribio un numero: se puede repetir
+        call    semilla_del_reloj       ; si no: cada partida, distinta
+usar_semilla:
+        call    elegir_semilla
+
+nueva_partida:
+        mov     eax, MAXIMO
+        call    azar                    ; 0 a 99
+        inc     eax                     ; 1 a 100
+        mov     [secreto], eax
+        escribir_linea 'Pense un numero del 1 al 100.'
+
+pedir:
+        call    leer_numero
+        jc      no_vale
+        cmp     eax, 1
+        jl      no_vale
+        cmp     eax, MAXIMO
+        jg      no_vale
+        inc     dword [intento]
+        push    eax
+        escribir 'Intento '
+        mov     eax, [intento]
+        call    imprimir_dec
+        pop     eax
+        cmp     eax, [secreto]
+        je      gano
+        jl      es_mas_alto
+        mov     cl, AMARILLO
+        call    con_color
+        escribir_linea ': mas bajo.'
+        jmp     siguiente
+es_mas_alto:
+        mov     cl, AMARILLO
+        call    con_color
+        escribir_linea ': mas alto.'
+siguiente:
+        mov     cl, NORMAL
+        call    con_color
+        cmp     dword [intento], INTENTOS
+        jb      pedir
+        mov     cl, ROJO
+        call    con_color
+        mostrar_valor 'Se terminaron los intentos. Era el ', [secreto]
+        jmp     otra_vez
+
+no_vale:
+        escribir_linea 'Tiene que ser un numero del 1 al 100 (no cuenta).'
+        jmp     pedir
+
+gano:
+        mov     cl, VERDE
+        call    con_color
+        escribir_linea ': adivinaste!'
+
+otra_vez:
+        mov     cl, NORMAL
+        call    con_color
+        escribir_linea 'Jugar otra vez? (s/n)'
+        mov     edi, respuesta
+        mov     ecx, 8
+        call    leer_linea
+        cmp     byte [respuesta], 's'
+        je      nueva_partida
+        escribir_linea 'Hasta la proxima, Nova.'
+        terminar 0
+
+; con_color: CL = el color (no cambia ningun registro)
+con_color:
+        push    eax
+        mov     al, cl
+        call    poner_color
+        pop     eax
+        ret
+
+seccion_datos
+secreto     dd 0
+intento     dd 0
+respuesta   rb 8
+```
+
+#### Entrada
+```
+2026
+50
+75
+hola
+94
+89
+s
+50
+59
+n
+```
+
+#### Salida esperada
+```
+== El Oraculo de la Constelacion ==
+Semilla (Enter = al azar):
+Pense un numero del 1 al 100.
+Intento 1: mas alto.
+Intento 2: mas alto.
+Tiene que ser un numero del 1 al 100 (no cuenta).
+Intento 3: mas bajo.
+Intento 4: adivinaste!
+Jugar otra vez? (s/n)
+Pense un numero del 1 al 100.
+Intento 1: mas alto.
+Intento 2: adivinaste!
+Jugar otra vez? (s/n)
+Hasta la proxima, Nova.
+```
+
+#### Solución
+```asm
+include 'plataforma/linux32.inc'
+
+INTENTOS = 7
+MAXIMO   = 100
+
+NORMAL   = 0
+ROJO     = 1
+VERDE    = 2
+AMARILLO = 3
+
+seccion_codigo
+inicio:
+        escribir_linea '== El Oraculo de la Constelacion =='
+        escribir_linea 'Semilla (Enter = al azar):'
+        call    leer_numero
+        jnc     usar_semilla            ; escribio un numero: se puede repetir
+        call    semilla_del_reloj       ; si no: cada partida, distinta
+usar_semilla:
+        call    elegir_semilla
+
+nueva_partida:
+        mov     eax, MAXIMO
+        call    azar                    ; 0 a 99
+        inc     eax                     ; 1 a 100
+        mov     [secreto], eax
+        mov     dword [intento], 0
+        escribir_linea 'Pense un numero del 1 al 100.'
+
+pedir:
+        call    leer_numero
+        jc      no_vale
+        cmp     eax, 1
+        jl      no_vale
+        cmp     eax, MAXIMO
+        jg      no_vale
+        inc     dword [intento]
+        push    eax
+        escribir 'Intento '
+        mov     eax, [intento]
+        call    imprimir_dec
+        pop     eax
+        cmp     eax, [secreto]
+        je      gano
+        jl      es_mas_alto
+        mov     cl, AMARILLO
+        call    con_color
+        escribir_linea ': mas bajo.'
+        jmp     siguiente
+es_mas_alto:
+        mov     cl, AMARILLO
+        call    con_color
+        escribir_linea ': mas alto.'
+siguiente:
+        mov     cl, NORMAL
+        call    con_color
+        cmp     dword [intento], INTENTOS
+        jb      pedir
+        mov     cl, ROJO
+        call    con_color
+        mostrar_valor 'Se terminaron los intentos. Era el ', [secreto]
+        jmp     otra_vez
+
+no_vale:
+        escribir_linea 'Tiene que ser un numero del 1 al 100 (no cuenta).'
+        jmp     pedir
+
+gano:
+        mov     cl, VERDE
+        call    con_color
+        escribir_linea ': adivinaste!'
+
+otra_vez:
+        mov     cl, NORMAL
+        call    con_color
+        escribir_linea 'Jugar otra vez? (s/n)'
+        mov     edi, respuesta
+        mov     ecx, 8
+        call    leer_linea
+        cmp     byte [respuesta], 's'
+        je      nueva_partida
+        escribir_linea 'Hasta la proxima, Nova.'
+        terminar 0
+
+; con_color: CL = el color (no cambia ningun registro)
+con_color:
+        push    eax
+        mov     al, cl
+        call    poner_color
+        pop     eax
+        ret
+
+seccion_datos
+secreto     dd 0
+intento     dd 0
+respuesta   rb 8
+```
+
+#### Al superarla
+La revancha termina bien, y el dragón hace algo que nadie le había visto: **las dos cabezas se miran**. Nunca habían hablado el mismo idioma. Se acomodan una al lado de la otra, se enroscan alrededor del anillo y se duermen.
+
+Nova se gana el **Sello del Dragón de las Dos Caras**.
+
+Las ocho luces del guantelete brillan juntas por primera vez, y no se apagan. El cobre se pone tibio. Después, caliente.
+
+—Sinapsis… —dice Nova, mirándose la mano—. ¿Qué me pasa?
+
+—Que ya no entrás en treinta y dos bits —dice Sinapsis, muy bajito—. Vamos. Lo que sigue hay que verlo desde más arriba.
+
+#### Imagen
+- El dragón de dos cabezas dormido y enroscado alrededor del último anillo, con las dos cabezas juntas, en paz.
+- Nova de Cobre en primer plano se mira el guantelete: las ocho luces brillan con una luz blanca azulada que empieza a subirle por el brazo.
+- Sinapsis y Gheco la miran, iluminados por esa luz; arriba, una estrella a punto de estallar.

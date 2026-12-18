@@ -14,7 +14,7 @@ fasm (con `win32a.inc`, `library`, `import`, `api` y las constantes de Windows a
 Windows de la parte 1 salen byte a byte iguales a fasm2, suma de control incluida) y el Windows de mentira
 (`runners/x86/windows.js`: el cargador con la tabla de importaciones, KERNEL32 con la consola, los archivos y
 `GetLastError`, y `MessageBox` de USER32 que muestra la ventana y espera el botón); los 68 dan la salida esperada.
-**Fase 4 en curso:** el curso en [cursos/ensamblador-32-64/](../cursos/ensamblador-32-64/) (`lenguaje: x86`, Próximamente y
+**Fase 4 hecha, a probar (2026-12-18):** la Clase 0 y toda la región R01, 18 nodos y 132 micro-misiones. El curso en [cursos/ensamblador-32-64/](../cursos/ensamblador-32-64/) (`lenguaje: x86`, Próximamente y
 sin publicar, con el 8086 como requisito): la Clase 0 (La Forja, con sus Requisitos de fasm en Linux y Windows) y el
 bloque 1 de R01 (N01–N07: el programa línea por línea, los registros, los pedidos al sistema, datos y direcciones, el
 depurador, la aritmética y el jefe, el Slime de los Anillos), 50 micro-misiones que `scripts/asm3264/probar-curso.mjs`
@@ -22,7 +22,14 @@ comprueba con su solución. La plataforma ya lo trata como ensamblador (el «Est
 `AsmState`, con `código = N` para el código de salida; la entrada de las micro-misiones llega como un teclado, de a
 un renglón y con su Enter). El bloque 2 también está hecho (N08–N13: decisiones y bucles, donde aparece el grimorio
 de Nova; cadenas; la pila; las convenciones con `proc`, `stdcall` y `ccall`; números y teclado, con el grimorio
-desarmado, y el jefe, el Troll de la Pila Torcida): 50 micro-misiones más, 99 en total. Falta el bloque 3 (N14–N17).
+desarmado, y el jefe, el Troll de la Pila Torcida): 50 micro-misiones más. Y el bloque 3 (N14–N17, 33 micro-misiones): las macros y la
+capa de plataforma (con los Requisitos de **fasm2**, porque sus macros no andan en fasm 1.73), la anatomía de ELF y PE
+(con un ELF cosido byte por byte), el Visor de armaduras y el jefe, el Dragón de las Dos Caras, que es el Oráculo en los
+dos sistemas. Para el Visor, la carpeta de mentira trae `muestras/` (`runners/x86/muestras.js`, que arma
+`scripts/asm3264/armar-muestras.mjs`) y el propio ejecutable. Las soluciones del bloque 3 se armaron también con el
+fasm2 real y se corrieron en la PC (las de Windows, con Wine): dan lo mismo. `app:simulate-course`: los 5 alumnos
+terminan los 18 nodos (el simulador no cursa el 8086: para correrlo hay que publicar el curso y sacar el requisito en
+la base local, y reimportar después). Sigue la fase 5: la CPU de 64 bits y R02.
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,
@@ -142,7 +149,7 @@ borrar otro disco por error y cómo probarlo antes en QEMU). Se cierra con «Con
 | 1 | Este documento y la historia (§ 5); las respuestas del docente | su lectura |
 | 2 ✓ | Ensamblador fasm, CPU de 32 bits y Linux de mentira; el tablero nuevo y la herramienta libre *Herramientas → La Forja* | `probar-material.mjs`: los programas de Linux de la parte 1 (70/70, byte a byte); `probar-tablero.mjs` en Chrome |
 | 3 ✓ | El Windows de 32 bits de mentira (consola y MessageBox) | los programas de Windows de la parte 1 (68/68, byte a byte y con su salida) |
-| 4 (a medias) | Clase 0 y R01 en `cursos/ensamblador-32-64/` | `probar-curso` + `app:simulate-course` |
+| 4 ✓ | Clase 0 y R01 en `cursos/ensamblador-32-64/` | `probar-curso` + `app:simulate-course` |
 | 5 | La CPU de 64 bits, las dos convenciones con sus fallas reales; R02 | la parte 2 del material |
 | 6 | Las bibliotecas, las ventanas y los ganchos de mentira (interceptar, inyectar en un proceso propio dentro del emulador, leer un binario); R03 | la parte 3 |
 | 7 | SSE, CPUID y el SDL de mentira; R04 | la parte 4 |

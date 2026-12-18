@@ -52,6 +52,30 @@ const diff = {};
 for (const [k, v] of Object.entries(equates64)) if (equates[k] !== v) diff[k] = v;
 for (const k of Object.keys(equates)) if (!(k in equates64)) diff[k] = null;
 
+// ── Las estructuras (WNDCLASSEX, MSG, RECT…): sus renglones, para armarlas con «struct» ──
+function structs(files) {
+    const all = {};
+    for (const f of files) {
+        let cur = null;
+        for (const line of logical(read(f))) {
+            const m = /^struct\s+(\w+)/i.exec(line);
+            if (m) { cur = { name: m[1], fields: [], union: false }; continue; }
+            if (!cur) continue;
+            if (/^union\b/i.test(line)) cur.union = true;
+            if (/^ends\b/i.test(line)) {
+                if (cur.union) { cur.union = false; cur.skip = true; continue; }
+                if (!cur.skip) all[cur.name] = cur.fields;
+                cur = null;
+                continue;
+            }
+            cur.fields.push(line.replace(/\s+/g, ' '));
+        }
+    }
+    return all;
+}
+const structs32 = structs(['equates/kernel32.inc', 'equates/user32.inc', 'equates/gdi32.inc']);
+const structs64 = structs(['equates/kernel64.inc', 'equates/user64.inc', 'equates/gdi64.inc']);
+
 // ── Las listas de funciones ──
 const api = {};
 for (const dll of ['kernel32', 'user32']) {
@@ -75,6 +99,8 @@ writeFileSync(
         `export const EQUATES = ${JSON.stringify(equates)};\n\n` +
         `const DIFF64 = ${JSON.stringify(diff)};\n` +
         `export const EQUATES64 = Object.fromEntries(Object.entries({ ...EQUATES, ...DIFF64 }).filter(([, v]) => v !== null));\n\n` +
+        `export const STRUCTS = ${JSON.stringify(structs32)};\n` +
+        `export const STRUCTS64 = ${JSON.stringify(structs64)};\n\n` +
         `export const API = ${JSON.stringify(api)};\n`,
 );
 console.log(`Listo: ${Object.keys(equates).length} constantes (${Object.keys(diff).length} distintas en 64 bits); kernel32 ${api.kernel32.imports.length} funciones, user32 ${api.user32.imports.length}.`);

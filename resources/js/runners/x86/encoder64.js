@@ -369,10 +369,10 @@ export function encode64(mnem, ops, ctx) {
         if (m === 'call') return [0xe8, ...le(t.v - (ctx.addr + 5n), 4)];
         const rel8 = t.v - (ctx.addr + 2n);
         if (t.jump === 'short' && !t.unknown && !ctx.shifted && !fits8(rel8)) throw err('range', 'relative jump out of range.');
-        if (t.jump === 'short' || (t.jump !== 'near' && !ctx.isLong(ctx.site) && (t.unknown || ctx.shifted || fits8(rel8)))) {
+        if (t.jump === 'short' || (t.jump !== 'near' && !ctx.isLong(ctx.site) && !(ctx.far && (rel8 >= 0n || !fits8(rel8))) && (t.unknown || ctx.shifted || fits8(rel8)))) {
             return [m === 'jmp' ? 0xeb : 0x70 + CONDITIONS[m.slice(1)], ...le(rel8, 1)];
         }
-        if (t.jump !== 'near' && !ctx.isLong(ctx.site)) ctx.setLong(ctx.site);
+        if (t.jump !== 'near' && !ctx.far && !ctx.isLong(ctx.site)) ctx.setLong(ctx.site);
         if (m === 'jmp') return [0xe9, ...le(t.v - (ctx.addr + 5n), 4)];
         return [0x0f, 0x80 + CONDITIONS[m.slice(1)], ...le(t.v - (ctx.addr + 6n), 4)];
     }

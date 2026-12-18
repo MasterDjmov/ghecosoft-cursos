@@ -9,7 +9,7 @@
 import { AsmError, Lin, REGS, SIZES, evaluate, evaluateCondition, splitArgs, stripComment, tokenize, parseNumber, stringValue } from './expr.js';
 import { encode, isInstruction, parseOperand, le } from './encoder.js';
 import { encode64 } from './encoder64.js';
-import { EQUATES, EQUATES64, API } from './windows-api.js';
+import { EQUATES, EQUATES64, STRUCTS, STRUCTS64, API } from './windows-api.js';
 
 export { AsmError };
 
@@ -44,6 +44,20 @@ const DOS_STUB = [
 const PRO_AREAS = { '.text': 'PRO_TEXTO', '.grim': 'PRO_TEXTO', '.idata': 'PRO_IMPORT', '.edata': 'PRO_EXPORT', '.reloc': null };
 const SCN = { readable: 0x40000000, writeable: 0x80000000, writable: 0x80000000, executable: 0x20000000, discardable: 0x02000000, shareable: 0x10000000, code: 0x20, data: 0x40, udata: 0x80 };
 const alignUp = (v, a) => Math.ceil(v / a) * a;
+// Las direcciones que todavía no se saben (D139, fase 6): en un objeto, dónde va a quedar cada sección o cada nombre de
+// afuera (extrn) lo decide el enlazador; en una DLL, dónde la cargue Windows. Mientras se ensambla, cada una lleva esta
+// marca arriba (ningún número de un programa la tiene) y, en un objeto, el número de su sección en los bits 32 a 47.
+const TAG = 0x7ab0n << 48n;
+const EXTERN = 0x8000;
+const PLT = 0x4000; // PLT.nombre y GOT.nombre: la función de afuera, por el trampolín o por su casillero
+const GOT = 0x2000;
+const externOf = (space) => space & ~(PLT | GOT);
+const isTagged = (v) => v >> 48n === 0x7ab0n;
+const spaceOf = (v) => Number((v >> 32n) & 0xffffn);
+const offsetOf = (v) => BigInt.asIntN(32, v);
+const untag = (v) => (isTagged(v) ? v - TAG : v);
+const PLACE = [0x5a3c96e1n, 0x4b7d82c3n]; // lo que va en el hueco hasta encontrar dónde quedó
+const PLACE64 = 0x5a3c96e14b7d82c3n;
 
 /** Un renglón del programa con su origen (para los errores y para marcar la línea en el tablero). */
 class Line {
@@ -102,6 +116,10 @@ class Assembler {
             this.prevUsed = this.used;
             this.prevAnon = this.anon;
             this.prevPhnum = count;
+            if (this.format === 'pe' && !!this.hasFixups !== !!this.prevHasFixups) {
+                this.prevHasFixups = !!this.hasFixups;
+                continue;
+            }
             if (stable) break;
             if (pass === MAX_PASSES) throw this.fail(new AsmError('passes', 'code cannot be generated.'), lines[lines.length - 1]);
         }
@@ -201,10 +219,19 @@ class Assembler {
         this.pro = null;
         this.virtuals = [];
         this.frame = null;
+        this.frames = [];
+        this.structs = new Map(); // las estructuras del programa (struct … ends)
+        this.layouts = new Map();
+        this.structOpen = null;
+        this.globals = []; // public y extrn, en el orden del archivo
+        this.prevFixups = this.fixups ?? [];
+        this.fixups = [];
         this.newFormat('binary');
         this.exec(lines);
-        if (this.proc) throw this.fail(new AsmError('missing-end', 'missing end directive.'), lines[lines.length - 1]);
-        if (this.pro) this.closePro(lines[lines.length - 1]);
+        const last = lines[lines.length - 1];
+        if (this.proc) throw this.fail(new AsmError('missing-end', 'missing end directive.'), last);
+        if (this.pro) this.pro.dll ? this.closeProDll(last) : this.closePro(last);
+        if (this.fixups.length !== this.prevFixups.length || this.fixups.some((f, k) => f.rva !== this.prevFixups[k].rva)) this.changed = true;
         return this.output();
     }
 
@@ -225,6 +252,7 @@ class Assembler {
             // Como format/pe.inc: talón de DOS, cabecera PE, tabla de secciones (con la cantidad de la pasada
             // anterior) y la primera sección (.flat, si nadie pide otra) en la página que sigue.
             this.bits = opts.bits ?? 32;
+            if (opts.dll) opts = { ...opts, base: opts.base + TAG };
             const nsec = Math.max(1, this.phnumUsed ?? 1);
             const headersEnd = 0x80 + 24 + (this.bits === 64 ? 0xf0 : 0xe0) + 40 * nsec;
             const sizeOfHeaders = alignUp(headersEnd, 0x200);
@@ -235,11 +263,21 @@ class Assembler {
             };
             this.seg = { name: '.flat', chars: 0xe0000000, flags: 7, fileOff: sizeOfHeaders, vaddr: opts.base + BigInt(firstRva), bytes: [], init: 0 };
             this.segments.push(this.seg);
+        } else if (kind === 'object') {
+            this.bits = 64;
+            this.object = opts.object;
+            this.seg = this.objectSection('.flat', opts.object === 'coff' ? 0xe0000060 : 7, 1, opts.object === 'coff' ? 4 : 8);
+            this.seg.implicit = true;
+            this.segments.push(this.seg);
         } else {
             this.bits = 16;
             this.seg = { flags: 7, fileOff: 0, vaddr: 0n, bytes: [], init: 0 };
             this.segments.push(this.seg);
         }
+    }
+
+    objectSection(name, flags, space, align) {
+        return { name, flags, space, align, fileOff: 0, vaddr: TAG + (BigInt(space) << 32n), bytes: [], init: 0, relocs: [], order: this.globals.length };
     }
 
     get here() {
@@ -285,7 +323,7 @@ class Assembler {
             return Lin.of(v);
         }
         const candidates = [];
-        if (this.proc && !name.startsWith('.')) candidates.push(this.proc.name + '.' + name);
+        if (this.proc?.own.has(name)) candidates.push(this.proc.name + '.' + name);
         candidates.push(this.fullName(name));
         for (const full of candidates) {
             const cur = this.sym.get(full);
@@ -301,6 +339,9 @@ class Assembler {
                 return this.withSize(prev);
             }
         }
+        // struct: sizeof.RECT, sizeof.RECT.left y RECT.top (a cuánto está el campo del comienzo)
+        const field = this.structValue(name);
+        if (field !== null) return Lin.of(BigInt(field));
         // Las constantes de win32a.inc (STD_OUTPUT_HANDLE, MB_OK…)
         if (this.win32 && Object.hasOwn(this.equates, name)) return Lin.of(BigInt(this.equates[name]));
         // Todavía no existe: puede estar más abajo. Se sigue con un valor de prueba y se avisa al final.
@@ -311,6 +352,91 @@ class Assembler {
         const l = Lin.of(this.here);
         l.unknown = true;
         return l;
+    }
+
+    // ── struct (macro/struct.inc) ────────────────────────────────────────────────────────────────────────
+
+    structOf(name) {
+        const own = this.structs.get(name);
+        if (own) return own;
+        const all = this.equates === EQUATES64 ? STRUCTS64 : STRUCTS;
+        return this.win32 && Object.hasOwn(all, name) ? all[name] : null;
+    }
+
+    /** Los campos de una estructura: nombre, dónde empieza, cuánto mide y con qué se llena. */
+    structLayout(name) {
+        const known = this.layouts.get(name);
+        if (known) return known;
+        const out = { fields: [], size: 0 };
+        for (const text of this.structOf(name)) {
+            const m = /^(?:([A-Za-z_]\w*)\s+)?(\S+)(?:\s+(.*))?$/.exec(/^(d[bwdqpu]|r[bwdqp])\b/i.test(text.trim()) ? text.trim().replace(/^/, ' ').trimStart() : text.trim());
+            let [, field, type, value] = m;
+            if (field && /^(d[bwdqpu]|r[bwdqp])$/i.test(field)) [field, type, value] = [null, field, `${type} ${value ?? ''}`.trim()];
+            const low = type.toLowerCase();
+            let size;
+            let unit;
+            if (low in RESERVE) { unit = RESERVE[low]; size = unit * Number(this.num(value).k); value = '?'; }
+            else if (low in DATA) {
+                unit = DATA[low];
+                const dup = /^(.*?)\bdup\b/i.exec(value ?? '');
+                const t = tokenize(value ?? '?');
+                size = dup ? unit * Number(this.num(dup[1]).k) : t.length === 1 && t[0].t === 'str' ? t[0].v.length : unit * splitArgs(value ?? '?').length;
+            } else if (this.structOf(type)) size = unit = this.structLayout(type).size;
+            else throw new AsmError('illegal', 'illegal instruction.', { word: type });
+            out.fields.push({ field, type, low, value, unit, size, at: out.size });
+            out.size += size;
+        }
+        this.layouts.set(name, out);
+        return out;
+    }
+
+    structValue(name) {
+        const m = /^(sizeof\.)?([A-Za-z_]\w*)(?:\.(.+))?$/.exec(name);
+        if (!m || (!m[1] && !m[3]) || !this.structOf(m[2])) return null;
+        let layout = this.structLayout(m[2]);
+        if (!m[3]) return layout.size;
+        let at = 0;
+        let found = null;
+        for (const part of m[3].split('.')) {
+            found = layout?.fields.find((f) => f.field === part);
+            if (!found) return null;
+            at += found.at;
+            layout = this.structOf(found.type) ? this.structLayout(found.type) : null;
+        }
+        return m[1] ? found.size : at;
+    }
+
+    /** nombre ESTRUCTURA valor, valor, … (o campo:valor): deja el lugar, lo llena y nombra cada campo. */
+    structInstance(name, type, args, line) {
+        const { fields, size } = this.structLayout(type);
+        const start = this.here;
+        if (name) this.define(name, start, { size, line });
+        const full = name ? this.fullName(name) : '';
+        const scope = this.scope;
+        const values = args.trim() ? splitArgs(args) : [];
+        const named = fields.filter((f) => f.field);
+        const given = new Map();
+        values.forEach((v, k) => {
+            const m = /^\s*([A-Za-z_]\w*)\s*:\s*(.*)$/.exec(v);
+            const f = m && named.find((x) => x.field === m[1]) ? m[1] : named[k]?.field;
+            if (!f) throw new AsmError('struct-args', 'excess arguments.', { word: type });
+            given.set(f, (f === m?.[1] ? m[2] : v).trim().replace(/^<([\s\S]*)>$/, '$1'));
+        });
+        for (const f of fields) {
+            const before = this.seg.bytes.length;
+            const value = (f.field && given.get(f.field)) || null;
+            if (name && f.field) {
+                if (!this.structOf(f.type)) this.define(`${full}.${f.field}`, this.here, { size: f.unit, line });
+                this.scope = scope;
+            }
+            if (this.structOf(f.type)) this.structInstance(name && f.field ? `${full}.${f.field}` : null, f.type, value ?? f.value ?? '', line);
+            else if (!value && (!f.value || /^\?$|dup\s*\(\s*\?\s*\)$/i.test(f.value))) this.reserve(f.size);
+            else this.data(f.unit, value ?? f.value, f.low === 'du', line);
+            const used = this.seg.bytes.length - before;
+            if (used > f.size) throw new AsmError('struct-long', `value too long to fit in ${f.field}.`, { word: f.field });
+            if (used < f.size) this.reserve(f.size - used);
+        }
+        this.scope = scope;
     }
 
     withSize(entry) {
@@ -501,6 +627,13 @@ class Assembler {
     statement(text, line) {
         let toks = tokenize(text);
         if (!toks.length) return;
+        if (this.structOpen) {
+            const { name, fields } = this.structOpen;
+            if (!/^\s*ends\s*$/i.test(text)) { fields.push(text.trim().replace(/\s+/g, ' ')); return; }
+            this.structs.set(name, fields);
+            this.structOpen = null;
+            return;
+        }
 
         // etiqueta:  (y lo que siga en el mismo renglón)
         if (toks.length >= 2 && toks[0].t === 'id' && toks[1].t === 'op' && toks[1].v === ':' && !(toks[2]?.t === 'op' && toks[2].v === '=') && !(toks[0].v.toLowerCase() in SIZES)) {
@@ -539,6 +672,7 @@ class Assembler {
                 this.define(word, this.here, { size: DATA[sl] ?? RESERVE[sl], line });
                 return this.statement(text.slice(text.indexOf(second.raw, text.indexOf(word) + word.length)), line);
             }
+            if (this.structOf(second.v)) return this.structInstance(word, second.v, text.slice(text.indexOf(second.v, text.indexOf(word) + word.length) + second.v.length), line);
             if (sl === 'label') {
                 // nombre label dword (no es la sintaxis de fasm, pero por si acaso)
             }
@@ -557,6 +691,10 @@ class Assembler {
             this.entry = this.num(rest());
             return;
         }
+        if (low === 'struct' && this.win32) { this.structOpen = { name: rest().trim(), fields: [] }; return; }
+        if (word && this.structOf(word)) return this.structInstance(null, word, rest(), line);
+        if (low === 'public' || low === 'extrn') return this.globalDirective(low, rest(), line);
+        if (this.win32 && low === 'export') return this.exportBuiltin(splitArgs(rest()).map((a) => a.trim()), line);
         if (low === 'segment') return this.segmentDirective(rest(), line);
         if (low === 'section') return this.sectionDirective(rest(), line);
         if (low === '__builtin') return this.builtinInclude(rest(), line);
@@ -666,12 +804,16 @@ class Assembler {
         let bytes;
         try {
             const ops = parts.map((p) => parseOperand(p, (toks, o) => this.ev(toks, o), this.bits));
-            bytes = (this.bits === 64 ? encode64 : encode)(m, ops, {
+            const encoder = this.bits !== 64 ? encode : isTagged(this.here) || this.pe?.dll ? (a, b, c) => this.encodeTagged(a, b, c) : encode64;
+            bytes = encoder(m, ops, {
                 addr: this.here,
                 site,
-                shifted: this.shifted,
-                isLong: (s) => this.longSites.has(s),
-                setLong: (s) => { this.longSites.add(s); this.changed = true; },
+                shifted: this.shifted && !(this.pro && this.pass > 2),
+                // La segunda pasada de fasm2 ve las etiquetas de más abajo «lejos»: en la primera, el código de
+                // prolijo.inc empezaba en 0, y el de una DLL todavía no era reubicable. Esos saltos van largos.
+                far: this.pass === 2 && (this.pe?.dll ? !!this.prevHasFixups : !!this.pro),
+                isLong: (s) => this.pass > 12 && this.longSites.has(s),
+                setLong: (s) => { if (this.longSites.has(s)) return; this.longSites.add(s); this.changed = true; },
             });
         } catch (e) {
             // Como fasm: si la orden usa un nombre que todavía no tiene valor (está más abajo), el error puede
@@ -680,6 +822,125 @@ class Assembler {
             bytes = [0x90];
         }
         this.emit(bytes, line);
+    }
+
+    /** Una orden con direcciones que no se saben todavía: se arma con un hueco y se anota qué va ahí. */
+    encodeTagged(m, ops, ctx) {
+        const object = this.format === 'object';
+        const branch = /^(call|j|loop)/.test(m);
+        const fixes = [];
+        const list = ops.map((op, k) => {
+            const value = op.kind === 'imm' ? op.v : op.kind === 'mem' ? op.disp : null;
+            if (value === null || !isTagged(value)) return op;
+            const away = object && spaceOf(value) !== this.seg.space;
+            if (branch && op.kind === 'imm') {
+                if (!away) return op;
+                fixes.push({ place: PLACE[k], size: 4, pc: true, value });
+                return { ...op, v: ctx.addr + (m === 'call' || m === 'jmp' ? 5n : 6n) + PLACE[k], jump: 'near', unknown: false };
+            }
+            if (op.kind === 'mem' && op.base === null && op.index === null && !op.abs) {
+                if (!away) return op;
+                fixes.push({ place: PLACE[k], size: 4, pc: true, value });
+                return { ...op, disp: PLACE[k], ripLiteral: true, unknown: false };
+            }
+            if (op.kind === 'mem') {
+                fixes.push({ place: PLACE[k], size: 4, pc: false, value });
+                return { ...op, disp: PLACE[k], unknown: false };
+            }
+            const whole = m === 'mov' && ops[0].kind === 'reg' && ops[0].r.size === 8;
+            fixes.push({ place: whole ? PLACE64 : PLACE[k], size: whole ? 8 : 4, pc: false, value });
+            return { ...op, v: whole ? PLACE64 : PLACE[k], unknown: false };
+        });
+        const bytes = [...encode64(m, list, ctx)];
+        for (const f of fixes) {
+            const mark = le(f.place, f.size);
+            const at = bytes.findIndex((_, i) => mark.every((b, j) => bytes[i + j] === b));
+            const tail = BigInt(bytes.length - at - 4); // lo que viene después del hueco: la distancia se cuenta desde el final
+            const value = f.pc ? f.value - tail : f.value;
+            this.relocate(at, f.size, f.pc, value);
+            const now = !object ? untag(value) : this.object === 'coff' ? offsetOf(value) : 0n;
+            bytes.splice(at, f.size, ...le(now, f.size));
+        }
+        return bytes;
+    }
+
+    /** Anota una dirección para corregir después: la completa el enlazador (objeto) o el cargador (DLL). */
+    relocate(at, size, pc, value) {
+        const pos = this.seg.bytes.length + at;
+        if (this.format === 'object') {
+            if (this.segments.includes(this.seg)) this.seg.relocs.push({ at: pos, size, pc, space: spaceOf(value + 0x80000000n), addend: offsetOf(value) });
+        } else if (this.pe && this.segments.includes(this.seg)) this.fixups.push({ rva: Number(this.here - this.pe.base) + at, type: size === 8 ? 10 : 3 });
+    }
+
+    /** public nombre [as 'texto'] / extrn nombre[:tamaño] / extrn 'texto' as nombre */
+    globalDirective(kind, args, line) {
+        if (this.format !== 'object') throw new AsmError('illegal', 'illegal instruction.', { word: kind, why: 'not-object' });
+        if (kind === 'public') {
+            for (const one of splitArgs(args)) {
+                const m = /^(.*?)\s+as\s+(['"])(.*)\2$/i.exec(one);
+                const v = this.ev(tokenize(m ? m[1] : one));
+                this.globals.push({ kind, name: m ? m[3] : one.trim(), value: v.k, size: v.sized ?? 0 });
+            }
+            return;
+        }
+        for (const one of splitArgs(args)) {
+            const m = /^(?:(['"])(.*)\1\s+as\s+)?([^\s:]+)(?:\s*:\s*(\S+))?$/i.exec(one.trim());
+            if (!m) throw new AsmError('invalid-arg', 'invalid argument.');
+            const size = m[4] ? (SIZES[m[4].toLowerCase()] ?? Number(this.num(m[4]).k)) : 0;
+            const space = EXTERN + this.globals.filter((g) => g.kind === 'extrn').length;
+            const scope = this.scope;
+            this.define(m[3], TAG + (BigInt(space) << 32n), { size, line });
+            // PLT.nombre: la llamada pasa por el trampolín de la biblioteca (R_X86_64_PLT32)
+            if (this.object === 'elf') {
+                this.define(`PLT.${m[3]}`, TAG + (BigInt(space | PLT) << 32n), { line });
+                this.define(`GOT.${m[3]}`, TAG + (BigInt(space | GOT) << 32n), { line });
+            }
+            this.scope = this.scope === scope ? scope : m[3];
+            this.globals.push({ kind, name: m[2] ?? m[3], size, space });
+        }
+    }
+
+    /** export 'NOVA.DLL', etiqueta, 'nombre', … (macro/export.inc): la tabla de exportaciones de una DLL. */
+    exportBuiltin(args, line) {
+        const text = (a) => {
+            const t = tokenize(a);
+            if (t.length !== 1 || t[0].t !== 'str') throw new AsmError('invalid-arg', 'invalid argument.');
+            return t[0].v;
+        };
+        if (!this.pe || args.length < 3 || args.length % 2 === 0) throw new AsmError('invalid-arg', 'invalid argument.');
+        const n = (args.length - 1) / 2;
+        const pairs = Array.from({ length: n }, (_, k) => ({ label: args[1 + 2 * k], name: text(args[2 + 2 * k]), k }));
+        const here = Number(this.here - this.pe.base);
+        const enc = new TextEncoder();
+        const addresses = here + 40;
+        const names = addresses + 4 * n;
+        const ordinals = names + 4 * n;
+        let at = ordinals + 2 * n + enc.encode(text(args[0])).length + 1;
+        for (const p of pairs) {
+            p.at = at;
+            at += enc.encode(p.name).length + 1;
+        }
+        this.data(4, `0, 0, 0, ${ordinals + 2 * n}, 1, ${n}, ${n}, ${addresses}, ${names}, ${ordinals}`, false, line);
+        for (const p of pairs) this.data(4, `${p.label} - ${this.pe.base}`, false, line);
+        const sorted = [...pairs].sort((a, b) => (a.name < b.name ? -1 : 1)); // por orden alfabético, para buscar por mitades
+        for (const p of sorted) this.data(4, String(p.at), false, line);
+        for (const p of sorted) this.data(2, String(p.k), false, line);
+        this.data(1, `${args[0]}, 0`, false, line);
+        for (const p of pairs) this.data(1, `'${p.name}', 0`, false, line);
+    }
+
+    /** Los datos de «section '.reloc' fixups»: bloques de una página con lo que hay que corregir. */
+    fixupsTable(line) {
+        const list = this.prevFixups;
+        if (!list.length) return this.data(4, '0, 8', false, line);
+        for (let k = 0; k < list.length;) {
+            const page = list[k].rva & ~0xfff;
+            const items = [];
+            while (k < list.length && (list[k].rva & ~0xfff) === page) items.push((list[k].rva & 0xfff) | (list[k++].type << 12));
+            if (items.length % 2) items.push(0);
+            this.data(4, `${page}, ${8 + 2 * items.length}`, false, line);
+            this.data(2, items.join(', '), false, line);
+        }
     }
 
     data(unit, args, wide, line) {
@@ -716,6 +977,11 @@ class Assembler {
             const v = this.ev(toks);
             if (!v.isConst) throw new AsmError('invalid-arg', 'invalid argument.');
             const bits = BigInt(unit * 8);
+            if (isTagged(v.k) && (unit === 8 || unit === 4)) {
+                this.relocate(0, unit, false, v.k);
+                this.emit(le(this.object === 'elf' ? 0n : this.format === 'object' ? offsetOf(v.k) : untag(v.k), unit), line);
+                continue;
+            }
             if (!v.unknown && (v.k < -(1n << (bits - 1n)) || v.k >= 1n << bits)) throw new AsmError('value', 'value out of range.');
             this.emit(le(v.k, unit), line);
         }
@@ -738,7 +1004,8 @@ class Assembler {
             this.newFormat('elf', { abi: words[2] !== undefined ? Number(parseNumber(words[2]) ?? 0n) : 0, bits: 64 });
             return;
         }
-        if (words[0] === 'elf64') throw new AsmError('format', 'format not supported yet.', { why: 'object' });
+        if (words[0] === 'elf64' && words.length === 1) return this.newFormat('object', { object: 'elf' });
+        if (words[0] === 'ms64' && words[1] === 'coff') return this.newFormat('object', { object: 'coff' });
         if (words[0] === 'pe64') return this.newFormat('pe', this.peSettings(words.slice(1), 64));
         if (words[0] === 'pe') return this.newFormat('pe', this.peSettings(words.slice(1)));
         if (words[0] === 'ms' || words[0] === 'coff' || words[0] === 'mz') throw new AsmError('format', 'format not supported yet.', { why: 'object' });
@@ -757,24 +1024,27 @@ class Assembler {
             else if (w === 'console') set.subsystem = 3;
             else if (w === 'nx') set.dllChars |= 0x100;
             else if (w === 'large') set.chars |= 0x20;
-            else if (w === 'dll') throw new AsmError('format', 'format not supported yet.', { why: 'dll' });
+            else if (w === 'dll') { set.chars |= 0x2000; set.dll = true; }
             else if (w === 'at' && words[k + 1]) set.base = this.num(words[++k]).k;
             else if (/^\d+\.\d+$/.test(w)) [set.major, set.minor] = w.split('.').map(Number);
             else throw new AsmError('format', 'invalid argument.');
         }
-        set.chars |= 0x0001; // sin reubicaciones (IMAGE_FILE_RELOCS_STRIPPED)
+        if (set.dll && bits !== 64) throw new AsmError('format', 'format not supported yet.', { why: 'dll32' });
+        if (!this.prevHasFixups) set.chars |= 0x0001; // sin reubicaciones (IMAGE_FILE_RELOCS_STRIPPED)
+        else set.dllChars |= 0x40; // con reubicaciones, Windows la puede cargar en cualquier lado (DYNAMIC_BASE)
         return set;
     }
 
     // section '.text' code readable executable (format/pe.inc)
-    sectionDirective(args) {
+    sectionDirective(args, line = this.curLine) {
+        if (this.format === 'object') return this.objectSectionDirective(args);
         if (this.format !== 'pe') throw new AsmError('illegal', 'illegal instruction.');
         const toks = tokenize(args);
         if (!toks.length || toks[0].t !== 'str') throw new AsmError('invalid-arg', 'invalid argument.');
-        if (this.pro && !this.pro.closing) {
+        if (this.pro && !this.pro.closing && !this.pro.dll) {
             // prolijo.inc: cada section va a parar a uno de los tres grupos
             const area = toks[0].v in PRO_AREAS ? PRO_AREAS[toks[0].v] : 'PRO_DATOS';
-            if (area === 'PRO_EXPORT') throw new AsmError('pe', 'format not supported yet.', { why: 'pe-later' });
+            if (area === 'PRO_EXPORT') this.pro.areas[area] ??= { name: area, flags: 4, fileOff: 0, vaddr: this.prevPro?.[area] ?? 0n, bytes: [], init: 0 };
             this.seg = area ? this.pro.areas[area] : { name: '', flags: 0, fileOff: 0, vaddr: 0n, bytes: [], init: 0 };
             return;
         }
@@ -784,16 +1054,41 @@ class Assembler {
         for (const t of toks.slice(1)) {
             const w = t.t === 'id' ? t.v.toLowerCase() : '';
             if (w in SCN) seg.chars |= SCN[w];
-            else if (w === 'import' || w === 'export' || (w === 'resource' && this.pro?.closing)) {
-                const d = { export: 0, import: 1, resource: 2 }[w];
+            else if (w === 'import' || w === 'export' || w === 'fixups' || (w === 'resource' && this.pro?.closing)) {
+                const d = { export: 0, import: 1, resource: 2, fixups: 5 }[w];
                 if (this.pe.dirs[d].rva) throw new AsmError('pe', 'data already defined.');
                 this.pe.dirs[d].rva = Number(next - this.pe.base);
                 this.pe.open.push(d);
-            } else throw new AsmError('pe', `unknown attribute "${t.v ?? t.raw}".`, { why: w === 'resource' || w === 'fixups' ? 'pe-later' : null });
+            } else throw new AsmError('pe', `unknown attribute "${t.v ?? t.raw}".`, { why: w === 'resource' ? 'pe-later' : null });
         }
         seg.flags = (seg.chars & 0x40000000 ? 4 : 0) | (seg.chars & 0x80000000 ? 2 : 0) | (seg.chars & 0x20000000 ? 1 : 0);
         this.seg = seg;
         this.segments.push(seg);
+        if (this.pe.dirs[5].rva && this.pe.open.includes(5)) {
+            this.hasFixups = true;
+            // Con `if $ = $$` / `dd 0, 8` el material agrega el relleno a mano: fasm ya dejó el suyo.
+            this.fixupsTable(line);
+        }
+    }
+
+    /** section '.text' executable (ELF64) o section '.text' code readable executable (COFF) */
+    objectSectionDirective(args) {
+        const toks = tokenize(args);
+        if (!toks.length || toks[0].t !== 'str') throw new AsmError('invalid-arg', 'invalid argument.');
+        const coff = this.object === 'coff';
+        let flags = coff ? 0 : 2;
+        let align = coff ? 4 : 8;
+        for (let k = 1; k < toks.length; k++) {
+            const w = toks[k].t === 'id' ? toks[k].v.toLowerCase() : '';
+            if (w === 'align') align = Number(this.ev(toks.slice(++k, k + 1)).k);
+            else if (!coff && w === 'writeable') flags |= 1;
+            else if (!coff && w === 'executable') flags |= 4;
+            else if (coff && w in SCN && w !== 'udata') flags |= SCN[w];
+            else throw new AsmError('pe', `unknown attribute "${toks[k].v ?? toks[k].raw}".`, { why: 'object-attr', word: w });
+        }
+        if (coff) flags |= (Math.log2(align) + 1) << 20;
+        this.seg = this.objectSection(toks[0].v, flags, this.segments.length + 1, align);
+        this.segments.push(this.seg);
     }
 
     /** Cierra la sección abierta (el «section» sin nombre de format/pe.inc) y devuelve dónde empieza la siguiente. */
@@ -929,6 +1224,11 @@ class Assembler {
     // ── prolijo.inc armado por dentro: .text, .data, .idata y .rsrc ──────────────────────────────────────
 
     openPro() {
+        if (this.pe.dll) {
+            // En una DLL, prolijo.inc deja las secciones como están y solo agrega la de recursos.
+            this.pro = { dll: true, closing: false };
+            return;
+        }
         const base = (n) => this.prevPro?.[n] ?? 0n;
         const area = (name, flags) => ({ name, flags, fileOff: 0, vaddr: base(name), bytes: [], init: 0 });
         this.pro = { closing: false, areas: { PRO_TEXTO: area('PRO_TEXTO', 5), PRO_DATOS: area('PRO_DATOS', 6), PRO_IMPORT: area('PRO_IMPORT', 4) } };
@@ -936,12 +1236,18 @@ class Assembler {
         this.seg = { name: '', flags: 0, fileOff: 0, vaddr: 0n, bytes: [], init: 0 };
     }
 
+    closeProDll(line) {
+        this.pro.closing = true;
+        this.sectionDirective("'.rsrc' resource data readable");
+        this.emit(proResources(Number(this.here - this.pe.base), this.stamp), line);
+    }
+
     closePro(line) {
         const { areas, first } = this.pro;
         this.pro.closing = true;
         this.seg = first;
         const used = {};
-        for (const [name, decl] of [['PRO_TEXTO', "'.text' code readable executable"], ['PRO_DATOS', "'.data' data readable writeable"], ['PRO_IMPORT', "'.idata' import data readable"]]) {
+        for (const [name, decl] of [['PRO_TEXTO', "'.text' code readable executable"], ['PRO_DATOS', "'.data' data readable writeable"], ['PRO_IMPORT', "'.idata' import data readable"], ...(areas.PRO_EXPORT ? [['PRO_EXPORT', "'.edata' export data readable"]] : [])]) {
             const a = areas[name];
             if (name !== 'PRO_TEXTO' && !a.bytes.length) {
                 used[name] = this.here;
@@ -984,6 +1290,7 @@ class Assembler {
 
     output() {
         if (this.format === 'pe') return this.outputPe();
+        if (this.format === 'object') return this.object === 'coff' ? this.outputCoff() : this.outputObject();
         if (this.format === 'binary') {
             const seg = this.segments[0];
             const image = new Uint8Array(seg.bytes.slice(0, seg.init));
@@ -1026,6 +1333,177 @@ class Assembler {
             segments: segs.map((s) => ({ vaddr: Number(s.vaddr), size: s.bytes.length, flags: s.flags })),
             display: this.displayed ?? '',
         };
+    }
+
+    /** Lo que el enlazador (linker.js) y el tablero necesitan de un objeto, además de sus bytes. */
+    objectInfo(format, image) {
+        const place = (v) => ({ section: spaceOf(v), offset: Number(offsetOf(v)) });
+        return {
+            format,
+            image,
+            lineMap: this.lineMap.map(({ addr, ...l }) => ({ ...l, ...place(addr) })),
+            symbols: this.symbolList().filter((s) => isTagged(s.value) && spaceOf(s.value) < EXTERN).map(({ value, addr, ...s }) => ({ ...s, ...place(value) })),
+            display: this.displayed ?? '',
+        };
+    }
+
+    /** Un objeto ELF64 (.o), como format/elf64.inc de fasm2. */
+    outputObject() {
+        const enc = new TextEncoder();
+        const sections = this.segments.filter((s) => !s.implicit || s.bytes.length);
+        const strings = [...enc.encode('\0.symtab\0.strtab\0')];
+        const addString = (t) => { const at = strings.length; strings.push(...enc.encode(t), 0); return at; };
+        const out = new Array(64).fill(0);
+        const headers = [new Array(10).fill(0)];
+        const symbols = [[0, 0, 0, 0, 0]]; // nombre, info, sección, valor, tamaño
+        const relocs = [];
+        const relocHeaders = [];
+        for (const s of sections) {
+            s.index = headers.length;
+            s.symbol = symbols.length;
+            const empty = s.init === 0;
+            const bytes = empty ? [] : s.bytes;
+            const name = s.relocs.length ? addString(`.rela${s.name}`) + 5 : addString(s.name);
+            headers.push([name, empty ? 8 : 1, s.flags, 0, out.length, s.bytes.length, 0, 0, s.align, 0]);
+            symbols.push([name, 3, s.index, 0, 0]);
+            for (const b of bytes) out.push(b);
+            if (s.relocs.length) {
+                const h = [name - 5, 4, 0, 0, relocs.length * 24, s.relocs.length * 24, 0, s.index, 8, 24];
+                headers.push(h);
+                relocHeaders.push(h);
+                relocs.push(...s.relocs);
+            }
+        }
+        const first = symbols.length;
+        const externs = new Map();
+        for (const g of this.globals) {
+            if (g.kind === 'extrn') externs.set(g.space, symbols.length);
+            const at = addString(g.name);
+            if (g.kind === 'extrn') symbols.push([at, 0x10, 0, 0, g.size]);
+            else {
+                const s = isTagged(g.value) ? this.segments.find((x) => x.space === spaceOf(g.value)) : null;
+                symbols.push([at, g.size ? 0x11 : 0x12, s ? s.index ?? 0 : 0xfff1, s ? offsetOf(g.value) : g.value, g.size]);
+            }
+        }
+        const pad = () => { while (out.length % 8) out.push(0); };
+        const put = (v, n) => out.push(...le(BigInt(v), n));
+        pad();
+        const relocAt = out.length;
+        for (const h of relocHeaders) { h[4] += relocAt; h[6] = headers.length; }
+        for (const r of relocs) {
+            const sym = r.space >= EXTERN ? externs.get(externOf(r.space)) : this.segments.find((x) => x.space === r.space)?.symbol ?? 0;
+            put(r.at, 8);
+            put((BigInt(sym) << 32n) | (r.pc ? (r.space < EXTERN ? 2n : r.space & PLT ? 4n : r.space & GOT ? 9n : 2n) : r.size === 8 ? 1n : 11n), 8);
+            put(r.pc ? r.addend - 4n : r.addend, 8);
+        }
+        headers.push([1, 2, 0, 0, out.length, symbols.length * 24, headers.length + 1, first, 8, 24]);
+        for (const [name, info, shndx, value, size] of symbols) {
+            put(name, 4);
+            out.push(info, 0);
+            put(shndx, 2);
+            put(value, 8);
+            put(size, 8);
+        }
+        headers.push([9, 3, 0, 0, out.length, strings.length, 0, 0, 1, 0]);
+        for (const b of strings) out.push(b);
+        pad();
+        const table = out.length;
+        for (const h of headers) [4, 4, 8, 8, 8, 8, 4, 4, 8, 8].forEach((n, k) => put(h[k], n));
+        const image = Uint8Array.from(out);
+        const dv = new DataView(image.buffer);
+        image.set([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1, 0], 0);
+        dv.setUint16(16, 1, true);
+        dv.setUint16(18, 62, true);
+        dv.setUint32(20, 1, true);
+        dv.setUint32(40, table, true);
+        dv.setUint16(52, 64, true);
+        dv.setUint16(58, 64, true);
+        dv.setUint16(60, headers.length, true);
+        dv.setUint16(62, headers.length - 1, true);
+        return this.objectInfo('elf64-obj', image);
+    }
+
+    /** Un objeto COFF de 64 bits (.obj), como format/coffms.inc de fasm2. */
+    outputCoff() {
+        const enc = new TextEncoder();
+        const sections = this.segments.filter((s) => !s.implicit || s.bytes.length);
+        const strings = [0, 0, 0, 0];
+        const symbols = [];
+        const name8 = (t) => [...enc.encode(t), 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 8);
+        const symbolName = (t) => {
+            const b = enc.encode(t);
+            if (b.length <= 8) return name8(t);
+            const at = strings.length;
+            strings.push(...b, 0);
+            return [0, 0, 0, 0, ...le(BigInt(at), 4)];
+        };
+        const externs = new Map();
+        // Los símbolos van en el orden del archivo: cada sección, cuando empieza; cada public o extrn, donde está.
+        const todo = [...sections];
+        const openSections = (k) => {
+            while (todo.length && todo[0].order <= k) {
+                const s = todo.shift();
+                s.index = sections.indexOf(s) + 1;
+                s.symbol = symbols.length;
+                symbols.push({ name: name8(s.name), value: 0n, section: s.index, cls: 3 });
+            }
+        };
+        sections.forEach((s, k) => (s.index = k + 1));
+        this.globals.forEach((g, k) => {
+            openSections(k);
+            if (g.kind === 'extrn') {
+                externs.set(g.space, symbols.length);
+                symbols.push({ name: symbolName(g.name), value: 0n, section: 0, cls: 2 });
+            } else {
+                const s = isTagged(g.value) ? this.segments.find((x) => x.space === spaceOf(g.value)) : null;
+                symbols.push({ name: symbolName(g.name), value: s ? offsetOf(g.value) : g.value, section: s ? s.index ?? 0 : 0xffff, cls: 2 });
+            }
+        });
+        openSections(Infinity);
+        const out = new Array(20 + 40 * sections.length).fill(0);
+        const put = (v, n) => out.push(...le(BigInt(v), n));
+        const relocs = [];
+        const table = [];
+        for (const s of sections) {
+            const empty = s.init === 0;
+            table.push({ s, at: empty ? 0 : out.length, first: relocs.length, flags: (s.flags | (empty ? 0x80 : 0)) >>> 0 });
+            if (!empty) for (const b of s.bytes) out.push(b);
+            relocs.push(...s.relocs);
+        }
+        const relocAt = out.length;
+        for (const r of relocs) {
+            put(r.at, 4);
+            put(r.space >= EXTERN ? externs.get(externOf(r.space)) : this.segments.find((x) => x.space === r.space)?.symbol ?? 0, 4);
+            put(r.pc ? 4 : r.size === 8 ? 1 : 2, 2);
+        }
+        const symbolAt = out.length;
+        for (const y of symbols) {
+            out.push(...y.name);
+            put(y.value, 4);
+            put(y.section, 2);
+            put(0, 2);
+            out.push(y.cls, 0);
+        }
+        strings.splice(0, 4, ...le(BigInt(strings.length), 4));
+        for (const b of strings) out.push(b);
+        const image = Uint8Array.from(out);
+        const dv = new DataView(image.buffer);
+        dv.setUint16(0, 0x8664, true);
+        dv.setUint16(2, sections.length, true);
+        dv.setUint32(4, this.stamp >>> 0, true);
+        dv.setUint32(8, symbolAt, true);
+        dv.setUint32(12, symbols.length, true);
+        dv.setUint16(18, 0x184, true);
+        table.forEach(({ s, at, first, flags }, k) => {
+            const o = 20 + 40 * k;
+            image.set(name8(s.name), o);
+            dv.setUint32(o + 16, s.bytes.length, true);
+            dv.setUint32(o + 20, at, true);
+            if (s.relocs.length) dv.setUint32(o + 24, relocAt + 10 * first, true);
+            dv.setUint16(o + 32, s.relocs.length, true);
+            dv.setUint32(o + 36, flags, true);
+        });
+        return this.objectInfo('coff64-obj', image);
     }
 
     outputElf64() {
@@ -1093,7 +1571,8 @@ class Assembler {
         const entry = this.entry ? Number(this.entry.k - pe.base) : pe.firstRva;
         dv.setUint32(o + 16, entry >>> 0, true);
         dv.setUint32(o + 20, pe.codeBase, true);
-        if (long) dv.setBigUint64(o + 24, pe.base, true);
+        const base = untag(pe.base);
+        if (long) dv.setBigUint64(o + 24, base, true);
         else {
             dv.setUint32(o + 24, pe.dataBase, true);
             dv.setUint32(o + 28, Number(pe.base), true);
@@ -1141,12 +1620,13 @@ class Assembler {
         return {
             format: long ? 'pe64' : 'pe32',
             image: out.slice(0, Math.max(total, 0)),
-            entry: Number(pe.base) + entry,
-            imageBase: Number(pe.base),
+            entry: Number(base) + entry,
+            imageBase: Number(base),
+            dll: !!pe.dll,
             subsystem: pe.subsystem,
-            lineMap: this.lineMap,
+            lineMap: pe.dll ? this.lineMap.map((l) => ({ ...l, addr: untag(l.addr) })) : this.lineMap,
             symbols: this.symbolList(),
-            segments: table.map((s) => ({ vaddr: Number(s.vaddr), size: s.vsize, flags: s.flags, name: s.name })),
+            segments: table.map((s) => ({ vaddr: Number(untag(s.vaddr)), size: s.vsize, flags: s.flags, name: s.name })),
             display: this.displayed ?? '',
         };
     }
@@ -1155,7 +1635,7 @@ class Assembler {
         const list = [];
         for (const [name, s] of this.sym) {
             if (!s.label || name.includes('?') || !s.v.isConst) continue;
-            list.push({ name, addr: Number(s.v.k), size: s.size, file: s.line?.origin.file });
+            list.push({ name, addr: Number(untag(s.v.k)), value: s.v.k, size: s.size, file: s.line?.origin.file });
         }
         return list;
     }
@@ -1262,7 +1742,7 @@ class Assembler {
         this.define(name, this.here, { line });
         const savedScope = this.scope;
         this.scope = full;
-        this.proc = { name: full, type, regs, parmBytes, localBytes, loc };
+        this.proc = { name: full, type, regs, parmBytes, localBytes, loc, own: new Set([...params.map((p) => p.split(':')[0].trim()), ...locals.map((l) => l.name)]) };
         params.forEach((p, k) => {
             const [pn, pt] = p.split(':').map((s) => s.trim());
             const idx = type === 'pascal' ? params.length - 1 - k : k;
@@ -1352,7 +1832,7 @@ class Assembler {
         const loc = (area.bytes.length + 15) & ~15;
         this.define(name, this.here, { line });
         this.scope = full;
-        this.proc = { name: full, type, regs, bits: 64 };
+        this.proc = { name: full, type, regs, bits: 64, own: new Set([...params.map((p) => p.split(':')[0].trim()), ...locals.map((l) => l.name)]) };
         let at = 16;
         for (const p of params) {
             const [pn, pt] = p.split(':').map((x) => x.trim());
@@ -1648,7 +2128,7 @@ function isEnd(kw, kind) {
     return kw[0] === 'end' && (kw[1] === kind || (kind === 'iterate' && kw[1] === 'irp'));
 }
 
-const DIRECTIVES = new Set(['format', 'entry', 'segment', 'section', 'include', 'use16', 'use32', 'use64', 'org', 'label', 'align', 'display', 'err',
+const DIRECTIVES = new Set(['public', 'extrn', 'export', 'format', 'entry', 'segment', 'section', 'include', 'use16', 'use32', 'use64', 'org', 'label', 'align', 'display', 'err',
     'assert', 'define', 'restore', 'purge', 'file', 'local', 'stdcall', 'ccall', 'invoke', 'cinvoke', 'endp', 'locals', 'endl', 'times', 'virtual', 'fastcall', 'frame', 'endf',
     ...Object.keys(DATA), ...Object.keys(RESERVE)]);
 

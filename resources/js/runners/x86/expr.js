@@ -335,7 +335,13 @@ export function evaluateCondition(toks, lookup, ctx, probes) {
             }
             pos++;
         }
-        return evaluate(toks.slice(start, pos), lookup, ctx);
+        try {
+            return evaluate(toks.slice(start, pos), lookup, ctx);
+        } catch (e) {
+            // `if eax = 0`: fasm no sabe cuánto va a valer un registro cuando el programa corra.
+            if (e instanceof AsmError && e.detail?.register) throw new AsmError('not-comparable', 'values not comparable.', e.detail);
+            throw e;
+        }
     }
     function relation() {
         const a = arith();

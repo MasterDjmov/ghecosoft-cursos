@@ -18,7 +18,7 @@ const CREATURES = {
     illegal: 'slime', syntax: 'slime', expr: 'slime', 'invalid-operand': 'slime', 'invalid-arg': 'slime', 'missing-end': 'slime', include: 'slime',
     sizes: 'goblin', 'no-size': 'goblin', 'invalid-size': 'goblin', value: 'goblin', 'invalid-address': 'goblin',
     undefined: 'skeleton', redefined: 'skeleton', 'invalid-name': 'skeleton',
-    range: 'orc', passes: 'ogre', format: 'slime',
+    range: 'orc', passes: 'ogre', 'not-comparable': 'ogre', format: 'slime',
 };
 
 const SPANISH = {
@@ -27,6 +27,7 @@ const SPANISH = {
     expr: 'La cuenta no se entiende: revisá los operadores y los paréntesis',
     'invalid-operand': 'Esa combinación de operandos no existe (por ejemplo, de memoria a memoria)',
     'invalid-arg': 'El valor no sirve ahí (¿falta un número o sobra un registro?)',
+    'not-comparable': 'Ese if lo resuelve fasm al ensamblar, y ahí un registro todavía no vale nada: para preguntar por un registro cuando el programa corre van cmp y un salto',
     'missing-end': 'Un bloque quedó abierto: falta su «end macro», «end if», «end repeat» o «endp»',
     include: 'No se encontró el archivo del include',
     sizes: 'Los dos operandos tienen que ser del mismo tamaño (no se puede mezclar AL con EBX)',

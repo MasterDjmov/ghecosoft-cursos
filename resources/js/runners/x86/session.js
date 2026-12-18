@@ -397,7 +397,8 @@ export class X86Session {
             if (i % 2 === 1) {
                 const codes = p.split(';').map(Number);
                 color = null;
-                for (const c of codes) if (ANSI[c]) color = ANSI[c];
+                // 90 a 97: los mismos colores, en brillante (los que usa SetConsoleTextAttribute con el 8).
+                for (const c of codes) color = ANSI[c] ?? ANSI[c - 60] ?? color;
                 return;
             }
             if (!p) return;

@@ -220,6 +220,33 @@ buf rb 16
     await until(`Alpine.$data(${BOARD}).asmMode === "stepping"`);
     for (let i = 0; i < 2; i++) { await click('x86-step'); await sleep(80); } // push STD_OUTPUT_HANDLE y el call
     check('el paso explica el pedido a Windows', await data('d.asm?.explain?.flow?.text ?? ""'), /le pidió a Windows GetStdHandle/);
+
+    // 9. El Visor y el Oráculo del curso (R01-N16 y N17) en los dos sistemas: las muestras, el azar y los colores.
+    const course = fs.readFileSync(new URL('../../cursos/ensamblador-32-64/01-anillos.md', import.meta.url), 'utf8');
+    const example = (node) => course.split(`## ${node} ·`)[1].split('### Código de ejemplo')[1].split('```asm\n')[1].split('\n```')[0];
+    const typeLine = async (text) => {
+        await until(`Alpine.$data(${BOARD}).asmMode === "waiting"`, 15000);
+        await js(`(() => { const f = (${BOARD}).querySelector("[data-test=x86-input] input"); f.value = ${JSON.stringify(text)}; f.dispatchEvent(new Event("input", { bubbles: true })); (${BOARD}).querySelector("[data-test=x86-input]").requestSubmit(); })()`);
+        await sleep(400);
+    };
+    for (const os of ['linux32', 'windows32']) {
+        const on = (code) => code.replace("include 'plataforma/linux32.inc'", `include 'plataforma/${os}.inc'`);
+        await setCode(on(example('R01-N16')));
+        await sleep(300);
+        await click('x86-run');
+        await typeLine('muestras/hola64.exe');
+        await idle();
+        check(`Visor (${os}): revisa una muestra`, await data('d.output'), /Formato: PE[\s\S]*Secciones: 3[\s\S]*idata/);
+        await setCode(on(example('R01-N17')));
+        await sleep(300);
+        await click('x86-run');
+        for (const line of ['2026', '50', '95', '89', 'n']) await typeLine(line);
+        await idle();
+        check(`Oráculo (${os}): la semilla 2026 piensa el 89`, await data('d.output'), /Adivinaste en 3 intentos!/);
+        check(`Oráculo (${os}): con colores`, await data('(d.asm.consoleHtml.match(/color:/g) ?? []).length >= 4'), true);
+        await click('x86-tab-screen');
+        await shot(`9-oraculo-${os}`);
+    }
 } catch (error) {
     fails++;
     console.log(`✗ ${error.message}`);

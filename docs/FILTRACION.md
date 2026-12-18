@@ -13,6 +13,7 @@ Qué hacer si alguien entró donde no debía, se perdió una copia o un dato de 
 - `APP_KEY`: cambiarla **solo si se filtró el `.env`**. Con ella están cifrados el doble factor y el código del CV: pasá la vieja a `APP_PREVIOUS_KEYS` para que se sigan leyendo, y recién después generá la nueva (`php artisan key:generate --show`).
 
 ## 2. Evaluar (el primer día)
+- **Si empezó por código de un alumno:** *Admin → Seguridad* tiene la cuenta, la hora, la IP, la página y el código de cada intento ([SEGURIDAD.md](SEGURIDAD.md)).
 - **Qué se vio:** ¿la base entera, una tabla, archivos de `storage/app/private` (comprobantes, entregas, autorizaciones), una copia de `scripts/backup.sh`?
 - **De quiénes:** cuántos alumnos y cuántos menores. La fecha de nacimiento y las autorizaciones de *Admin → Autorizaciones* dicen quién es menor.
 - **Desde cuándo:** `storage/logs/laravel.log`, el registro de accesos de cPanel (*Métricas → Errores* y *Raw Access*) y `session_evictions` (IP y navegador de cada cierre de sesión).

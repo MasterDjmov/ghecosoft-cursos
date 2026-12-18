@@ -19,6 +19,10 @@
     </div>
     <p class="text-xs text-ink-muted">{{ count($cases) }} {{ count($cases) === 1 ? 'caso' : 'casos' }}: el de ejemplo y los que agregó el curso para corregir. Se ignoran los espacios al final de cada línea y las líneas vacías de las puntas.</p>
 
+    <template x-if="waiting">
+        <p class="rounded-md border border-warning/40 bg-warning/5 p-3 text-xs text-ink-muted">Esta entrega de Java no se probó sola: tu ejecutor de Java no corre en la caja (hace falta la versión 4, en Linux con bubblewrap). Revisá el código antes y tocá <em>Volver a probar</em> para ejecutarla.</p>
+    </template>
+
     <template x-if="unavailable">
         <pre class="max-h-60 overflow-auto rounded-md border border-danger/40 bg-danger/5 p-3 font-mono text-xs whitespace-pre-wrap text-[#fca5a5]" x-text="unavailable"></pre>
     </template>

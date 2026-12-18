@@ -177,14 +177,24 @@ document.addEventListener('alpine:init', () => {
         passed: 0,
         total: config.cases.length,
         unavailable: null,
+        // Java corre en la compu del docente: sin la caja del ejecutor (versión 4), se prueba solo con el botón.
+        waiting: false,
 
-        init() {
+        async init() {
+            if (config.language === 'java') {
+                const { javaSandboxed } = await import('./runners/java.js');
+                if (!(await javaSandboxed(config.javaRunnerUrl))) {
+                    this.waiting = true;
+                    return;
+                }
+            }
             this.run();
         },
 
         async run() {
             if (this.running) return;
             this.running = true;
+            this.waiting = false;
             this.unavailable = null;
             const { runCases, diffLines } = await import('./runners/cases.js');
             const outcome = await runCases({ ...config, onStatus: (status) => (this.status = status) });

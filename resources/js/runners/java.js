@@ -25,6 +25,17 @@ const notRunningStudent = (helpUrl) =>
     + `3. ¿Todavía no lo instalaste? Seguí los pasos de ${new URL(helpUrl, window.location.href).href}\n\n`
     + 'Sin el ejecutor podés seguir escribiendo y entregar tu práctica: el profe la ejecuta al corregir.';
 
+// ¿El ejecutor corre el código adentro de la caja de bubblewrap (versión 4, Linux)? Sin caja, un programa podría
+// leer los archivos de la compu: por eso la entrega de Java no se ejecuta sola al abrirla salvo con caja.
+export async function javaSandboxed(url) {
+    try {
+        const response = await fetch(`${url}/ping`, { signal: AbortSignal.timeout(2000) });
+        return (await response.json()).sandbox === 'bwrap';
+    } catch (e) {
+        return false;
+    }
+}
+
 /**
  * @returns {Promise<{output: string, error: string|null, diagnostics: string, stderr?: string, ms: number, timedOut?: boolean}>}
  */

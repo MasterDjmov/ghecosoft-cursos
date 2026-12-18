@@ -6,6 +6,7 @@ import { LinuxProcess, Folder } from './linux.js';
 import { WindowsProcess } from './windows.js';
 import { REG32, REG16, REG8, FLAG_BITS } from './cpu.js';
 import { INCLUDES } from './includes.js';
+import { sampleFiles } from './muestras.js';
 
 export { assemble, AsmError, LinuxProcess, WindowsProcess, Folder };
 
@@ -79,9 +80,11 @@ export function createProcess(program, opts = {}) {
     // La entrada es lo que se escribiría con el teclado: el último renglón también termina con su Enter.
     if (typeof opts.stdin === 'string' && opts.stdin !== '' && !opts.stdin.endsWith('\n')) opts = { ...opts, stdin: `${opts.stdin}\n` };
     opts = { keyboard: true, ...opts };
+    // La carpeta del programa: él mismo (como en la compu, se puede abrir y leer) y las muestras del Visor.
+    const files = { [windows ? 'main.exe' : 'main']: program.image.slice(), ...sampleFiles() };
     const proc = windows
-        ? new WindowsProcess(program.image, { name: 'main.exe', folder: new Folder({}, '/C/Users/Nova'), ...opts })
-        : new LinuxProcess(program.image, { name: './main', folder: new Folder(), ...opts });
+        ? new WindowsProcess(program.image, { name: 'main.exe', folder: new Folder(files, '/C/Users/Nova'), ...opts })
+        : new LinuxProcess(program.image, { name: './main', folder: new Folder(files), ...opts });
     const fin = program.symbols.find((s) => s.name === 'fin');
     if (fin) proc.snapAt = fin.addr;
     return proc;

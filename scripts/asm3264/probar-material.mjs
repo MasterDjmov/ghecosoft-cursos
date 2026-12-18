@@ -1,7 +1,7 @@
-// Prueba de aceptación del emulador x86 de la Constelación (D139): cada programa de Linux del cap. 28 de
+// Prueba de aceptación del emulador x86 de la Constelación (D139): cada programa (Linux y Windows, 32 y 64 bits) del cap. 28 de
 // FullCursos tiene que dar en el emulador la misma salida y el mismo código de salida que en la PC.
 //
-//   node scripts/asm3264/probar-material.mjs [--parte=1] [--fasm] [filtro]
+//   node scripts/asm3264/probar-material.mjs [--parte=1|2] [--fasm] [filtro]
 //
 // Con --fasm corre los binarios que arma el fasm2 real del material (prueba solo la CPU y el Linux);
 // sin --fasm, los arma nuestro ensamblador y además compara los bytes con los de fasm2.
@@ -55,7 +55,6 @@ function programs() {
 const hexdump = (b, at) => [...b.subarray(Math.max(0, at - 4), at + 8)].map((x) => x.toString(16).padStart(2, '0')).join(' ');
 let ok = 0;
 let bad = 0;
-let skipped = 0;
 for (const p of programs()) {
     const bin = join(out, p.id.replace(/\//g, '_') + '.bin');
     try {
@@ -77,7 +76,6 @@ for (const p of programs()) {
                 files: (f) => (existsSync(f) ? readFileSync(f, 'utf8') : null),
             });
         } catch (e) {
-            if (e.detail?.why === '64') { skipped++; continue; }
             bad++;
             const l = e.loc ? `${e.loc.file.split('/').slice(-2).join('/')}:${e.loc.line} «${e.loc.text}»${e.loc.inner ? ` (adentro: ${e.loc.inner.file.split('/').pop()}:${e.loc.inner.line} «${e.loc.inner.text}»)` : ''}` : '';
             console.log(`  ✘ ${p.id}: nuestro ensamblador dice «${e.message}» en ${l}`);
@@ -106,11 +104,6 @@ for (const p of programs()) {
         const opts = { stdin: new Uint8Array(stdin), args: argv, folder, name: bin, now: Date.UTC(2026, 11, 14) };
         proc = p.windows ? new WindowsProcess(image, opts) : new LinuxProcess(image, opts);
     } catch (e) {
-        if (e.message === 'elf64' || e.message === 'pe64') {
-            skipped++;
-            if (verbose) console.log(`  ·  ${p.id}: 64 bits (fase 5)`);
-            continue;
-        }
         console.log(`  ✘ ${p.id}: no carga (${e.message} ${e.detail ?? ''})`);
         bad++;
         continue;
@@ -144,5 +137,5 @@ for (const p of programs()) {
         if (verbose) console.log(`  ✔ ${p.id}`);
     }
 }
-console.log(`\nResultado: ${ok} bien, ${bad} mal, ${skipped} de 64 bits (fase 5).`);
+console.log(`\nResultado: ${ok} bien, ${bad} mal.`);
 process.exit(bad ? 1 : 0);

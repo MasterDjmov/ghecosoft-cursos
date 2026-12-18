@@ -1,6 +1,5 @@
 // La CPU x86 de la Constelación (D139): ejecuta los bytes de máquina de verdad (los que arma fasm o nuestro
-// ensamblador), en modo usuario de 32 bits. Los 64 bits se suman en la fase 5 (los registros ya tienen lugar
-// para la mitad alta). Las banderas se calculan en cada orden, como en el tablero del Gólem.
+// ensamblador), en modo usuario de 32 bits. La de 64 bits (cpu64.js) parte de esta. Las banderas se calculan en cada orden, como en el tablero del Gólem.
 
 import { Fault, PERM } from './memory.js';
 
@@ -40,7 +39,7 @@ export class Cpu {
         this.mem = mem;
         this.system = system;
         this.r = new Uint32Array(16);
-        this.hi = new Uint32Array(16); // la mitad alta de los registros de 64 bits (fase 5)
+        this.bits = 32;
         this.eip = 0;
         this.cf = 0; this.pf = 0; this.af = 0; this.zf = 0; this.sf = 0; this.of = 0; this.df = 0; this.tf = 0;
         this.ticks = 0; // órdenes ejecutadas (el reloj de rdtsc)
@@ -60,6 +59,16 @@ export class Cpu {
         else if (size === 2) this.r[n] = (this.r[n] & 0xffff0000) | (v & 0xffff);
         else if (n < 4) this.r[n] = (this.r[n] & 0xffffff00) | (v & 0xff);
         else this.r[n - 4] = (this.r[n - 4] & 0xffff00ff) | ((v & 0xff) << 8);
+    }
+
+    /** Dónde está la punta de la pila (un número de JavaScript, en los dos tamaños). */
+    get sp() {
+        return this.r[4];
+    }
+
+    /** Los registros y las banderas de este momento. */
+    saved() {
+        return { r: Uint32Array.from(this.r), eflags: this.eflags, eip: this.eip };
     }
 
     get eflags() {

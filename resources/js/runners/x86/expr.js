@@ -19,6 +19,17 @@ export const REGS = {};
 ['eax', 'ecx', 'edx', 'ebx', 'esp', 'ebp', 'esi', 'edi'].forEach((r, n) => (REGS[r] = { name: r, n, size: 4, cls: 'gpr' }));
 ['ax', 'cx', 'dx', 'bx', 'sp', 'bp', 'si', 'di'].forEach((r, n) => (REGS[r] = { name: r, n, size: 2, cls: 'gpr' }));
 ['al', 'cl', 'dl', 'bl', 'ah', 'ch', 'dh', 'bh'].forEach((r, n) => (REGS[r] = { name: r, n, size: 1, cls: 'gpr' }));
+// Los del modo largo (64 bits): RAX… y los ocho nuevos, R8 a R15, con sus partes (R8D, R8W, R8B, SIL…).
+export const REG64 = ['rax', 'rcx', 'rdx', 'rbx', 'rsp', 'rbp', 'rsi', 'rdi', 'r8', 'r9', 'r10', 'r11', 'r12', 'r13', 'r14', 'r15'];
+REG64.forEach((r, n) => (REGS[r] = { name: r, n, size: 8, cls: 'gpr' }));
+for (let n = 8; n < 16; n++) {
+    REGS[`r${n}d`] = { name: `r${n}d`, n, size: 4, cls: 'gpr' };
+    REGS[`r${n}w`] = { name: `r${n}w`, n, size: 2, cls: 'gpr' };
+    REGS[`r${n}b`] = { name: `r${n}b`, n, size: 1, cls: 'gpr', rex: true };
+}
+['spl', 'bpl', 'sil', 'dil'].forEach((r, n) => (REGS[r] = { name: r, n: n + 4, size: 1, cls: 'gpr', rex: true }));
+REGS.rip = { name: 'rip', n: 16, size: 8, cls: 'ip' };
+for (const r of ['ah', 'ch', 'dh', 'bh']) REGS[r].high = true;
 ['es', 'cs', 'ss', 'ds', 'fs', 'gs'].forEach((r, n) => (REGS[r] = { name: r, n, size: 2, cls: 'sreg' }));
 
 export const SIZES = { byte: 1, word: 2, dword: 4, fword: 6, pword: 6, qword: 8, tword: 10, tbyte: 10, dqword: 16, xword: 16, yword: 32 };
@@ -217,7 +228,7 @@ export function evaluate(toks, lookup, ctx = {}) {
             const low = t.v.toLowerCase();
             if (t.v === '$') return Lin.of(ctx.here ?? 0n);
             if (t.v === '$$') return Lin.of(ctx.base ?? 0n);
-            if (REGS[low] && REGS[low].cls === 'gpr') {
+            if (REGS[low] && (REGS[low].cls === 'gpr' || REGS[low].cls === 'ip')) {
                 if (!ctx.regs) throw new AsmError('invalid-arg', 'invalid argument.', { register: low });
                 return new Lin(0n, { [low]: 1n });
             }

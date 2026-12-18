@@ -87,21 +87,6 @@ export class Memory {
         this.watch?.(addr, size);
     }
 
-    /** 8 bytes como BigInt (64 bits). */
-    read64(addr, need = PERM.R) {
-        const lo = this.read(addr, 4, need);
-        const hi = this.read((addr + 4) >>> 0, 4, need);
-        return (BigInt(hi) << 32n) | BigInt(lo);
-    }
-
-    write64(addr, v) {
-        v = BigInt.asUintN(64, v);
-        this.page(addr, PERM.W);
-        this.page((addr + 7) >>> 0, PERM.W);
-        this.write(addr, 4, Number(v & 0xffffffffn));
-        this.write((addr + 4) >>> 0, 4, Number(v >> 32n));
-    }
-
     /** Copia bytes sin mirar permisos (lo usa el cargador). */
     load(addr, bytes) {
         for (let i = 0; i < bytes.length; i++) {
@@ -132,5 +117,62 @@ export class Memory {
     peek(addr) {
         const p = this.pages.get(Math.floor(addr / PAGE));
         return p ? p[addr % PAGE] : null;
+    }
+}
+
+/** La memoria de un programa de 64 bits: igual, con direcciones de hasta 47 bits (arriba de eso no hay nada). */
+export class Memory64 extends Memory {
+    read(addr, size, need = PERM.R) {
+        const off = addr % PAGE;
+        if (off + size <= PAGE) {
+            const p = this.page(addr, need);
+            if (size === 1) return p[off];
+            if (size === 2) return p[off] | (p[off + 1] << 8);
+            const lo = (p[off] | (p[off + 1] << 8) | (p[off + 2] << 16) | (p[off + 3] << 24)) >>> 0;
+            if (size === 4) return lo;
+            const hi = (p[off + 4] | (p[off + 5] << 8) | (p[off + 6] << 16) | (p[off + 7] << 24)) >>> 0;
+            return hi === 0 ? BigInt(lo) : (BigInt(hi) << 32n) | BigInt(lo);
+        }
+        let v = 0n;
+        for (let i = size - 1; i >= 0; i--) v = (v << 8n) | BigInt(this.read8(addr + i, need));
+        return size === 8 ? v : Number(v);
+    }
+
+    write(addr, size, v) {
+        this.page(addr, PERM.W);
+        if ((addr % PAGE) + size > PAGE) this.page(addr + size - 1, PERM.W);
+        if (size === 8) {
+            const lo = Number(v & 0xffffffffn);
+            const hi = Number((v >> 32n) & 0xffffffffn);
+            for (let i = 0; i < 4; i++) {
+                this.write8(addr + i, lo >>> (8 * i));
+                this.write8(addr + 4 + i, hi >>> (8 * i));
+            }
+        } else for (let i = 0; i < size; i++) this.write8(addr + i, v >>> (8 * i));
+        this.watch?.(addr, size);
+    }
+
+    read64(addr, need = PERM.R) {
+        return this.read(addr, 8, need);
+    }
+
+    write64(addr, v) {
+        this.write(addr, 8, BigInt.asUintN(64, v));
+    }
+
+    bytes(addr, len) {
+        const out = new Uint8Array(len);
+        for (let i = 0; i < len; i++) out[i] = this.read8(addr + i);
+        return out;
+    }
+
+    cstring(addr, max = 4096) {
+        const out = [];
+        for (let i = 0; i < max; i++) {
+            const b = this.read8(addr + i);
+            if (b === 0) break;
+            out.push(b);
+        }
+        return new TextDecoder().decode(new Uint8Array(out));
     }
 }

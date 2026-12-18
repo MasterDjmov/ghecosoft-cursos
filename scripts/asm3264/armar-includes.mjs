@@ -14,6 +14,11 @@ const FILES = {
     'plataforma/linux32.inc': '1-x86-32-La-Forja/plataforma/linux32.inc',
     'plataforma/comun.inc': '1-x86-32-La-Forja/plataforma/comun.inc',
     'grimorio/win32.inc': '1-x86-32-La-Forja/grimorio/win32.inc',
+    'grimorio/linux64.inc': '2-x86-64-Supernova/grimorio/linux64.inc',
+    'grimorio/win64.inc': '2-x86-64-Supernova/grimorio/win64.inc',
+    'plataforma/linux64.inc': '2-x86-64-Supernova/plataforma/linux64.inc',
+    'plataforma/windows64.inc': '2-x86-64-Supernova/plataforma/windows64.inc',
+    'plataforma/comun64.inc': '2-x86-64-Supernova/plataforma/comun64.inc',
     'plataforma/windows32.inc': '1-x86-32-La-Forja/plataforma/windows32.inc',
 };
 const out = {};

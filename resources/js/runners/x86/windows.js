@@ -1,22 +1,28 @@
-// El Windows de mentira de la Constelación (D139, fase 3): carga un .exe de 32 bits como el cargador de Windows
+// El Windows de mentira de la Constelación (D139, fase 3): carga un .exe de 32 o de 64 bits como el cargador de Windows
 // (las secciones en páginas con sus permisos, la cabecera en la base de la imagen, la tabla de importaciones
 // llena con las direcciones de KERNEL32.DLL y USER32.DLL) y atiende las funciones que el curso usa: la consola,
 // los archivos (en una carpeta de mentira, en memoria) y MessageBox. Cada llamada queda en la bitácora.
 //
 // Las funciones de las DLL viven en páginas sin permiso de ejecutar: cuando el programa salta ahí (call [WriteFile]),
 // la CPU falla al leer la orden y el sistema atiende el pedido (stdcall: saca los argumentos de la pila, deja el
-// resultado en EAX y vuelve). Así no se agrega nada a cada orden.
+// resultado en EAX y vuelve). Así no se agrega nada a cada orden. En 64 bits (fase 5), la convención Microsoft x64
+// como en la PC: los datos en RCX, RDX, R8, R9 y la pila; la función usa los 32 bytes de «sombra» del que la llama,
+// rompe los registros volátiles y, si la pila no está alineada a 16, se cae.
 
-import { Memory, Fault, PAGE, PERM } from './memory.js';
+import { Memory, Memory64, Fault, PAGE, PERM } from './memory.js';
 import { Cpu } from './cpu.js';
+import { Cpu64 } from './cpu64.js';
 import { Folder } from './linux.js';
 import { API } from './windows-api.js';
 
-const STACK_TOP = 0x001a0000; // como en Windows: la pila del hilo principal, abajo de todo
+const STACK_TOP = { 32: 0x001a0000, 64: 0x00150000 }; // como en Windows: la pila del hilo principal, abajo de todo
 const STACK_PAGES = 256;
 const HEAP_BASE = 0x10000000;
-const DLLS = { 'kernel32.dll': 0x76000000, 'user32.dll': 0x77000000 };
-const RETURN_THUNK = 0x76000ff0; // a dónde vuelve «ret» desde la entrada: termina el proceso con EAX
+const DLLS = {
+    32: { 'kernel32.dll': 0x76000000, 'user32.dll': 0x77000000 },
+    64: { 'kernel32.dll': 0x7ffd58a00000, 'user32.dll': 0x7ffd59c00000 }, // en 64 bits, las DLL viven lejísimos
+};
+const RETURN_OFFSET = 0xff0; // a dónde vuelve «ret» desde la entrada: termina el proceso con EAX
 export const HANDLES = { 3: 'teclado', 7: 'pantalla', 11: 'errores' };
 const INVALID = 0xffffffff;
 // Los errores de GetLastError, con su nombre (winerror.h).
@@ -28,7 +34,7 @@ export const WIN_ERRORS = {
 // Cómo termina Windows un programa que falla (el código de salida es la excepción).
 export const NTSTATUS = {
     read: 0xc0000005, write: 0xc0000005, 'write-ro': 0xc0000005, exec: 0xc0000005, 'exec-nx': 0xc0000005, interrupt: 0xc0000005,
-    divide: 0xc0000094, overflow: 0xc0000095, illegal: 0xc000001d, privileged: 0xc0000096, trap: 0x80000003, api: 0xc0000139,
+    divide: 0xc0000094, overflow: 0xc0000095, illegal: 0xc000001d, privileged: 0xc0000096, trap: 0x80000003, api: 0xc0000139, misaligned: 0xc0000005, syscall: 0xc000001c,
 };
 
 class Exit {
@@ -43,7 +49,7 @@ class Block {
     }
 }
 
-/** Lee la cabecera de un .exe (PE de 32 bits); { error, detail } si Windows no lo acepta. */
+/** Lee la cabecera de un .exe (PE de 32 o PE32+ de 64 bits); { error, detail } si Windows no lo acepta. */
 export function parsePe(bytes) {
     const fail = (detail) => ({ error: 'format', detail });
     if (bytes.length < 0x40 || bytes[0] !== 0x4d || bytes[1] !== 0x5a) return fail('no empieza con «MZ»');
@@ -55,11 +61,12 @@ export function parsePe(bytes) {
     const optSize = dv.getUint16(h + 20, true);
     const o = h + 24;
     const magic = dv.getUint16(o, true);
-    if (magic === 0x20b || machine === 0x8664) return { error: 'pe64' };
-    if (magic !== 0x10b || machine !== 0x14c) return fail('no es para Intel 386');
+    const long = magic === 0x20b && machine === 0x8664;
+    if (!long && (magic !== 0x10b || machine !== 0x14c)) return fail('no es para x86');
     const pe = {
+        bits: long ? 64 : 32,
         entry: dv.getUint32(o + 16, true),
-        base: dv.getUint32(o + 28, true),
+        base: long ? Number(dv.getBigUint64(o + 24, true)) : dv.getUint32(o + 28, true),
         sizeOfImage: dv.getUint32(o + 56, true),
         sizeOfHeaders: dv.getUint32(o + 60, true),
         subsystem: dv.getUint16(o + 68, true),
@@ -67,8 +74,9 @@ export function parsePe(bytes) {
         dirs: [],
         sections: [],
     };
-    const ndirs = dv.getUint32(o + 92, true);
-    for (let k = 0; k < Math.min(ndirs, 16); k++) pe.dirs.push({ rva: dv.getUint32(o + 96 + 8 * k, true), size: dv.getUint32(o + 100 + 8 * k, true) });
+    const dirs = o + (long ? 112 : 96);
+    const ndirs = dv.getUint32(dirs - 4, true);
+    for (let k = 0; k < Math.min(ndirs, 16); k++) pe.dirs.push({ rva: dv.getUint32(dirs + 8 * k, true), size: dv.getUint32(dirs + 4 + 8 * k, true) });
     for (let k = 0; k < nsec; k++) {
         const t = o + optSize + 40 * k;
         if (t + 40 > bytes.length) return fail('la tabla de secciones se sale del archivo');
@@ -104,8 +112,11 @@ export class WindowsProcess {
      *   y ReadFile da los bytes tal cual vienen).
      */
     constructor(image, opts = {}) {
-        this.mem = new Memory();
-        this.cpu = new Cpu(this.mem, this);
+        const pe = parsePe(image);
+        if (pe.error) throw Object.assign(new Error('exec-format'), { detail: pe.detail });
+        this.bits = pe.bits;
+        this.mem = this.bits === 64 ? new Memory64() : new Memory();
+        this.cpu = this.bits === 64 ? new Cpu64(this.mem, this) : new Cpu(this.mem, this);
         this.folder = opts.folder ?? new Folder({}, '/C/Users/Nova');
         this.output = [];
         this.chunks = [];
@@ -132,13 +143,10 @@ export class WindowsProcess {
         this.heapTop = HEAP_BASE;
         this.thunks = new Map(); // dirección → { dll, name }
         this.os = 'windows';
-        this.load(image);
+        this.load(image, pe);
     }
 
-    load(image) {
-        const pe = parsePe(image);
-        if (pe.error === 'pe64') throw Object.assign(new Error('pe64'), { detail: '64 bits' });
-        if (pe.error) throw Object.assign(new Error('exec-format'), { detail: pe.detail });
+    load(image, pe) {
         this.pe = pe;
         const base = pe.base;
         // La cabecera queda a la vista, en la base (solo lectura): el ejemplo 14 la lee.
@@ -155,15 +163,25 @@ export class WindowsProcess {
             }
         }
         // Las DLL: una página por cada una, sin permiso de ejecutar.
-        for (const at of Object.values(DLLS)) this.mem.map(at, 0x10000, PERM.R);
-        this.thunks.set(RETURN_THUNK, { dll: 'kernel32.dll', name: 'BaseThreadInitThunk' });
+        const dlls = DLLS[this.bits];
+        const returnThunk = dlls['kernel32.dll'] + RETURN_OFFSET;
+        for (const at of Object.values(dlls)) this.mem.map(at, 0x10000, PERM.R);
+        this.thunks.set(returnThunk, { dll: 'kernel32.dll', name: 'BaseThreadInitThunk' });
         this.resolveImports(image);
         // La pila: arriba, la vuelta a KERNEL32 (si la entrada termina con ret, el proceso sale con EAX).
-        this.mem.map(STACK_TOP - STACK_PAGES * PAGE, STACK_PAGES * PAGE, PERM.R | PERM.W);
-        const sp = STACK_TOP - 0x7c;
-        this.mem.write(sp, 4, RETURN_THUNK);
-        this.cpu.r[4] = sp >>> 0;
-        this.cpu.eip = (base + pe.entry) >>> 0;
+        const top = STACK_TOP[this.bits];
+        this.mem.map(top - STACK_PAGES * PAGE, STACK_PAGES * PAGE, PERM.R | PERM.W);
+        if (this.bits === 64) {
+            // La entrada llega como a cualquier función: RSP termina en 8 (la vuelta ocupa 8 de los 16).
+            const sp = top - 0xa8;
+            this.mem.write(sp, 8, BigInt(returnThunk));
+            this.cpu.q[4] = BigInt(sp);
+        } else {
+            const sp = top - 0x7c;
+            this.mem.write(sp, 4, returnThunk);
+            this.cpu.r[4] = sp >>> 0;
+        }
+        this.cpu.eip = base + pe.entry;
         this.cpu.eflags = 0x202;
         this.imageEnd = base + pe.sizeOfImage;
     }
@@ -178,6 +196,9 @@ export class WindowsProcess {
         if (!dir || !dir.rva) return;
         const base = this.pe.base;
         const rd = (addr) => this.mem.read(addr, 4);
+        const w = this.bits / 8;
+        const HIGH = 1n << BigInt(this.bits - 1); // importar por número (ordinal)
+        const dlls = DLLS[this.bits];
         const known = Object.fromEntries(Object.entries(API).map(([dll, l]) => [`${dll}.dll`, new Set(l.imports.map((p) => (Array.isArray(p) ? p[1] : p)))]));
         const counters = {};
         for (let d = base + dir.rva; ; d += 20) {
@@ -186,24 +207,18 @@ export class WindowsProcess {
             const iat = rd(d + 16);
             if (!lookup && !nameRva && !iat) break;
             const dll = this.mem.cstring(base + nameRva).toLowerCase();
-            if (!(dll in DLLS)) throw Object.assign(new Error('dll-missing'), { detail: dll.toUpperCase() });
+            if (!(dll in dlls)) throw Object.assign(new Error('dll-missing'), { detail: dll.toUpperCase() });
             for (let k = 0; ; k++) {
-                const entry = rd(base + (lookup || iat) + 4 * k);
+                const entry = BigInt(this.mem.read(base + (lookup || iat) + w * k, w));
                 if (!entry) break;
-                let name;
-                if (entry & 0x80000000) name = `#${entry & 0xffff}`;
-                else name = this.mem.cstring(base + entry + 2);
+                const name = entry & HIGH ? `#${entry & 0xffffn}` : this.mem.cstring(base + Number(entry) + 2);
                 if (!known[dll]?.has(name)) throw Object.assign(new Error('entry-missing'), { detail: `${name} (${dll.toUpperCase()})` });
                 counters[dll] = (counters[dll] ?? 0) + 1;
-                const at = DLLS[dll] + 0x100 + 16 * counters[dll];
+                const at = dlls[dll] + 0x100 + 16 * counters[dll];
                 this.thunks.set(at, { dll, name });
-                this.writeForced(base + iat + 4 * k, at);
+                this.mem.load(base + iat + w * k, Array.from({ length: w }, (_, i) => Math.floor(at / 2 ** (8 * i)) % 256));
             }
         }
-    }
-
-    writeForced(addr, v) {
-        this.mem.load(addr, [v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff]);
     }
 
     // ── Ejecutar ─────────────────────────────────────────────────────────────────────────────────────────
@@ -218,7 +233,7 @@ export class WindowsProcess {
                 if (this.snapAt === undefined) while (cpu.ticks < cpu.tickLimit) cpu.step();
                 else {
                     while (cpu.ticks < cpu.tickLimit) {
-                        if (cpu.eip === this.snapAt && !this.snapshot) this.snapshot = { r: Uint32Array.from(cpu.r), eflags: cpu.eflags, eip: cpu.eip };
+                        if (cpu.eip === this.snapAt && !this.snapshot) this.snapshot = cpu.saved();
                         cpu.step();
                     }
                 }
@@ -252,6 +267,7 @@ export class WindowsProcess {
     crash(fault) {
         this.fault = fault;
         fault.os = 'windows';
+        fault.bits = this.bits;
         this.exitCode = NTSTATUS[fault.kind] ?? 0xc0000005;
         return 'fault';
     }
@@ -286,9 +302,14 @@ export class WindowsProcess {
         throw new Fault('SIGSEGV', 'interrupt', cpu.start, `int ${hexByte(n)}`);
     }
 
+    syscall(cpu) {
+        throw new Fault('SIGILL', 'syscall', cpu.start, 'syscall');
+    }
+
     // ── Las llamadas a las DLL ───────────────────────────────────────────────────────────────────────────
 
     callApi({ dll, name }) {
+        if (this.bits === 64) return this.callApi64({ dll, name });
         const cpu = this.cpu;
         const sp = cpu.r[4];
         const ret = this.mem.read(sp, 4);
@@ -303,6 +324,40 @@ export class WindowsProcess {
         cpu.r[0] = (result ?? 0) >>> 0;
         cpu.eip = ret >>> 0;
         cpu.r[4] = (sp + 4 + (fn.cdecl ? 0 : 4 * fn.n)) >>> 0;
+    }
+
+    /** La convención Microsoft x64, con lo que pasa de verdad adentro de la función. */
+    callApi64({ dll, name }) {
+        const cpu = this.cpu;
+        const q = cpu.q;
+        const fn = FUNCTIONS[name];
+        if (!fn) {
+            this.note(name, ['…'], 'no está en el Windows de mentira');
+            throw new Fault('SIGILL', 'api', cpu.start, `${name} (${dll.toUpperCase()})`);
+        }
+        const sp = Number(q[4]);
+        // El call dejó la vuelta en la pila: al entrar, RSP tiene que terminar en 8.
+        if (sp % 16 !== 8 && !fn.leaf) throw new Fault('SIGSEGV', 'misaligned', sp, name);
+        const ret = this.mem.read(sp, 8);
+        const raw = (k) => (k < 4 ? q[[1, 2, 8, 9][k]] : this.mem.read(sp + 8 + 8 * k, 8));
+        // Los DWORD y los BOOL miran solo la mitad de abajo del registro; -1 es INVALID_HANDLE_VALUE.
+        const arg = (k) => {
+            const v = raw(k);
+            const kind = fn.s?.[k] ?? 'p';
+            if (kind === 'd') return Number(v & 0xffffffffn);
+            return kind === 'h' && v === 0xffffffffffffffffn ? INVALID : Number(v);
+        };
+        const args = Array.from({ length: fn.n }, (_, k) => arg(k));
+        const result = fn.f.call(this, args, arg) ?? 0;
+        // La sombra es de la función: guarda ahí lo que quiere (acá, los registros que tiene que devolver).
+        if (!fn.leaf) [q[3], q[6], q[7], q[1]].forEach((v, k) => this.mem.write(sp + 8 + 8 * k, 8, v));
+        // Y los volátiles vuelven con cualquier cosa.
+        if (!fn.leaf) [[1, 0x7ffd5a3d0f84n], [2, 0n], [8, 0x14fe08n], [9, 0x7ffd58a1c3d0n], [10, 0n], [11, 0x246n]].forEach(([n, v]) => (q[n] = v));
+        if (fn.r === 'p') q[0] = BigInt(result);
+        else if (fn.r === 'h') q[0] = result === INVALID ? 0xffffffffffffffffn : BigInt(result);
+        else cpu.set(0, 4, result >>> 0);
+        cpu.eip = Number(ret);
+        q[4] = BigInt(sp + 8);
     }
 
     note(name, args, ret) {
@@ -369,7 +424,7 @@ export class WindowsProcess {
 }
 
 function hexs(v) {
-    return '0x' + (v >>> 0).toString(16).toUpperCase();
+    return '0x' + (v < 0 ? v >>> 0 : v).toString(16).toUpperCase();
 }
 
 function hexByte(n) {
@@ -393,15 +448,17 @@ function quote(bytes) {
 const ANSI = [30, 34, 32, 36, 31, 35, 33, 37]; // atributo de la consola (azul 1, verde 2, rojo 4) → color ANSI
 
 // Las funciones: n = cantidad de argumentos (stdcall: Windows los saca de la pila), cdecl = los saca el programa.
+// Para 64 bits, s: de qué es cada argumento (p: 8 bytes, h: una manija, d: un DWORD de 4) y r: la respuesta (igual);
+// leaf: las cortitas, que no usan la pila (a esas no les importa la alineación).
 const FUNCTIONS = {
     // ── KERNEL32: la consola ──
-    GetStdHandle: { n: 1, f([which]) {
+    GetStdHandle: { n: 1, s: 'd', r: 'h', f([which]) {
         const h = { [-10]: 3, [-11]: 7, [-12]: 11 }[which | 0];
         const label = { [-10]: 'STD_INPUT_HANDLE', [-11]: 'STD_OUTPUT_HANDLE', [-12]: 'STD_ERROR_HANDLE' }[which | 0] ?? String(which | 0);
         if (!h) return this.fail('GetStdHandle', [label], 6, INVALID);
         return this.note('GetStdHandle', [label], h) && h;
     } },
-    WriteFile: { n: 5, f([h, buf, count, pDone]) {
+    WriteFile: { n: 5, s: 'hpdpp', f([h, buf, count, pDone]) {
         const args = (data) => [this.handleName(h), data ? quote(data) : hexs(buf), count, pDone ? hexs(pDone) : 'NULL', 'NULL'];
         const f = this.handles.get(h);
         if (!f) return this.fail('WriteFile', args(null), 6);
@@ -426,11 +483,11 @@ const FUNCTIONS = {
         this.note('WriteFile', args(data), 'TRUE');
         return 1;
     } },
-    WriteConsoleA: { n: 5, f(a) {
+    WriteConsoleA: { n: 5, s: 'hpdpp', f(a) {
         if (!this.handles.get(a[0]) || this.handles.get(a[0]).file) return this.fail('WriteConsoleA', [this.handleName(a[0]), hexs(a[1]), a[2]], 6);
         return FUNCTIONS.WriteFile.f.call(this, a);
     } },
-    ReadFile: { n: 5, f([h, buf, count, pDone]) {
+    ReadFile: { n: 5, s: 'hpdpp', f([h, buf, count, pDone]) {
         const args = (data) => [this.handleName(h), data ? quote(data) : hexs(buf), count, pDone ? hexs(pDone) : 'NULL', 'NULL'];
         const f = this.handles.get(h);
         if (!f) return this.fail('ReadFile', args(null), 6);
@@ -443,7 +500,7 @@ const FUNCTIONS = {
             f.pos += data.length;
         } else return this.fail('ReadFile', args(null), 6);
         try {
-            for (let i = 0; i < data.length; i++) this.mem.write8((buf + i) >>> 0, data[i]);
+            for (let i = 0; i < data.length; i++) this.mem.write8(this.bits === 64 ? buf + i : (buf + i) >>> 0, data[i]);
             if (pDone) this.mem.write(pDone, 4, data.length);
         } catch {
             return this.fail('ReadFile', args(null), 998);
@@ -451,10 +508,10 @@ const FUNCTIONS = {
         this.note('ReadFile', args(data), 'TRUE');
         return 1;
     } },
-    ReadConsoleA: { n: 5, f(a) {
+    ReadConsoleA: { n: 5, s: 'hpdpp', f(a) {
         return FUNCTIONS.ReadFile.f.call(this, a);
     } },
-    GetConsoleMode: { n: 2, f([h, pMode]) {
+    GetConsoleMode: { n: 2, s: 'hp', f([h, pMode]) {
         const f = this.handles.get(h);
         // Solo si es la consola de verdad: con la salida a un archivo (las pruebas), falla.
         if (!f || f.file || !this.terminal) return this.fail('GetConsoleMode', [this.handleName(h), hexs(pMode)], 6);
@@ -462,12 +519,12 @@ const FUNCTIONS = {
         this.note('GetConsoleMode', [this.handleName(h), hexs(pMode)], 'TRUE');
         return 1;
     } },
-    SetConsoleMode: { n: 2, f([h, mode]) {
+    SetConsoleMode: { n: 2, s: 'hd', f([h, mode]) {
         if (!this.terminal || !this.handles.get(h) || this.handles.get(h).file) return this.fail('SetConsoleMode', [this.handleName(h), hexs(mode)], 6);
         this.note('SetConsoleMode', [this.handleName(h), hexs(mode)], 'TRUE');
         return 1;
     } },
-    SetConsoleTextAttribute: { n: 2, f([h, attr]) {
+    SetConsoleTextAttribute: { n: 2, s: 'hd', f([h, attr]) {
         const f = this.handles.get(h);
         if (!f || f.file || !this.terminal) return this.fail('SetConsoleTextAttribute', [this.handleName(h), hexs(attr)], 6);
         const fg = attr & 15;
@@ -480,48 +537,48 @@ const FUNCTIONS = {
         this.title = this.mem.cstring(p, 256);
         return this.note('SetConsoleTitleA', [this.str(p)], 'TRUE') && 1;
     } },
-    FlushConsoleInputBuffer: { n: 1, f([h]) {
+    FlushConsoleInputBuffer: { n: 1, s: 'h', f([h]) {
         return this.note('FlushConsoleInputBuffer', [this.handleName(h)], 'TRUE') && 1;
     } },
     // ── KERNEL32: el proceso ──
-    ExitProcess: { n: 1, f([code]) {
+    ExitProcess: { n: 1, s: 'd', f([code]) {
         this.note('ExitProcess', [code | 0], '(no vuelve)');
         throw new Exit(code);
     } },
-    ExitThread: { n: 1, f([code]) {
+    ExitThread: { n: 1, s: 'd', f([code]) {
         this.note('ExitThread', [code | 0], '(no vuelve)');
         throw new Exit(code);
     } },
-    BaseThreadInitThunk: { n: 0, f() {
+    BaseThreadInitThunk: { n: 0, leaf: true, f() {
         // El programa terminó la entrada con ret: Windows lo cierra con lo que quedó en EAX.
-        const code = this.cpu.r[0];
+        const code = this.cpu.get(0, 4);
         this.note('(ret desde la entrada)', [], `ExitThread(${code | 0})`);
         throw new Exit(code);
     } },
-    GetLastError: { n: 0, f() {
+    GetLastError: { n: 0, leaf: true, f() {
         return this.note('GetLastError', [], `${this.lastError} (${WIN_ERRORS[this.lastError] ?? 'error'})`) && this.lastError;
     } },
-    SetLastError: { n: 1, f([e]) {
+    SetLastError: { n: 1, s: 'd', leaf: true, f([e]) {
         this.lastError = e;
         this.note('SetLastError', [e], '');
         return 0;
     } },
-    GetTickCount: { n: 0, f() {
+    GetTickCount: { n: 0, leaf: true, f() {
         const t = Math.floor((this.now ?? Date.now()) - this.boot + this.cpu.ticks / 100_000) >>> 0;
         return this.note('GetTickCount', [], t) && t;
     } },
-    Sleep: { n: 1, f([ms]) {
+    Sleep: { n: 1, s: 'd', f([ms]) {
         this.note('Sleep', [ms], '');
         return 0;
     } },
-    Beep: { n: 2, f([freq, ms]) {
+    Beep: { n: 2, s: 'dd', f([freq, ms]) {
         return this.note('Beep', [freq, ms], 'TRUE') && 1;
     } },
-    GetModuleHandleA: { n: 1, f([p]) {
+    GetModuleHandleA: { n: 1, s: 'p', r: 'p', f([p]) {
         const h = p ? 0 : this.pe.base;
         return this.note('GetModuleHandleA', [this.str(p)], hexs(h)) && h;
     } },
-    GetCommandLineA: { n: 0, f() {
+    GetCommandLineA: { n: 0, r: 'p', leaf: true, f() {
         if (!this.cmdline) {
             const text = new TextEncoder().encode([this.name, ...this.args].join(' ') + '\0');
             this.cmdline = this.alloc(text.length);
@@ -537,26 +594,26 @@ const FUNCTIONS = {
         return 0;
     } },
     // ── KERNEL32: la memoria ──
-    GetProcessHeap: { n: 0, f() {
+    GetProcessHeap: { n: 0, r: 'p', leaf: true, f() {
         return this.note('GetProcessHeap', [], hexs(HEAP_BASE)) && HEAP_BASE;
     } },
-    HeapAlloc: { n: 3, f([heap, flags, size]) {
+    HeapAlloc: { n: 3, s: 'hdp', r: 'p', f([heap, flags, size]) {
         const at = this.alloc(size);
         return this.note('HeapAlloc', [hexs(heap), hexs(flags), size], hexs(at)) && at;
     } },
-    HeapFree: { n: 3, f([heap, flags, p]) {
+    HeapFree: { n: 3, s: 'hdp', f([heap, flags, p]) {
         return this.note('HeapFree', [hexs(heap), hexs(flags), hexs(p)], 'TRUE') && 1;
     } },
-    VirtualAlloc: { n: 4, f([addr, size, type, prot]) {
+    VirtualAlloc: { n: 4, s: 'ppdd', r: 'p', f([addr, size, type, prot]) {
         const at = this.alloc(Math.ceil(size / PAGE) * PAGE + PAGE);
         const aligned = Math.ceil(at / PAGE) * PAGE;
         return this.note('VirtualAlloc', [hexs(addr), size, hexs(type), hexs(prot)], hexs(aligned)) && aligned;
     } },
-    VirtualFree: { n: 3, f([p, size, type]) {
+    VirtualFree: { n: 3, s: 'ppd', f([p, size, type]) {
         return this.note('VirtualFree', [hexs(p), size, hexs(type)], 'TRUE') && 1;
     } },
     // ── KERNEL32: los archivos (en la carpeta de mentira) ──
-    CreateFileA: { n: 7, f([pName, access, share, sec, disp]) {
+    CreateFileA: { n: 7, s: 'pddpddh', r: 'h', f([pName, access, share, sec, disp]) {
         let path;
         try {
             path = this.mem.cstring(pName, 260);
@@ -578,13 +635,13 @@ const FUNCTIONS = {
         this.note('CreateFileA', args, hexs(h));
         return h;
     } },
-    CloseHandle: { n: 1, f([h]) {
+    CloseHandle: { n: 1, s: 'h', f([h]) {
         if (!this.handles.has(h)) return this.fail('CloseHandle', [hexs(h)], 6);
         if (this.handles.get(h).file) this.handles.delete(h);
         this.note('CloseHandle', [this.handleName(h)], 'TRUE');
         return 1;
     } },
-    SetFilePointer: { n: 4, f([h, dist, pHigh, method]) {
+    SetFilePointer: { n: 4, s: 'hdpd', f([h, dist, pHigh, method]) {
         const f = this.file(h);
         if (!f) return this.fail('SetFilePointer', [hexs(h), dist | 0, 'NULL', method], 6, INVALID);
         const size = (this.folder.get(f.path) ?? new Uint8Array()).length;
@@ -594,7 +651,7 @@ const FUNCTIONS = {
         f.pos = pos;
         return this.note('SetFilePointer', [hexs(h), dist | 0, pHigh ? hexs(pHigh) : 'NULL', ['FILE_BEGIN', 'FILE_CURRENT', 'FILE_END'][method] ?? method], pos) && pos;
     } },
-    GetFileSize: { n: 2, f([h, pHigh]) {
+    GetFileSize: { n: 2, s: 'hp', f([h, pHigh]) {
         const f = this.file(h);
         if (!f) return this.fail('GetFileSize', [hexs(h)], 6, INVALID);
         const size = (this.folder.get(f.path) ?? new Uint8Array()).length;
@@ -612,12 +669,12 @@ const FUNCTIONS = {
         const n = p ? this.mem.cstring(p, 1 << 20).length : 0;
         return this.note('lstrlenA', [this.str(p)], n) && n;
     } },
-    lstrcpyA: { n: 2, f([dst, src]) {
+    lstrcpyA: { n: 2, s: 'pp', r: 'p', f([dst, src]) {
         const s = new TextEncoder().encode(this.mem.cstring(src, 1 << 20) + '\0');
         for (let i = 0; i < s.length; i++) this.mem.write8(dst + i, s[i]);
         return this.note('lstrcpyA', [hexs(dst), this.str(src)], hexs(dst)) && dst;
     } },
-    lstrcatA: { n: 2, f([dst, src]) {
+    lstrcatA: { n: 2, s: 'pp', r: 'p', f([dst, src]) {
         const start = dst + this.mem.cstring(dst, 1 << 20).length;
         const s = new TextEncoder().encode(this.mem.cstring(src, 1 << 20) + '\0');
         for (let i = 0; i < s.length; i++) this.mem.write8(start + i, s[i]);
@@ -631,7 +688,7 @@ const FUNCTIONS = {
         return r;
     } },
     // ── USER32 ──
-    MessageBoxA: { n: 4, f([hwnd, pText, pTitle, type]) {
+    MessageBoxA: { n: 4, s: 'pppd', f([hwnd, pText, pTitle, type]) {
         const text = pText ? this.mem.cstring(pText, 4096) : '';
         const title = pTitle ? this.mem.cstring(pTitle, 256) : 'Error';
         const buttons = MB_BUTTONS[type & 15] ?? MB_BUTTONS[0];
@@ -651,7 +708,7 @@ const FUNCTIONS = {
         this.note('MessageBoxA', args, `${id} (${ID_NAMES[id] ?? id})`);
         return id;
     } },
-    MessageBeep: { n: 1, f([t]) {
+    MessageBeep: { n: 1, s: 'd', f([t]) {
         return this.note('MessageBeep', [hexs(t)], 'TRUE') && 1;
     } },
     wsprintfA: { n: 2, cdecl: true, f([dst, fmt], arg) {

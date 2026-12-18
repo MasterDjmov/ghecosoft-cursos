@@ -4,9 +4,9 @@
 
 import { AsmError, REGS, SIZES, tokenize, evaluate, Lin } from './expr.js';
 
-const ALU = { add: 0, or: 1, adc: 2, sbb: 3, and: 4, sub: 5, xor: 6, cmp: 7 };
-const SHIFT = { rol: 0, ror: 1, rcl: 2, rcr: 3, shl: 4, sal: 4, shr: 5, sar: 7 };
-const GROUP3 = { not: 2, neg: 3, mul: 4, div: 6, idiv: 7 };
+export const ALU = { add: 0, or: 1, adc: 2, sbb: 3, and: 4, sub: 5, xor: 6, cmp: 7 };
+export const SHIFT = { rol: 0, ror: 1, rcl: 2, rcr: 3, shl: 4, sal: 4, shr: 5, sar: 7 };
+export const GROUP3 = { not: 2, neg: 3, mul: 4, div: 6, idiv: 7 };
 export const CONDITIONS = {
     o: 0, no: 1, b: 2, c: 2, nae: 2, ae: 3, nb: 3, nc: 3, e: 4, z: 4, ne: 5, nz: 5, be: 6, na: 6, a: 7, nbe: 7,
     s: 8, ns: 9, p: 0xa, pe: 0xa, np: 0xb, po: 0xb, l: 0xc, nge: 0xc, ge: 0xd, nl: 0xd, le: 0xe, ng: 0xe, g: 0xf, nle: 0xf,
@@ -25,9 +25,12 @@ const PREFIXES = { rep: 0xf3, repe: 0xf3, repz: 0xf3, repne: 0xf2, repnz: 0xf2, 
 
 export function isInstruction(name) {
     const n = name.toLowerCase();
-    return n in SIMPLE || n in ALU || n in SHIFT || n in GROUP3 || n in PREFIXES || INSTR.has(n)
+    return n in SIMPLE || ONLY64.has(n) || n in ALU || n in SHIFT || n in GROUP3 || n in PREFIXES || INSTR.has(n)
         || (/^j/.test(n) && n.slice(1) in CONDITIONS) || (/^set/.test(n) && n.slice(3) in CONDITIONS) || (/^cmov/.test(n) && n.slice(4) in CONDITIONS);
 }
+
+// Las del modo largo (encoder64.js): en 32 bits dan «illegal instruction», como en fasm2.
+const ONLY64 = new Set(['cqo', 'cdqe', 'movsxd', 'pushfq', 'popfq', 'movsq', 'stosq', 'lodsq', 'scasq', 'cmpsq', 'jrcxz', 'retq', 'leaveq', 'pause']);
 
 const INSTR = new Set(['mov', 'test', 'xchg', 'inc', 'dec', 'push', 'pop', 'imul', 'lea', 'jmp', 'call', 'loop', 'loope', 'loopz', 'loopne', 'loopnz',
     'jecxz', 'jcxz', 'int', 'movzx', 'movsx', 'bswap', 'bt', 'bts', 'btr', 'btc', 'bsf', 'bsr', 'xadd', 'cmpxchg', 'shld', 'shrd', 'enter', 'in', 'out']);
@@ -38,8 +41,9 @@ const INSTR = new Set(['mov', 'test', 'xchg', 'inc', 'dec', 'push', 'pop', 'imul
  * Lee un operando: registro, [memoria] con tamaño opcional, o un valor.
  * @param {string} text
  * @param {(toks, opts) => Lin} ev  evaluador del ensamblador (resuelve etiquetas)
+ * @param {32|64} bits
  */
-export function parseOperand(text, ev) {
+export function parseOperand(text, ev, bits = 32) {
     let toks = tokenize(text);
     if (!toks.length) throw new AsmError('invalid-operand', 'invalid operand.');
     let size = 0;
@@ -72,10 +76,11 @@ export function parseOperand(text, ev) {
             inner = inner.slice(1);
         }
         const v = ev(inner, { regs: true });
-        return memFromLin(v, size, seg);
+        return bits === 64 ? memFromLin64(v, size, seg) : memFromLin(v, size, seg);
     }
     if (toks.length === 1 && toks[0].t === 'id' && REGS[toks[0].v.toLowerCase()]) {
         const r = REGS[toks[0].v.toLowerCase()];
+        if (bits !== 64 && (r.size === 8 || r.n > 7 || r.rex)) throw new AsmError('reg64', 'instruction requires long mode.', { register: r.name });
         if (size && size !== r.size) throw new AsmError('sizes', 'operand sizes do not match.');
         return { kind: 'reg', r };
     }
@@ -94,6 +99,7 @@ function memFromLin(v, size, seg) {
     const regs = Object.entries(v.regs);
     for (const [name, c] of regs) {
         const r = REGS[name];
+        if (r.size === 8 || r.n > 7) throw new AsmError('reg64', 'instruction requires long mode.', { register: name });
         if (r.size !== 4) throw new AsmError('invalid-address', 'invalid address.', { register: name });
         if (c === 1n && base === null) base = r.n;
         else if (c === 1n && index === null) index = r.n;
@@ -110,6 +116,34 @@ function memFromLin(v, size, seg) {
     return { kind: 'mem', size: size || v.sized || 0, base, index, scale, disp: v.k, unknown: v.unknown, seg };
 }
 
+/** Igual, en el modo largo: registros de 64 bits (o de 32, con el prefijo 67h) y [etiqueta] relativa a RIP. */
+function memFromLin64(v, size, seg) {
+    let base = null;
+    let index = null;
+    let scale = 1;
+    let width = 0;
+    if (v.regs.rip) {
+        if (Object.keys(v.regs).length > 1 || v.regs.rip !== 1n) throw new AsmError('invalid-address', 'invalid address.', { register: 'rip' });
+        return { kind: 'mem', size: size || v.sized || 0, base: null, index: null, scale: 1, disp: v.k, unknown: v.unknown, seg, ripLiteral: true };
+    }
+    for (const [name, c] of Object.entries(v.regs)) {
+        const r = REGS[name];
+        if ((r.size !== 8 && r.size !== 4) || (width && r.size !== width)) throw new AsmError('invalid-address', 'invalid address.', { register: name });
+        width = r.size;
+        if (c === 1n && base === null) base = r.n;
+        else if (c === 1n && index === null) index = r.n;
+        else if ([2n, 4n, 8n].includes(c) && index === null) { index = r.n; scale = Number(c); }
+        else if ([3n, 5n, 9n].includes(c) && index === null && base === null) { base = r.n; index = r.n; scale = Number(c) - 1; }
+        else throw new AsmError('invalid-address', 'invalid address.');
+    }
+    if (base === null && index !== null && scale === 2) { base = index; scale = 1; }
+    if (index === 4) {
+        if (scale === 1 && base !== 4) [base, index] = [index, base];
+        else throw new AsmError('invalid-address', 'invalid address.');
+    } else if (base === 5 && index !== null && scale === 1) [base, index] = [index, base]; // así RBP no pide un desplazamiento
+    return { kind: 'mem', size: size || v.sized || 0, base, index, scale, disp: v.k, unknown: v.unknown, seg, addr32: width === 4, rip: !width && !(seg && seg.n >= 4) };
+}
+
 // ── Bytes ────────────────────────────────────────────────────────────────────────────────────────────────
 
 function le(v, n) {
@@ -122,10 +156,10 @@ function le(v, n) {
     return out;
 }
 
-const fits8 = (v) => v >= -128n && v <= 127n;
+export const fits8 = (v) => v >= -128n && v <= 127n;
 
 /** Comprueba que el valor entre en `size` bytes (con o sin signo), como fasm: «value out of range». */
-function checkImm(v, size, unknown) {
+export function checkImm(v, size, unknown) {
     if (unknown) return;
     const bits = BigInt(size * 8);
     const min = -(1n << (bits - 1n));
@@ -469,10 +503,10 @@ export function encode(mnem, ops, ctx) {
             return [...segPrefix(ops[0]), 0xff, ...modrm(4, ops[0])];
         }
         const rel8 = t.v - (ctx.addr + 2n);
-        const short = t.jump === 'short' || (t.jump !== 'near' && !ctx.isLong(ctx.site) && (t.unknown || fits8(rel8)));
-        if (t.jump === 'short' && !t.unknown && !fits8(rel8)) throw err('range', 'relative jump out of range.');
+        const short = t.jump === 'short' || (t.jump !== 'near' && !ctx.isLong(ctx.site) && (t.unknown || ctx.shifted || fits8(rel8)));
+        if (t.jump === 'short' && !t.unknown && !ctx.shifted && !fits8(rel8)) throw err('range', 'relative jump out of range.');
         if (short) {
-            if (!t.unknown && !fits8(rel8)) ctx.setLong(ctx.site);
+            if (!t.unknown && !ctx.shifted && !fits8(rel8)) ctx.setLong(ctx.site);
             else return [m === 'jmp' ? 0xeb : 0x70 + CONDITIONS[m.slice(1)], ...le(rel8, 1)];
         }
         if (m === 'jmp') return [0xe9, ...le(t.v - (ctx.addr + 5n), 4)];

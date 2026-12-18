@@ -26,22 +26,31 @@ const logical = (text) => {
 };
 
 // ── Las constantes ──
-const equates = {};
-for (const f of ['equates/kernel32.inc', 'equates/user32.inc', 'equates/gdi32.inc']) {
-    let inStruct = false;
-    for (const line of logical(read(f))) {
-        if (/^struct\b/i.test(line)) { inStruct = true; continue; }
-        if (/^ends\b/i.test(line)) { inStruct = false; continue; }
-        if (inStruct) continue;
-        const m = /^([A-Za-z_][\w]*)\s*=\s*(.+)$/.exec(line);
-        if (!m) continue;
-        const v = evaluate(tokenize(m[2]), (n) => {
-            if (!(n in equates)) throw new Error(`${f}: ${n} sin definir (en ${m[1]})`);
-            return Lin.of(BigInt(equates[n]));
-        }, { here: 0n, base: 0n });
-        equates[m[1]] = Number(BigInt.asIntN(64, v.k));
+function constants(files) {
+    const equates = {};
+    for (const f of files) {
+        let inStruct = false;
+        for (const line of logical(read(f))) {
+            if (/^struct\b/i.test(line)) { inStruct = true; continue; }
+            if (/^ends\b/i.test(line)) { inStruct = false; continue; }
+            if (inStruct) continue;
+            const m = /^([A-Za-z_][\w]*)\s*=\s*(.+)$/.exec(line);
+            if (!m) continue;
+            const v = evaluate(tokenize(m[2]), (n) => {
+                if (!(n in equates)) throw new Error(`${f}: ${n} sin definir (en ${m[1]})`);
+                return Lin.of(BigInt(equates[n]));
+            }, { here: 0n, base: 0n });
+            equates[m[1]] = Number(BigInt.asIntN(64, v.k));
+        }
     }
+    return equates;
 }
+const equates = constants(['equates/kernel32.inc', 'equates/user32.inc', 'equates/gdi32.inc']);
+// Las de win64a.inc: casi todas iguales; solo se guardan las que cambian, se suman o faltan (null).
+const equates64 = constants(['equates/kernel64.inc', 'equates/user64.inc', 'equates/gdi64.inc']);
+const diff = {};
+for (const [k, v] of Object.entries(equates64)) if (equates[k] !== v) diff[k] = v;
+for (const k of Object.keys(equates)) if (!(k in equates64)) diff[k] = null;
 
 // ── Las listas de funciones ──
 const api = {};
@@ -64,6 +73,8 @@ writeFileSync(
     `// Generado por scripts/asm3264/armar-windows.mjs desde los include de fasm2 (cap. 28 de FullCursos): no editar a mano.\n` +
         `// Las constantes de win32a.inc y las listas de api/kernel32.inc y api/user32.inc (D139, fase 3).\n\n` +
         `export const EQUATES = ${JSON.stringify(equates)};\n\n` +
+        `const DIFF64 = ${JSON.stringify(diff)};\n` +
+        `export const EQUATES64 = Object.fromEntries(Object.entries({ ...EQUATES, ...DIFF64 }).filter(([, v]) => v !== null));\n\n` +
         `export const API = ${JSON.stringify(api)};\n`,
 );
-console.log(`Listo: ${Object.keys(equates).length} constantes; kernel32 ${api.kernel32.imports.length} funciones, user32 ${api.user32.imports.length}.`);
+console.log(`Listo: ${Object.keys(equates).length} constantes (${Object.keys(diff).length} distintas en 64 bits); kernel32 ${api.kernel32.imports.length} funciones, user32 ${api.user32.imports.length}.`);

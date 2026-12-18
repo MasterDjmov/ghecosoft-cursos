@@ -1,12 +1,13 @@
 // El Linux de mentira de la Constelación (D139): carga un ELF como lo hace el kernel (segmentos en páginas,
 // la pila con argc/argv, el brk) y atiende las llamadas al sistema de verdad, con sus números: int 0x80 en
-// 32 bits. Cada llamada queda en la bitácora, como la muestra strace. Nada sale del navegador: los archivos
+// 32 bits y syscall en 64 (D139, fase 5). Cada llamada queda en la bitácora, como la muestra strace. Nada sale del navegador: los archivos
 // viven en una carpeta de mentira, en memoria.
 
-import { Memory, Fault, PAGE, PERM } from './memory.js';
+import { Memory, Memory64, Fault, PAGE, PERM } from './memory.js';
 import { Cpu } from './cpu.js';
+import { Cpu64 } from './cpu64.js';
 
-const STACK_TOP = 0xc0000000;
+const STACK_TOP = { 32: 0xc0000000, 64: 0x7ffe00000000 };
 const STACK_PAGES = 256; // 1 MB: más abajo es la falla de segmento por desbordar la pila
 const E = { ENOENT: 2, EBADF: 9, EFAULT: 14, EEXIST: 17, EISDIR: 21, EINVAL: 22, ENOTTY: 25, ENOSYS: 38, ESPIPE: 29 };
 
@@ -94,8 +95,9 @@ export class LinuxProcess {
      *   keyboard: la entrada es un teclado (el tablero y las micro-misiones): read entrega de a un renglón, como una terminal.
      */
     constructor(image, opts = {}) {
-        this.mem = new Memory();
-        this.cpu = new Cpu(this.mem, this);
+        this.bits = image[4] === 2 ? 64 : 32;
+        this.mem = this.bits === 64 ? new Memory64() : new Memory();
+        this.cpu = this.bits === 64 ? new Cpu64(this.mem, this) : new Cpu(this.mem, this);
         this.folder = opts.folder ?? new Folder();
         this.output = []; // bytes de la salida (1 y 2 juntas, en orden: como 2>&1)
         this.chunks = []; // [fd, texto] para el tablero
@@ -116,8 +118,6 @@ export class LinuxProcess {
     load(image, argv) {
         const elf = parseElf(image);
         if (elf.error) throw Object.assign(new Error('exec-format'), { detail: elf.detail });
-        if (elf.bits === 64) throw Object.assign(new Error('elf64'), { detail: '64 bits' });
-        this.bits = elf.bits;
         this.elf = elf;
         let end = 0;
         for (const s of elf.segments) {
@@ -136,8 +136,10 @@ export class LinuxProcess {
         this.brkStart = this.brk = Math.ceil(end / PAGE) * PAGE;
 
         // La pila: los textos arriba, después auxv, envp, argv y argc (lo que el programa ve en [esp]).
-        this.mem.map(STACK_TOP - STACK_PAGES * PAGE, STACK_PAGES * PAGE, PERM.R | PERM.W);
-        let sp = STACK_TOP - 16;
+        const top = STACK_TOP[this.bits];
+        this.stackLow = top - STACK_PAGES * PAGE;
+        this.mem.map(this.stackLow, STACK_PAGES * PAGE, PERM.R | PERM.W);
+        let sp = top - 16;
         const enc = new TextEncoder();
         const ptrs = [];
         for (const a of [...argv].reverse()) {
@@ -146,12 +148,14 @@ export class LinuxProcess {
             this.mem.load(sp, b);
             ptrs.unshift(sp);
         }
-        sp &= ~15;
+        sp -= sp % 16;
         const words = [argv.length, ...ptrs, 0, 0, 6, PAGE, 9, elf.entry, 0, 0];
-        sp -= words.length * 4;
-        sp &= ~15;
-        words.forEach((v, i) => this.mem.write(sp + i * 4, 4, v));
-        this.cpu.r[4] = sp >>> 0;
+        const w = this.bits / 8;
+        sp -= words.length * w;
+        sp -= sp % 16;
+        words.forEach((v, i) => this.mem.write(sp + i * w, w, w === 8 ? BigInt(v) : v));
+        if (w === 8) this.cpu.q[4] = BigInt(sp);
+        else this.cpu.r[4] = sp >>> 0;
         this.cpu.eip = elf.entry;
         this.cpu.eflags = 0x202;
     }
@@ -171,7 +175,7 @@ export class LinuxProcess {
             else {
                 while (cpu.ticks < cpu.tickLimit) {
                     // D139: como en el Gólem, al llegar a «fin:» se guarda cómo quedaron registros y banderas.
-                    if (cpu.eip === this.snapAt && !this.snapshot) this.snapshot = { r: Uint32Array.from(cpu.r), eflags: cpu.eflags, eip: cpu.eip };
+                    if (cpu.eip === this.snapAt && !this.snapshot) this.snapshot = cpu.saved();
                     cpu.step();
                 }
             }
@@ -187,6 +191,7 @@ export class LinuxProcess {
             }
             if (e instanceof Fault) {
                 this.fault = e;
+                e.bits = this.bits;
                 this.exitCode = 128 + SIGNAL_NUMBER[e.signal];
                 return 'fault';
             }
@@ -218,9 +223,47 @@ export class LinuxProcess {
 
     interrupt(cpu, n) {
         if (n !== 0x80) throw new Fault('SIGSEGV', 'interrupt', cpu.start, `int ${n}`);
-        const r = cpu.r;
-        const ret = this.call32(r[0], [r[3], r[1], r[2], r[6], r[7], r[5]]);
-        r[0] = ret >>> 0;
+        // En 64 bits la puerta vieja sigue abierta, pero mira solo las mitades de abajo de los registros.
+        const get = (n) => cpu.get(n, 4);
+        const ret = this.call32(get(0), [get(3), get(1), get(2), get(6), get(7), get(5)]);
+        if (this.bits === 64) cpu.q[0] = BigInt.asUintN(64, BigInt(ret));
+        else cpu.r[0] = ret >>> 0;
+    }
+
+    /** syscall (64 bits): el número en RAX; los datos en RDI, RSI, RDX, R10, R8 y R9. La CPU pisa RCX y R11. */
+    syscall(cpu) {
+        const q = cpu.q;
+        const nr = cpu.get(0, 4);
+        const a = [7, 6, 2, 10, 8, 9].map((n) => ({ d: cpu.get(n, 4), p: Number(q[n]) }));
+        q[1] = BigInt(cpu.eip);
+        q[11] = BigInt(cpu.eflags);
+        q[0] = BigInt.asUintN(64, BigInt(this.call64(nr, a)));
+    }
+
+    call64(nr, a) {
+        const s = (v) => v | 0;
+        const long = (v) => (v > 2 ** 63 ? v - 2 ** 64 : v);
+        switch (nr) {
+            case 0: return this.sysRead(a[0].d, a[1].p, a[2].p);
+            case 1: return this.sysWrite(a[0].d, a[1].p, a[2].p);
+            case 2: return this.sysOpen(a[0].p, a[1].d);
+            case 3: return this.sysClose(a[0].d);
+            case 8: return this.sysSeek(a[0].d, long(a[1].p), a[2].d);
+            case 12: return this.sysBrk(a[0].p);
+            case 16: return this.sysIoctl(a[0].d, a[1].d, a[2].p);
+            case 35: return this.note('nanosleep', [hexs(a[0].p), a[1].p ? hexs(a[1].p) : 'NULL'], 0);
+            case 39: return this.note('getpid', [], 1234);
+            case 60: case 231: this.note(nr === 60 ? 'exit' : 'exit_group', [s(a[0].d)], null); throw new Exit(a[0].d);
+            case 85: return this.sysOpen(a[0].p, 0x241);
+            case 201: {
+                const t = this.time();
+                if (a[0].p) {
+                    try { this.mem.write(a[0].p, 8, BigInt(t)); } catch { return this.note('time', [hexs(a[0].p)], -E.EFAULT); }
+                }
+                return this.note('time', [a[0].p ? hexs(a[0].p) : 'NULL'], t);
+            }
+        }
+        return this.note(`syscall_${nr}`, a.slice(0, 3).map((x) => x.p), -E.ENOSYS);
     }
 
     note(name, args, ret) {
@@ -276,7 +319,7 @@ export class LinuxProcess {
             f.pos += data.length;
         } else return this.note('read', [fd, hexs(buf), count], -E.EBADF);
         try {
-            for (let i = 0; i < data.length; i++) this.mem.write8((buf + i) >>> 0, data[i]);
+            for (let i = 0; i < data.length; i++) this.mem.write8(this.bits === 64 ? buf + i : (buf + i) >>> 0, data[i]);
         } catch {
             return this.note('read', [fd, hexs(buf), count], -E.EFAULT);
         }
@@ -344,7 +387,7 @@ export class LinuxProcess {
     }
 
     sysBrk(addr) {
-        if (addr > this.brk && addr < STACK_TOP - STACK_PAGES * PAGE - 0x100000) {
+        if (addr > this.brk && addr < Math.min(this.stackLow - 0x100000, this.brkStart + 0x10000000)) {
             this.mem.map(this.brk, addr - this.brk, PERM.R | PERM.W);
             this.brk = addr;
         } else if (addr >= this.brkStart && addr <= this.brk) {
@@ -363,7 +406,7 @@ export class LinuxProcess {
 }
 
 function hexs(v) {
-    return '0x' + (v >>> 0).toString(16);
+    return '0x' + (v < 0 ? v >>> 0 : v).toString(16);
 }
 
 function quote(bytes) {

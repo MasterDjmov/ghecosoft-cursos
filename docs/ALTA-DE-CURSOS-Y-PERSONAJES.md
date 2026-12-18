@@ -81,6 +81,7 @@ Las Crónicas en Inglés recorren **todas** las regiones ([INGLES.md](INGLES.md)
 
 ## 5. Una historia o escena nueva
 
+- **Antes de escribir:** los seis controles de [historias/COHERENCIA.md](historias/COHERENCIA.md) § 1 (nombre, edad, maestros, tiempo, ejemplos y misterios); un choque que quede se anota en su § 3.
 - El texto en `docs/historias/<slug>.md` y, si toca a otros cursos, en `NOVELA-GRAFICA.md`.
 - Las escenas en `cursos/<slug>/escenas/` y el conteo en [ESCENAS.md](ESCENAS.md).
 - Gheco, siempre igual al oficial, con su referencia del proyecto: [ESCENAS.md](ESCENAS.md) § Gheco. Si es un proyecto de Stitch nuevo, subir antes `gheco-code.webp`.

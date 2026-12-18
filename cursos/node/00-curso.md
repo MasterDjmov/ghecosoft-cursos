@@ -8,9 +8,9 @@ nivel: intermedio
 descripcion_corta: El otro lado de la página: armá el servidor que contesta los pedidos. HTTP, REST, Express, MySQL, bcrypt y JWT, con un servidor que corre en tu navegador.
 precio_raiz: 10
 dias_abono: 30
-destacado: no
+destacado: si
 proximamente: no
-publicado: no
+publicado: si
 micromisiones_completan: si
 ```
 

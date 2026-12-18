@@ -8,7 +8,7 @@ nivel: intermedio
 descripcion_corta: Hacé videojuegos de verdad en C con SDL3: del primer cuadrado que se mueve a Pong, Tetris, naves y plataformas.
 precio_raiz: 10
 dias_abono: 30
-destacado: no
+destacado: si
 proximamente: no
 publicado: si
 micromisiones_completan: si

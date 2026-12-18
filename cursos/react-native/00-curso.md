@@ -8,9 +8,9 @@ nivel: intermedio
 descripcion_corta: Apps de celular con React Native y Expo: la pantalla del celular, tocar y escribir, listas, navegación, sin señal, sensores y publicar.
 precio_raiz: 10
 dias_abono: 30
-destacado: no
+destacado: si
 proximamente: no
-publicado: no
+publicado: si
 micromisiones_completan: si
 requiere: react:R07-N01
 ```

@@ -8,7 +8,7 @@ nivel: desde_cero
 descripcion_corta: C# desde cero, paso a paso y sin instalar nada: la lengua de Unity y Godot, de la primera línea a tus propios programas.
 precio_raiz: 10
 dias_abono: 30
-destacado: no
+destacado: si
 proximamente: no
 publicado: si
 micromisiones_completan: si

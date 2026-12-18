@@ -8,9 +8,9 @@ nivel: intermedio
 descripcion_corta: React con TypeScript: pantallas que se arman con piezas y se vuelven a encender solas. De la primera pieza a una app entera, con Zustand y el salto a React Native.
 precio_raiz: 10
 dias_abono: 30
-destacado: no
+destacado: si
 proximamente: no
-publicado: no
+publicado: si
 micromisiones_completan: si
 ```
 

@@ -8,9 +8,9 @@ nivel: inicial
 descripcion_corta: Guardá tu trabajo sin miedo a perderlo: Git desde cero, con una terminal en tu navegador que dibuja lo que pasa. Sirve para cualquier lenguaje.
 precio_raiz: 0
 dias_abono: 30
-destacado: no
+destacado: si
 proximamente: no
-publicado: no
+publicado: si
 incluido_con_cualquier_abono: si
 ```
 

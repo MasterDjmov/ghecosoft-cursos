@@ -3,7 +3,7 @@
 // por tandas sin trabar la página, avanza de a una orden, salta una rutina entera, espera el teclado y arma lo
 // que se ve: registros, banderas, consola, memoria, pila y la bitácora de llamadas al sistema.
 
-import { build, describeError, faultMessage, stateReport, hex, readQword, LIMIT, createProcess, loadMessage } from './index.js';
+import { build, describeError, faultMessage, stateReport, hex, readQword, LIMIT, MAX_OUTPUT, createProcess, loadMessage } from './index.js';
 import { REG32 } from './cpu.js';
 import { REG64 } from './cpu64.js';
 
@@ -318,7 +318,7 @@ export class X86Session {
             const start = this.proc.cpu.ticks;
             this.status = this.proc.run(100_000);
             if (this.status !== 'running') break;
-            if (this.proc.cpu.ticks > limit) return 'loop';
+            if (this.proc.cpu.ticks > limit || this.proc.output.length > MAX_OUTPUT) return 'loop';
             onTick();
             await new Promise((r) => setTimeout(r, 0));
             if (this.proc.cpu.ticks === start) break;
@@ -338,6 +338,12 @@ export class X86Session {
 
     feed(text) {
         this.proc.feed(text);
+        this.status = 'running';
+    }
+
+    /** Se terminó la entrada (Ctrl+D en Linux, Ctrl+Z en Windows): de acá en más, leer da 0 bytes. */
+    endInput() {
+        this.proc.eof = true;
         this.status = 'running';
     }
 

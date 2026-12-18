@@ -335,7 +335,8 @@ export class LinuxProcess {
         } catch {
             return this.note('write', [fd, hexs(buf), count], -E.EFAULT);
         }
-        if (f.std === 1 || f.std === 2) {
+        // En una terminal, el 0 también es la pantalla (es el mismo aparato, abierto para leer y escribir).
+        if (f.std === 1 || f.std === 2 || (f.std === 0 && this.terminal)) {
             for (const b of data) this.output.push(b);
             this.chunks.push([f.std, data]);
         } else if (f.file) {

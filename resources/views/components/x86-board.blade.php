@@ -158,6 +158,8 @@
             <flux:icon name="key" variant="micro" class="text-warning" />
             <span class="text-xs text-warning">Escribí y apretá Enter:</span>
             <input x-ref="asmKey" x-model="asmKey" class="min-w-0 flex-1 rounded border border-outline bg-surface-lowest px-2 py-1 font-mono text-sm text-ink">
+            <button type="button" x-on:click="asmEof" class="{{ $btn }} border border-warning/40 text-warning hover:bg-warning/20" data-test="x86-eof"
+                title="Le avisa al programa que no hay nada más para leer: es lo que hace Ctrl+D en Linux, o Ctrl+Z y Enter en Windows">Se terminó la entrada</button>
         </form>
 
         <p class="mt-2 text-xs text-danger" x-show="asmEnd" x-cloak x-text="asmEnd"></p>

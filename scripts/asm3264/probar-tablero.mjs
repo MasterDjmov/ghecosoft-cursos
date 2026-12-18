@@ -273,6 +273,19 @@ buf rb 16
         await click('x86-tab-screen');
         await shot(`9-oraculo-${os}`);
     }
+
+    // 12. «Se terminó la entrada» (Ctrl+D / Ctrl+Z): la solución de R02-N08-P5 lee hasta que no hay más.
+    const supernova = fs.readFileSync(new URL('../../cursos/ensamblador-32-64/02-supernova.md', import.meta.url), 'utf8');
+    const p5 = supernova.split('### Micro-misión R02-N08-P5')[1];
+    await setCode(p5.split('#### Solución')[1].split('```asm\n')[1].split('\n```')[0]);
+    await sleep(300);
+    await click('x86-run');
+    for (const line of (p5.split('#### Entrada\n')[1]?.split('```')[1] ?? '').trim().split('\n')) await typeLine(line);
+    await until(`Alpine.$data(${BOARD}).asmMode === "waiting"`, 15000);
+    await click('x86-eof');
+    await idle();
+    const last = p5.split('#### Salida esperada')[1].split('```')[1].trim().split('\n').at(-1);
+    check('«Se terminó la entrada» termina el programa', (await data('d.output')).trim().endsWith(last), true);
 } catch (error) {
     fails++;
     console.log(`✗ ${error.message}`);

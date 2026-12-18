@@ -12,6 +12,8 @@ import { sampleFiles } from './muestras.js';
 export { assemble, AsmError, LinuxProcess, WindowsProcess, Folder };
 
 export const LIMIT = 20_000_000;
+/** Un bucle que escribe sin parar (el contador en RCX, por ejemplo) se corta antes de llenar la memoria. */
+export const MAX_OUTPUT = 400_000;
 export const STATE_HEADER = '── Estado ──';
 
 // La criatura del bestiario que nace de cada error (docs/historias/ensamblador-32-64.md).
@@ -61,6 +63,10 @@ export function describeError(e) {
     if (raw.includes('___')) return { line, message: 'Todavía hay un ___ para completar en esta línea.', raw, real: '', creature: 'slime', code: e.code };
     let message = SPANISH[e.code] ?? e.message;
     if (e.code === 'undefined' && e.detail?.symbol) message = `«${e.detail.symbol}» no está definido (¿error de tipeo? ¿falta declararlo?)`;
+    if (e.code === 'undefined' && /^frame\?/.test(e.detail?.symbol ?? '')) {
+        // fasm no sabe que falta cerrar: se queja del tamaño que la macro iba a calcular en el endf.
+        return { line, message: 'Este «frame» quedó abierto: falta su «endf», donde fasm calcula cuánto lugar reservar', raw, real: "Error: symbol ':size' is undefined or out of scope.", creature: 'slime', code: 'missing-end', file: inMain ? null : loc.file };
+    }
     if (e.code === 'format' && e.detail?.why === 'dll') message = 'Las DLL propias llegan en la región de las Bibliotecas: por ahora, el tablero arma programas (.exe)';
     if (e.code === 'format' && e.detail?.why === 'object') message = 'Los archivos objeto (para enlazar con otro programa) se arman en la compu: el tablero corre ejecutables';
     if (e.code === 'pe' && e.detail?.why === 'pe-later') message = 'Esa sección (recursos o reubicaciones) llega en la región de las Bibliotecas';
@@ -122,9 +128,9 @@ export function faultMessage(fault) {
         case 'exec': case 'exec-nx': return `El Orco de la memoria: el programa saltó a una dirección que no es código${at}. ¿Un ret con la pila desbalanceada? «Segmentation fault».`;
         case 'divide': return 'El Ogro de la división: dividiste por cero. Linux corta el programa: «Floating point exception».';
         case 'overflow': return `El Ogro de la división: el cociente no entra en el registro (${long ? 'RDX:RAX dividido da más de 64 bits; ¿te faltó poner RDX en 0 o usar cqo?' : 'EDX:EAX dividido da más de 32 bits; ¿te faltó poner EDX en 0 o usar cdq?'}). «Floating point exception».`;
-        case 'privileged': return 'Esa orden es del anillo 0 (el sistema): un programa común no la puede usar. «Segmentation fault».';
+        case 'privileged': return 'Esa orden es del anillo 0 (el sistema): un programa común no la puede usar. ¿O el programa siguió de largo después de su última orden, sin un exit, y la CPU se puso a leer los datos como si fueran órdenes? «Segmentation fault».';
         case 'interrupt': return `Esa interrupción no existe en Linux (${fault.detail}): ${long ? 'en 64 bits se le habla al sistema con syscall' : 'en 32 bits se le habla al sistema con int 0x80'}. «Segmentation fault».`;
-        case 'illegal': return `La CPU no entiende esos bytes como una orden${fault.detail ? ` (${fault.detail})` : ''}: «Illegal instruction».`;
+        case 'illegal': return `La CPU no entiende esos bytes como una orden${fault.detail ? ` (${fault.detail})` : ''}. ¿El programa siguió de largo después de su última orden, sin un exit? «Illegal instruction».`;
         case 'trap': return 'Punto de parada (int3): sin un depurador, Linux corta el programa con «Trace/breakpoint trap».';
     }
     return fault.message;
@@ -178,7 +184,7 @@ export function runX86(code, { stdin = '', checks = '', limit = LIMIT, timeout =
     while (status === 'running' && done < limit) {
         status = proc.run(200_000);
         done += 200_000;
-        if (Date.now() - t0 > timeout) break;
+        if (Date.now() - t0 > timeout || proc.output.length > MAX_OUTPUT) break;
     }
     // En Windows los renglones terminan con 13, 10: se compara como en la consola, sin el 13.
     const output = proc.os === 'windows' ? proc.text.replace(/\r\n/g, '\n') : proc.text;

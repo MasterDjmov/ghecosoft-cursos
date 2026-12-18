@@ -988,6 +988,18 @@ document.addEventListener('alpine:init', () => {
             this.asmStep();
         },
 
+        /** D139: Ctrl+D (o Ctrl+Z en Windows): se terminó la entrada. El programa recibe «0 bytes leídos». */
+        asmEof() {
+            const session = asmSessions.get(this.asmId);
+            if (!session?.endInput || this.asmMode !== 'waiting' || this.asmWaiting === 'dialog') return;
+            session.endInput();
+            this.asmKey = '';
+            this.asmWaiting = null;
+            if (this.asmContinuous) return this.asmRun();
+            this.asmMode = 'stepping';
+            this.asmStep();
+        },
+
         /** D139: el botón que tocaron en la MessageBox de Windows (IDOK = 1, IDCANCEL = 2, IDYES = 6, IDNO = 7…). */
         asmPress(id) {
             const session = asmSessions.get(this.asmId);

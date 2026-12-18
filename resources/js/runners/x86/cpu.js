@@ -588,7 +588,7 @@ export class Cpu {
                 return;
             }
             case 0xff: return this.group5(size);
-            case 0xf4: case 0xfa: case 0xfb: case 0xe4: case 0xe5: case 0xe6: case 0xe7: case 0xec: case 0xed: case 0xee: case 0xef:
+            case 0x6c: case 0x6d: case 0x6e: case 0x6f: case 0xf4: case 0xfa: case 0xfb: case 0xe4: case 0xe5: case 0xe6: case 0xe7: case 0xec: case 0xed: case 0xee: case 0xef:
                 throw new Fault('SIGSEGV', 'privileged', this.start);
         }
         throw new Fault('SIGILL', 'illegal', this.start);

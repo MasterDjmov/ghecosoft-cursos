@@ -85,7 +85,7 @@ try {
 
     await go('/herramientas/la-forja');
     await until(`window.Alpine && ${BOARD}`);
-    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 6);
+    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 8);
 
     // 1. Hola: ejecutar de un tirón.
     await click('x86-run');
@@ -221,7 +221,33 @@ buf rb 16
     for (let i = 0; i < 2; i++) { await click('x86-step'); await sleep(80); } // push STD_OUTPUT_HANDLE y el call
     check('el paso explica el pedido a Windows', await data('d.asm?.explain?.flow?.text ?? ""'), /le pidió a Windows GetStdHandle/);
 
-    // 9. El Visor y el Oráculo del curso (R01-N16 y N17) en los dos sistemas: las muestras, el azar y los colores.
+    // 10. 64 bits: las dieciséis luces, syscall que pisa RCX y R11, y Windows con la pila alineada y sin alinear.
+    await js('document.querySelector("[data-test=x86-example-hola64]").click()');
+    await sleep(400);
+    await click('x86-step');
+    await until(`Alpine.$data(${BOARD}).asmMode === "stepping"`);
+    check('64 bits: 16 registros y RIP, de 16 cifras', await data('[d.asm.registers.length, d.asm.registers[0].name, d.asm.registers[16].name, d.asm.registers[8].value.length]'), [17, 'RAX', 'RIP', 16]);
+    for (let i = 0; i < 10 && (await data('d.asm?.explain?.text ?? ""')).trim().startsWith('syscall') === false; i++) { await click('x86-step'); await sleep(80); }
+    check('64 bits: syscall avisa que se perdieron RCX y R11', await data('d.asm?.explain?.flow?.text ?? ""'), /RCX[\s\S]*R11/);
+    await shot('10-supernova-registros');
+    await click('x86-tab-stack');
+    check('64 bits: la pila dice si está alineada', await js(`(${BOARD}).querySelector("[data-test=x86-aligned]").textContent`), /múltiplo de 16/);
+    await shot('10-supernova-pila');
+    await click('x86-run');
+    await idle();
+    check('64 bits: la salida', await data('d.output'), 'Supernova: mi primer programa de 64 bits\n');
+    await js('document.querySelector("[data-test=x86-example-windows64]").click()');
+    await sleep(400);
+    await click('x86-run');
+    await idle();
+    check('Windows 64: la salida', await data('d.output'), 'Supernova: hola, Windows de 64 bits\n');
+    await setCode((await data('d.code')).replace('sub     rsp, 40', 'sub     rsp, 32'));
+    await sleep(300);
+    await click('x86-run');
+    await idle();
+    check('Windows 64: la pila corrida trae al Ogro', await data('d.asmEnd'), /Pila Desalineada/);
+
+    // 11. El Visor y el Oráculo del curso (R01-N16 y N17) en los dos sistemas: las muestras, el azar y los colores.
     const course = fs.readFileSync(new URL('../../cursos/ensamblador-32-64/01-anillos.md', import.meta.url), 'utf8');
     const example = (node) => course.split(`## ${node} ·`)[1].split('### Código de ejemplo')[1].split('```asm\n')[1].split('\n```')[0];
     const typeLine = async (text) => {
@@ -255,6 +281,10 @@ for (const e of errors) { fails++; console.log(`✗ error en la página: ${e}`);
 browser.close();
 chrome.kill();
 await sleep(500);
-fs.rmSync(work, { recursive: true, force: true, maxRetries: 5 });
+try {
+    fs.rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+} catch {
+    // Chrome todavía estaba cerrando su perfil: queda en la carpeta temporal.
+}
 console.log(fails ? `\n${fails} con problemas` : '\nTodo bien');
 process.exit(fails ? 1 : 0);

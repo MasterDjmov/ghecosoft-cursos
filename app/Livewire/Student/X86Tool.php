@@ -208,6 +208,69 @@ class X86Tool extends Component
                 include 'api/user32.inc'
                 ASM,
         ],
+        'hola64' => [
+            'title' => 'Hola, 64 bits',
+            'about' => 'El mismo saludo en modo largo: syscall en lugar de int 0x80, otros números de servicio (write es 1; exit, 60) y otros registros. Mirá las dieciséis luces: R8 a R15 son nuevas.',
+            'code' => <<<'ASM'
+                ; Hola, 64 bits (Linux): ensamblar en la compu con  fasm2 main.asm main
+                format ELF64 executable 3
+                entry inicio
+
+                segment readable executable
+                inicio:
+                        mov     eax, 1                  ; servicio 1 = write (en 32 bits era el 4)
+                        mov     edi, 1                  ; 1er dato en RDI: la pantalla
+                        lea     rsi, [saludo]           ; 2do dato en RSI: la direccion del texto
+                        mov     edx, largo              ; 3er dato en RDX: cuantos bytes
+                        syscall                         ; pisa RCX y R11
+
+                        mov     eax, 60                 ; servicio 60 = exit (en 32 bits era el 1)
+                        xor     edi, edi                ; codigo de salida: 0
+                        syscall
+
+                segment readable writeable
+                saludo  db 'Supernova: mi primer programa de 64 bits', 10
+                largo   = $ - saludo
+                ASM,
+        ],
+        'windows64' => [
+            'title' => 'Windows, 64 bits',
+            'about' => 'La convención Microsoft x64 a mano: los datos en RCX, RDX, R8 y R9, el quinto en la pila, 32 bytes de sombra y RSP múltiplo de 16 en cada call. La pestaña Pila dice si está alineada.',
+            'code' => <<<'ASM'
+                ; Windows de 64 bits: fasm2 main.asm main.exe
+                format PE64 console 5.0
+                entry inicio
+                include 'win64a.inc'
+
+                section '.text' code readable executable
+                inicio:
+                        sub     rsp, 40                 ; 32 de sombra + 8 para alinear a 16
+
+                        mov     ecx, STD_OUTPUT_HANDLE  ; 1er dato: RCX
+                        call    [GetStdHandle]
+                        mov     [pantalla], rax         ; una manija de 8 bytes
+
+                        mov     rcx, [pantalla]         ; WriteFile(manija, texto, largo, cuantos, 0)
+                        lea     rdx, [saludo]
+                        mov     r8d, largo
+                        lea     r9, [cuantos]
+                        mov     qword [rsp + 32], 0     ; 5to dato: en la pila, arriba de la sombra
+                        call    [WriteFile]
+
+                        xor     ecx, ecx
+                        call    [ExitProcess]
+
+                section '.data' data readable writeable
+                pantalla dq 0
+                cuantos  dd 0
+                saludo   db 'Supernova: hola, Windows de 64 bits', 13, 10
+                largo    = $ - saludo
+
+                section '.idata' import data readable
+                library kernel32, 'KERNEL32.DLL'
+                include 'api/kernel32.inc'
+                ASM,
+        ],
     ];
 
     public static function allowed(?User $user): bool

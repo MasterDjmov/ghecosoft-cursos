@@ -13,8 +13,8 @@
         </x-code-runner>
     @else
         <x-tool-header title="La Forja: el tablero de Nova" :in-window="$inWindow">
-            Ensamblador x86 de 32 bits con la sintaxis de fasm, para practicar lo que quieras. Corre acá mismo, en tu navegador, en un Linux de
-            mentira: el mismo programa ensambla con <code>fasm</code> en tu compu y da los mismos bytes. Lo que escribís queda en este navegador, por si
+            Ensamblador x86 de 32 y de 64 bits con la sintaxis de fasm, para practicar lo que quieras. Corre acá mismo, en tu navegador, en un Linux o un Windows de
+            mentira: el mismo programa ensambla con <code>fasm2</code> en tu compu y da los mismos bytes. Lo que escribís queda en este navegador, por si
             volvés, y no cuenta para el curso. Con <strong class="text-ink">Guardar</strong> queda en
             <a href="{{ route('student.saved-practices') }}" wire:navigate class="text-primary-bright hover:underline">Mis prácticas</a>.
         </x-tool-header>
@@ -47,13 +47,12 @@
     <section class="panel flex flex-col gap-2 p-5 text-sm text-ink">
         <h2 class="font-display text-base font-semibold text-white">Lo que hay en la Forja</h2>
         <ul class="list-disc space-y-1 ps-5 text-ink-muted">
-            <li><strong class="text-ink">fasm de 32 bits:</strong> <code>format ELF executable 3</code>, <code>format PE console</code> y <code>format PE GUI</code>, <code>entry</code>, <code>segment</code>, <code>db dw dd dq rb dup</code>, <code>=</code> y <code>equ</code>, <code>macro</code> / <code>end macro</code>, <code>if</code>, <code>repeat</code>, y <code>proc</code>, <code>stdcall</code> y <code>ccall</code> de <code>macro/proc32.inc</code>. Los bytes son los mismos que arma fasm.</li>
-            <li><strong class="text-ink">Un Linux de mentira:</strong> <code>int 0x80</code> con sus números de verdad (<code>read</code>, <code>write</code>, <code>open</code>, <code>close</code>, <code>exit</code>, <code>brk</code>, <code>time</code>…), con una carpeta en memoria que trae <code>muestras/</code> (seis archivos para revisar). La pestaña <strong class="text-ink">Sistema</strong> anota cada pedido, como <code>strace</code>.</li>
+            <li><strong class="text-ink">fasm de 32 y 64 bits:</strong> <code>format ELF executable 3</code>, <code>format PE console</code> y <code>format PE GUI</code> (y, en 64 bits, <code>format ELF64 executable 3</code> y <code>format PE64 console</code> o <code>GUI</code>), <code>entry</code>, <code>segment</code>, <code>db dw dd dq rb dup</code>, <code>=</code> y <code>equ</code>, <code>macro</code> / <code>end macro</code>, <code>if</code>, <code>repeat</code>, y <code>proc</code>, <code>stdcall</code> y <code>ccall</code> de <code>macro/proc32.inc</code> (<code>fastcall</code> y <code>frame</code> en 64 bits, con <code>win64a.inc</code>). Los bytes son los mismos que arma fasm.</li>
+            <li><strong class="text-ink">Un Linux de mentira:</strong> <code>int 0x80</code> y, en 64 bits, <code>syscall</code>, con sus números de verdad (<code>read</code>, <code>write</code>, <code>open</code>, <code>close</code>, <code>exit</code>, <code>brk</code>, <code>time</code>…), con una carpeta en memoria que trae <code>muestras/</code> (seis archivos para revisar). La pestaña <strong class="text-ink">Sistema</strong> anota cada pedido, como <code>strace</code>.</li>
             <li><strong class="text-ink">Un Windows de mentira:</strong> <code>include 'win32a.inc'</code>, <code>library</code>, <code>import</code> e <code>invoke</code> como en fasm2, con las funciones de <code>KERNEL32.DLL</code> (la consola, los archivos, <code>GetLastError</code>…) y <code>MessageBox</code> de <code>USER32.DLL</code>, que muestra la ventana y espera el botón. El .exe sale igual al de fasm2, byte a byte.</li>
-            <li><strong class="text-ink">El grimorio y la plataforma del curso</strong> ya están: <code>include '../../grimorio/linux32.inc'</code> (o <code>win32.inc</code>) y <code>include '../../plataforma/linux32.inc'</code> (o <code>windows32.inc</code>).</li>
-            <li><strong class="text-ink">Las fallas son las de verdad:</strong> leer donde no hay memoria, escribir en el código o dividir por cero cortan el programa como en Linux (o en Windows, con su excepción), con lo que quiere decir.</li>
+            <li><strong class="text-ink">El grimorio y la plataforma del curso</strong> ya están: <code>include '../../grimorio/linux32.inc'</code> (o <code>win32.inc</code>) y <code>include '../../plataforma/linux32.inc'</code> (o <code>windows32.inc</code>). Los de 64 bits se llaman igual, con 64: <code>linux64.inc</code>, <code>win64.inc</code> y <code>windows64.inc</code>.</li>
+            <li><strong class="text-ink">Las fallas son las de verdad:</strong> leer donde no hay memoria, escribir en el código o dividir por cero (y, en Windows de 64 bits, llamar con la pila desalineada) cortan el programa como en Linux (o en Windows, con su excepción), con lo que quiere decir.</li>
             <li><strong class="text-ink">Paso a paso</strong> muestra qué cambió con cada orden y su código máquina; <strong class="text-ink">Saltar la rutina</strong> ejecuta un <code>call</code> entero. Si el programa tiene una etiqueta <code>fin:</code>, el estado se toma ahí.</li>
-            <li>Los programas de 64 bits llegan en la próxima fase.</li>
         </ul>
         @if ($course && ! $inWindow)
             <p class="text-xs text-ink-muted">Las explicaciones están en el curso <a href="{{ route('student.course', $course) }}" wire:navigate class="text-primary-bright hover:underline">{{ $course->title }}</a>.</p>

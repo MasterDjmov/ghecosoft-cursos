@@ -18,13 +18,20 @@ test('el estado esperado de 32 bits se normaliza como lo informa el navegador', 
         ->and(AsmState::normalizeLine('BL = 255', true))->toBe('BL = FFh')
         ->and(AsmState::normalizeLine('CF = 1', true))->toBe('CF = 1')
         ->and(AsmState::normalizeLine('[vida] = 100', true))->toBe('dword [vida] = 00000064h')
+        // 64 bits (fase 5): 16 cifras, sin perder nada arriba de 2^53 ni de 2^63.
+        ->and(AsmState::normalizeLine('RAX = -15', true))->toBe('RAX = FFFFFFFFFFFFFFF1h')
+        ->and(AsmState::normalizeLine('RAX = 18446744073709551615', true))->toBe('RAX = FFFFFFFFFFFFFFFFh')
+        ->and(AsmState::normalizeLine('r12 = 0x123456789ABCDEF0', true))->toBe('R12 = 123456789ABCDEF0h')
+        ->and(AsmState::normalizeLine('R8D = 7', true))->toBe('R8D = 00000007h')
+        ->and(AsmState::normalizeLine('SIL = 7', true))->toBe('SIL = 07h')
+        ->and(AsmState::normalizeLine('qword [total] = 5', true))->toBe('qword [total] = 0000000000000005h')
         ->and(AsmState::normalizeLine('word [vida] = 250', true))->toBe('word [vida] = 00FAh')
         ->and(AsmState::normalizeLine("byte [letra] = 'A'", true))->toBe('byte [letra] = 41h')
         ->and(AsmState::normalizeLine('dword [precios + 8] = 40', true))->toBe('dword [precios + 8] = 00000028h')
         ->and(AsmState::normalizeLine('código = 7', true))->toBe('código = 7')
         ->and(AsmState::normalizeLine('puerto 1 = 2', true))->toBeNull()
         ->and(AsmState::expected("hola\n", 'código = 3', true))->toBe("hola\n── Estado ──\ncódigo = 3")
-        ->and(AsmState::invalidLines("EAX = 1\nRAX = 2", true))->toBe(['RAX = 2']);
+        ->and(AsmState::invalidLines("EAX = 1\nRAQ = 2", true))->toBe(['RAQ = 2']);
 });
 
 test('el curso de ensamblador 32/64 se importa con su estado en el formato del navegador', function () {

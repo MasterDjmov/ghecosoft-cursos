@@ -3,10 +3,13 @@
 // por tandas sin trabar la página, avanza de a una orden, salta una rutina entera, espera el teclado y arma lo
 // que se ve: registros, banderas, consola, memoria, pila y la bitácora de llamadas al sistema.
 
-import { build, describeError, faultMessage, stateReport, hex, LIMIT, createProcess, loadMessage } from './index.js';
+import { build, describeError, faultMessage, stateReport, hex, readQword, LIMIT, createProcess, loadMessage } from './index.js';
 import { REG32 } from './cpu.js';
+import { REG64 } from './cpu64.js';
 
 export const REGISTER_ORDER = ['eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', 'ebp', 'esp'];
+// En 64 bits (D139, fase 5), los dieciséis del anillo orbital de Supernova.
+export const REGISTER_ORDER_64 = ['rax', 'rbx', 'rcx', 'rdx', 'rsi', 'rdi', 'rbp', 'rsp', 'r8', 'r9', 'r10', 'r11', 'r12', 'r13', 'r14', 'r15'];
 export const FLAG_ORDER = ['zf', 'sf', 'cf', 'of', 'pf', 'af', 'df'];
 
 export const FLAG_INFO = {
@@ -29,7 +32,7 @@ const CONDITIONS = [
 
 const ANSI = { 30: '#64748b', 31: '#f87171', 32: '#4ade80', 33: '#fde047', 34: '#60a5fa', 35: '#e879f9', 36: '#22d3ee', 37: '#ffffff' };
 const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const nibbles = (v, bits) => (v >>> 0).toString(2).padStart(bits, '0').replace(/(.{4})(?=.)/g, '$1 ');
+const nibbles = (v, bits) => v.toString(2).padStart(bits, '0').replace(/(.{4})(?=.)/g, '$1 ');
 
 export class X86Session {
     constructor(code, { stdin = '', checks = '' } = {}) {
@@ -63,6 +66,9 @@ export class X86Session {
             return this.error;
         }
         this.windows = this.proc.os === 'windows';
+        this.long = this.proc.bits === 64;
+        this.names = this.long ? REG64 : REG32;
+        this.width = this.long ? 8 : 4; // los bytes de un registro, de una dirección y de cada casillero de la pila
         this.lines = this.program.lineMap.map((e) => ({ ...e, addr: Number(e.addr) })).sort((a, b) => a.addr - b.addr);
         this.labels = [...this.program.symbols].sort((a, b) => a.addr - b.addr);
         this.dataNames = new Map(this.program.symbols.filter((s) => s.size).map((s) => [s.addr, s]));
@@ -130,10 +136,12 @@ export class X86Session {
     nextCall() {
         const cpu = this.proc.cpu;
         try {
-            const b = this.proc.mem.read8(cpu.eip);
-            if (b === 0xe8) return cpu.eip + 5;
+            let at = cpu.eip;
+            if (this.long && (this.proc.mem.read8(at) & 0xf0) === 0x40) at++; // el prefijo REX de call r12
+            const b = this.proc.mem.read8(at);
+            if (b === 0xe8) return at + 5;
             // call [algo] (FF /2): también el de invoke, que llama a Windows
-            if (b === 0xff && ((this.proc.mem.read8(cpu.eip + 1) >> 3) & 7) === 2) {
+            if (b === 0xff && ((this.proc.mem.read8(at + 1) >> 3) & 7) === 2) {
                 const e = this.entryAt(cpu.eip);
                 if (e) return cpu.eip + e.size;
             }
@@ -145,7 +153,7 @@ export class X86Session {
 
     snapshot() {
         const cpu = this.proc.cpu;
-        return { r: Uint32Array.from(cpu.r), flags: Object.fromEntries(FLAG_ORDER.map((f) => [f, cpu[f]])), eip: cpu.eip, out: this.proc.output.length, log: this.proc.log.length };
+        return { regs: this.names.map((_, n) => cpu.get(n, this.width)), sp: cpu.sp, flags: Object.fromEntries(FLAG_ORDER.map((f) => [f, cpu[f]])), eip: cpu.eip, out: this.proc.output.length, log: this.proc.log.length };
     }
 
     /** Una orden. Devuelve 'ok', 'halt' o 'input'. */
@@ -162,7 +170,7 @@ export class X86Session {
         const origWrite = mem.write.bind(mem);
         mem.write = (addr, size, v) => {
             for (let i = 0; i < size; i++) {
-                const a = (addr + i) >>> 0;
+                const a = this.long ? addr + i : (addr + i) >>> 0;
                 if (!writes.has(a)) writes.set(a, mem.peek(a));
             }
             origWrite(addr, size, v);
@@ -195,12 +203,12 @@ export class X86Session {
         if (back === null) return this.step();
         const before = this.snapshot();
         const entry = this.entryAt(before.eip);
-        const sp = this.proc.cpu.r[4];
+        const sp = this.proc.cpu.sp;
         let n = 0;
         while (!this.stopped) {
             this.status = this.proc.run(1);
             if (this.status !== 'running') break;
-            if (this.proc.cpu.eip === back && this.proc.cpu.r[4] >= sp) break;
+            if (this.proc.cpu.eip === back && this.proc.cpu.sp >= sp) break;
             if (++n % 50_000 === 0) {
                 onTick();
                 await new Promise((r) => setTimeout(r, 0));
@@ -216,10 +224,12 @@ export class X86Session {
         const cpu = this.proc.cpu;
         const regs = [];
         this.changed = { regs: new Set(), flags: new Set(), mem: new Set(writes.keys()) };
-        REG32.forEach((name, n) => {
-            if (cpu.r[n] !== before.r[n]) {
+        const digits = this.width * 2;
+        this.names.forEach((name, n) => {
+            const now = cpu.get(n, this.width);
+            if (now !== before.regs[n]) {
                 this.changed.regs.add(name);
-                regs.push({ name: name.toUpperCase(), from: hex(before.r[n]), to: hex(cpu.r[n]) });
+                regs.push({ name: name.toUpperCase(), from: hex(before.regs[n], digits), to: hex(now, digits) });
             }
         });
         const flags = [];
@@ -232,7 +242,7 @@ export class X86Session {
         const writeList = [];
         const seen = new Set();
         for (const [a, old] of writes) {
-            if (a >= cpu.r[4] - 64 && a < cpu.r[4] + 256) continue; // la pila se ve en su pestaña
+            if (a >= cpu.sp - 64 && a < cpu.sp + 256) continue; // la pila se ve en su pestaña
             const s = this.nameOf(a);
             const key = s ? s.name : a;
             if (seen.has(key)) continue;
@@ -246,7 +256,9 @@ export class X86Session {
         const text = entry?.text ?? (api ? `(Windows: ${api.name})` : '');
         const mnem = (/^\s*(?:[\w.?@]+:\s*)?([a-z]+)/i.exec(text)?.[1] ?? '').toLowerCase();
         const fell = before.eip + (entry?.size ?? 0);
-        if ((/^j|^loop|^call|^ret/.test(mnem) || api) && !over) {
+        if (this.long && mnem === 'syscall' && !over) {
+            flow = { jumped: false, text: 'cruzó al sistema con syscall: la CPU guarda la vuelta en RCX y las banderas en R11, así que lo que había ahí se perdió' };
+        } else if ((/^j|^loop|^call|^ret|^fastcall|^invoke/.test(mnem) || api) && !over) {
             const jumped = cpu.eip !== fell;
             const cc = /^j(n?[a-z]+)$/.exec(mnem);
             let why = '';
@@ -255,8 +267,9 @@ export class X86Session {
                 const [cond, fl] = CONDITIONS[ccIndex];
                 why = ` (mira ${cond}: ${fl.map((f) => `${f.toUpperCase()} = ${before.flags[f]}`).join(', ')})`;
             }
-            if (api) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}): Windows sacó los argumentos de la pila (stdcall), dejó la respuesta en EAX y volvió acá abajo` };
-            else if (mnem === 'invoke' || mnem === 'stdcall' || mnem === 'ccall' || mnem === 'cinvoke') {
+            if (api && this.long) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}) con la convención de 64 bits: los datos en RCX, RDX, R8 y R9, la respuesta en RAX; lo que había en RCX, RDX y R8 a R11 se perdió` };
+            else if (api) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}): Windows sacó los argumentos de la pila (stdcall), dejó la respuesta en EAX y volvió acá abajo` };
+            else if (mnem === 'invoke' || mnem === 'stdcall' || mnem === 'ccall' || mnem === 'cinvoke' || mnem === 'fastcall') {
                 const target = this.proc.mem.peek(cpu.eip) === null ? null : cpu.eip;
                 flow = cpu.eip !== fell && target ? { jumped: true, text: `pasó a ${this.placeName(cpu.eip)}` } : null;
             } else if (mnem.startsWith('call')) flow = { jumped: true, text: `llamó a ${this.placeName(cpu.eip)}: guardó en la pila la vuelta (${hex(fell)})` };
@@ -282,7 +295,7 @@ export class X86Session {
             bytes,
             address: entry ? hex(entry.addr) : null,
         };
-        this.pulse = { console: printed, memory: writeList.length > 0, stack: cpu.r[4] !== before.r[4], system: calls.length > 0 };
+        this.pulse = { console: printed, memory: writeList.length > 0, stack: cpu.sp !== before.sp, system: calls.length > 0 };
         if (entry) {
             this.trail.push({ n: (this.trail.at(-1)?.n ?? 0) + 1, line: this.inMain(entry) ? entry.line : null, text, where: library ? `${library}: ${this.placeName(entry.addr)}` : null, jump: flow?.jumped ? this.placeName(cpu.eip) : null });
             if (this.trail.length > 40) this.trail.shift();
@@ -345,11 +358,19 @@ export class X86Session {
 
     view() {
         const cpu = this.proc.cpu;
-        const registers = REGISTER_ORDER.map((name) => {
-            const n = REG32.indexOf(name);
-            const v = cpu.r[n];
-            const r = { name: name.toUpperCase(), value: hex(v), dec: String(v), signed: v | 0, bin: nibbles(v, 32), changed: this.changed.regs.has(name) };
-            if (n < 4) {
+        const { long, width } = this;
+        const registers = (long ? REGISTER_ORDER_64 : REGISTER_ORDER).map((name) => {
+            const n = this.names.indexOf(name);
+            const full = cpu.get(n, width);
+            const v = cpu.get(n, 4);
+            const r = { name: name.toUpperCase(), value: hex(full, width * 2), dec: String(full), signed: signedText(full), bin: nibbles(full, width * 8), changed: this.changed.regs.has(name) };
+            if (long) {
+                const half = n < 8 ? REG32[n].toUpperCase() : `R${n}D`;
+                r.parts = `${half} ${hex(v)}`;
+                r.more = n < 8
+                    ? `${half} ${hex(v)} · ${half.slice(1)} ${hex(v & 0xffff, 4)} · ${n < 4 ? `${half[1]}H ${hex((v >>> 8) & 0xff, 2)} · ${half[1]}L` : `${half.slice(1)}L`} ${hex(v & 0xff, 2)}`
+                    : `R${n}D ${hex(v)} · R${n}W ${hex(v & 0xffff, 4)} · R${n}B ${hex(v & 0xff, 2)}`;
+            } else if (n < 4) {
                 const x = name[1].toUpperCase();
                 r.parts = `${x}X ${hex(v & 0xffff, 4)} · ${x}H ${hex((v >>> 8) & 0xff, 2)} · ${x}L ${hex(v & 0xff, 2)}`;
             } else r.parts = `${name.slice(1).toUpperCase()} ${hex(v & 0xffff, 4)}`;
@@ -357,12 +378,14 @@ export class X86Session {
         });
         const entry = this.entryAt(cpu.eip);
         const api = this.apiAt(cpu.eip);
-        registers.push({ name: 'EIP', value: hex(cpu.eip), dec: String(cpu.eip), signed: cpu.eip | 0, bin: nibbles(cpu.eip, 32), changed: false, parts: this.placeName(cpu.eip) });
+        registers.push({ name: long ? 'RIP' : 'EIP', value: hex(cpu.eip, width * 2), dec: String(cpu.eip), signed: null, bin: nibbles(cpu.eip, width * 8), changed: false, parts: this.placeName(cpu.eip) });
         const flags = FLAG_ORDER.map((f) => ({ name: f.toUpperCase(), key: f, value: cpu[f], changed: this.changed.flags.has(f), info: FLAG_INFO[f] }));
         return {
             registers,
             flags,
+            bits: this.proc.bits,
             eflags: hex(cpu.eflags),
+            aligned: cpu.sp % 16 === 0,
             line: this.currentLine(),
             where: api ? `${api.dll.toUpperCase()} · ${api.name}` : entry && !this.inMain(entry) ? `${entry.file.replace(/^(\.\.\/)+/, '')} · ${this.placeName(cpu.eip)}` : null,
             next: entry?.text ?? null,
@@ -435,6 +458,10 @@ export class X86Session {
 
     varValue(v) {
         try {
+            if (v.size === 8) {
+                const q = readQword(this.proc.mem, v.addr);
+                return `${hex(q, 16)}h = ${q}${signedText(q) ? ` (con signo: ${signedText(q)})` : ''}`;
+            }
             const size = v.size === 1 || v.size === 2 || v.size === 4 ? v.size : 1;
             const raw = this.proc.mem.read(v.addr, size);
             const extra = size === 1 && raw >= 32 && raw < 127 ? ` '${String.fromCharCode(raw)}'` : '';
@@ -444,29 +471,35 @@ export class X86Session {
         }
     }
 
-    /** La pila: desde ESP hacia arriba, de a 4 bytes, con lo que parece una dirección de vuelta. */
+    /** La pila: desde ESP hacia arriba, de a 4 bytes (8 en 64 bits), con lo que parece una dirección de vuelta. */
     stack(max = 12) {
         const cpu = this.proc.cpu;
         const out = [];
         for (let k = 0; k < max; k++) {
-            const a = (cpu.r[4] + k * 4) >>> 0;
+            const a = this.long ? cpu.sp + k * 8 : (cpu.sp + k * 4) >>> 0;
             let v;
             try {
-                v = this.proc.mem.read(a, 4);
+                v = this.proc.mem.read(a, this.width);
             } catch {
                 break;
             }
-            const code = this.entryAt(v);
+            const code = this.entryAt(Number(v));
             out.push({
                 addr: hex(a),
-                value: hex(v),
+                value: hex(v, this.width * 2),
                 esp: k === 0,
-                ebp: a === cpu.r[5],
-                note: code ? `vuelta a ${this.placeName(v)}` : null,
+                ebp: a === Number(cpu.get(5, this.width)),
+                note: code ? `vuelta a ${this.placeName(Number(v))}` : null,
             });
         }
         return out;
     }
+}
+
+/** El valor leído con signo, solo si es negativo. */
+function signedText(v) {
+    const n = typeof v === 'bigint' ? BigInt.asIntN(64, v) : v | 0;
+    return n < 0 ? String(n) : null;
 }
 
 function condIndex(mnem) {

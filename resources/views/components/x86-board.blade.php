@@ -1,6 +1,6 @@
 {{-- El tablero de Nova (D139): la consola del ensamblador x86 de 32/64 bits. Vive dentro de un x-data="codeRunner(...)"
      y usa el mismo estado que el tablero del Gólem (asm, asmMode, asmError, output, status…): cambia la sesión
-     (runners/x86/session.js) y lo que se ve: registros de 32 bits, banderas, consola, memoria, pila y la bitácora del sistema. --}}
+     (runners/x86/session.js) y lo que se ve: registros (de 32 o de 64 bits), banderas, consola, memoria, pila y la bitácora del sistema. --}}
 @php
     $btn = 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-40';
     $tab = '-mb-px border-b-2 px-2.5 py-2 text-xs font-medium whitespace-nowrap transition';
@@ -74,7 +74,7 @@
             </div>
         </div>
         <div class="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11px]" x-show="asm && ! asmDockOpen" x-cloak>
-            <template x-for="r in (asm?.registers ?? []).filter((r) => r.name !== 'EIP')" :key="r.name">
+            <template x-for="r in (asm?.registers ?? []).filter((r) => r.name !== 'EIP' && r.name !== 'RIP')" :key="r.name">
                 <span x-bind:class="r.changed ? 'text-cyan-300' : 'text-ink-muted'"><span x-text="r.name"></span>=<span x-text="r.value"></span></span>
             </template>
             <template x-for="f in (asm?.flags ?? []).filter((f) => ['ZF', 'SF', 'CF', 'OF'].includes(f.name))" :key="f.name">

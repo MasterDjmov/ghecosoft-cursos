@@ -1192,6 +1192,7 @@ Historia en [javascript.md](javascript.md). Hasta que el curso se publique, esta
 - **Personalidad:** rápido y entusiasta; lleva los puntajes del puesto.
 - **Relaciones:** trabaja con **Tati**.
 - **Primera aparición:** JavaScript, R01-N01.
+- **En Node y Express** (tres años después): tiene **15**, alto, la misma gorra roja al revés y el chaleco; hoja `bruno15-hoja.webp` en `scripts/escenas/referencias/9319469543672046950/`.
 - **Imágenes:** hoja `53b5bf46…` en el proyecto de la Feria.
 
 ### Tati
@@ -1202,6 +1203,7 @@ Historia en [javascript.md](javascript.md). Hasta que el curso se publique, esta
 - **Personalidad:** ordenada y terminante: «sella» todo con `const`.
 - **Relaciones:** trabaja con **Bruno**.
 - **Primera aparición:** JavaScript, R01-N01.
+- **En Node y Express** (tres años después): tiene **14**, 1,60 m, las dos colitas bajas y más largas; hoja `tati14-hoja.webp` en `scripts/escenas/referencias/9319469543672046950/`.
 - **Imágenes:** hoja `d72a9311…` en el proyecto de la Feria.
 
 ### El guardia de la calesita

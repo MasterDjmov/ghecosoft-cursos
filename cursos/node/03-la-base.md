@@ -5050,8 +5050,8 @@ app.listen(3000);
 Bruno y Doña Mirta, los dos en la sur, los dos de noche. —Con razón —dice Rulo— que Bruno siempre tiene miel en la gorra.
 
 #### Imagen
-- Rulo, detrás del fichero diminuto, espía por un agujerito; del otro lado se ve una calle de la Feria de noche.
-- En la calle, Bruno (15 años, gorra al revés, chaleco rojo) come pan con miel al lado de Doña Mirta.
+- Rulo (chico con gorra verde, overol verde y camisa clara), agachado detrás de un fichero diminuto, espía por un agujerito; del otro lado se ve una calle de la Feria de noche, con guirnaldas de luces y sin carteles.
+- En la calle, Bruno (muchacho de 15 años, gorra al revés, chaleco rojo) come pan con miel al lado de Doña Mirta.
 
 ### Micro-misión R03-N06-P3 · Una fichita nueva
 
@@ -5064,7 +5064,7 @@ recompensa: xp 15, monedas 3
 ```
 
 #### Escena
-—Yo quiero la calle **este** —dice Tati, de once años y dos colitas, con los brazos cruzados—. Y la quiero sellada. Perpetua le alcanza el sello. Tati sella la ficha, el mostrador y a un ogro que pasaba.
+—Yo quiero la calle **este** —dice Tati, de catorce años y dos colitas, con los brazos cruzados—. Y la quiero sellada. Perpetua le alcanza el sello. Tati sella la ficha, el mostrador y a un ogro que pasaba.
 
 #### Gheco sugiere
 Sumar a alguien a una calle es agregar **una fila en la tabla del medio**. Son dos números: el puestero viene en la ruta y la calle, en el cuerpo.
@@ -5205,8 +5205,8 @@ app.listen(3000);
 Tati se va con su calle. El ogro se mira el sello en la frente en el reflejo de un cajón. Le queda bien.
 
 #### Imagen
-- Tati, 11 años, dos colitas y delantal amarillo, sella una fichita con muchísima fuerza.
-- Un ogro con la marca de un sello en la frente, sorprendido; Perpetua se aguanta la risa.
+- Tati, 14 años, alta y delgada, dos colitas bajas y delantal amarillo, apoya con las dos manos un sello grande de madera sobre una fichita, en el mostrador, con muchísima fuerza.
+- Un ogro verde, vestido con camisa clara de mangas largas abotonada y overol marrón, con la marca redonda de un sello en la frente, sorprendido; Perpetua se aguanta la risa.
 
 ### Micro-misión R03-N06-P4 · De quién es el turno
 
@@ -5530,7 +5530,7 @@ Telma la escucha. Ella tiene un cable que no corta hace trece años.
 
 #### Imagen
 - Perpetua corta un solo hilo finito con una tijera diminuta.
-- Bruno, aliviado, se toca la gorra; Telma, atrás, apoya un brazo en un cable viejo que brilla apenas.
+- Bruno (muchacho de 15 años, alto, de piernas largas y cara de adolescente), en primer plano, aliviado, se toca la gorra; Telma, atrás, apoya un brazo en un cable viejo que brilla apenas.
 
 ## R03-N07 · Todo o nada: transacciones
 

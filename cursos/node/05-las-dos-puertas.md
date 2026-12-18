@@ -2993,7 +2993,7 @@ El teléfono de Bruno se pone verde. —¿Y por qué entraste como **Lucio**? �
 Nima deja de sonreír. Abajo, el portero dejó pasar a Bruno. El pase era **bueno**. Solo que no era suyo. Baja corriendo a despertar al **segundo portero**.
 
 #### Imagen
-- La avenida de la Feria, de noche, con faroles prendidos; Bruno muestra un teléfono con la pantalla verde.
+- Al aire libre, en la avenida de la Feria, de noche, con cielo estrellado, faroles prendidos, puestos de toldos rayados y una calesita al fondo (no es un pasillo, no hay puertas ni techo); Bruno (muchacho de 15 años) muestra un teléfono con la pantalla verde.
 - Nima, con los auriculares de bronce puestos, lo mira de costado.
 
 ## R05-N05 · Y podés: roles y dueños

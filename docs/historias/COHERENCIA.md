@@ -31,7 +31,7 @@ Pedido del docente (2026-12-18): tener presentes las contradicciones entre curso
 | Dos Anselmo | el farero de React Native sigue siendo **Anselmo**; el copista detrás del Falsario de Node es **Evaristo** |
 | Dos Lucio | el farolero de la Feria y de Node sigue siendo **Lucio**; el señor ciego de Prismalia es **Amancio** |
 | Dos Falsario | el de papel carbónico (React) es una copia que dibujó el de la máscara (Node) |
-| Bruno seguía con 12 años en Node, y Tati con 11 | 15 y 14; sus escenas se rehacen con esa edad |
+| Bruno seguía con 12 años en Node, y Tati con 11 | 15 y 14, con hoja propia; se rehicieron sus 5 escenas |
 | Bruno con 9 años en un ejemplo de TypeScript; Lima con 27 en uno de C++ | Renzo; 16 |
 | Dos Chispa | se deja: el lince de React aparece una sola vez |
 

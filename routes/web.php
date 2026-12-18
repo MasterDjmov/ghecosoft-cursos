@@ -9,6 +9,7 @@ use App\Http\Controllers\Files\SubmissionFileController;
 use App\Http\Controllers\JavaRunnerDownloadController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MuteAnnouncementsController;
+use App\Http\Controllers\SecurityReportController;
 use App\Livewire\Admin\Authorizations;
 use App\Livewire\Admin\Badges;
 use App\Livewire\Admin\Characters;
@@ -23,6 +24,7 @@ use App\Livewire\Admin\Messages;
 use App\Livewire\Admin\Nodes;
 use App\Livewire\Admin\Requests;
 use App\Livewire\Admin\Scenes;
+use App\Livewire\Admin\Security as AdminSecurity;
 use App\Livewire\Admin\Settings;
 use App\Livewire\Admin\Statistics;
 use App\Livewire\Admin\Story as StoryRoom;
@@ -80,6 +82,8 @@ Route::livewire('baja', ConsumerRequestForm::class)->middleware('throttle:60,1')
 // D113: baja de los mails «Avisame», con el link firmado del mail.
 Route::get('avisos/baja/{user}', [MuteAnnouncementsController::class, 'show'])->middleware(['signed', 'throttle:60,1'])->name('announcements.mute');
 Route::post('avisos/baja/{user}', [MuteAnnouncementsController::class, 'store'])->middleware(['signed', 'throttle:60,1']);
+// Seguridad (2026-12-18): lo que la caja de un ejecutor bloqueó (security-report.js → SecurityWatch).
+Route::post('seguridad/intento', SecurityReportController::class)->middleware(['auth', 'throttle:30,1'])->name('security.report');
 
 Route::middleware(['auth', 'password.changed'])->group(function () {
     // Destino después de entrar: cada rol a su inicio.
@@ -170,6 +174,7 @@ Route::middleware(['auth', 'password.changed', 'role:admin'])->prefix('admin')->
     Route::livewire('juego/items', AdminItems::class)->name('items');
     Route::livewire('niveles', Levels::class)->name('levels');
     Route::livewire('insignias', Badges::class)->name('badges');
+    Route::livewire('seguridad', AdminSecurity::class)->name('security');
 });
 
 // Administrador y docentes (D72): cada pantalla muestra al docente solo lo de sus comisiones (TeacherScope).

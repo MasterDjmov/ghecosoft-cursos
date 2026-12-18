@@ -43,6 +43,10 @@
                             Comisiones
                         </flux:sidebar.item>
                         @if ($isAdmin)
+                        <flux:sidebar.item icon="shield-exclamation" :href="route('admin.security')" :current="request()->routeIs('admin.security')" wire:navigate
+                            :badge="\App\Models\SecurityIncident::whereNull('reviewed_at')->count() ?: null">
+                            Seguridad
+                        </flux:sidebar.item>
                         <flux:sidebar.item icon="document-check" :href="route('admin.authorizations')" :current="request()->routeIs('admin.authorizations')" wire:navigate
                             :badge="\App\Models\GuardianAuthorization::where('status', 'pending')->count() ?: null">
                             Autorizaciones

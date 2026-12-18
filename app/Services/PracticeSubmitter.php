@@ -95,6 +95,8 @@ class PracticeSubmitter
 
             return Submission::create($data);
         });
+        // Seguridad: el código con órdenes que buscan salir de la caja se registra y se avisa (SecurityWatch).
+        app(SecurityWatch::class)->inspect($user, $practice->node->course->language->value, $code, $submission);
 
         PlatformNotification::toStaff(new PlatformNotification(
             'submission.new',

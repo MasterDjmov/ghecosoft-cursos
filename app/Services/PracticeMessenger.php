@@ -31,6 +31,9 @@ class PracticeMessenger
             'output' => $fromStudent && filled($output) ? Str::limit($output, 5000, '') : null,
         ]);
 
+        if ($fromStudent) {
+            app(SecurityWatch::class)->inspect($author, $subject instanceof SavedPractice ? $subject->language : ($subject->node->course->language->value ?? null), $code, $message);
+        }
         $excerpt = self::title($subject).': '.Str::limit(trim($body), 120);
         if ($author->isStaff()) {
             $student->notify(new PlatformNotification('message', 'El profe te respondió', $excerpt, self::studentUrl($subject), 'chat-bubble-left-right'));

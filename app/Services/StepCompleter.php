@@ -58,6 +58,8 @@ class StepCompleter
         if (! $this->canPlay($user, $step)) {
             throw new InvalidArgumentException('Esta micro-misión todavía no está disponible.');
         }
+        // Seguridad: también los intentos que no pasan (SecurityWatch no repite el mismo código en una hora).
+        app(SecurityWatch::class)->inspect($user, $step->node->course->language->value, $code, $step);
         if (! $step->accepts($output)) {
             throw new InvalidArgumentException('La salida no es la esperada.');
         }

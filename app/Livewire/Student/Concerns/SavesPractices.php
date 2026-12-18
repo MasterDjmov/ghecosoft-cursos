@@ -4,6 +4,7 @@ namespace App\Livewire\Student\Concerns;
 
 use App\Models\PracticeMessage;
 use App\Models\SavedPractice;
+use App\Services\SecurityWatch;
 use Flux\Flux;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
@@ -88,6 +89,7 @@ trait SavesPractices
         $saved = $this->saved();
         Gate::authorize('update', $saved);
         $saved->update(['code' => $code, 'stdin' => $stdin]);
+        app(SecurityWatch::class)->inspect(auth()->user(), $saved->language, $code, $saved);
         Flux::toast(variant: 'success', text: 'Guardada en Mis prácticas.');
     }
 
@@ -112,6 +114,7 @@ trait SavesPractices
             'user_id' => $user->id, 'language' => $language, 'title' => mb_substr($title, 0, 120),
             'code' => $code, 'stdin' => $stdin, 'page' => filled($page) ? $page : null,
         ]);
+        app(SecurityWatch::class)->inspect($user, $language, $code, $saved);
 
         Flux::toast(variant: 'success', text: 'Guardada en Mis prácticas. Ponele un nombre arriba.');
         $this->redirect($saved->url().($this->inWindow ? '&ventana=1' : ''), navigate: true);

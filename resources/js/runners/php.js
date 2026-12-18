@@ -2,6 +2,8 @@
 // con su propio código (D105). La primera vez baja PHP (~7 MB del sitio); después queda en la caché del
 // navegador. El código del alumno nunca se ejecuta en el servidor.
 
+import { reportBlocked } from '../security-report.js';
+
 let worker = null;
 let loaded = false;
 let sequence = 0;
@@ -26,6 +28,10 @@ export async function runPhp(code, { stdin = '', timeout = 5000, onStatus } = {}
         if (loaded) timer = setTimeout(cut, timeout);
         current.onmessage = ({ data }) => {
             if (data.id !== id) return;
+            if (data.type === 'blocked') {
+                reportBlocked({ language: 'php', api: data.api, code });
+                return;
+            }
             if (data.type === 'loaded') {
                 loaded = true;
                 onStatus?.('Ejecutando…');

@@ -1,9 +1,17 @@
 // Compila y ejecuta C# en el navegador: Roslyn y el runtime de .NET en WebAssembly (scripts/csharp-runner, armado en
 // public/toolchains/csharp). Nada corre en el servidor. Consola, teclado y carpeta son de mentira (Runner.cs).
+//
+// Seguridad (2026-12-18): apenas compila el programa del alumno, y antes de correrlo, el worker se cierra
+// (lockdown.js: sin red —HttpClient usa fetch—, sin otros workers ni nada de la plataforma), para siempre. Lo que
+// el ejecutor baja después (SQLite) usa una copia de fetch guardada acá, que el programa no alcanza: desde C# solo
+// se llega a lo que cuelga del objeto global.
+import { lockdown } from './lockdown.js';
+
 const BASE = new URL('/toolchains/csharp/_framework/', self.location.origin).href;
+const privateFetch = self.fetch.bind(self);
 
 async function gunzipped(url) {
-    const response = await fetch(`${url}.gz`);
+    const response = await privateFetch(`${url}.gz`);
     if (!response.ok) throw new Error(`No se pudo bajar ${url} (${response.status})`);
     let bytes = new Uint8Array(await response.arrayBuffer());
     // Algunos servidores mandan el .gz con Content-Encoding y el navegador ya lo descomprimió.
@@ -26,7 +34,8 @@ async function loadSql() {
         import('sql.js/dist/sql-wasm.js'),
         import('sql.js/dist/sql-wasm.wasm?url'),
     ]);
-    SQL = await initSqlJs({ locateFile: () => wasmUrl });
+    const wasmBinary = await (await privateFetch(wasmUrl)).arrayBuffer();
+    SQL = await initSqlJs({ wasmBinary, locateFile: () => wasmUrl });
 }
 
 globalThis.csharpSql = (request) => {
@@ -60,7 +69,9 @@ let currentId = 0;
 let warming = true;
 
 globalThis.csharpCompiled = () => {
-    if (!warming) postMessage({ id: currentId, type: 'compiled' });
+    if (warming) return;
+    lockdown((api) => postMessage({ id: currentId, type: 'blocked', api }));
+    postMessage({ id: currentId, type: 'compiled' });
 };
 
 async function load() {

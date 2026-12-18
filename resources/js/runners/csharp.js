@@ -1,6 +1,7 @@
 // Ejecuta C# en el navegador, en un worker con tiempo límite: compilador y runtime en WebAssembly. La primera vez baja
 // ~14 MB; después queda en la caché del navegador. El código del alumno nunca se ejecuta en el servidor.
 import { explainCsharpErrors, explainCurse } from './csharp-errors.js';
+import { reportBlocked } from '../security-report.js';
 
 let worker = null;
 let loaded = false;
@@ -43,6 +44,10 @@ export async function runCsharp(code, { stdin = '', timeout = 5000, onStatus } =
                 loaded = true;
                 onStatus?.('Compilando…');
                 arm(COMPILE_TIMEOUT, 'compile-timeout');
+                return;
+            }
+            if (data.type === 'blocked') {
+                reportBlocked({ language: 'csharp', api: data.api, code });
                 return;
             }
             if (data.type === 'compiled') {

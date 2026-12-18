@@ -5,6 +5,9 @@
 import { PHP, PHPResponse, loadPHPRuntime } from '@php-wasm/universal';
 import * as loader from 'php-wasm-8-3-loader';
 import { PHP_WASM_URL } from '../runners/php-config.js';
+// Segunda barrera (2026-12-18): PHP no llega a JavaScript y sus sockets no hacen nada, pero igual el worker se cierra
+// antes de correr el programa (lockdown.js). Si algo falla después, el ejecutor descarta el worker y arma otro.
+import { lockdown } from './lockdown.js';
 
 async function gunzip(response) {
     if (!response.ok) throw new Error(`No se pudo bajar ${response.url} (${response.status})`);
@@ -68,6 +71,7 @@ self.onmessage = async ({ data: { id, code, stdin } }) => {
         instance.writeFile('/tmp/main.php', code);
         instance.writeFile('/tmp/entrada.txt', stdin ?? '');
         instance.writeFile('/tmp/envoltorio.php', WRAPPER.replace('<?php', `<?php\nconst RUN_ID = '${id}-${Date.now()}';`));
+        lockdown((api) => self.postMessage({ id, type: 'blocked', api }));
         const started = performance.now();
         // runStream (no run): con un error fatal, run() tira una excepción en vez de devolver la salida.
         const response = await PHPResponse.fromStreamedResponse(await instance.runStream({ scriptPath: '/tmp/envoltorio.php' }));

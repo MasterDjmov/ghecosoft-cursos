@@ -4,6 +4,9 @@
 // con JSPI (WebAssembly.Suspending): mientras tanto el navegador dibuja y llegan el teclado y el joystick.
 import { WASI, File, Directory, OpenFile, ConsoleStdout, PreopenDirectory, WASIProcExit } from '@bjorn3/browser_wasi_shim';
 import { glyphOf } from '../runners/sdl3/font8x8.js';
+// Segunda barrera (2026-12-18): el juego solo llama a lo que le da este worker, pero igual se cierra antes de
+// arrancarlo (lockdown.js). Su red es de mentira y pasa por la página (postMessage), no por fetch.
+import { lockdown } from './lockdown.js';
 
 const EVENT = {
     QUIT: 0x100, KEY_DOWN: 0x300, KEY_UP: 0x301,
@@ -1175,6 +1178,7 @@ self.onmessage = async ({ data }) => {
             };
         }
         const module = await WebAssembly.compile(data.wasm);
+        lockdown(() => {});
         const instance = await WebAssembly.instantiate(module, { wasi_snapshot_preview1: wasi.wasiImport, sdl });
         memory = instance.exports.memory;
         exports = instance.exports;

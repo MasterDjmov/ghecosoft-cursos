@@ -2,6 +2,8 @@
 // un worker que se corta si tarda. El código del alumno nunca se ejecuta en el servidor.
 import initSqlJs from 'sql.js/dist/sql-wasm.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
+// Segunda barrera (2026-12-18): SQLite no llega a JavaScript, pero el worker igual se cierra una vez cargado.
+import { lockdown } from './lockdown.js';
 
 let SQL = null;
 
@@ -24,6 +26,7 @@ self.onmessage = async ({ data }) => {
         return;
     }
 
+    lockdown(() => {});
     const start = performance.now();
     const db = new SQL.Database();
     const blocks = [];

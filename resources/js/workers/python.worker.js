@@ -1,5 +1,10 @@
 // Web Worker que ejecuta Python con Pyodide. El código del alumno corre acá,
 // en su navegador: nunca en el servidor.
+//
+// Cada worker ejecuta UN programa: antes de correrlo se cierra (lockdown.js: sin red ni nada de la plataforma) y ese
+// cierre no tiene vuelta atrás, así que el ejecutor (runners/python.js) usa uno nuevo para el siguiente, que ya
+// espera precalentado («warm»: Python cargado, sin paquetes).
+import { lockdown } from './lockdown.js';
 
 let pyodidePromise = null;
 
@@ -19,6 +24,10 @@ function cleanError(message) {
 }
 
 self.onmessage = async ({ data }) => {
+    if (data.type === 'warm') {
+        load(data.url).catch(() => { /* se avisa al ejecutar */ });
+        return;
+    }
     const { id, code, stdin, url } = data;
 
     try {
@@ -63,6 +72,8 @@ self.onmessage = async ({ data }) => {
         const globals = pyodide.globals.get('dict')();
         // Como en la terminal: el programa es "__main__" (para el clásico if __name__ == "__main__":).
         globals.set('__name__', '__main__');
+        // Desde acá, sin red ni nada de la plataforma (y cada intento se avisa).
+        lockdown((api) => self.postMessage({ id, type: 'blocked', api }));
         const started = performance.now();
         let error = null;
         try {

@@ -1,6 +1,10 @@
 // Ejecuta un programa WebAssembly (WASI) compilado en el navegador, con la entrada de ejemplo (D66, D98).
 // Vive en su propio worker: si no termina, se lo corta sin perder el compilador.
 import { WASI, File, OpenFile, ConsoleStdout, PreopenDirectory } from '@bjorn3/browser_wasi_shim';
+// Segunda barrera (2026-12-18): el programa solo ve WASI, pero el worker igual se cierra (lockdown.js).
+import { lockdown } from './lockdown.js';
+
+lockdown(() => {});
 
 self.onmessage = async ({ data: { id, wasm, stdin } }) => {
     const decoder = new TextDecoder();

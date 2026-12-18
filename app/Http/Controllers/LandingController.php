@@ -174,6 +174,22 @@ class LandingController
      *
      * @return list<array{url: string, title: string}>
      */
+    /**
+     * La cara de la tarjeta de un curso sin protagonista (Git, D143: el héroe es el alumno): su maestro, con el
+     * medallón de la Enciclopedia. null si no lo tiene.
+     *
+     * @return array{name: string, title: string, image: string}|null
+     */
+    private function mentorCard(Course $course): ?array
+    {
+        $name = term('mentor.name', $course);
+        $path = 'img/enciclopedia/'.Str::slug($name).'-medallon.webp';
+
+        return $name !== '' && is_file(public_path($path))
+            ? ['name' => $name, 'title' => term('world.region', $course), 'image' => img_url($path)]
+            : null;
+    }
+
     private function scenes(Course $course, int $count = 5): array
     {
         return NodeStep::query()
@@ -202,7 +218,7 @@ class LandingController
 
         return view('landing', [
             'courses' => $featured->isNotEmpty() ? $featured : $published,
-            'heroes' => $catalog->mapWithKeys(fn (Course $course) => [$course->id => Heroes::cardOf($course)]),
+            'heroes' => $catalog->mapWithKeys(fn (Course $course) => [$course->id => Heroes::cardOf($course) ?? $this->mentorCard($course)]),
             'scenes' => $published->mapWithKeys(fn (Course $course) => [$course->id => $this->scenes($course)]),
             'upcoming' => $catalog->filter(fn (Course $course) => $course->isUpcoming()),
             'leaders' => $this->leaders($glossary),

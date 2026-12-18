@@ -1,8 +1,11 @@
-@props(['course', 'nodes' => 0, 'hero' => null])
+@props(['course', 'nodes' => 0, 'hero' => null, 'scenes' => null])
 
 {{-- Tarjeta del catálogo (Mundos y landing). "Próximamente" lleva la portada y el temario, sin entrar.
-     Con $hero (['name', 'title', 'image']), el protagonista del curso ocupa el lugar del logo grande. --}}
+     Con $hero (['name', 'title', 'image']), el protagonista del curso ocupa el lugar del logo grande.
+     Con $scenes (la landing: hasta 5 escenas al azar, [['url', 'title']]), el visor pasa por las escenas al pararse encima
+     (o al tocarlo), cada escena se agranda al tocarla, y la descripción y el temario quedan plegados. --}}
 @php($upcoming = $course->isUpcoming())
+@php($folded = $hero && $scenes !== null)
 @php($inline = fn (string $text) => Str::inlineMarkdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false]))
 <article {{ $attributes->class(['panel flex flex-col overflow-hidden', 'border-dashed' => $upcoming]) }} data-test="catalog-{{ $course->slug }}">
     @if ($upcoming && $course->coverUrl())
@@ -23,17 +26,21 @@
                     </p>
                 </div>
             </div>
-            <div class="relative aspect-[4/3] overflow-hidden rounded-lg border border-outline bg-surface-lowest">
-                <img src="{{ $hero['image'] }}" alt="{{ $hero['name'] }}" class="size-full object-cover" loading="lazy" draggable="false">
-                <div class="absolute inset-0 bg-gradient-to-t from-surface-lowest via-transparent to-transparent"></div>
-                <div class="absolute inset-x-2 bottom-2 rounded-md border border-primary-bright/30 bg-surface-lowest/85 px-2.5 py-1.5 text-xs text-ink backdrop-blur">
-                    <strong class="text-white">{{ $hero['name'] }}</strong> · {{ $hero['title'] }}
+            @if ($folded && $scenes)
+                @include('components.catalog-card.scene-viewer')
+            @else
+                <div class="relative aspect-[4/3] overflow-hidden rounded-lg border border-outline bg-surface-lowest">
+                    <img src="{{ $hero['image'] }}" alt="{{ $hero['name'] }}" class="size-full object-cover" loading="lazy" draggable="false">
+                    <div class="absolute inset-0 bg-gradient-to-t from-surface-lowest via-transparent to-transparent"></div>
+                    <div class="absolute inset-x-2 bottom-2 rounded-md border border-primary-bright/30 bg-surface-lowest/85 px-2.5 py-1.5 text-xs text-ink backdrop-blur">
+                        <strong class="text-white">{{ $hero['name'] }}</strong> · {{ $hero['title'] }}
+                    </div>
+                    @if ($upcoming)
+                        <span class="absolute top-2 right-2 rounded border border-secondary-bright/40 bg-surface-lowest/85 px-2 py-0.5 font-mono text-[11px] text-secondary-bright">Próximamente</span>
+                    @endif
                 </div>
-                @if ($upcoming)
-                    <span class="absolute top-2 right-2 rounded border border-secondary-bright/40 bg-surface-lowest/85 px-2 py-0.5 font-mono text-[11px] text-secondary-bright">Próximamente</span>
-                @endif
-            </div>
-            @if ($course->short_description)
+            @endif
+            @if ($course->short_description && ! $folded)
                 <p class="text-sm text-ink-muted">{{ $course->short_description }}</p>
             @endif
         @else
@@ -58,8 +65,21 @@
         @php($items = $course->syllabusItems())
         @php($paths = $course->paths)
         @if ($items)
-            <div class="flex flex-col gap-1">
-                <p class="tech-label">{{ $upcoming ? 'Qué se va a dar' : 'Temario' }}</p>
+            <div class="flex flex-col gap-1" @if ($folded) x-data="{ open: false }" @endif>
+                @if ($folded)
+                    <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open"
+                            class="tech-label flex items-center justify-between gap-2 rounded-md border border-outline px-3 py-2 transition hover:border-primary-bright/50 hover:text-primary-bright"
+                            data-test="fold-{{ $course->slug }}">
+                        <span>{{ $upcoming ? 'Qué se va a dar' : 'Temario' }} · {{ count($items) }} {{ count($items) === 1 ? 'tema' : 'temas' }}</span>
+                        <flux:icon name="chevron-down" variant="micro" class="transition" x-bind:class="open && 'rotate-180'" />
+                    </button>
+                @else
+                    <p class="tech-label">{{ $upcoming ? 'Qué se va a dar' : 'Temario' }}</p>
+                @endif
+                <div class="flex flex-col gap-1" @if ($folded) x-show="open" x-collapse x-cloak @endif>
+                @if ($folded && $course->short_description)
+                    <p class="pt-1 text-sm text-ink-muted">{{ $course->short_description }}</p>
+                @endif
                 <ul class="flex flex-col gap-0.5 text-sm text-ink">
                     @foreach (array_slice($items, 0, 5) as $item)
                         <li class="flex gap-2"><span class="text-primary-bright">›</span> <span class="syllabus-item">{!! $inline($item) !!}</span></li>
@@ -75,6 +95,7 @@
                     <flux:modal.trigger :name="'syllabus-'.$course->slug">
                         <flux:button size="xs" icon="list-bullet" class="ms-auto" data-test="syllabus-{{ $course->slug }}">Ver temario</flux:button>
                     </flux:modal.trigger>
+                </div>
                 </div>
             </div>
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\GlossaryTerm;
+use App\Models\NodeStep;
 use App\Models\Setting;
 use App\Services\Heroes;
 use App\Services\Ranking;
@@ -168,6 +169,21 @@ class LandingController
         return $own !== '' ? Str::ucfirst($own) : null;
     }
 
+    /**
+     * Hasta 5 escenas al azar de los nodos publicados del curso, para el visor de su tarjeta (se ven sin entrar, de chusma).
+     *
+     * @return list<array{url: string, title: string}>
+     */
+    private function scenes(Course $course, int $count = 5): array
+    {
+        return NodeStep::query()
+            ->whereNotNull('image_path')
+            ->whereHas('node', fn ($q) => $q->where('course_id', $course->id)->where('is_published', true))
+            ->inRandomOrder()->limit($count)->get(['id', 'node_id', 'title', 'image_path'])
+            ->map(fn (NodeStep $step) => ['url' => $step->imageUrl(), 'title' => (string) $step->title])
+            ->all();
+    }
+
     public function __invoke(Ranking $ranking, Glossary $glossary)
     {
         if (auth()->check()) {
@@ -187,6 +203,7 @@ class LandingController
         return view('landing', [
             'courses' => $featured->isNotEmpty() ? $featured : $published,
             'heroes' => $catalog->mapWithKeys(fn (Course $course) => [$course->id => Heroes::cardOf($course)]),
+            'scenes' => $published->mapWithKeys(fn (Course $course) => [$course->id => $this->scenes($course)]),
             'upcoming' => $catalog->filter(fn (Course $course) => $course->isUpcoming()),
             'leaders' => $this->leaders($glossary),
             'crew' => $this->cast($glossary, ['hero.name', 'mentor.name', 'companion.'])

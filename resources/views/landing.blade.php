@@ -92,7 +92,7 @@
                     <x-carousel-3d :titles="$courses->pluck('title')->all()" data-test="landing-courses">
                         <x-slot:heading></x-slot:heading>
                         @foreach ($courses->values() as $i => $course)
-                            <x-catalog-card :course="$course" :nodes="$course->published_nodes_count" :hero="$heroes[$course->id]"
+                            <x-catalog-card :course="$course" :nodes="$course->published_nodes_count" :hero="$heroes[$course->id]" :scenes="$scenes[$course->id] ?? []"
                                             class="carousel-card" x-bind:class="cardClass({{ $i }})" x-bind:style="cardStyle({{ $i }})">
                                 <x-carousel-3d.pick :index="$i" :label="$course->title" />
                                 <flux:button size="sm" variant="primary" icon="play" :href="route('register')" class="flex-1">Probar gratis</flux:button>

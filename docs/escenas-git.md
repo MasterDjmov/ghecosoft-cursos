@@ -2,7 +2,7 @@
 
 Todo va en el proyecto de Stitch **«Escenas Arcadia (cuenta 2)»** (`16785161260827782111`): ya tiene las hojas de Gheco, Mia y Kira. Los ids que falten van en `REFS['git']` de `scripts/escenas/pendientes.py`.
 
-> **2026-12-17:** las hojas están hechas y van 44 de 57 escenas, con `scripts/escenas/stitch2.py` (proyecto V2 `3840449369193161917`). Lo que sigue es el método anterior; siguen valiendo los pedidos del logo, la moneda y los ítems.
+> **2026-12-17:** las 57 escenas están hechas e importadas, con `scripts/escenas/stitch2.py`, y el logo y la puntada en `cursos/git/marca/`. Lo que sigue es el método anterior; siguen valiendo los pedidos de los ítems, el retrato de Colofón y el fondo de la Encuadernadora (§ 3).
 
 ## 1. Antes de las escenas: cinco hojas
 
@@ -51,7 +51,7 @@ Cuidado con las hojas, libros y etiquetas: Stitch escribe ahí. Se piden con ray
 
 | Qué | Dónde va |
 |---|---|
-| logo del curso y la puntada | `cursos/git/marca/logo.webp` y `moneda.webp`, y `app:course-brand git cursos/git/marca` |
+| logo del curso y la puntada | hecho (2026-12-17): `cursos/git/marca/`; los carga `deploy.sh --cursos` |
 | los 10 ítems de las micro-misiones (pedidos en `GameItems::PROMPTS`, códigos `git-…`) | `cursos/git/items/`, y `app:item-images` |
 | retrato, cuerpo y medallón de Colofón; retrato y cuerpo de la Polilla y del Nudo | `public/img/enciclopedia/` con `scripts/enciclopedia/imagenes.py` |
 | fondo 16:9 de la Encuadernadora | `app:glossary-portraits` (`world.region`) |

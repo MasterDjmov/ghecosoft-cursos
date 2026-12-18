@@ -95,7 +95,7 @@ El código del alumno **nunca** corre en el servidor.
 
   Después de los arreglos: 213/213 en la caja y los 7 casos de nuevo bien en `tsc`, Jest y Metro. En Expo Go 58 se volvieron a probar el jefe de las Gemas y R03-N06-P5 (sin señal no sale nada; al volver la señal sale una vez, `201`). Ojo al probar en el emulador: el tutorial del lápiz de Android se traga lo que se escribe con `adb shell input text`; se apaga con `settings put secure stylus_handwriting_enabled 0`.
 
-**Fase 5, en curso (2026-12-14): imágenes, juego, enciclopedia y portada.** Hecho:
+**Fase 5, casi completa (2026-12-17; empezada el 2026-12-14): imágenes, juego, enciclopedia y portada.** Hecho:
 - **Personajes:** fichas del Archipiélago en PERSONAJES.md (Reacta, Anselmo, Doña Nácar, Bruma, Mareo, Ola y los seis jefes) y la región en NOVELA-GRAFICA.md; React Native en los mundos de la Enciclopedia, con retrato y cuerpo de los 12 en `public/img/enciclopedia/` y el medallón de Reacta.
 - **Stitch:** en el proyecto de Prismalia (`3341349858880405501`, ahí están Vex, Gheco, Vatio, Jexa y Elefa), los cuerpos enteros y las 13 hojas de 8 ángulos (los 12 y **Vex completa**, con el espejo encajado en el pecho y la capa corta), en `scripts/escenas/referencias/hojas.json`; `REFS['react-native']` en `pendientes.py` (en el camino principal Vex lleva la capa de React y el hueco vacío; en las Sendas, Vex completa; Kira sale solo en el espejo, descrita por el `#### Imagen`).
 - **Marca:** logo y perla (`cursos/react-native/marca/`, `app:course-brand`), el retrato de Reacta y su figura para Mis Crónicas (`app:glossary-portraits … [--figuras]`).
@@ -108,7 +108,7 @@ El código del alumno **nunca** corre en el servidor.
 
 - **Fondo e ítems:** el fondo del Archipiélago (`marca/mundo_reacta.webp`, con Reacta tejiendo en el cielo) y las imágenes de los 22 ítems (`cursos/react-native/items/`, de tres hojas de Stitch recortadas por casillero).
 
-Falta: 140 de las 184 escenas (al 2026-12-17) y el afiche. Después, `proximamente: no` en `00-curso.md` y, después de `deploy.sh --cursos`, una sola vez en el servidor:
+Las 184 escenas, hechas (2026-12-17). Falta el afiche. Para activarlo (con el OK del docente): `proximamente: no` en `00-curso.md` y, después de `deploy.sh --cursos`, una sola vez en el servidor:
 
 ```bash
 ssh ghecosoft-prod 'cd ~/gamificado.lariojaclick.ar && php artisan app:game-items && php artisan app:course-brand react-native cursos/react-native/marca && php artisan app:glossary-portraits cursos/react-native/marca --apply && php artisan app:glossary-portraits cursos/react-native/marca/figuras --figuras --apply && php artisan app:item-images cursos/react-native/items --apply'

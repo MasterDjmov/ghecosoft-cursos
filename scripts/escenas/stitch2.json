@@ -1,7 +1,7 @@
 {
  "react-native": {
-  "proyecto": "1079368532948957963",
-  "proyecto-vieja": "16526555127502219059",
+  "proyecto": "14305105410094803138",
+  "proyecto-vieja": "3226650437024781523",
   "hojas": {
    "Vex en el muelle": "scripts/escenas/referencias/3341349858880405501/vex-f-capa-hoja.webp",
    "Vex completa": "scripts/escenas/referencias/3341349858880405501/vex-g-completa-hoja.webp",
@@ -48,6 +48,18 @@
    [
     "\\b(los|unos|sus|dos|tres) (espejos)\\b(?! de(?! (?:Vex|Bruma))| rotos)",
     "\\1 celulares de marco de vidrio"
+   ],
+   [
+    "un cartel que dice «\\?\\?\\?»",
+    "un cartel de madera liso"
+   ],
+   [
+    "huesos de niebla flotan alrededor",
+    "jirones de niebla flotan alrededor"
+   ],
+   [
+    "[Uu]n esqueleto hecho de niebla blanca",
+    "Un muñequito simpático hecho de niebla blanca, como un juguete de nube (cabeza redonda, dos ojitos, nada anatómico),"
    ]
   ]
  },
@@ -75,11 +87,18 @@
    "logo de referencia": "cursos/react/marca/logo.webp",
    "moneda de referencia": "cursos/react/marca/moneda.webp"
   },
-  "nota": "Los papeles, hojas y libros se ven escritos con rayitas onduladas, nunca con palabras ni letras sueltas. Colofón mide 1,30 m: le llega al hombro a un adulto, y es apenas más bajo que Ada."
+  "nota": "Los papeles, hojas y libros se ven escritos con rayitas onduladas, nunca con palabras ni letras sueltas. Colofón mide 1,30 m: le llega al hombro a un adulto, y es apenas más bajo que Ada.",
+  "cambios": [
+   [
+    "La página de los agradecimientos del libro de Ada, con una firma nueva en letras doradas",
+    "Una página del libro de Ada, escrita con rayitas onduladas, con un garabato nuevo dorado al pie"
+   ]
+  ],
+  "proyecto-vieja": "6092644426265655504"
  },
  "node": {
-  "proyecto": "2064127164884132399",
-  "proyecto-vieja": "12228197534588034514",
+  "proyecto": "4502517412043529200",
+  "proyecto-vieja": "9203470146375684642",
   "hojas": {
    "Gheco": "scripts/escenas/referencias/3341349858880405501/gheco.webp",
    "Lucio": "scripts/escenas/referencias/9229721314509917104/lucio.webp",

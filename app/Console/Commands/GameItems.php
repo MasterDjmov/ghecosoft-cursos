@@ -489,7 +489,7 @@ class GameItems extends Command
             // Accesorios
             ['code' => 'auriculares-de-cobre', 'name' => 'Auriculares de Cobre', 'kind' => 'accessory', 'rarity' => 'common', 'intelligence' => 1, 'luck' => 1, 'price' => 150, 'min_level' => 2, 'droppable' => true, 'description' => 'Como los de Telma, pero para una sola cabeza. Se oye hasta la línea muda.'],
             ['code' => 'reloj-doble', 'name' => 'Reloj Doble', 'kind' => 'accessory', 'rarity' => 'rare', 'intelligence' => 2, 'price' => 900, 'min_level' => 7, 'droppable' => true, 'description' => 'Dos relojes en la misma cadena, como los de Quirque: uno marca cuándo llegó el pedido y el otro, cuándo se contestó.'],
-            ['code' => 'pase-de-tinta-verde', 'name' => 'Pase de Tinta Verde', 'kind' => 'accessory', 'rarity' => 'epic', 'intelligence' => 2, 'luck' => 3, 'droppable' => true, 'description' => 'Un pase con sello verde, como el de Anselmo: se lee, pero no se cambia.'],
+            ['code' => 'pase-de-tinta-verde', 'name' => 'Pase de Tinta Verde', 'kind' => 'accessory', 'rarity' => 'epic', 'intelligence' => 2, 'luck' => 3, 'droppable' => true, 'description' => 'Un pase con sello verde, como el de Evaristo: se lee, pero no se cambia.'],
             // Pociones
             ['code' => 'pan-con-miel', 'name' => 'Pan con Miel', 'kind' => 'potion', 'rarity' => 'common', 'heal' => 40, 'price' => 30, 'min_level' => 1, 'description' => 'Lo que Telma sube a comer cuando la Central queda tranquila. Quirque lo corta en rodajas gruesas.'],
             // Solo se fabrican en el taller (D93)

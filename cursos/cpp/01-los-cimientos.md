@@ -882,7 +882,7 @@ En la terminal podés mandarle la entrada desde un archivo:
 ```bash
 ./programa < entrada.txt                    # Linux
 programa.exe < entrada.txt                  # Windows (cmd)
-printf 'Lima\n27\nsin miedo\n' | ./programa # Linux: la entrada escrita ahí mismo
+printf 'Lima\n16\nsin miedo\n' | ./programa # Linux: la entrada escrita ahí mismo
 ```
 Así funcionan las **entradas de ejemplo** de las misiones. En ZinjaI y
 Code::Blocks se escribe en la consola que abren, o se le indica un archivo de
@@ -949,7 +949,7 @@ int main()
 
 ```
 Lima
-27
+16
 un buen plano sirve mil veces
 ```
 
@@ -958,7 +958,7 @@ un buen plano sirve mil veces
 ```
 ¿Cómo te llamás? ¿Edad? Escribí tu lema: 
 --- ficha ---
-Hola, Lima. Tenés 27 años.
+Hola, Lima. Tenés 16 años.
 Tu nombre tiene 4 letras.
 Lema: "un buen plano sirve mil veces"
 Bienvenida, Lima!

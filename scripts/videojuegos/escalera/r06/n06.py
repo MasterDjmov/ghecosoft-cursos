@@ -124,7 +124,7 @@ NODO = dict(
     Después de la quinta oleada, el hangar se oscurece: algo enorme tapa el sol en la puerta. Es un dirigible de
     juguete del tamaño de una casa, hecho de retazos de tela de colores, con hélices que zumban y una canasta llena de
     globos rojos colgando abajo. Tiene dos ojos de buzo redondos en la proa y una sonrisa de lona. —¡Por fin un piloto!
-    —dice, con voz de altoparlante—. Treinta años soltando globos sin que nadie me los reviente. Yo soy **la Nave
+    —dice, con voz de altoparlante—. Diez años soltando globos sin que nadie me los reviente. Yo soy **la Nave
     Nodriza**, la que lleva los globos. Si querés que aterrice, vas a tener que mojarme más de lo que yo te mojo a vos.
     ''',
     objetivos='''
@@ -333,7 +333,7 @@ NODO = dict(
              superarla='''
              La última burbuja le da justo en la panza. La barra verde se apaga y la pantalla dice, en amarillo y en el
              medio, **LA NODRIZA ATERRIZA**. Afuera del hangar, la Nave Nodriza de verdad baja despacito, apoya la canasta en
-             el pasto de la pista y apaga las hélices, empapada y feliz. —Treinta años esperando un piloto así —dice.
+             el pasto de la pista y apaga las hélices, empapada y feliz. —Diez años esperando un piloto así —dice.
 
              De su hélice más chica se desprende una pieza que brilla como una moneda: la **Hélice de Plata**. —Para que
              nunca te falte viento —dice, y se la da a Kira.

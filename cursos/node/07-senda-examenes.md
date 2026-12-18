@@ -1322,7 +1322,7 @@ Quién, el portero, asiente con cada respuesta, sin querer. —**Eso es soplar**
 
 ```meta
 lugar: La mesa de los sellos
-personajes: Nima, La Esfinge, Anselmo
+personajes: Nima, La Esfinge, Evaristo
 criatura: goblin
 carta: JWT, opciones | header.payload.firma · exp en segundos · Authorization: Bearer … · no se puede anular
 recompensa: xp 15, monedas 3
@@ -1330,7 +1330,7 @@ recompensa: xp 15, monedas 3
 ```
 
 #### Escena
-Anselmo pidió permiso para mirar desde la puerta. —Copié **cientos** —dice, colorado—. Y recién ahora entiendo por qué no andaban.
+Evaristo pidió permiso para mirar desde la puerta. —Copié **cientos** —dice, colorado—. Y recién ahora entiendo por qué no andaban.
 
 #### Gheco sugiere
 Seis con opciones, sobre JWT. La letra, entre comillas.
@@ -1471,10 +1471,10 @@ corregir([
 ```
 
 #### Al superarla
-—¿Puedo? —pregunta Anselmo, y hace el examen también. Sale perfecto. La Esfinge lo mira un rato largo—. ¿De quién **copió**? —De nadie —dice Anselmo, y se le quiebra la voz—. Es la primera vez.
+—¿Puedo? —pregunta Evaristo, y hace el examen también. Sale perfecto. La Esfinge lo mira un rato largo—. ¿De quién **copió**? —De nadie —dice Evaristo, y se le quiebra la voz—. Es la primera vez.
 
 #### Imagen
-- Anselmo levanta una hoja escrita en tinta verde, emocionado.
+- Evaristo levanta una hoja escrita en tinta verde, emocionado.
 - La Esfinge le pone un sello; Nima aplaude.
 
 ### Micro-misión S01-N03-P3 · El número justo

@@ -17,7 +17,7 @@ temas: js.canvas
 
 ### Crónica
 
-Con tres ventanas encendidas, el **taller del Vidriero** ya no está a oscuras. Lucio le da a Nima la llave, oxidada, que guardó treinta años. Adentro hay mesas llenas de vidrios de colores, herramientas finísimas, planos enrollados y, en el fondo, tapado con una lona, **un marco de vitral vacío**, idéntico al del balcón del portal.
+Con tres ventanas encendidas, el **taller del Vidriero** ya no está a oscuras. Lucio le da a Nima la llave, oxidada, que guardó diez años. Adentro hay mesas llenas de vidrios de colores, herramientas finísimas, planos enrollados y, en el fondo, tapado con una lona, **un marco de vitral vacío**, idéntico al del balcón del portal.
 
 Sobre una mesa hay un cuadro de vidrio liso, en blanco, con un marco de bronce. —Es su **lienzo** —dice {mentor}—. El Vidriero dibujaba ahí antes de cortar el vidrio: líneas, círculos, colores. Con JavaScript se dibuja igual: píxel por píxel, en un `<canvas>`.
 
@@ -838,7 +838,7 @@ requestAnimationFrame(cuadro);
 ```
 
 #### Al superarla
-El vidrio amarillo corre por el riel, suave. Lucio aplaude con la gorra en la mano. —¡Se mueve! Treinta años quieto, y se mueve.
+El vidrio amarillo corre por el riel, suave. Lucio aplaude con la gorra en la mano. —¡Se mueve! Diez años quieto, y se mueve.
 
 #### Imagen
 - Un mecanismo de bronce con engranajes, un péndulo y un riel, con un vidrio amarillo deslizándose por el riel.
@@ -4040,7 +4040,7 @@ requestAnimationFrame(cuadro);
 ```
 
 #### Al superarla
-El tablero del Vidriero vuelve a funcionar después de treinta años. Bruno juega, Tati juega, Lucio juega (y pierde enseguida). Lumina mira las partidas desde arriba, sin decir nada, hasta que de golpe se da vuelta hacia el fondo del taller: debajo de la lona, el marco del vitral **vibra**.
+El tablero del Vidriero vuelve a funcionar después de diez años. Bruno juega, Tati juega, Lucio juega (y pierde enseguida). Lumina mira las partidas desde arriba, sin decir nada, hasta que de golpe se da vuelta hacia el fondo del taller: debajo de la lona, el marco del vitral **vibra**.
 
 —Ya está listo —dice—. Pero algo lo cuida.
 

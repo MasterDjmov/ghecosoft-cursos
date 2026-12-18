@@ -11483,7 +11483,7 @@ int main(void)
 ```
 
 #### Al superarla
-Cinco a cuatro. La pantalla del Campeón se queda quieta y, por primera vez en treinta años, dice **LE
+Cinco a cuatro. La pantalla del Campeón se queda quieta y, por primera vez en diez años, dice **LE
 GANASTE AL CAMPEON**. El salón entero grita. La máquina zumba, la placa de bronce se calienta y en la
 pantalla aparece un dibujo nuevo: **otro pedazo del mapa del Vidriero**. Este muestra un muro de
 ladrillos de colores, altísimo.

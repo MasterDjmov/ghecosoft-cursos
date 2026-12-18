@@ -116,7 +116,7 @@ NODO = dict(
     Cuando Kira borra la décima fila, la máquina tiembla. Los bloques de la torre de verdad empiezan a moverse solos,
     se despegan de las paredes y se acomodan en una figura enorme: un gigante hecho de bloques de colores, con dos
     ventanas encendidas por ojos y una pieza girando arriba, como un sombrero. Bosteza con un ruido de piedras. —Hace
-    treinta años que apilo sin parar —dice, con voz cansada—. No sé frenar. Nadie me enseñó. Si me ganás, a lo mejor
+    diez años que apilo sin parar —dice, con voz cansada—. No sé frenar. Nadie me enseñó. Si me ganás, a lo mejor
     puedo dormir. Es **la Torre que no para**, y no va a esperar a nadie: empuja escombros desde abajo y se apura cada
     vez más.
     ''',
@@ -321,7 +321,7 @@ NODO = dict(
              eventos='tecla Enter\ncuadros 2\ntecla Espacio\ncuadros 3\ntecla Espacio\ncuadros 3\ntecla Espacio\ncuadros 3\ntecla Espacio\ncuadros 3\ntecla Espacio\ncuadros 3\ntecla Espacio\ncuadros 3\ntecla Espacio\ncuadros 3\ntecla Espacio\ncuadros 3\ntecla Espacio\ncuadros 3\ntecla Espacio\ncuadros 3\ntecla Espacio\ncuadros 3\ntecla Espacio\ncuadros 3', estado='textos',
              superarla='''
              Diez filas. Once. Doce. La pila de Kira llega por fin hasta arriba y la pantalla dice, en amarillo y en el
-             medio, **LA TORRE SE DETIENE**. La Torre que no para deja de moverse. Por primera vez en treinta años, se sienta
+             medio, **LA TORRE SE DETIENE**. La Torre que no para deja de moverse. Por primera vez en diez años, se sienta
              despacio, apoya la cabeza de bloques en las nubes y ronca: *grrr… clonc… grrr*.
 
              Antes de dormirse del todo, de su sombrero cae una pieza que brilla como el oro. Kira la ataja: la **Pieza

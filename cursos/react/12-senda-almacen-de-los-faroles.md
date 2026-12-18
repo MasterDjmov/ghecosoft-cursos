@@ -5320,7 +5320,7 @@ Las huellas de tinta azul suben por la escalera, cruzan el techo y bajan por det
 
 Se despliega. Es altísimo, hecho de hojas de papel carbónico, con un sello torcido por sombrero y ninguna cara. Es **el Falsario**: copia todo lo que toca. Copió pases, copió sellos, y ahora copió **la app**, entera, igualita… salvo por cinco detalles.
 
-—No puede hacer un sello —dice Herminia, muy tranquila, desenganchando el suyo del cinturón—. Nunca pudo. Solo puede esperar que nadie lo revise.
+—No puede hacer un sello —dice Herminia, muy tranquila, desenganchando el suyo del cinturón—. Nunca pudo. Y ni siquiera es el de verdad: es una copia que dibujó otro Falsario, uno de máscara blanca que anda por los cables de abajo. Solo puede esperar que nadie lo revise.
 
 ### Objetivos
 

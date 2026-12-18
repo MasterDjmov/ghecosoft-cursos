@@ -440,13 +440,13 @@ El espejo contesta: *Estás en un Android*. —Entonces el espejo hace de celula
 
 ```meta
 lugar: El Muelle de los Espejos
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 carta: accessibilityRole | sin h1, el título se marca · accessibilityRole="header" · en el celular lo leen TalkBack y VoiceOver
 recompensa: xp 15, monedas 4
 ```
 
 #### Escena
-Lucio llegó al Muelle con su perro de cristal. Su lector recorre el espejo y dice dos textos iguales: no sabe cuál es el título.
+Amancio llegó al Muelle con su perro de cristal. Su lector recorre el espejo y dice dos textos iguales: no sabe cuál es el título.
 
 #### Gheco sugiere
 Sin `<h1>`, el título hay que **marcarlo**. Las piezas de React Native tienen props de accesibilidad: `accessibilityRole` dice qué es cada cosa. Para un título, `"header"`:
@@ -504,10 +504,10 @@ export default function Muelle() {
 ```
 
 #### Al superarla
-El lector de Lucio dice *Muelle de los Espejos, encabezado*. Lucio sonríe: —Del otro lado del espejo también me ven.
+El lector de Amancio dice *Muelle de los Espejos, encabezado*. Amancio sonríe: —Del otro lado del espejo también me ven.
 
 #### Imagen
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) frente a un espejo del Muelle; su perro guía de cristal mira el reflejo.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) frente a un espejo del Muelle; su perro guía de cristal mira el reflejo.
 - Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ### Micro-misión R07-N01-P6 · Lo que viaja igual
@@ -907,14 +907,14 @@ El **－** se apaga. Bru prueba igual, por las dudas. No pasa nada.
 
 ```meta
 lugar: El Muelle de los Espejos, la boletería
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 criatura: ogre
 carta: accessibilityLabel | un botón con un dibujo necesita un nombre · accessibilityLabel="Sumar un pasaje" · es el aria-label del celular
 recompensa: xp 15, monedas 3
 ```
 
 #### Escena
-Lucio quiere un pasaje. Su lector dice *botón, más; botón, menos*, y no sabe qué suma ni qué saca.
+Amancio quiere un pasaje. Su lector dice *botón, más; botón, menos*, y no sabe qué suma ni qué saca.
 
 #### Gheco sugiere
 Los botones tienen solo un **dibujo** (＋ y －). `accessibilityLabel` les da un **nombre** para el lector, como `aria-label` en la web (R05-N06):
@@ -988,10 +988,10 @@ export default function Boleteria() {
 ```
 
 #### Al superarla
-El lector dice *Sumar un pasaje, botón*. Lucio compra uno para él y otro para su perro de cristal.
+El lector dice *Sumar un pasaje, botón*. Amancio compra uno para él y otro para su perro de cristal.
 
 #### Imagen
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con dos boletos de luz; su perro guía de cristal.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con dos boletos de luz; su perro guía de cristal.
 - Un ogro de estática con carteles sin letras.
 - Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 

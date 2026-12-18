@@ -173,7 +173,7 @@ cartel.textContent = 'Avenida de los Faroles';
 ```
 
 #### Al superarla
-Las letras del cartel se encienden de una en una. Lucio se saca la gorra. —Treinta años esperé ver eso de nuevo.
+Las letras del cartel se encienden de una en una. Lucio se saca la gorra. —Diez años esperé ver eso de nuevo.
 
 #### Imagen
 - La entrada de una avenida de feria nocturna con un gran cartel de madera con borde de foquitos amarillos (sin letras legibles) y una fila de faroles de vidrio apagados.
@@ -659,7 +659,7 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Lucio le alcanza a Nima un papel en blanco y un clavo. —El primer aviso en treinta años. Que sea bueno.
+Lucio le alcanza a Nima un papel en blanco y un clavo. —El primer aviso en diez años. Que sea bueno.
 
 #### Gheco sugiere
 Un elemento nuevo se arma en tres pasos:
@@ -4219,7 +4219,7 @@ El registro de Lucio queda en pie, completo, sin un solo *undefined*. El Fantasm
 
 —Esperaba que alguien se acordara de los nombres —dice Lucio, en voz baja—. Igual que yo.
 
-{mentor} abre las alas, y por primera vez en treinta años toda la Avenida de los Faroles queda prendida de punta a punta. Al fondo, en lo más oscuro, el taller del Vidriero tiene una ventana encendida.
+{mentor} abre las alas, y por primera vez en diez años toda la Avenida de los Faroles queda prendida de punta a punta. Al fondo, en lo más oscuro, el taller del Vidriero tiene una ventana encendida.
 
 #### Imagen
 - Toda la avenida de la feria iluminada de punta a punta, y al fondo un taller viejo con una sola ventana encendida.

@@ -1913,7 +1913,7 @@ usa: js.canvas, js.eventos, js.almacenamiento, juegos.colisiones
 
 ### Crónica
 
-El juego está casi listo cuando, del fondo del depósito del puesto, sale rodando algo enorme: el **Gran Pato de Hojalata**, el blanco más grande que tuvo la Feria. Tiene un corazón a cuerda y cinco abolladuras de los cinco tiros que lo voltearon una vez, hace treinta años. Nadie lo volvió a voltear desde entonces.
+El juego está casi listo cuando, del fondo del depósito del puesto, sale rodando algo enorme: el **Gran Pato de Hojalata**, el blanco más grande que tuvo la Feria. Tiene un corazón a cuerda y cinco abolladuras de los cinco tiros que lo voltearon una vez, hace diez años. Nadie lo volvió a voltear desde entonces.
 
 —Dicen que el último que lo volteó —dice Tati— fue el **Vidriero**. —Bruno le da cuerda. El Pato abre el pico de lata, grazna como una trompeta y empieza a cruzar el lienzo.
 

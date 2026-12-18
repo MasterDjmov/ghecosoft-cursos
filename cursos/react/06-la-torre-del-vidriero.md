@@ -4104,9 +4104,9 @@ usa: react.accesibilidad, react.store, react.estilos, react.listas
 
 ### Crónica
 
-La puerta del taller quedó abierta, pero Jexa no deja pasar a nadie todavía. —El Vidriero quería que esta puerta fuera un **juego para la ciudad** —dice—. Que la jueguen los chicos del Arcade, que la juegue Lucio con su lector, que haya un nivel fácil y uno difícil, y que quede anotado el mejor récord. Antes de entrar, terminala.
+La puerta del taller quedó abierta, pero Jexa no deja pasar a nadie todavía. —El Vidriero quería que esta puerta fuera un **juego para la ciudad** —dice—. Que la jueguen los chicos del Arcade, que la juegue Amancio con su lector, que haya un nivel fácil y uno difícil, y que quede anotado el mejor récord. Antes de entrar, terminala.
 
-Lucio, que subió con su perro de cristal, pasa la mano por la piedra. —Por ahora, para mí, son doce botones que dicen *signo de pregunta*.
+Amancio, que subió con su perro de cristal, pasa la mano por la piedra. —Por ahora, para mí, son doce botones que dicen *signo de pregunta*.
 
 ### Objetivos
 
@@ -4199,13 +4199,13 @@ Así se termina un proyecto: la misma lógica, pero pensada para **todas** las p
 
 ```meta
 lugar: La puerta del taller del Vidriero
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 carta: El nombre de la carta | aria-label={`Carta ${c.id}, boca abajo`} o con su nombre y estado · la runa con aria-hidden
 recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Lucio recorre la puerta con su lector y escucha: *«botón, signo de pregunta»*, doce veces. Da vuelta una y escucha: *«botón, ᚠ»*.
+Amancio recorre la puerta con su lector y escucha: *«botón, signo de pregunta»*, doce veces. Da vuelta una y escucha: *«botón, ᚠ»*.
 
 #### Gheco sugiere
 Cada carta necesita un nombre que diga lo que se ve, y la runa dibujada se esconde del lector con `aria-hidden="true"` («escondido»):
@@ -4401,24 +4401,24 @@ export default function Puerta() {
 ```
 
 #### Al superarla
-El lector de Lucio dice: *«Carta 1, Fehu, la riqueza, visible»*. Lucio sonríe: —Fehu. La riqueza. Ahora sí sé qué tengo en la mano.
+El lector de Amancio dice: *«Carta 1, Fehu, la riqueza, visible»*. Amancio sonríe: —Fehu. La riqueza. Ahora sí sé qué tengo en la mano.
 
 #### Imagen
 - La puerta del taller con las runas; sobre una, un globo de luz con su nombre: *Fehu, la riqueza*.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en la piedra; su perro guía de cristal.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en la piedra; su perro guía de cristal.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ### Micro-misión R06-N04-P2 · El aviso de la puerta
 
 ```meta
 lugar: La puerta del taller del Vidriero
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 carta: El aviso derivado | se calcula del juego en cada dibujo · ganado, un fallo a la vista o cuántos pares · role="status"
 recompensa: xp 10, oro 10
 ```
 
 #### Escena
-La puerta tiene un aviso para contar cómo va el juego, pero está siempre vacío. Lucio no sabe si encontró un par o si falló.
+La puerta tiene un aviso para contar cómo va el juego, pero está siempre vacío. Amancio no sabe si encontró un par o si falló.
 
 #### Gheco sugiere
 El aviso **no** se guarda: se calcula del juego en cada dibujo.
@@ -4622,11 +4622,11 @@ export default function Puerta() {
 ```
 
 #### Al superarla
-El aviso cuenta el juego en voz alta: *«1 de 3 pares»*, y después: *«No coinciden: se dan vuelta»*. Lucio se ríe: —¡Fallé! Pero por lo menos me enteré.
+El aviso cuenta el juego en voz alta: *«1 de 3 pares»*, y después: *«No coinciden: se dan vuelta»*. Amancio se ríe: —¡Fallé! Pero por lo menos me enteré.
 
 #### Imagen
 - La puerta del taller con un aviso de luz: *No coinciden: se dan vuelta*; ondas de sonido que salen del aviso.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) riéndose.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) riéndose.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ### Micro-misión R06-N04-P3 · El récord de la puerta
@@ -5342,7 +5342,7 @@ export default function Puerta() {
 ```
 
 #### Al superarla
-Las dos ᚠ se encuentran y brillan con un destello, como un vitral al sol. Tesela asiente: —Eso es vidrio de verdad. El Vidriero aprendió conmigo, ¿sabías?
+Las dos ᚠ se encuentran y brillan con un destello, como un vitral al sol. Tesela asiente: —Eso es vidrio de verdad. Yo aprendí con el Vidriero, ¿sabías?
 
 #### Imagen
 - Dos runas ᚠ con un destello de luz, como un vitral al sol.
@@ -5353,7 +5353,7 @@ Las dos ᚠ se encuentran y brillan con un destello, como un vitral al sol. Tese
 
 ```meta
 lugar: La puerta del taller del Vidriero
-personajes: Vex, Gheco, Jexa, Lucio, Lía, Tomi, Bru
+personajes: Vex, Gheco, Jexa, Amancio, Lía, Tomi, Bru
 carta: Las Runas Gemelas | el motor (runas.ts) · el juego (juego.ts) · la pantalla: nombres, aviso, récord, key y CSS
 recompensa: xp 20, oro 15
 ```
@@ -5660,13 +5660,13 @@ export default function Puerta() {
 ```
 
 #### Al superarla
-La puerta de las Runas Gemelas queda terminada: Lucio la juega con su lector, Bru la juega en fácil, Lía recupera su récord en difícil. Jexa deja pasar a todos.
+La puerta de las Runas Gemelas queda terminada: Amancio la juega con su lector, Bru la juega en fácil, Lía recupera su récord en difícil. Jexa deja pasar a todos.
 
 Adentro del taller del Vidriero, sobre la mesa principal, Vex encuentra un **plano** de vidrio: es ella. Su cuerpo entero, dibujado con líneas finas, y en el pecho, donde ella tiene el hueco, una pieza dibujada con mucho cuidado y una sola palabra: *Biblioteca*.
 
 #### Imagen
 - El taller del Vidriero por dentro: mesas de vidrios y herramientas; sobre la mesa principal, un plano de vidrio con el dibujo de Vex y una pieza en el pecho marcada *Biblioteca*.
-- Lucio con su perro, Lía, Tomi y Bru jugando en la puerta del fondo; Jexa (medusa gigante de luz violeta) asoma por una ventana.
+- Amancio con su perro, Lía, Tomi y Bru jugando en la puerta del fondo; Jexa (medusa gigante de luz violeta) asoma por una ventana.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) mira el plano con la mano en el pecho; Gheco.
 
 ## R06-N05 · La Biblioteca del Gremio (1): el modelo
@@ -8423,7 +8423,7 @@ usa: react.router, react.acciones, react.refs, react.hooks-propios, web.http
 
 ### Crónica
 
-La Biblioteca ya muestra sus libros. Ahora llegan los socios: Lía quiere buscar, Flux quiere llevarse uno (aunque debe otro) y Lucio, que no ve, quiere usar el mostrador como cualquiera.
+La Biblioteca ya muestra sus libros. Ahora llegan los socios: Lía quiere buscar, Flux quiere llevarse uno (aunque debe otro) y Amancio, que no ve, quiere usar el mostrador como cualquiera.
 
 —Un mostrador de verdad —dice Ohm— busca, presta y dice que no cuando hay que decir que no. Y se lo dice a **todos**.
 
@@ -9591,13 +9591,13 @@ El formulario le muestra el motivo a Flux, y la ficha sigue en pie. —Un «no»
 
 ```meta
 lugar: La Biblioteca del Gremio
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 carta: Campo accesible | aria-invalid: este campo tiene un problema · aria-describedby: el problema está en este texto · el lector los lee juntos
 recompensa: xp 15, monedas 3
 ```
 
 #### Escena
-Lucio, que no ve, usa la biblioteca con su lector de pantalla y su perro guía de cristal. Envía el formulario sin elegir socio: el aviso aparece, pero el lector, cuando él vuelve al campo, solo dice *Socio*. No sabe que hay un problema ni cuál.
+Amancio, que no ve, usa la biblioteca con su lector de pantalla y su perro guía de cristal. Envía el formulario sin elegir socio: el aviso aparece, pero el lector, cuando él vuelve al campo, solo dice *Socio*. No sabe que hay un problema ni cuál.
 
 #### Gheco sugiere
 Dos atributos unen el campo con su error (R05-N06):
@@ -9980,10 +9980,10 @@ export default function Biblioteca() {
 ```
 
 #### Al superarla
-Lucio vuelve al campo y el lector le dice todo junto: *Socio, no válido, Elegí un socio*. Sonríe. —Ahora sí me habla el mostrador.
+Amancio vuelve al campo y el lector le dice todo junto: *Socio, no válido, Elegí un socio*. Sonríe. —Ahora sí me habla el mostrador.
 
 #### Imagen
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en el mostrador; a su lado, su perro guía de cristal con un arnés de luz.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en el mostrador; a su lado, su perro guía de cristal con un arnés de luz.
 - Un campo de formulario de luz con un hilo que lo une a su aviso.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
@@ -9991,13 +9991,13 @@ Lucio vuelve al campo y el lector le dice todo junto: *Socio, no válido, Elegí
 
 ```meta
 lugar: La Biblioteca del Gremio
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 carta: Mover el foco | useEffect cuando cambia el resultado · ref.current?.focus() · quien usa el teclado o un lector llega directo al problema
 recompensa: xp 15, monedas 4
 ```
 
 #### Escena
-El aviso ya se entiende, pero Lucio tiene que buscar el campo que falló: después de enviar, su lector se queda en el botón.
+El aviso ya se entiende, pero Amancio tiene que buscar el campo que falló: después de enviar, su lector se queda en el botón.
 
 #### Gheco sugiere
 Cuando llega un error, **llevá el foco** al campo con el problema. El campo ya tiene su referencia (`socioRef`, R04). Un efecto que corre cada vez que cambia el `resultado`:
@@ -10380,10 +10380,10 @@ export default function Biblioteca() {
 ```
 
 #### Al superarla
-Lucio envía y su lector salta al campo: *Socio, no válido, Elegí un socio*. Elige a Ohm sin buscar nada. El perro de cristal mueve la cola.
+Amancio envía y su lector salta al campo: *Socio, no válido, Elegí un socio*. Elige a Ohm sin buscar nada. El perro de cristal mueve la cola.
 
 #### Imagen
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) elige en el formulario; el campo brilla con un aro de foco cian.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) elige en el formulario; el campo brilla con un aro de foco cian.
 - Su perro guía de cristal mueve la cola.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 

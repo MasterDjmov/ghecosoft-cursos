@@ -808,13 +808,13 @@ export default function Arcade() {
 
 ```meta
 lugar: El Arcade de Luz, en Prismalia
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 carta: Luces que se nombran | aria-label con «encendida» · role="status" en los puntos · el que no ve también juega
 recompensa: xp 15, monedas 5
 ```
 
 #### Escena
-Lucio también quiere jugar. Su lector dice *1, 2, 3…*: no sabe cuál está prendida.
+Amancio también quiere jugar. Su lector dice *1, 2, 3…*: no sabe cuál está prendida.
 
 #### Gheco sugiere
 Cada luz dice su número y, si está prendida, que lo está, con `aria-label` y un ternario:
@@ -970,10 +970,10 @@ export default function Arcade() {
 ```
 
 #### Al superarla
-Lucio recorre las luces con el teclado y escucha *Luz 9: encendida*. La apaga a tiempo. —Es lento para mí —dice—, pero me gusta.
+Amancio recorre las luces con el teclado y escucha *Luz 9: encendida*. La apaga a tiempo. —Es lento para mí —dice—, pero me gusta.
 
 #### Imagen
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en una máquina de reflejos con nueve luces redondas en tres filas; su perro guía de cristal mira la luz encendida.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en una máquina de reflejos con nueve luces redondas en tres filas; su perro guía de cristal mira la luz encendida.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ## S02-N02 · La ronda
@@ -989,7 +989,7 @@ usa: react.efectos, react.refs, react.arquitectura, react.accesibilidad
 
 ### Crónica
 
-La máquina anda, pero no termina nunca, va siempre al mismo ritmo y no se puede volver a empezar. Lía quiere el nivel difícil; Bru, otra ronda; Lucio, jugar con el teclado.
+La máquina anda, pero no termina nunca, va siempre al mismo ritmo y no se puede volver a empezar. Lía quiere el nivel difícil; Bru, otra ronda; Amancio, jugar con el teclado.
 
 ### Objetivos
 
@@ -1718,13 +1718,13 @@ La máquina arranca de nuevo, con los puntos en cero. Bru se frota las manos.
 
 ```meta
 lugar: El Arcade de Luz, en Prismalia
-personajes: Vex, Gheco, Lucio, Tomi
+personajes: Vex, Gheco, Amancio, Tomi
 carta: Teclas que apagan | addEventListener('keydown') en un efecto · la limpieza lo saca · las teclas 1 a 9
 recompensa: xp 15, monedas 5
 ```
 
 #### Escena
-Con el mouse, Lucio no llega a tiempo. Tomi propone: —¡Que las teclas del 1 al 9 apaguen las luces, como los botones de la máquina!
+Con el mouse, Amancio no llega a tiempo. Tomi propone: —¡Que las teclas del 1 al 9 apaguen las luces, como los botones de la máquina!
 
 #### Gheco sugiere
 Escuchar el teclado de toda la página es hablar con el afuera: va en un **efecto**, con su limpieza (R03-N01). `e.key` es la tecla apretada, como texto (`'1'`); `Number` la pasa a número:
@@ -1923,10 +1923,10 @@ export default function Arcade() {
 ```
 
 #### Al superarla
-Lucio apoya los dedos en el teclado como en un piano. Ahora llega.
+Amancio apoya los dedos en el teclado como en un piano. Ahora llega.
 
 #### Imagen
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con los dedos en un teclado numérico de luz, junto a una máquina de reflejos con nueve luces redondas en tres filas.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con los dedos en un teclado numérico de luz, junto a una máquina de reflejos con nueve luces redondas en tres filas.
 - Tomi (chico de 11, buzo celeste con capucha y auriculares) mira.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
@@ -1934,13 +1934,13 @@ Lucio apoya los dedos en el teclado como en un piano. Ahora llega.
 
 ```meta
 lugar: El Arcade de Luz, en Prismalia
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 carta: Mover el foco | al terminar, el foco va a «Otra ronda» · useRef y un efecto con [terminada]
 recompensa: xp 15, monedas 5
 ```
 
 #### Escena
-Cuando termina la ronda, Lucio tiene que buscar el botón **Otra ronda** por toda la página.
+Cuando termina la ronda, Amancio tiene que buscar el botón **Otra ronda** por toda la página.
 
 #### Gheco sugiere
 Llevá el foco al botón cuando termina la ronda, como en la Biblioteca (R06-N07): una referencia al botón (`ref={otra}`) y un efecto que corre cuando cambia `terminada`:
@@ -2150,11 +2150,11 @@ export default function Arcade() {
 ```
 
 #### Al superarla
-Al terminar, el lector de Lucio dice *Otra ronda, botón*. Aprieta Enter y vuelve a empezar, sin buscar nada.
+Al terminar, el lector de Amancio dice *Otra ronda, botón*. Aprieta Enter y vuelve a empezar, sin buscar nada.
 
 #### Imagen
 - El botón *Otra ronda* con un aro de foco cian, junto a una máquina de reflejos con nueve luces redondas en tres filas.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) sonríe; su perro guía de cristal mueve la cola.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) sonríe; su perro guía de cristal mueve la cola.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ## S02-N03 · El récord
@@ -5429,10 +5429,10 @@ export default function Arcade() {
 #### Al superarla
 *¡Nuevo récord!* El cartel titila tan fuerte que el Fundido no lo aguanta: se le corta el último hilo del filamento y cae, apagado, como un foco viejo.
 
-La señora Lumen pone la máquina en la vidriera de la tienda. Esa misma noche, los chicos del Arcade hacen fila en la vereda para jugar, y Lucio, con el teclado, les gana a todos en fácil.
+La señora Lumen pone la máquina en la vidriera de la tienda. Esa misma noche, los chicos del Arcade hacen fila en la vereda para jugar, y Amancio, con el teclado, les gana a todos en fácil.
 
 #### Imagen
 - La vidriera de la tienda de la señora Lumen con una máquina de reflejos con nueve luces redondas en tres filas encendida y un cartel de *¡Nuevo récord!*; afuera, una fila de chicos.
 - el Fundido (un foco quemado gigante, con el vidrio negro y un filamento roto que chisporrotea, que apaga lo que toca), apagado en el piso.
-- Tomi (chico de 11, buzo celeste con capucha y auriculares), Bru (chico de 8, campera amarilla y una linterna de juguete) y Lía (chica de 12, pelo castaño atado, campera de calle cerrada, zapatillas con luces); Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) en el teclado; la señora Lumen (señora mayor, chal de vitral, anteojos de cristal).
+- Tomi (chico de 11, buzo celeste con capucha y auriculares), Bru (chico de 8, campera amarilla y una linterna de juguete) y Lía (chica de 12, pelo castaño atado, campera de calle cerrada, zapatillas con luces); Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) en el teclado; la señora Lumen (señora mayor, chal de vitral, anteojos de cristal).
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.

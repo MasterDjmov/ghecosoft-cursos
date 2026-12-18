@@ -347,7 +347,7 @@ NODO = dict(
              puerto. Si llegás hasta acá, ya sabés tocar el timbre».
 
              {mentor} lo lee dos veces y mira hacia el centro de la ciudad, donde el Castillo del Vidriero tiene una ventana
-             encendida desde hace treinta años. —Algo espera del otro lado —dice—. Como un servidor.
+             encendida desde hace diez años. —Algo espera del otro lado —dice—. Como un servidor.
              ''',
              imagen=['Un cable antiguo trenzado de cobre y vidrio con un enchufe en cada punta, dentro de un cajón de madera abierto.',
                      'Un papel viejo atado con hilo, con letra cursiva, en la mano de Arcadia.',

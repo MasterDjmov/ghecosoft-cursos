@@ -13579,7 +13579,7 @@ int main(void)
 
 #### Al superarla
 La última fila cae y la pantalla dice, en el medio y en amarillo, **EL MURO SE RINDE**. En la plaza, El Muro
-Gruñón se sienta en el piso con un ruido de cascotes y se ríe por primera vez en treinta años. —Bien jugado,
+Gruñón se sienta en el piso con un ruido de cascotes y se ríe por primera vez en diez años. —Bien jugado,
 Forjadora.
 
 Los ladrillos de vidrio del paredón se encienden todos juntos y, en la pantalla, aparece un dibujo nuevo:

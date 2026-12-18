@@ -137,7 +137,7 @@ NODO = dict(
     cronica='''
     Kira cierra el quinto cajón y el Banco de Pruebas se oscurece. Del fondo de la caja de herramientas sale, despacio,
     una nube violeta enorme, con forma de ficha, que se relame con una lengua de humo. —**La Gran Fuga de Texturas**
-    —susurra {mentor}—. Es todo lo que nadie liberó en esta ciudad en treinta años: imágenes cargadas y olvidadas,
+    —susurra {mentor}—. Es todo lo que nadie liberó en esta ciudad en diez años: imágenes cargadas y olvidadas,
     letras que nadie cerró, sonidos sueltos. Tiene hambre de todo. Y se disfrazó de ficha.
     ''',
     objetivos='''

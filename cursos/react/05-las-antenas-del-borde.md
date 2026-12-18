@@ -4574,9 +4574,9 @@ usa: html.semantica, react.refs, react.formularios
 
 ### Crónica
 
-Mientras los drones se juntan en el cielo, a la cabina del Correo llega **Lucio**, un señor mayor con bastón blanco y anteojos oscuros. Viene del Puerto, y con él, un perro guía de cristal que olfatea los carteles.
+Mientras los drones se juntan en el cielo, a la cabina del Correo llega **Amancio**, un señor mayor con bastón blanco y anteojos oscuros. Viene del Puerto, y con él, un perro guía de cristal que olfatea los carteles.
 
-—Me dijeron que Prismalia tiene los carteles más lindos del mundo —dice Lucio, sonriendo—. Yo no los veo. Los **escucho**: mi lector de pantalla me lee lo que dicen. Pero acá… —toca el teclado de la cabina— …acá hay botones que no son botones, fotos sin nombre y avisos que cambian sin decir nada. Para mí, la mitad de la ciudad está apagada.
+—Me dijeron que Prismalia tiene los carteles más lindos del mundo —dice Amancio, sonriendo—. Yo no los veo. Los **escucho**: mi lector de pantalla me lee lo que dicen. Pero acá… —toca el teclado de la cabina— …acá hay botones que no son botones, fotos sin nombre y avisos que cambian sin decir nada. Para mí, la mitad de la ciudad está apagada.
 
 Vex lo mira en silencio. Después mira sus propias manos de vitral, que hace poco estaban apagadas. —Entonces hay que encenderla para todos —dice.
 
@@ -4707,14 +4707,14 @@ Mucha gente usa la computadora o el celular con un lector de pantalla, solo con 
 
 ```meta
 lugar: La cabina del Correo al Puerto
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 criatura: goblin
 carta: Un botón es un <button> | <button onClick={…}> se alcanza con Tab, anda con Enter y el lector dice «botón» · un <div> no
 recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Lucio busca con el teclado el botón para encender la luz de la cabina. Aprieta `Tab`, `Tab`, `Tab`… y nunca llega: el «botón» es un `<div>` con `onClick`.
+Amancio busca con el teclado el botón para encender la luz de la cabina. Aprieta `Tab`, `Tab`, `Tab`… y nunca llega: el «botón» es un `<div>` con `onClick`.
 
 #### Gheco sugiere
 Lo que se toca es un `<button>`. Con el `<div>`, el teclado no llega y el **lector de pantalla** (el programa que le lee la página en voz alta a quien no ve) no sabe que se puede tocar:
@@ -4790,24 +4790,24 @@ export default function Cabina() {
 ```
 
 #### Al superarla
-Lucio aprieta `Tab` y su lector dice: *«Encender la luz, botón»*. Aprieta `Enter`, y la luz de la cabina se enciende. —Ahora sí —dice, y le rasca la cabeza al perro de cristal.
+Amancio aprieta `Tab` y su lector dice: *«Encender la luz, botón»*. Aprieta `Enter`, y la luz de la cabina se enciende. —Ahora sí —dice, y le rasca la cabeza al perro de cristal.
 
 #### Imagen
 - La cabina del Correo con la luz encendida; un botón de luz bien visible.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en el teclado; a su lado, un perro guía de cristal con arnés.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en el teclado; a su lado, un perro guía de cristal con arnés.
 - Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ### Micro-misión R05-N06-P2 · Las fotos sin nombre
 
 ```meta
 lugar: La cabina del Correo al Puerto
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 carta: alt | alt="…" dice qué muestra una imagen que informa · alt="" para la que es solo decoración: el lector la saltea
 recompensa: xp 10, oro 10
 ```
 
 #### Escena
-El lector de Lucio llega a la primera imagen de la cabina y dice: *«mapa-borde-v2-final.png»*. Después, a la segunda: *«brillo.png»*.
+El lector de Amancio llega a la primera imagen de la cabina y dice: *«mapa-borde-v2-final.png»*. Después, a la segunda: *«brillo.png»*.
 
 #### Gheco sugiere
 Una imagen que **informa** dice qué muestra en su `alt`. Una que es solo **decoración** lleva `alt=""`, y el lector la saltea:
@@ -4864,18 +4864,18 @@ export default function Cabina() {
 ```
 
 #### Al superarla
-El lector de Lucio dice: *«Imagen: mapa del Borde con las antenas»*, y saltea el brillo. Lucio sonríe: —Ahora sé dónde estoy parado.
+El lector de Amancio dice: *«Imagen: mapa del Borde con las antenas»*, y saltea el brillo. Amancio sonríe: —Ahora sé dónde estoy parado.
 
 #### Imagen
 - Un mapa de luz del Borde con sus antenas, y un brillo decorativo al costado.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) escucha con atención; el perro guía de cristal mira el mapa.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) escucha con atención; el perro guía de cristal mira el mapa.
 - Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ### Micro-misión R05-N06-P3 · La etiqueta suelta
 
 ```meta
 lugar: La cabina del Correo al Puerto
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 criatura: goblin
 carta: htmlFor | <label htmlFor="nombre"> une la etiqueta con el campo de id="nombre" · en JSX no es for
 recompensa: xp 15, monedas 3
@@ -4938,24 +4938,24 @@ export default function Libro() {
 ```
 
 #### Al superarla
-Lucio llega al campo y su lector dice: *«Tu nombre, campo de texto»*. Firma el libro de visitas con letra grande y torcida, y se ríe: —La primera firma de un ciego en Prismalia. Que no sea la última.
+Amancio llega al campo y su lector dice: *«Tu nombre, campo de texto»*. Firma el libro de visitas con letra grande y torcida, y se ríe: —La primera firma de un ciego en Prismalia. Que no sea la última.
 
 #### Imagen
 - Un libro de visitas de luz en la cabina, con una firma grande y torcida.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con una lapicera de luz; el perro guía de cristal sentado.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con una lapicera de luz; el perro guía de cristal sentado.
 - Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian), Gheco y un goblin de estática que se escapa.
 
 ### Micro-misión R05-N06-P4 · El botón de la cruz
 
 ```meta
 lugar: La cabina del Correo al Puerto
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 carta: aria-label | <button aria-label="Cerrar">✕</button> · el nombre de un botón que solo tiene un ícono
 recompensa: xp 15, monedas 3
 ```
 
 #### Escena
-El panel de avisos de la cabina tiene un botón para cerrarlo: una cruz, `✕`. El lector de Lucio dice: *«botón, multiplicación»*.
+El panel de avisos de la cabina tiene un botón para cerrarlo: una cruz, `✕`. El lector de Amancio dice: *«botón, multiplicación»*.
 
 #### Gheco sugiere
 Un botón con solo un ícono necesita un **nombre** para el lector: `aria-label`. Los atributos `aria-…` son los que le explican la página al lector de pantalla.
@@ -5024,24 +5024,24 @@ export default function Avisos() {
 ```
 
 #### Al superarla
-El lector de Lucio dice: *«Cerrar el aviso, botón»*. Lo aprieta, y el aviso se cierra. —Una cruz es una cruz —dice—, pero un nombre es un nombre.
+El lector de Amancio dice: *«Cerrar el aviso, botón»*. Lo aprieta, y el aviso se cierra. —Una cruz es una cruz —dice—, pero un nombre es un nombre.
 
 #### Imagen
 - Un panel de aviso con una cruz de luz que se cierra; una etiqueta flotante, *Cerrar el aviso*, junto a la cruz.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con el dedo en la tecla; el perro guía de cristal.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con el dedo en la tecla; el perro guía de cristal.
 - Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ### Micro-misión R05-N06-P5 · El aviso mudo
 
 ```meta
 lugar: La cabina del Correo al Puerto
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 carta: role="status" | <p role="status">{aviso}</p> · el lector lo lee solo cuando cambia, sin mover el foco
 recompensa: xp 15, monedas 4
 ```
 
 #### Escena
-Lucio manda un mensaje al Puerto y espera. Y espera. El cartel de la cabina ya dice *Enviado*, pero su lector no dijo nada: el aviso cambió en silencio.
+Amancio manda un mensaje al Puerto y espera. Y espera. El cartel de la cabina ya dice *Enviado*, pero su lector no dijo nada: el aviso cambió en silencio.
 
 #### Gheco sugiere
 Un aviso que cambia sin recargar no lo lee nadie, salvo que tenga `role="status"`. `role` («rol») le dice al lector qué es cada cosa, y `status` es «aviso de estado»: entonces el lector lo dice solo cuando cambia.
@@ -5108,24 +5108,24 @@ export default function Correo() {
 ```
 
 #### Al superarla
-Esta vez, apenas cambia el cartel, el lector de Lucio dice: *«Mensaje enviado al Puerto»*. Lucio levanta el pulgar. —Ahora la ciudad me habla.
+Esta vez, apenas cambia el cartel, el lector de Amancio dice: *«Mensaje enviado al Puerto»*. Amancio levanta el pulgar. —Ahora la ciudad me habla.
 
 #### Imagen
 - El cartel de la cabina con *Mensaje enviado al Puerto*, y ondas de sonido de luz que salen de él.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) levanta el pulgar; el perro guía de cristal mueve la cola.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) levanta el pulgar; el perro guía de cristal mueve la cola.
 - Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ### Micro-misión R05-N06-P6 · La cabina para todos
 
 ```meta
 lugar: La cabina del Correo al Puerto
-personajes: Vex, Gheco, Lucio, Onda
+personajes: Vex, Gheco, Amancio, Onda
 carta: Una cabina accesible | <button> de verdad · htmlFor · aria-label en el ícono · role="status" · el foco al campo nuevo con useRef
 recompensa: xp 20, oro 15
 ```
 
 #### Escena
-Onda y Vex rearman la cabina entera para Lucio: un botón para escribir, que abre el formulario y **lleva el foco** al campo; la etiqueta unida al campo; la cruz con nombre; y el aviso que se lee.
+Onda y Vex rearman la cabina entera para Amancio: un botón para escribir, que abre el formulario y **lleva el foco** al campo; la etiqueta unida al campo; la cruz con nombre; y el aviso que se lee.
 
 #### Gheco sugiere
 Que sea **accesible** quiere decir que la pueda usar todo el mundo: con teclado, con lector de pantalla, sin ver bien. Juntá todo:
@@ -5230,13 +5230,13 @@ export default function Cabina() {
 ```
 
 #### Al superarla
-Lucio aprieta `Enter` sobre *Escribir al Puerto*, y su lector dice enseguida: *«Mensaje, campo de texto»*: el foco lo llevó solo. Escribe, envía, y el aviso se lee en voz alta. Lucio se queda un rato callado. —Hace años que no mandaba un mensaje solo —dice al fin—. Gracias, Vex.
+Amancio aprieta `Enter` sobre *Escribir al Puerto*, y su lector dice enseguida: *«Mensaje, campo de texto»*: el foco lo llevó solo. Escribe, envía, y el aviso se lee en voz alta. Amancio se queda un rato callado. —Hace años que no mandaba un mensaje solo —dice al fin—. Gracias, Vex.
 
 Vex siente algo raro en el pecho: el Núcleo late más fuerte. Y en sus brazos, las líneas de neón del traje se encienden una por una, hasta los hombros.
 
 #### Imagen
 - La cabina del Correo, accesible: un formulario abierto con el campo enfocado (un borde de luz), una cruz con su nombre y un aviso que suena.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) emocionado; el perro guía de cristal apoyado en su pierna.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) emocionado; el perro guía de cristal apoyado en su pierna.
 - Vex (androide de vitral con una luz en el centro del cuerpo, chaqueta obsidiana con ribetes cian) con las líneas de neón de los brazos encendiéndose hasta los hombros; Onda y Gheco.
 
 ## R05-N07 · Probar antes de subir: pruebas de componentes
@@ -5258,7 +5258,7 @@ Después de la cabina, Onda los lleva al **Banco de Ensayos**: un galpón de vid
 
 Vex mira las luces apagadas. —¿Y si las antenas se probaran **solas**? Cada vez que alguien toca algo, todas las pruebas de nuevo, en un segundo.
 
-Zus da una vuelta en el aire, entusiasmado. Lucio, desde la puerta, golpea el piso con el bastón: —Y que prueben como yo: por lo que cada cosa **es** y lo que **dice**.
+Zus da una vuelta en el aire, entusiasmado. Amancio, desde la puerta, golpea el piso con el bastón: —Y que prueben como yo: por lo que cada cosa **es** y lo que **dice**.
 
 ### Objetivos
 
@@ -5320,7 +5320,7 @@ screen.getByLabelText('Mensaje');                         // un campo, por su et
 screen.getByText('3 de 4 barras');                        // un texto entero
 ```
 
-Buscar **por rol** es buscar como el lector de Lucio: si la prueba encuentra el botón, el lector también. Por eso es la primera opción. Los roles más comunes: `button`, `heading` (los títulos), `textbox` (un campo), `link`, `checkbox`, `status`.
+Buscar **por rol** es buscar como el lector de Amancio: si la prueba encuentra el botón, el lector también. Por eso es la primera opción. Los roles más comunes: `button`, `heading` (los títulos), `textbox` (un campo), `link`, `checkbox`, `status`.
 
 - `getBy…` encuentra **uno** y, si no está (o hay varios), la prueba falla.
 - `queryBy…` devuelve `null` si no está: sirve para revisar que algo **no** aparezca.
@@ -5646,18 +5646,18 @@ Tres luces verdes. —Ahora, si alguien toca `aviso` y rompe el caso débil, el 
 - Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) anota en la tablilla.
 - Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) escribe en un espejo de prueba; Gheco señala el caso del medio.
 
-### Micro-misión R05-N07-P3 · Buscar como Lucio
+### Micro-misión R05-N07-P3 · Buscar como Amancio
 
 ```meta
 lugar: El Banco de Ensayos del Borde
-personajes: Vex, Gheco, Onda, Lucio
+personajes: Vex, Gheco, Onda, Amancio
 criatura: goblin
 carta: render y screen | render(<Antena …/>) la dibuja · screen.getByRole('button', { name: 'Enviar' }) la busca como un lector de pantalla
 recompensa: xp 15, monedas 3
 ```
 
 #### Escena
-Ahora hay que probar una **pieza** entera: la tarjeta de cada antena. Onda escribió dos pruebas, y las dos fallan… aunque la tarjeta anda bien. Lucio se acerca a escuchar: —¿Qué buscan?
+Ahora hay que probar una **pieza** entera: la tarjeta de cada antena. Onda escribió dos pruebas, y las dos fallan… aunque la tarjeta anda bien. Amancio se acerca a escuchar: —¿Qué buscan?
 
 #### Gheco sugiere
 `render(<Antena … />)` dibuja la pieza en una página de prueba, y `screen` la recorre para **buscar** cosas, como lo haría una persona:
@@ -5668,7 +5668,7 @@ screen.getByRole('button', { name: 'Enviar' })          // el botón
 screen.getByText('Sin señal')                           // un texto entero
 ```
 
-Buscar por **rol** es buscar como el lector de Lucio (R05-N06): un `<h2>` es un `heading`, un `<button>` es un `button`. `getByText` necesita el texto **entero**: `'Norte'` no encuentra *Antena Norte*.
+Buscar por **rol** es buscar como el lector de Amancio (R05-N06): un `<h2>` es un `heading`, un `<button>` es un `button`. `getByText` necesita el texto **entero**: `'Norte'` no encuentra *Antena Norte*.
 
 Y una prueba también puede estar **mal escrita**: si dice lo contrario de lo que tiene que pasar, falla aunque la pieza ande.
 
@@ -5744,11 +5744,11 @@ describe('Antena', () => {
 ```
 
 #### Al superarla
-Dos luces verdes. Lucio sonríe: —Buscan como yo: por lo que **es** y por lo que **dice**. Si mi lector la encuentra, la prueba también.
+Dos luces verdes. Amancio sonríe: —Buscan como yo: por lo que **es** y por lo que **dice**. Si mi lector la encuentra, la prueba también.
 
 #### Imagen
 - el Banco de Ensayos del Borde (un galpón de vidrio al pie de las antenas, con mesas de prueba, luces verdes y rojas sobre cada mesa y antenas chicas sujetas con pinzas); una tarjeta de antena (*Antena Norte*, 3 barras) bajo una lupa de luz que la recorre.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal escucha con la cabeza inclinada.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal escucha con la cabeza inclinada.
 - Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes), Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco; un goblin de estática esconde un cartel que dice *Norte* a secas.
 
 ### Micro-misión R05-N07-P4 · El clic que no esperó
@@ -5989,16 +5989,16 @@ La espía anota: *llamada con «Hola, Puerto»*. Y no salió nada de verdad haci
 
 ```meta
 lugar: El Banco de Ensayos del Borde
-personajes: Vex, Gheco, Onda, Lucio
+personajes: Vex, Gheco, Onda, Amancio
 carta: Las pruebas cuidan a todos | probar por rol y por etiqueta · si la prueba no encuentra algo, el lector de pantalla tampoco · queryBy… para lo que no tiene que estar
 recompensa: xp 20, oro 15
 ```
 
 #### Escena
-Alguien tocó la cabina del Correo y se perdieron dos arreglos de Lucio. Nadie lo notó… salvo las pruebas, que Onda escribió para que no vuelva a pasar. Dos salen en rojo.
+Alguien tocó la cabina del Correo y se perdieron dos arreglos de Amancio. Nadie lo notó… salvo las pruebas, que Onda escribió para que no vuelva a pasar. Dos salen en rojo.
 
 #### Gheco sugiere
-Las pruebas buscan **por rol y por etiqueta**, igual que el lector de Lucio. Por eso, cuando un arreglo de accesibilidad se pierde, una prueba falla: si la prueba no encuentra el `status` o el botón *Cerrar*, el lector tampoco.
+Las pruebas buscan **por rol y por etiqueta**, igual que el lector de Amancio. Por eso, cuando un arreglo de accesibilidad se pierde, una prueba falla: si la prueba no encuentra el `status` o el botón *Cerrar*, el lector tampoco.
 
 Y para revisar que algo **no** esté, se usa `queryBy…`: devuelve `null` en lugar de fallar.
 
@@ -6155,13 +6155,13 @@ describe('Cabina', () => {
 ```
 
 #### Al superarla
-Todo el Banco se pone verde. Lucio pasa la mano por la mesa, como si pudiera sentir las luces. —Ahora, si alguien vuelve a apagar mi cabina —dice—, el Banco se va a quejar antes que yo.
+Todo el Banco se pone verde. Amancio pasa la mano por la mesa, como si pudiera sentir las luces. —Ahora, si alguien vuelve a apagar mi cabina —dice—, el Banco se va a quejar antes que yo.
 
 Onda se pone los auriculares: arriba, el enjambre de drones zumba más fuerte. —Probamos todo acá abajo —dice—. Ahora hay que **subirlo**.
 
 #### Imagen
 - el Banco de Ensayos del Borde (un galpón de vidrio al pie de las antenas, con mesas de prueba, luces verdes y rojas sobre cada mesa y antenas chicas sujetas con pinzas) entero con todas las luces verdes; la cabina del Correo sobre la mesa principal.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal con la mano sobre la mesa.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal con la mano sobre la mesa.
 - Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) mira hacia arriba; en el cielo, el enjambre de drones de vidrio.
 - Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco.
 
@@ -6825,13 +6825,13 @@ Los cuatro puestos aparecen en la app publicada, y en la compu de Onda siguen an
 
 ```meta
 lugar: La Gran Antena del Borde
-personajes: Vex, Gheco, Onda, Lucio
+personajes: Vex, Gheco, Onda, Amancio
 carta: DEV y PROD | import.meta.env.DEV es true en tu compu (npm run dev) · al publicar, false · lo de probar, solo mientras probás
 recompensa: xp 15, monedas 4
 ```
 
 #### Escena
-Lucio abre la app publicada, y su lector le lee un renglón rarísimo: *«señal igual tres, modo igual production»*. Es el panel de pruebas de Onda… que se publicó junto con la app.
+Amancio abre la app publicada, y su lector le lee un renglón rarísimo: *«señal igual tres, modo igual production»*. Es el panel de pruebas de Onda… que se publicó junto con la app.
 
 #### Gheco sugiere
 Vite también da `import.meta.env.DEV` (verdadero en tu compu, con `npm run dev`), `import.meta.env.PROD` (verdadero en la versión publicada) y `import.meta.env.MODE` (`'development'` o `'production'`). Lo que solo sirve para probar se muestra solo en desarrollo:
@@ -6915,18 +6915,18 @@ export default function App() {
 ```
 
 #### Al superarla
-El renglón raro desaparece de la app publicada, y en la compu de Onda el panel sigue ahí, para cuando lo necesite. Lucio asiente: —Ahora la antena me dice lo que me importa.
+El renglón raro desaparece de la app publicada, y en la compu de Onda el panel sigue ahí, para cuando lo necesite. Amancio asiente: —Ahora la antena me dice lo que me importa.
 
 #### Imagen
 - la Gran Antena del Borde (una torre de vidrio altísima al borde de la nube, con platos de luz que apuntan a las antenas chicas del horizonte; arriba, una sala de emisión con una consola grande); un panel de pruebas desordenado (números y flechas) que se apaga y queda solo en una pantalla chica de la consola de Onda.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal escucha su lector, tranquilo.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal escucha su lector, tranquilo.
 - Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes), Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ### Micro-misión R05-N08-P6 · El Borde, encendido
 
 ```meta
 lugar: La Gran Antena del Borde
-personajes: Vex, Gheco, Onda, Zus, Lucio
+personajes: Vex, Gheco, Onda, Zus, Amancio
 carta: Lista para publicar | lazy por página · basename de la carpeta · VITE_ para lo que cambia · DEV para lo de probar
 recompensa: xp 20, oro 15
 ```
@@ -7071,13 +7071,13 @@ export default function App() {
 ```
 
 #### Al superarla
-Onda aprieta el botón grande de la consola. La Gran Antena zumba, y cuarenta rayos de luz salen hacia el horizonte: en cada antena chica se enciende la app del Borde, liviana, en su carpeta, hablando con el Puerto. Lucio escucha su lector leer los cuatro puestos, uno por uno.
+Onda aprieta el botón grande de la consola. La Gran Antena zumba, y cuarenta rayos de luz salen hacia el horizonte: en cada antena chica se enciende la app del Borde, liviana, en su carpeta, hablando con el Puerto. Amancio escucha su lector leer los cuatro puestos, uno por uno.
 
 Arriba, el enjambre de drones se detiene en el aire. Por primera vez, no zumba: **escucha**. Y después se lanza hacia la Gran Antena.
 
 #### Imagen
 - la Gran Antena del Borde (una torre de vidrio altísima al borde de la nube, con platos de luz que apuntan a las antenas chicas del horizonte; arriba, una sala de emisión con una consola grande) encendida: cuarenta rayos de luz hacia las antenas del horizonte.
-- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) con la mano en el botón grande; Zus (dron redondo de vidrio y latón, un ojo ámbar) y Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal a su lado.
+- Onda (chica de unos 16 años, auriculares enormes, campera técnica cerrada gris con ribetes verdes) con la mano en el botón grande; Zus (dron redondo de vidrio y latón, un ojo ámbar) y Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal a su lado.
 - Vex (androide de vitral con una luz en el centro del cuerpo y las líneas de neón de los brazos encendidas hasta los hombros, chaqueta obsidiana con ribetes cian) y Gheco miran hacia arriba: el enjambre de drones de vidrio con forma de pájaro se lanza hacia la torre.
 
 ## R05-N09 · Jefe: los Drones Sin Señal
@@ -7098,7 +7098,7 @@ La nube de drones termina de juntarse sobre el Borde y forma una figura enorme: 
 
 —Son los **Drones Sin Señal** —dice Onda, con los auriculares en el cuello—. Se alimentan de las pantallas que no saben esperar. Las que se cuelgan en *Cargando…*, las que se caen enteras por un error, las que muestran lo viejo encima de lo nuevo.
 
-Lucio, desde la cabina, levanta el bastón hacia el ruido. —Y las que no avisan —agrega—. Esas les encantan.
+Amancio, desde la cabina, levanta el bastón hacia el ruido. —Y las que no avisan —agrega—. Esas les encantan.
 
 ### Objetivos
 
@@ -7541,7 +7541,7 @@ Vex cambia de canal y la señal del dron lento se **corta** en el aire. La panta
 
 ```meta
 lugar: El Borde, bajo el enjambre
-personajes: Vex, Gheco, Onda, Lucio, Ohm, los Drones Sin Señal
+personajes: Vex, Gheco, Onda, Amancio, Ohm, los Drones Sin Señal
 carta: Los Drones, vencidos | marco con NavLink y Outlet · el pedido por parámetro con res.ok, AbortController y finally · un límite de error · role="status"
 recompensa: xp 30, oro 20
 item: Antena del Enjambre
@@ -7745,7 +7745,7 @@ export default function Red() {
 ```
 
 #### Al superarla
-El enjambre se tira contra la red con todo lo que le queda… y la red aguanta. El dron que no existe muestra su aviso; el pedido viejo se corta en el aire; el lector de Lucio dice el estado en voz alta. Sin nada de qué alimentarse, los Drones Sin Señal se **desarman**: cientos de drones de vidrio se apagan y caen sobre el Borde como una lluvia mansa de cristales.
+El enjambre se tira contra la red con todo lo que le queda… y la red aguanta. El dron que no existe muestra su aviso; el pedido viejo se corta en el aire; el lector de Amancio dice el estado en voz alta. Sin nada de qué alimentarse, los Drones Sin Señal se **desarman**: cientos de drones de vidrio se apagan y caen sobre el Borde como una lluvia mansa de cristales.
 
 Onda junta uno del suelo, lo limpia con la manga y le gira la antenita. El dron se enciende, con una luz tímida y verde. —No eran malos —dice—. Solo estaban perdidos, sin nadie que los esperara bien.
 
@@ -7758,4 +7758,4 @@ Todos miran hacia arriba. En lo más alto de la ciudad, entre nubes de neón, la
 #### Imagen
 - El Borde de Prismalia bajo una lluvia mansa de drones de vidrio apagados que caen como cristales; uno, en la mano de Onda, se enciende verde.
 - Vex (androide de vitral celeste y violeta, con **todas** las líneas de neón del traje encendidas de pies a cabeza, chaqueta obsidiana con ribetes cian; un hueco oscuro en el pecho, abajo de la luz del Núcleo) mira hacia arriba; Jexa (medusa gigante de luz violeta con borde cian) con los tentáculos alrededor de ella.
-- Onda (auriculares, campera técnica cerrada gris con ribetes verdes), Lucio (anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal, Ohm (robot bajito de latón, un ojo ámbar) y Gheco; al fondo, en lo más alto, la Torre del Vidriero con una ventana encendida.
+- Onda (auriculares, campera técnica cerrada gris con ribetes verdes), Amancio (anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal, Ohm (robot bajito de latón, un ojo ámbar) y Gheco; al fondo, en lo más alto, la Torre del Vidriero con una ventana encendida.

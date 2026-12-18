@@ -7989,7 +7989,7 @@ recompensa: xp 10, monedas 4
 ```
 
 #### Escena
-Por las rendijas del vidrio siguen entrando manchitas rojas. —Treinta años de errores —dice {mentor}—. No se
+Por las rendijas del vidrio siguen entrando manchitas rojas. —Diez años de errores —dice {mentor}—. No se
 terminan de una vez: aparecen de a uno, cada tanto.
 
 #### Gheco sugiere
@@ -15079,7 +15079,7 @@ int main(void)
 
 #### Al superarla
 La barra dorada se achica con cada espadazo, y en el vidrio del Guardián aparecen rayitas de luz. Él retrocede
-un paso, sorprendido: hacía treinta años que nadie le hacía nada.
+un paso, sorprendido: hacía diez años que nadie le hacía nada.
 
 #### Imagen
 - Una estatua de vidrio enorme con rayitas de luz en el cuerpo, retrocediendo un paso, sorprendida.
@@ -17245,7 +17245,7 @@ abierta.
 
 —¿Y quién está del otro lado? —pregunta Kira.
 
-Nadie contesta. La palabra sigue titilando, paciente, como hace treinta años.
+Nadie contesta. La palabra sigue titilando, paciente, como hace diez años.
 
 #### Imagen
 - Una puerta redonda de vitral encendida como una pantalla, con diez gemas en sus huecos y una luz que titila adentro.

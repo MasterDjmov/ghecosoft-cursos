@@ -208,7 +208,7 @@ Son las cinco de [JAVASCRIPT-TYPESCRIPT.md](../JAVASCRIPT-TYPESCRIPT.md) § 11. 
 | **la Polilla de los Formularios** | jefa de S01 | una polilla gris enorme y peluda, con las alas llenas de las letras que se comió. Al final se queda posada en el farolito de Lumina |
 | **el Ratón de la Niebla** | jefe de S03 | un ratón gris, mojado, con gotitas en los bigotes y los ojos blancos como la niebla. Se achica a medida que el Archivo se ordena, y termina en el bolsillo de Nima, con los ojos negros |
 | **la Herrumbre** | jefa de S04 | una mancha roja y viva que se arrastra por las palancas del Gólem y las traba. Se seca y se cae en escamas cuando alguien mira dónde se trabó |
-| **el Gran Pato de Hojalata** | jefe de S05 | un pato de hojalata gigante, gris plateado, con una llave de cuerda en la espalda y cinco abolladuras viejas (el Vidriero lo volteó hace treinta años). Grazna como una trompeta |
+| **el Gran Pato de Hojalata** | jefe de S05 | un pato de hojalata gigante, gris plateado, con una llave de cuerda en la espalda y cinco abolladuras viejas (el Vidriero lo volteó hace diez años). Grazna como una trompeta |
 
 **Destello** aparece en el Puesto de Tiro: Nima lo llama una vez por ronda.
 

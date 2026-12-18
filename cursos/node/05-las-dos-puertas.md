@@ -4582,7 +4582,7 @@ usa: node.jwt, node.bcrypt, node.validar, node.defensas
 
 ### Crónica
 
-Esta vez es **perfecta**. La trenza, la cicatriz, la brújula. Hasta la forma de pararse. Tiene los auriculares en las orejas y una mano sobre la palanca del cable más viejo de la Central, el que nadie toca hace treinta años.
+Esta vez es **perfecta**. La trenza, la cicatriz, la brújula. Hasta la forma de pararse. Tiene los auriculares en las orejas y una mano sobre la palanca del cable más viejo de la Central, el que nadie toca hace trece años.
 
 —Central, buenas noches —dice la otra Nima, con la voz de Nima—. Atiende Nima.
 
@@ -4984,7 +4984,7 @@ item: Pluma de Tinta Verde
 ```
 
 #### Escena
-Le queda una. Suelta la cara de Nima, que cae planeando, y con las dos manos agarra **la palanca**. —Yo solo quería leer la respuesta —dice, y no está mintiendo—. Treinta años esperando una respuesta. ¿A ustedes **no les da curiosidad**?
+Le queda una. Suelta la cara de Nima, que cae planeando, y con las dos manos agarra **la palanca**. —Yo solo quería leer la respuesta —dice, y no está mintiendo—. Trece años esperando una respuesta. ¿A ustedes **no les da curiosidad**?
 
 #### Gheco sugiere
 Fase 4. La palanca no tiene **nada** adelante. Los guardias están hechos e importados, y también las reglas: falta ponerlos, en orden.
@@ -5147,7 +5147,7 @@ Nadie dice nada. Quién se inclina, hasta quedar a su altura.
 
 —**¿Quién sos?** —pregunta. Y por primera vez suena a pregunta de verdad.
 
-El hombre tarda. —**Anselmo** —dice.
+El hombre tarda. —**Evaristo** —dice.
 
 Telma le alcanza una tarjeta en blanco y una lapicera. Verde. —El registro está abierto —dice—. Con su nombre, y con su letra. Eso sí: administrador, **no**.
 

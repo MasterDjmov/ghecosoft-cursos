@@ -332,7 +332,7 @@ NODO = dict(
              eventos='cuadros 10\ntecla Enter\napretar W\ncuadros 1\nsoltar W\n' + '\n'.join(['cuadros 22\ntecla Espacio'] * 8) + '\ncuadros 5', estado='buscar #ffdc00',
              superarla=r'''
              La barra dorada se achica con cada espadazo, y en el vidrio del Guardián aparecen rayitas de luz. Él retrocede
-             un paso, sorprendido: hacía treinta años que nadie le hacía nada.
+             un paso, sorprendido: hacía diez años que nadie le hacía nada.
              ''',
              imagen=['Una estatua de vidrio enorme con rayitas de luz en el cuerpo, retrocediendo un paso, sorprendida.',
                      'Kira da un espadazo de luz hacia arriba, en guardia.',
@@ -415,7 +415,7 @@ NODO = dict(
 
              —¿Y quién está del otro lado? —pregunta Kira.
 
-             Nadie contesta. La palabra sigue titilando, paciente, como hace treinta años.
+             Nadie contesta. La palabra sigue titilando, paciente, como hace diez años.
              ''',
              imagen=['Una puerta redonda de vitral encendida como una pantalla, con diez gemas en sus huecos y una luz que titila adentro.',
                      'Una estatua enorme de vidrio arrodillada, descansando, con un vidrio redondo rojo y violeta que late en el piso.',

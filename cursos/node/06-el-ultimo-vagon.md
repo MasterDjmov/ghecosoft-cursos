@@ -615,14 +615,14 @@ for (const potencia of malos) {
 
 ```meta
 lugar: El cuarto de los maniquíes
-personajes: Nima, Quién, Podés, Anselmo
+personajes: Nima, Quién, Podés, Evaristo
 criatura: ogro
 carta: Probar los guardias | sin pase: 401 · con pase de otro rol: 403 · la cabecera: { headers: { Authorization: `Bearer ${pase}` } }
 recompensa: xp 15, monedas 4
 ```
 
 #### Escena
-Anselmo, con su tarjeta nueva en el pecho, levanta la mano. —Yo podría… intentar entrar —ofrece—. Todas las noches. Digo, para **probar**. —Los porteros se miran. Es la mejor idea que escucharon en años.
+Evaristo, con su tarjeta nueva en el pecho, levanta la mano. —Yo podría… intentar entrar —ofrece—. Todas las noches. Digo, para **probar**. —Los porteros se miran. Es la mejor idea que escucharon en años.
 
 #### Gheco sugiere
 Un guardia que falta no da ningún error: la ruta anda **de más**. Por eso las pruebas más valiosas son las que intentan entrar sin permiso.
@@ -633,10 +633,10 @@ Para mandar un pase con `fetch` se agrega la cabecera:
 await fetch(`${url}/panes`, { headers: { Authorization: `Bearer ${pase}` } });
 ```
 
-El pase de Anselmo se firma ahí mismo, con `jwt.sign`: es un usuario común. La ruta `/tablero` es solo para administradores.
+El pase de Evaristo se firma ahí mismo, con `jwt.sign`: es un usuario común. La ruta `/tablero` es solo para administradores.
 
 #### Desafío
-Corregí los dos números que se esperan: sin pase, y con el pase de Anselmo.
+Corregí los dos números que se esperan: sin pase, y con el pase de Evaristo.
 
 #### Pasos
 1. Tocá **Ejecutar**: las pruebas esperan 200, y no llega. ¿Quién está mal, la API o las pruebas?
@@ -708,7 +708,7 @@ test('sin pase', async () => {
   assert.equal((await entrar()).status, 200);
 });
 
-test('Anselmo, que no es administrador', async () => {
+test('Evaristo, que no es administrador', async () => {
   assert.equal((await entrar(anselmo)).status, 200);
 });
 
@@ -720,7 +720,7 @@ test('Telma, que sí', async () => {
 #### Salida esperada
 ```
 ✔ sin pase
-✔ Anselmo, que no es administrador
+✔ Evaristo, que no es administrador
 ✔ Telma, que sí
 
 ℹ tests 3
@@ -751,7 +751,7 @@ test('sin pase', async () => {
   assert.equal((await entrar()).status, 401);
 });
 
-test('Anselmo, que no es administrador', async () => {
+test('Evaristo, que no es administrador', async () => {
   assert.equal((await entrar(anselmo)).status, 403);
 });
 
@@ -761,10 +761,10 @@ test('Telma, que sí', async () => {
 ```
 
 #### Al superarla
-Anselmo se cuelga un cartelito: **Probador de puertas**. Lo escribió él, con tinta verde. La letra es horrible. Está orgullosísimo.
+Evaristo se cuelga un cartelito: **Probador de puertas**. Lo escribió él, con tinta verde. La letra es horrible. Está orgullosísimo.
 
 #### Imagen
-- Anselmo, con chaleco verde y un cartelito escrito a mano, empuja una puerta; Podés lo frena con un dedo, y los dos sonríen.
+- Evaristo, con chaleco verde y un cartelito escrito a mano, empuja una puerta; Podés lo frena con un dedo, y los dos sonríen.
 - Nima anota en una planilla; Quién sostiene la lámpara.
 
 ## R06-N02 · La valija: lista para salir
@@ -1287,13 +1287,13 @@ app.listen(3000);
 
 ```meta
 lugar: La cabina del telégrafo
-personajes: Nima, Quirque, Anselmo
+personajes: Nima, Quirque, Evaristo
 carta: El registro | res.on('finish', …) corre cuando la respuesta salió · verbo, dirección y código · nunca claves ni pases
 recompensa: xp 15, monedas 4
 ```
 
 #### Escena
-—¿Qué pasó anoche a las dos? —pregunta Quirque. Nadie sabe. Anselmo levanta la mano: él puede **anotar**. Es lo que mejor hace. —Pero solo lo justo —aclara, mirándose los dedos—. Esta vez, solo lo justo.
+—¿Qué pasó anoche a las dos? —pregunta Quirque. Nadie sabe. Evaristo levanta la mano: él puede **anotar**. Es lo que mejor hace. —Pero solo lo justo —aclara, mirándose los dedos—. Esta vez, solo lo justo.
 
 #### Gheco sugiere
 El registro (*log*) es un renglón por pedido. Va en un middleware, arriba de todo, para que los vea a todos.
@@ -1372,11 +1372,11 @@ app.listen(3000);
 ```
 
 #### Al superarla
-Quirque lee la bitácora: renglones parejos, sin una palabra de más. —Señor Anselmo —dice, y se saca la gorra—. Esto es **puntualidad**. —A Anselmo se le moja el papel.
+Quirque lee la bitácora: renglones parejos, sin una palabra de más. —Señor Evaristo —dice, y se saca la gorra—. Esto es **puntualidad**. —A Evaristo se le moja el papel.
 
 #### Imagen
 - Una cabina de telégrafo con una cinta de papel larguísima y prolija.
-- Anselmo escribe con tinta verde; Quirque, con la gorra contra el pecho, lee por encima de su hombro.
+- Evaristo escribe con tinta verde; Quirque, con la gorra contra el pecho, lee por encima de su hombro.
 
 ## R06-N03 · Las otras ciudades: publicar y conectar
 
@@ -2080,11 +2080,11 @@ Sale del túnel despacio, porque es muy largo. Está hecho de cables. Miles, tre
 
 No es malo. No quiere romper nada. Es **todo el mundo, preguntando al mismo tiempo**.
 
-Telma enchufa ocho. Suenan ochenta. Enchufa otros ocho. Suenan ochocientos. Por primera vez en treinta años, se le escapa un cable de la mano.
+Telma enchufa ocho. Suenan ochenta. Enchufa otros ocho. Suenan ochocientos. Por primera vez en trece años, se le escapa un cable de la mano.
 
 Se saca los auriculares. Los limpia con el borde de un brazo. Mira a Nima.
 
-—No doy abasto —dice. Le costó treinta años decir eso.
+—No doy abasto —dice. Le costó trece años decir eso.
 
 Nima se sienta en la silla de la Operadora. Le queda enorme. —Yo tampoco —dice—. Pero vos me enseñaste a armar una que sí.
 
@@ -2435,7 +2435,7 @@ La boca grande recibe un *400* y un mensaje amable. Lo lee. Se achica. Pide cinc
 
 ```meta
 lugar: La silla de la Operadora
-personajes: Nima, Telma, Rulo, Quirque, Perpetua, Anselmo, El Contestador, Gheco
+personajes: Nima, Telma, Rulo, Quirque, Perpetua, Evaristo, El Contestador, Gheco
 criatura: dragon
 carta: De punta a punta | helmet → express.json → rutas públicas → guardias → 404 → errores
 recompensa: xp 30, oro 20
@@ -2443,7 +2443,7 @@ item: Guirnalda del Dragón
 ```
 
 #### Escena
-Queda un solo cable del dragón, grueso como un árbol. Todos están alrededor del tablero: Rulo, Quirque, Perpetua, Anselmo, los porteros, la osa, el goblin de la valija. Nadie dice nada. Nima tiene **todas las piezas** sobre la mesa.
+Queda un solo cable del dragón, grueso como un árbol. Todos están alrededor del tablero: Rulo, Quirque, Perpetua, Evaristo, los porteros, la osa, el goblin de la valija. Nadie dice nada. Nima tiene **todas las piezas** sobre la mesa.
 
 #### Gheco sugiere
 Fase 4. No hay nada nuevo. Las piezas están hechas e importadas, y `index.js` está casi vacío: falta ponerlas **en orden**.
@@ -2681,7 +2681,7 @@ El último cable entra. **Clac.**
 
 Y el dragón se queda quieto, porque ya nadie pregunta si hay alguien. Las mil bocas se cierran, una por una, y lo que queda es una guirnalda de luces, larguísima, que va de ciudad en ciudad.
 
-Telma no dice nada por un rato. Después se levanta. Nadie la había visto de pie. —Voy a subir —dice—. Hace treinta años que quiero un **pan con miel**.
+Telma no dice nada por un rato. Después se levanta. Nadie la había visto de pie. —Voy a subir —dice—. Hace trece años que quiero un **pan con miel**.
 
 Nima se queda sola frente al tablero. Todo encendido. Todo en silencio. No: casi. Hay un cable al costado, el más viejo, que tiembla un poquito. Ella se acomoda los auriculares.
 

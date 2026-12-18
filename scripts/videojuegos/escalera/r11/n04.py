@@ -292,7 +292,7 @@ NODO = dict(
         dict(titulo='Cada vez más',
              carta='Aparecer | cada 7 s: una esquina con SDL_rand(4) · el primer lugar con !vivo: ponerBicho(i, …, 100 + SDL_rand(60))',
              escena=r'''
-             Por las rendijas del vidrio siguen entrando manchitas rojas. —Treinta años de errores —dice {mentor}—. No se
+             Por las rendijas del vidrio siguen entrando manchitas rojas. —Diez años de errores —dice {mentor}—. No se
              terminan de una vez: aparecen de a uno, cada tanto.
              ''',
              gheco=r'''

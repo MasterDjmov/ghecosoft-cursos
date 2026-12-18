@@ -1984,13 +1984,13 @@ Dos salidas verdes al Invernadero, a las 08:20 y a las 10:00. Brizna se acomoda 
 
 ```meta
 lugar: La Estación de los Tranvías de Luz, el tablero
-personajes: Vex, Gheco, Carmela, Lucio
+personajes: Vex, Gheco, Carmela, Amancio
 carta: Un botón por página | Array.from({ length: paginas }) · aria-current="page" en la actual · adentro de un <nav> con nombre
 recompensa: xp 15, monedas 5
 ```
 
 #### Escena
-Lucio quiere ir directo a las salidas de las 10. Con solo *Anterior* y *Siguiente*, tiene que pasar página por página, y su lector no le dice en cuál está.
+Amancio quiere ir directo a las salidas de las 10. Con solo *Anterior* y *Siguiente*, tiene que pasar página por página, y su lector no le dice en cuál está.
 
 #### Gheco sugiere
 Un botón **por página**. Para hacer una lista de números del 1 a `paginas`:
@@ -2239,11 +2239,11 @@ export default function Tablero() {
 ```
 
 #### Al superarla
-El lector de Lucio dice: *«3, botón, página actual»*. Lucio sonríe: —Ahora sé dónde estoy parado. En la Estación, eso es todo.
+El lector de Amancio dice: *«3, botón, página actual»*. Amancio sonríe: —Ahora sé dónde estoy parado. En la Estación, eso es todo.
 
 #### Imagen
 - El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo) con botones numerados de luz; el 3 encendido.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal.
 - Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ### Micro-misión S04-N02-P5 · Mostrando 16 a 18
@@ -4832,14 +4832,14 @@ export default function App() {
 
 ```meta
 lugar: La Estación de los Tranvías de Luz, el tablero
-personajes: Vex, Gheco, Carmela, Lucio, el Tranvía Fantasma
+personajes: Vex, Gheco, Carmela, Amancio, el Tranvía Fantasma
 criatura: ogre
 carta: Truco 4 | el Tranvía Fantasma le borró la voz a la página actual: falta aria-current
 recompensa: xp 15, monedas 5
 ```
 
 #### Escena
-Lucio pasa a la página 3, y su lector no le dice dónde está: el Tranvía Fantasma le borró la voz a los botones de las páginas.
+Amancio pasa a la página 3, y su lector no le dice dónde está: el Tranvía Fantasma le borró la voz a los botones de las páginas.
 
 #### Gheco sugiere
 El botón de la página actual lleva `aria-current="page"` (S04-N02):
@@ -5098,11 +5098,11 @@ export default function App() {
 ```
 
 #### Al superarla
-El lector de Lucio dice: *«3, botón, página actual»*. —Ahí está —dice Lucio—. Ese fantasma no me va a dejar perdido.
+El lector de Amancio dice: *«3, botón, página actual»*. —Ahí está —dice Amancio—. Ese fantasma no me va a dejar perdido.
 
 #### Imagen
 - El tablero de la Estación de los Tranvías de Luz (un andén largo de vidrio con techo de arcos, tranvías de luz de colores —rojo, azul, verde y violeta— y un tablero enorme de salidas colgado del techo), con el botón 3 encendido y una onda de sonido que sale de él.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con su perro guía de cristal.
 - el Tranvía Fantasma (un tranvía hecho de niebla plateada, con ventanas que titilan y un farol frontal que parpadea, que pasa entre los andenes sin hacer ruido y deja el tablero revuelto), casi invisible; un ogro de niebla que se deshace.
 - Carmela (jefa de la Estación, unos 60 años, gorra de jefa con una franja de luz, chaleco cerrado azul noche, un silbato de luz colgado del cuello), Vex (androide de vitral con todas las líneas de neón encendidas, capa larga de neón y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 

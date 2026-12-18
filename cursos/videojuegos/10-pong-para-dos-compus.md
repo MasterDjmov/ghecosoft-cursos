@@ -14660,7 +14660,7 @@ Puntas**. Atado con un hilo, un papel con la letra del Vidriero: «Dejé una pue
 puerto. Si llegás hasta acá, ya sabés tocar el timbre».
 
 {mentor} lo lee dos veces y mira hacia el centro de la ciudad, donde el Castillo del Vidriero tiene una ventana
-encendida desde hace treinta años. —Algo espera del otro lado —dice—. Como un servidor.
+encendida desde hace diez años. —Algo espera del otro lado —dice—. Como un servidor.
 
 #### Imagen
 - Un cable antiguo trenzado de cobre y vidrio con un enchufe en cada punta, dentro de un cajón de madera abierto.

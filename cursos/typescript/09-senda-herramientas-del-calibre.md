@@ -2099,7 +2099,7 @@ obtenerElemento<HTMLFormElement>('form').addEventListener('submit', (e: SubmitEv
 ```
 
 #### Al superarla
-Bruno, de 9 años, se queda con las ganas: el formulario le avisa con amabilidad que todavía no puede. La Urraca, en el techo, deja caer el formulario falso.
+Renzo, de 9 años, se queda con las ganas: el formulario le avisa con amabilidad que todavía no puede. La Urraca, en el techo, deja caer el formulario falso.
 
 #### Imagen
 - El formulario de pergamino en su atril, con un sello de la caja del calibre en una esquina.

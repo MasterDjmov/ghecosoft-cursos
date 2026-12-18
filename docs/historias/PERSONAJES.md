@@ -1613,7 +1613,7 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 
 ### Kira, Forjadora de Mundos
 - **Curso y rol:** Videojuegos, Ciudad Arcadia. La protagonista: la misma Kira de las Forjas (C), mejorada; ya no forja espadas, forja mundos.
-- **Edad y sexo:** 16, mujer.
+- **Edad y sexo:** 18, mujer.
 - **Altura y contextura:** mediana, delgada y ágil.
 - **Rasgos:**
   - **pelo negro corto con un mechón cian**;
@@ -1698,13 +1698,13 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Cómo se la vence:** creando cada textura una sola vez, reusándola y liberándola con `SDL_DestroyTexture` al terminar.
 - **Qué es:** una **niebla de imágenes repetidas** que llena la memoria de a poco, hasta que la máquina se ahoga.
 - **Primera aparición:** Videojuegos, R01-N08.
-- **La Gran Fuga de Texturas** (jefe de R09, la caja de herramientas): todo lo que nadie liberó en Ciudad Arcadia en treinta años, junto. Una **nube violeta enorme con forma de ficha**, con una lengua de humo y ojitos golosos; se disfraza de ficha y crece con cada ficha que se pierde. Golosa, no mala: apta para chicos. Cuando se queda con hambre, se encoge y devuelve el **Destornillador de Cristal** del Vidriero. Imágenes: cuerpo entero `f2c2411220c44c0b98cf8f7ca29350ec` y hoja de 8 ángulos `7b2a1b4f6e084989a3a2ac34f624c258` (proyecto de Stitch de Ciudad Arcadia).
+- **La Gran Fuga de Texturas** (jefe de R09, la caja de herramientas): todo lo que nadie liberó en Ciudad Arcadia en diez años, junto. Una **nube violeta enorme con forma de ficha**, con una lengua de humo y ojitos golosos; se disfraza de ficha y crece con cada ficha que se pierde. Golosa, no mala: apta para chicos. Cuando se queda con hambre, se encoge y devuelve el **Destornillador de Cristal** del Vidriero. Imágenes: cuerpo entero `f2c2411220c44c0b98cf8f7ca29350ec` y hoja de 8 ángulos `7b2a1b4f6e084989a3a2ac34f624c258` (proyecto de Stitch de Ciudad Arcadia).
 
 ### El Campeón Invicto
 - **Rol:** el jefe de R02 de Videojuegos, en el fondo de la Cancha de las Paletas.
 - **Qué error representa:** un juego sin rival ni final de verdad: el saque que se aprende de memoria, la máquina que juega siempre igual y el cartel que no dice quién ganó.
 - **Cómo se lo vence:** con un rival que se apura según el marcador, el saque al azar, la dificultad para elegir y el cartel del final centrado.
-- **Qué es:** una **máquina de juegos enorme y viva, de madera oscura**, con una placa de bronce lisa, dos paletas gastadas, patitas de bronce y una coronita dorada torcida; en la pantalla, dos ojos de píxeles y una sonrisa confiada. El Vidriero le enseñó a jugar sola y nadie le ganó en treinta años. Orgulloso, no malo: apto para chicos.
+- **Qué es:** una **máquina de juegos enorme y viva, de madera oscura**, con una placa de bronce lisa, dos paletas gastadas, patitas de bronce y una coronita dorada torcida; en la pantalla, dos ojos de píxeles y una sonrisa confiada. El Vidriero le enseñó a jugar sola y nadie le ganó en diez años. Orgulloso, no malo: apto para chicos.
 - **Cómo termina:** cuando por fin pierde, dice «LE GANASTE AL CAMPEON», muestra otro pedazo del mapa del Vidriero (un muro de ladrillos de colores) y deja la **Paleta del Campeón**.
 - **Imágenes:** cuerpo entero `91ec10cbb0bb4b55a1bd331740e76815` y hoja de 8 ángulos `13b3706d66f8442cbba0f712285a8171` en el proyecto de Stitch de Ciudad Arcadia.
 - **Primera aparición:** Videojuegos, R02-N07.
@@ -1714,7 +1714,7 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Rol:** el jefe de R03 de Videojuegos: el paredón de ladrillos de vidrio de la plaza del Muro de Ladrillos.
 - **Qué error representa:** un juego que no aprieta ni premia: una pared quieta que espera para siempre, sin sorpresas, sin récord que pasar y con un final escrito a ojo.
 - **Cómo se lo vence:** con un temporizador que hace bajar la pared, cápsulas al azar que agrandan la paleta, un récord que queda entre partidas y el cartel del final centrado.
-- **Qué es:** un **paredón vivo de ladrillos de vidrio** de colores (rosa, naranja, verde, violeta y metal), con dos ojos redondos de vidrio, cejas de ladrillitos, bracitos de ladrillo cruzados y dos pies cuadrados. Gruñe como un abuelo, pero está contento de que alguien juegue en serio después de treinta años. Apto para chicos.
+- **Qué es:** un **paredón vivo de ladrillos de vidrio** de colores (rosa, naranja, verde, violeta y metal), con dos ojos redondos de vidrio, cejas de ladrillitos, bracitos de ladrillo cruzados y dos pies cuadrados. Gruñe como un abuelo, pero está contento de que alguien juegue en serio después de diez años. Apto para chicos.
 - **Cómo termina:** cuando por fin lo vencen, se sienta en el piso de la plaza riéndose, dice «EL MURO SE RINDE», muestra otro pedazo del mapa del Vidriero (un jardín con una serpiente de luz enroscada entre flores) y le da a Kira el **Ladrillo Arcoíris**.
 - **Imágenes:** cuerpo entero `818b2e4d39a341e1b9154b8ec4c2fa8d` y hoja de 8 ángulos `766633aa7c5849dea015f5bbcb740d71` en el proyecto de Stitch de Ciudad Arcadia.
 - **Primera aparición:** Videojuegos, R03-N07.
@@ -1729,16 +1729,16 @@ Historia en [../VIDEOJUEGOS.md](../VIDEOJUEGOS.md) § 2. La ciudad de los videoj
 - **Primera aparición:** Videojuegos, R04-N05.
 
 ### La Torre que no para
-- **Rol:** el jefe de R05 de Videojuegos: la torre que el Vidriero hizo para jugar a apilar, en el borde de Ciudad Arcadia. Hace treinta años que apila sola, sin nadie que la acomode, y no sabe frenar.
+- **Rol:** el jefe de R05 de Videojuegos: la torre que el Vidriero hizo para jugar a apilar, en el borde de Ciudad Arcadia. Hace diez años que apila sola, sin nadie que la acomode, y no sabe frenar.
 - **Qué error representa:** un juego que nunca termina ni se pone difícil de a poco: piezas sin aviso, sin presión y sin un final que diga cómo te fue.
 - **Cómo se la vence:** mostrando la pieza siguiente, aguantando los escombros que empuja desde abajo cada 10 segundos, con la caída que se acelera cada 20 y el cartel final centrado (borrando 10 líneas).
 - **Qué es:** un **gigante bonachón hecho de bloques de colores** (celestes, amarillos, violetas, verdes, rojos, azules y naranjas, como las piezas), con **dos ventanas encendidas por ojos**, siempre medio dormidas, y una **pieza que gira arriba de la cabeza como un sombrero**. Bosteza con ruido de piedras. Apto para chicos: cansado, no malo.
-- **Cómo termina:** cuando alguien borra diez líneas, la máquina dice «LA TORRE SE DETIENE», la Torre se sienta, apoya la cabeza en las nubes y se duerme por primera vez en treinta años; de su sombrero cae la **Pieza Dorada**, y la pantalla muestra otro pedazo del mapa del Vidriero (la Pista de los Biplanos).
+- **Cómo termina:** cuando alguien borra diez líneas, la máquina dice «LA TORRE SE DETIENE», la Torre se sienta, apoya la cabeza en las nubes y se duerme por primera vez en diez años; de su sombrero cae la **Pieza Dorada**, y la pantalla muestra otro pedazo del mapa del Vidriero (la Pista de los Biplanos).
 - **Imágenes:** cuerpo entero `39c6d347d7f840da93ee006187350165` y hoja de 8 ángulos `ad1f52df603e41fe828ba046be423ed8` en el proyecto de Stitch de Ciudad Arcadia.
 - **Primera aparición:** Videojuegos, R05-N06.
 
 ### La Nave Nodriza
-- **Rol:** el jefe de R06 de Videojuegos: el dirigible que lleva los globos de la Pista de los Biplanos. Hace treinta años que los suelta sin que ningún piloto se los reviente.
+- **Rol:** el jefe de R06 de Videojuegos: el dirigible que lleva los globos de la Pista de los Biplanos. Hace diez años que los suelta sin que ningún piloto se los reviente.
 - **Qué error representa:** un juego de naves sin clímax: enemigos que nunca cambian, sin un rival grande, sin una vida que se vea bajar y sin un final que diga cómo te fue.
 - **Cómo se la vence:** aguantando 20 segundos hasta que aparece, sacándole las 20 vidas de su barra con las balas, esquivando sus bombas de agua de los dos costados; el cartel final centrado.
 - **Qué es:** un **dirigible de juguete enorme**, del tamaño de una casa, hecho de **retazos de tela de colores**, con **hélices** que zumban, **dos ojos de buzo redondos** en la proa, una sonrisa de lona y una **canasta llena de globos rojos** colgando abajo, con dos regaderas. Habla con voz de altoparlante. Juguetona, nunca mala: moja, no lastima.
@@ -1905,7 +1905,7 @@ Historia en [react.md](react.md) y [../REACT.md](../REACT.md). Una ciudad de tor
 - **Relaciones:** enciende de verde a un dron perdido después de los Drones Sin Señal.
 - **Primera aparición:** React, R05-N01.
 
-### Lucio
+### Amancio
 - **Curso y rol:** React, Prismalia. Un señor ciego que llega del Puerto y usa lector de pantalla; con él, Vex aprende a encender la ciudad para todos (accesibilidad).
 - **Edad y sexo:** mayor, varón.
 - **Rasgos:** robusto, **cara redonda**, **bigote canoso tupido** (sin barba), **anteojos oscuros redondos** y **bastón blanco** con la punta roja.
@@ -2023,6 +2023,7 @@ Historia en [react.md](react.md) y [../REACT.md](../REACT.md). Una ciudad de tor
 - **Qué error representa:** la sesión mal cuidada: el pase mal presentado, el 403 confundido con el 401, creerle a lo que guarda el navegador.
 - **Cómo se lo vence:** leyendo los pedidos y sus números, y dejando que el sello lo revise el servidor.
 - **Qué es:** **una figura altísima hecha de hojas de papel carbónico azul oscuro**, **sin cara**, con **un sello torcido por sombrero** y los **dedos manchados de tinta**. Pierde hojas con cada truco; al final, del tamaño de un cuaderno, dibuja su primer farol propio. Apto para chicos.
+- **De dónde sale:** es una copia que dibujó el Falsario de la máscara (Node y Express) con su propio papel carbónico. No es él.
 - **Primera aparición:** React, S05-N05.
 
 ## El Archipiélago de los Espejos (React Native)
@@ -2324,7 +2325,7 @@ Historia en [node.md](node.md). La ciudad de abajo de la Feria: miles de cables,
 - **Cómo habla:** en voz baja, muy educado.
 - **Cómo se lo vence:** no dejándole ninguna frase sin terminar: un `?` para cada valor y una lista propia para cada nombre.
 - **Primera aparición:** Node y Express, R03-N02 (su tinta, desde R02-N03).
-- **Quién es de verdad:** **Anselmo**, de unos 60 años, canoso, de manos manchadas de tinta: el copista del Vidriero, que hace treinta años copió el pedido `GET /portal`. Se le cae la última máscara en R05-N07. Desde R06, con guardapolvo gris y **tinta verde**, es el probador de puertas y lleva la bitácora.
+- **Quién es de verdad:** **Evaristo**, de unos 60 años, canoso, de manos manchadas de tinta: el copista del Vidriero, que hace trece años copió el pedido `GET /portal`. Se le cae la última máscara en R05-N07. Desde R06, con guardapolvo gris y **tinta verde**, es el probador de puertas y lleva la bitácora.
 
 ### Nicanora
 - **Rol:** la aduanera de la Central; mentora de R04 (validar).

@@ -5051,7 +5051,7 @@ Bruno y Doña Mirta, los dos en la sur, los dos de noche. —Con razón —dice 
 
 #### Imagen
 - Rulo, detrás del fichero diminuto, espía por un agujerito; del otro lado se ve una calle de la Feria de noche.
-- En la calle, Bruno (12 años, gorra al revés, chaleco rojo) come pan con miel al lado de Doña Mirta.
+- En la calle, Bruno (15 años, gorra al revés, chaleco rojo) come pan con miel al lado de Doña Mirta.
 
 ### Micro-misión R03-N06-P3 · Una fichita nueva
 
@@ -5526,7 +5526,7 @@ app.listen(3000);
 #### Al superarla
 **Tic.** Un hilo menos. Bruno se palpa los brazos, la gorra, la nariz. Está entero. —Sacarte de una calle no es sacarte **de la Feria** —le dice Perpetua.
 
-Telma la escucha. Ella tiene un cable que no corta hace treinta años.
+Telma la escucha. Ella tiene un cable que no corta hace trece años.
 
 #### Imagen
 - Perpetua corta un solo hilo finito con una tijera diminuta.
@@ -7291,7 +7291,7 @@ No se enoja. Hace una reverencia. —Muy bien escrito —reconoce—. De verdad.
 
 Se saca la máscara de papel, la deja doblada sobre un estante y se va. Abajo de la máscara había otra.
 
-Perpetua cuenta las fichas. Están todas. También la sexta, la que faltaba: volvió sola a su cajón. No es un farol. Es un pedido viejo, de hace treinta años, escrito por **el Vidriero**.
+Perpetua cuenta las fichas. Están todas. También la sexta, la que faltaba: volvió sola a su cajón. No es un farol. Es un pedido viejo, de hace trece años, escrito por **el Vidriero**.
 
 Telma la lee. Se la guarda. Por primera vez desde que Nima la conoce, los ocho brazos le quedan quietos.
 

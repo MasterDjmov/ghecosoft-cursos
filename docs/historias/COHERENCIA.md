@@ -13,23 +13,26 @@ Pedido del docente (2026-12-18): tener presentes las contradicciones entre curso
 ## 2. Hechos que usan varios cursos
 | Hecho | Dónde se cuenta |
 |---|---|
-| El Vidriero desapareció hace **treinta años** | JavaScript (R02, R05), Node, Videojuegos (fichas) |
+| El Vidriero desapareció hace **diez años** (en Node, **trece**: es tres años después de la Feria). Decidido por el docente el 2026-12-18 | JavaScript, Videojuegos, Node |
 | El Vidriero fue el **maestro de Tesela** | HTML (`story.portal_piece`), CRONICAS.md, NOVELA-GRAFICA.md |
 | Tesla y Tesela fueron aprendices de Ferrum, juntos; Arcadia también | HTML, C++, Videojuegos |
 | Nima tiene 17 en la Feria y 20 en la Central: pasan **tres años** | PERSONAJES.md |
 | El rayo que despertó a Nova es la flecha de luz de Nima | JavaScript, Ensamblador |
 
-## 3. Choques por resolver (revisión del 2026-12-18)
-| # | Choque | Dónde | Propuesta |
-|---|---|---|---|
-| 1 | Tesela dice «El Vidriero aprendió conmigo», pero fue su maestro | `cursos/react/06-la-torre-del-vidriero.md` | «Yo aprendí con el Vidriero, ¿sabías?» |
-| 2 | El Vidriero se fue hace 30 años, pero Tesla y Tesela, que trabajaron con él, tienen 22; Arcadia, que se quedó cuidando la ciudad, unos 35 | fichas, JavaScript, Node, HTML, TypeScript | a decidir: «hace diez años» en todos lados, o que en Codexia el tiempo corra distinto para los líderes |
-| 3 | Kira tiene 17 en las Forjas y 16 en Videojuegos, que viene después | PERSONAJES.md | 18 en Videojuegos |
-| 4 | Dos **Anselmo**: el farero de React Native (70) y el Falsario de Node (60), cuyo nombre es una revelación | React Native, Node | otro nombre para el de Node, que aparece poco |
-| 5 | Dos **Lucio**: el farolero de la Feria (vuelve en Node) y el señor ciego de Prismalia | JavaScript, Node, React | otro nombre para el de React |
-| 6 | Dos **Falsario**: el de papel carbónico de React y el de la máscara de Node | React S05, Node | contar que el de React es una copia que hizo el de Node |
-| 7 | Bruno tiene 12 en la Feria y sigue en 12 en Node, tres años después | `cursos/node/03-la-base.md` (la descripción de una escena) | 15 en el texto; la imagen se puede dejar |
-| 8 | Datos de ejemplo: Bruno «de 9 años» en TypeScript; Lima con 27 en C++ (tiene 16) | `cursos/typescript/09-…`, `cursos/cpp/01-…` | otro nombre en TypeScript; 16 en C++ (entrada y salida) |
-| 9 | Dos **Chispa**: el mercader de las Forjas y el lince chico de React | C, React R02-N05 | se puede dejar: el lince aparece una sola vez |
+## 3. Choques por resolver
+(ninguno conocido)
 
-**Alcance:** se cruzaron por búsqueda los nombres, las edades, los maestros y el tiempo del Vidriero en los cursos y las fichas. No es una lectura completa de todas las historias, ni se revisaron las imágenes.
+## 4. Choques resueltos (2026-12-18, con el OK del docente)
+| Choque | Cómo quedó |
+|---|---|
+| Tesela decía «El Vidriero aprendió conmigo» (React) | «Yo aprendí con el Vidriero»: fue su maestro |
+| El Vidriero se había ido hace treinta años, pero Tesla y Tesela (22) trabajaron con él | diez años; trece en Node. Ellos tenían unos 12 |
+| Kira tenía 17 en C y 16 en Videojuegos | 18 en Videojuegos |
+| Dos Anselmo | el farero de React Native sigue siendo **Anselmo**; el copista detrás del Falsario de Node es **Evaristo** |
+| Dos Lucio | el farolero de la Feria y de Node sigue siendo **Lucio**; el señor ciego de Prismalia es **Amancio** |
+| Dos Falsario | el de papel carbónico (React) es una copia que dibujó el de la máscara (Node) |
+| Bruno seguía con 12 años en Node, y Tati con 11 | 15 y 14; sus escenas se rehacen con esa edad |
+| Bruno con 9 años en un ejemplo de TypeScript; Lima con 27 en uno de C++ | Renzo; 16 |
+| Dos Chispa | se deja: el lince de React aparece una sola vez |
+
+**Alcance de la revisión:** se cruzaron por búsqueda los nombres, las edades, los maestros y el tiempo del Vidriero en los cursos y las fichas. No es una lectura completa de todas las historias, ni se revisaron las imágenes.

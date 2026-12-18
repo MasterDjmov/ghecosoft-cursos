@@ -502,7 +502,7 @@ return [
                     ['code' => 'cima-de-la-torre', 'name' => 'La Cima de la Torre', 'node' => 'R04-N05', 'level' => 11, 'creatures' => ['troll', 'ogro'], 'x' => 80, 'y' => 15,
                         'text' => 'Varias flechas a la vez, y un troll que cruza las respuestas por diversión.'],
                     ['code' => 'taller-del-vidriero', 'name' => 'El Taller del Vidriero', 'node' => 'R05-N01', 'level' => 12, 'creatures' => ['ogro', 'troll'], 'x' => 61, 'y' => 23,
-                        'text' => 'Treinta años cerrado. Hay lienzos a medio pintar, y sombras que se mueven solas sobre el tablero.'],
+                        'text' => 'Diez años cerrado. Hay lienzos a medio pintar, y sombras que se mueven solas sobre el tablero.'],
                     ['code' => 'chimenea-del-vitral', 'name' => 'La Chimenea del Vitral', 'node' => 'R05-N07', 'level' => 13, 'creatures' => ['dragon', 'ogro'], 'x' => 69, 'y' => 15,
                         'text' => 'Por acá subió el Dragón de los Fuegos Artificiales. Todavía caen chispas de colores.'],
                 ],

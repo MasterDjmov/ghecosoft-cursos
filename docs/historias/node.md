@@ -52,7 +52,7 @@ Viene de «La Central de los Pedidos» del capítulo 31 de FullCursos, con la mi
 | R03-N05 | Los hilos de cobre: la calle se escribe una sola vez |
 | R03-N06 | Doña Mirta, Bruno y Tati: el fichero diminuto que va en el medio |
 | R03-N07 | La pizarra de Perpetua: todo o nada. Nace la calle del Vidriero. Alguien camina entre los estantes |
-| R03-N08 | **El Falsario**: «yo termino frases». Se le cierran cuatro puertas. Se va, y avisa que la próxima vendrá «siendo uno de ustedes» (R05). Vuelve sola la sexta ficha: un pedido del Vidriero de hace treinta años |
+| R03-N08 | **El Falsario**: «yo termino frases». Se le cierran cuatro puertas. Se va, y avisa que la próxima vendrá «siendo uno de ustedes» (R05). Vuelve sola la sexta ficha: un pedido del Vidriero de hace trece años |
 | R04-N01 | **La Aduana**: Nicanora, una osa hormiguera de hocico larguísimo, huele cada paquete antes de que entre |
 | R04-N02 | Las otras puertas: lo que viene en la ruta y en la query también se huele |
 | R04-N03 | Tres pisos: rutas, servicio y datos. Cada uno hace lo suyo |
@@ -63,21 +63,21 @@ Viene de «La Central de los Pedidos» del capítulo 31 de FullCursos, con la mi
 | R05-N04 | **Quién**, el portero de bronce de un ojo abierto (401) |
 | R05-N05 | **Podés**, su hermano, que mira las manos (403) |
 | R05-N06 | Las ventanas abiertas: CORS y el límite de intentos |
-| R05-N07 | **La otra Nima**: el Falsario, con la cara de ella. Debajo de la última máscara está **Anselmo**, el copista del Vidriero, que hace treinta años copió `GET /portal`. Recibe un pase propio, con tinta verde y sin permisos de administrador |
-| R06-N01 | Los maniquíes que llaman todas las noches. Anselmo, probador de puertas |
+| R05-N07 | **La otra Nima**: el Falsario, con la cara de ella. Debajo de la última máscara está **Evaristo**, el copista del Vidriero, que hace trece años copió `GET /portal`. Recibe un pase propio, con tinta verde y sin permisos de administrador |
+| R06-N01 | Los maniquíes que llaman todas las noches. Evaristo, probador de puertas |
 | R06-N02 | La valija: qué se lleva y qué no para salir |
 | R06-N03 | Quirque tiende vías hasta otras ciudades |
 | R06-N04 | **El Dragón de los Mil Pedidos** termina de guirnalda. Telma sube a comer pan con miel y Nima se sienta en la silla |
 | S01 | Senda. **La Esfinge** de la Biblioteca de exámenes: dice la verdad y le cambia una palabra. Telma espera afuera con dos mates |
 
 ## Lo que queda abierto
-- **El portal:** en el registro hay un pedido sin cerrar desde hace treinta años, `GET /portal`. Lo mandó el Vidriero. El cable sigue tibio. Ya sembrado en R03: el dibujo violeta de la puerta (N04), el cable que Telma no corta (N06) y la sexta ficha, que ella lee y se guarda (N08).
+- **El portal:** en el registro hay un pedido sin cerrar desde hace trece años, `GET /portal`. Lo mandó el Vidriero. El cable sigue tibio. Ya sembrado en R03: el dibujo violeta de la puerta (N04), el cable que Telma no corta (N06) y la sexta ficha, que ella lee y se guarda (N08).
 
 ## Cruces
 - **La Feria (JavaScript):** Doña Mirta, Bruno, Tati, Bengala y Lucio son los clientes de arriba; Lucio, Mirta, Bruno y Tati bajan al tren y al archivo. El farol es el recurso que se repite en toda la rama.
 - **React (S05, el Almacén de los Faroles):** es el otro lado del mismo pase de JWT. Se cruza en R05.
 
 ## Pendiente (fase 5)
-- Imágenes: Nima etapa 2 (hoja, 6 aspectos con marco y medallón), Telma, Rulo, el Contestador, Quirque, Perpetua, el Ogro de la Cinta y el Falsario (cuerpo, retrato y hoja de 8 ángulos; Lucio, Doña Mirta, Bruno y Tati ya existen), las 194 escenas de R00 a R06 y la Senda (Nicanora, Doblefondo, Quién, Podés, Anselmo, el Dragón y la Esfinge también necesitan su hoja), el logo, el fusible, el fondo del mundo y el mapa (todo hecho: escenas, logo y fusible el 2026-12-17; fondo, mapa, aspectos e ítems el 2026-12-18).
+- Imágenes: Nima etapa 2 (hoja, 6 aspectos con marco y medallón), Telma, Rulo, el Contestador, Quirque, Perpetua, el Ogro de la Cinta y el Falsario (cuerpo, retrato y hoja de 8 ángulos; Lucio, Doña Mirta, Bruno y Tati ya existen), las 194 escenas de R00 a R06 y la Senda (Nicanora, Doblefondo, Quién, Podés, Evaristo, el Dragón y la Esfinge también necesitan su hoja), el logo, el fusible, el fondo del mundo y el mapa (todo hecho: escenas, logo y fusible el 2026-12-17; fondo, mapa, aspectos e ítems el 2026-12-18).
 - Juego: **hecho (2026-12-18)**: Nima jugable con 6 aspectos, la tienda de Quirque en el vagón comedor, los premios de los jefes, las expediciones por la Central y su mapa (ver NODE-EXPRESS.md § 10). La montura es la de siempre (`config/game.php`, `mounts`).
 - Su temporada en las Crónicas en Inglés.

@@ -664,13 +664,13 @@ La O de Bru rebota en el cartel de Tomi. Bru se ríe: —Bueno, había que proba
 
 ```meta
 lugar: El Arcade de Luz, en Prismalia
-personajes: Vex, Gheco, Lucio, Bru
+personajes: Vex, Gheco, Amancio, Bru
 carta: Casillas que se nombran | aria-label con el número y la ficha · role="status" lee el turno · los botones ya se usan con el teclado
 recompensa: xp 15, monedas 5
 ```
 
 #### Escena
-Lucio pasa por el Arcade y quiere jugar. Su lector de pantalla recorre el tablero y dice: *botón, botón, X, botón…* No sabe qué casilla es cuál.
+Amancio pasa por el Arcade y quiere jugar. Su lector de pantalla recorre el tablero y dice: *botón, botón, X, botón…* No sabe qué casilla es cuál.
 
 #### Gheco sugiere
 Las casillas ya son `<button>` (R05-N06): se llega con Tab y se tocan con Enter. Falta que **digan qué son**. `aria-label` le da a cada una un nombre completo; el número entra por una prop nueva, `numero`:
@@ -798,11 +798,11 @@ export default function Tablero() {
 ```
 
 #### Al superarla
-Ahora el lector dice *Casilla 5: X*, y Lucio juega su O en la esquina, sin mirar. Bru no lo puede creer: —¡Te gané a vos y no ves!
-—Todavía no ganaste —dice Lucio—. ¿Quién dice quién gana?
+Ahora el lector dice *Casilla 5: X*, y Amancio juega su O en la esquina, sin mirar. Bru no lo puede creer: —¡Te gané a vos y no ves!
+—Todavía no ganaste —dice Amancio—. ¿Quién dice quién gana?
 
 #### Imagen
-- Bru (chico de 8, campera amarilla y una linterna de juguete) y Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) juegan en el tablero de carteles; su perro guía de cristal mira.
+- Bru (chico de 8, campera amarilla y una linterna de juguete) y Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) juegan en el tablero de carteles; su perro guía de cristal mira.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ## S01-N02 · Quién gana
@@ -952,14 +952,14 @@ Separar lo que se guarda de lo que se calcula es la idea más útil de React: me
 
 ```meta
 lugar: El Arcade de Luz, en Prismalia
-personajes: Vex, Gheco, Lucio, Bru
+personajes: Vex, Gheco, Amancio, Bru
 criatura: goblin
 carta: Quién gana | ocho líneas: 3 filas, 3 columnas, 2 diagonales · tres iguales y no vacías · se calcula, no se guarda
 recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Lucio junta tres X en diagonal: la 1, la 5 y la 9. El tablero sigue diciendo *Turno de O*, como si nada.
+Amancio junta tres X en diagonal: la 1, la 5 y la 9. El tablero sigue diciendo *Turno de O*, como si nada.
 
 #### Gheco sugiere
 Quién gana **no se guarda**: se **calcula** con las casillas, en cada dibujo (derivar, R03-N05). `calcularGanador` recorre las líneas ganadoras; cada una son tres posiciones del arreglo. Con `const [a, b, c] = …` se sacan las tres (desestructurar, R01). Si las tres tienen la misma ficha (y no están vacías), ganó esa ficha. `for (const [a, b, c] of LINEAS) { … }` es un **bucle**: repite lo de las llaves una vez por cada línea de `LINEAS` (*of* es «de»).
@@ -1116,11 +1116,11 @@ export default function Tablero() {
 ```
 
 #### Al superarla
-*Ganó X*. Lucio levanta el bastón como un trofeo. Bru se agarra la cabeza.
+*Ganó X*. Amancio levanta el bastón como un trofeo. Bru se agarra la cabeza.
 
 #### Imagen
 - Tres X cian en diagonal sobre el tablero de carteles; arriba, el cartel *Ganó X*.
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) levanta el bastón; Bru (chico de 8, campera amarilla y una linterna de juguete) se agarra la cabeza; un goblin de estática que se va.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) levanta el bastón; Bru (chico de 8, campera amarilla y una linterna de juguete) se agarra la cabeza; un goblin de estática que se va.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
 ### Micro-misión S01-N02-P2 · Se terminó
@@ -2770,13 +2770,13 @@ La lista queda limpia: el inicio, la X de Tomi y la O nueva de Bru. —Otro futu
 
 ```meta
 lugar: El Arcade de Luz, en Prismalia
-personajes: Vex, Gheco, Lucio
+personajes: Vex, Gheco, Amancio
 carta: Lo que cambió | findIndex con el tablero anterior · la ficha y la casilla · se calcula, no se guarda
 recompensa: xp 15, monedas 5
 ```
 
 #### Escena
-Lucio recorre la lista con el lector: *Ver la jugada 1, Ver la jugada 2…* No sabe qué pasó en cada una.
+Amancio recorre la lista con el lector: *Ver la jugada 1, Ver la jugada 2…* No sabe qué pasó en cada una.
 
 #### Gheco sugiere
 Cada jugada cambia **una** casilla. Comparando el tablero `n` con el anterior, se encuentra cuál: `findIndex` (R01) da la posición del primero que cumple; acá, el que es distinto del anterior en la misma posición `j`:
@@ -3010,10 +3010,10 @@ export default function Juego() {
 ```
 
 #### Al superarla
-Ahora el lector le cuenta la partida entera: *X en la casilla 1, O en la casilla 5*. Lucio asiente: —Una partida es un cuento. Hay que poder contarla.
+Ahora el lector le cuenta la partida entera: *X en la casilla 1, O en la casilla 5*. Amancio asiente: —Una partida es un cuento. Hay que poder contarla.
 
 #### Imagen
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) escucha con la cabeza inclinada; la lista de jugadas con letras de luz.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) escucha con la cabeza inclinada; la lista de jugadas con letras de luz.
 - Su perro guía de cristal.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 
@@ -4320,13 +4320,13 @@ La partida de Bru aparece donde la dejó: una X en la esquina, una O en el medio
 
 ```meta
 lugar: El Arcade de Luz, en Prismalia
-personajes: Vex, Gheco, Lucio, el Glitch
+personajes: Vex, Gheco, Amancio, el Glitch
 carta: Truco 4 | el Glitch cambió los botones por div · con el teclado no se llega · un botón de verdad
 recompensa: xp 15, monedas 5
 ```
 
 #### Escena
-El cuarto truco: Lucio quiere jugar con el teclado, como siempre. Aprieta Tab… y el foco salta el tablero entero.
+El cuarto truco: Amancio quiere jugar con el teclado, como siempre. Aprieta Tab… y el foco salta el tablero entero.
 
 #### Gheco sugiere
 El Glitch cambió las casillas por `<div>`. Se pueden tocar con el mouse, pero un `<div>` **no** recibe el foco ni responde a Enter (R05-N06). Volvé a un `<button>`, que lo hace solo:
@@ -4592,10 +4592,10 @@ export default function Juego() {
 ```
 
 #### Al superarla
-Lucio recorre el tablero con Tab: *Casilla 1: vacía, Casilla 2: vacía…* y juega. Al Glitch se le apaga medio cuerpo.
+Amancio recorre el tablero con Tab: *Casilla 1: vacía, Casilla 2: vacía…* y juega. Al Glitch se le apaga medio cuerpo.
 
 #### Imagen
-- Lucio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en un teclado de luz; un aro de foco cian recorre las casillas.
+- Amancio (señor mayor, anteojos oscuros, bastón blanco, saco cerrado gris) con la mano en un teclado de luz; un aro de foco cian recorre las casillas.
 - el Glitch (una criatura de píxeles corridos que parpadea, con el contorno duplicado como una imagen mal impresa), a medio apagar.
 - Vex (androide de vitral con todas las líneas de neón encendidas y un hueco oscuro en el pecho, chaqueta obsidiana con ribetes cian) y Gheco.
 

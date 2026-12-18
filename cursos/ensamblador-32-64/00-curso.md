@@ -20,7 +20,7 @@ Seguí a **Nova** fuera del Gólem. En el 8086 aprendiste a mover palancas de a 
 
 Vas a ver lo que pasa de verdad cuando un programa le habla al sistema operativo: cómo se arma un `.exe` y un ejecutable de Linux, cómo se llama a una función de Windows, qué es la pila de una función de C por dentro, cómo trabajan los depuradores, las bibliotecas, las ventanas y los ganchos, y cómo arranca una PC sin sistema.
 
-Todo se hace acá mismo, en el **tablero de Nova**: escribís el programa, lo ejecutás de a una orden y ves los registros de 32 bits, las banderas, la memoria, la pila y la **bitácora del sistema** (cada pedido a Linux o a Windows, con su respuesta). Adentro hay un Linux y un Windows de mentira, así que no hace falta instalar nada. El mismo código corre igual con fasm en tu compu.
+Todo se hace acá mismo, en el **tablero de Nova**: escribís el programa, lo ejecutás de a una orden y ves los registros (de 32 y de 64 bits), las banderas, la memoria, la pila y la **bitácora del sistema** (cada pedido a Linux o a Windows, con su respuesta). Adentro hay un Linux y un Windows de mentira, así que no hace falta instalar nada. El mismo código corre igual con fasm en tu compu.
 
 **Para quién es:** para quien terminó **Ensamblador 8086**. Es un curso para adultos: entra todo el contenido, explicado paso a paso. Las pruebas que se hacen fuera del navegador (la DLL desde otros lenguajes, el pendrive que arranca la PC) van con su guía completa para hacerlas en tu compu.
 

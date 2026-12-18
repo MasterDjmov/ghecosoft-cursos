@@ -29,7 +29,19 @@ dos sistemas. Para el Visor, la carpeta de mentira trae `muestras/` (`runners/x8
 `scripts/asm3264/armar-muestras.mjs`) y el propio ejecutable. Las soluciones del bloque 3 se armaron también con el
 fasm2 real y se corrieron en la PC (las de Windows, con Wine): dan lo mismo. `app:simulate-course`: los 5 alumnos
 terminan los 18 nodos (el simulador no cursa el 8086: para correrlo hay que publicar el curso y sacar el requisito en
-la base local, y reimportar después). Sigue la fase 5: la CPU de 64 bits y R02.
+la base local, y reimportar después).
+**Fase 5 hecha, a probar (2026-12-18):** nuestro fasm arma ELF64 y PE64 (con `proc64`, `win64a`, `fastcall` y `frame`),
+con los mismos bytes que fasm2 en toda la parte 2 del material, y la CPU x86-64 se comparó con el procesador de verdad
+(`probar-cpu64.mjs`, 3000 órdenes al azar) y el codificador con fasm2 (`probar-codificador.mjs`, 3093 órdenes). Las
+fallas son las reales: `syscall` pisa `RCX` y `R11`; Windows rompe los registros que tiene permiso de romper, y una
+llamada con la pila corrida trae al Ogro. El tablero muestra los dieciséis registros con su mitad de 32 bits, `RIP` y
+`RFLAGS`, la pila de a 8 con el aviso de alineación, y el botón **Se terminó la entrada** (Ctrl+D en Linux, Ctrl+Z en
+Windows). R02 · Supernova ([02-supernova.md](../cursos/ensamblador-32-64/02-supernova.md)): 9 nodos y 66
+micro-misiones (N01 el modo largo, N02 Windows y la sombra, N03 las partes de los registros, N04 direcciones y
+estructuras, N05 System V, N06 las macros de 64 bits, N07 unir las dos convenciones, N08 el grimorio de 64 bits y N09
+el jefe, el Ogro de la Pila Desalineada). Todas las soluciones se armaron con el fasm2 real y se corrieron en la PC
+(Windows, con Wine). El curso queda en 27 nodos y 198 micro-misiones, y `app:simulate-course` lo termina con los 5
+alumnos. Sigue la fase 6: las bibliotecas, las ventanas y los ganchos (R03).
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,
@@ -150,7 +162,7 @@ borrar otro disco por error y cómo probarlo antes en QEMU). Se cierra con «Con
 | 2 ✓ | Ensamblador fasm, CPU de 32 bits y Linux de mentira; el tablero nuevo y la herramienta libre *Herramientas → La Forja* | `probar-material.mjs`: los programas de Linux de la parte 1 (70/70, byte a byte); `probar-tablero.mjs` en Chrome |
 | 3 ✓ | El Windows de 32 bits de mentira (consola y MessageBox) | los programas de Windows de la parte 1 (68/68, byte a byte y con su salida) |
 | 4 ✓ | Clase 0 y R01 en `cursos/ensamblador-32-64/` | `probar-curso` + `app:simulate-course` |
-| 5 | La CPU de 64 bits, las dos convenciones con sus fallas reales; R02 | la parte 2 del material |
+| 5 ✓ | La CPU de 64 bits, las dos convenciones con sus fallas reales; R02 | la parte 2 del material (byte a byte), `probar-codificador`, `probar-cpu64`, `probar-curso` + `app:simulate-course` |
 | 6 | Las bibliotecas, las ventanas y los ganchos de mentira (interceptar, inyectar en un proceso propio dentro del emulador, leer un binario); R03 | la parte 3 |
 | 7 | SSE, CPUID y el SDL de mentira; R04 | la parte 4 |
 | 8 | El arranque (modo real con el 8086, modo protegido y modo largo); R05 | la parte 5, cuando esté en FullCursos |

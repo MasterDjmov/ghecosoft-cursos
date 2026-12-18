@@ -50,6 +50,14 @@ preparada es lo que hace C cada vez que llamás a una función».
 | **R04 · Los Poderes de la Estrella** | SIMD (16 cosas a la vez), CPUID, punto flotante y el juego | Nova consulta sus poderes; su primera obra es un juego | la Hidra Vectorial, el Dragón Supernova |
 | **R05 · El Despertar** | sin sistema operativo: el sector de arranque, el modo protegido, el modo largo, UEFI y el pendrive | Nova toca el anillo 0 y enciende una máquina ella sola | el Guardián del Anillo 0, el Dragón del Despertar |
 
+**Lo que ya quedó contado en R02** (para no contradecirlo después):
+
+- El orden en que despiertan los nanobots nuevos: R11 (N01), R8 y R9 (N02), R12 (N03), R13 (N04), R10 (N05),
+  R14 (N06) y R15 (N07, donde los dieciséis giran juntos por primera vez).
+- El Ogro de la Pila Desalineada se anuncia dos veces, con sus ojos amarillos debajo de las mesas torcidas de la
+  taberna (N02-P4 y N08-P8). Al vencerlo, queda **derecho** por primera vez y se va en paz: no vuelve como enemigo.
+- El final de N09 deja a la vista el **libro gigante** que llega volando, la primera biblioteca de R03.
+
 ## El bestiario (con los mensajes reales de fasm)
 
 | Criatura | En ensamblador de 32/64 |

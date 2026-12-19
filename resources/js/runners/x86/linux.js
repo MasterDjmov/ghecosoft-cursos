@@ -8,13 +8,14 @@ import { Cpu } from './cpu.js';
 import { Cpu64 } from './cpu64.js';
 import { Block, Exit, Native } from './calls.js';
 import { CRuntime } from './libc.js';
+import { readPipe, writePipe } from './processes.js';
 import { loadDynamic } from './dynamic.js';
 
 const STACK_TOP = { 32: 0xc0000000, 64: 0x7ffe00000000 };
 const STACK_PAGES = 256; // 1 MB: más abajo es la falla de segmento por desbordar la pila
 const E = { ENOENT: 2, EBADF: 9, EFAULT: 14, EEXIST: 17, EISDIR: 21, EINVAL: 22, ENOTTY: 25, ENOSYS: 38, ESPIPE: 29 };
 
-export const SIGNAL_NUMBER = { SIGILL: 4, SIGTRAP: 5, SIGABRT: 6, SIGFPE: 8, SIGSEGV: 11 };
+export const SIGNAL_NUMBER = { SIGILL: 4, SIGTRAP: 5, SIGABRT: 6, SIGFPE: 8, SIGSEGV: 11, SIGPIPE: 13 };
 
 /** Lee la cabecera de un ELF; null si no es un ELF que el kernel acepte (con el motivo). */
 export function parseElf(bytes) {
@@ -109,7 +110,9 @@ export class LinuxProcess extends Native(class {}) {
         this.now = opts.now ?? null;
         this.terminal = opts.terminal ?? false;
         this.keyboard = opts.keyboard ?? false;
-        this.fds = new Map([[0, { std: 0 }], [1, { std: 1 }], [2, { std: 2 }]]);
+        this.fds = opts.fds ?? new Map([[0, { std: 0 }], [1, { std: 1 }], [2, { std: 2 }]]);
+        this.pid = 1234;
+        this.paced = opts.paced ?? false; // el tablero: los relojes van con el de la PC
         this.exitCode = null;
         this.fault = null;
         this.name = opts.name ?? 'programa';
@@ -185,7 +188,7 @@ export class LinuxProcess extends Native(class {}) {
      * Ejecuta hasta `limit` órdenes.
      * @returns {'running'|'exit'|'fault'|'input'}
      */
-    run(limit = 100_000) {
+    runSelf(limit = 100_000) {
         if (this.exitCode !== null) return this.fault ? 'fault' : 'exit';
         const cpu = this.cpu;
         cpu.tickLimit = cpu.ticks + limit;
@@ -237,7 +240,8 @@ export class LinuxProcess extends Native(class {}) {
         if (e instanceof Fault) {
             this.fault = e;
             e.bits = this.bits;
-            this.exitCode = 128 + SIGNAL_NUMBER[e.signal];
+            this.signal = SIGNAL_NUMBER[e.signal];
+            this.exitCode = 128 + this.signal;
             return 'fault';
         }
         throw e;
@@ -255,6 +259,7 @@ export class LinuxProcess extends Native(class {}) {
     }
 
     stdoutMode() {
+        if (this.fds.get(1)?.std === undefined) return 'full'; // a una tubería o a un archivo: junta todo
         return this.terminal || this.lines ? 'line' : 'full';
     }
 
@@ -350,7 +355,7 @@ export class LinuxProcess extends Native(class {}) {
             case 12: return this.sysBrk(a[0].p);
             case 16: return this.sysIoctl(a[0].d, a[1].d, a[2].p);
             case 35: return this.note('nanosleep', [hexs(a[0].p), a[1].p ? hexs(a[1].p) : 'NULL'], 0);
-            case 39: return this.note('getpid', [], 1234);
+            case 39: return this.note('getpid', [], this.pid);
             case 60: case 231: this.note(nr === 60 ? 'exit' : 'exit_group', [s(a[0].d)], null); throw new Exit(a[0].d);
             case 85: return this.sysOpen(a[0].p, 0x241);
             case 201: {
@@ -365,7 +370,7 @@ export class LinuxProcess extends Native(class {}) {
     }
 
     note(name, args, ret) {
-        if (this.log.length < 5000) this.log.push({ name, args, ret, at: this.cpu.start });
+        if (this.log.length < 5000) this.log.push({ name, args, ret, at: this.cpu.start, ...(this.ppid ? { pid: this.pid } : {}) });
         return ret;
     }
 
@@ -386,7 +391,7 @@ export class LinuxProcess extends Native(class {}) {
                 return this.note('time', [a[0] ? hexs(a[0]) : 'NULL'], t);
             }
             case 19: return this.sysSeek(a[0], s(a[1]), a[2]);
-            case 20: return this.note('getpid', [], 1234);
+            case 20: return this.note('getpid', [], this.pid);
             case 45: return this.sysBrk(a[0]);
             case 54: return this.sysIoctl(a[0], a[1], a[2]);
             case 162: return this.note('nanosleep', [hexs(a[0]), a[1] ? hexs(a[1]) : 'NULL'], 0);
@@ -412,6 +417,7 @@ export class LinuxProcess extends Native(class {}) {
             this.inPos += data.length;
             return data;
         }
+        if (f.pipe && f.read) return readPipe(this, f, count);
         if (!f.file || !f.read) return -E.EBADF;
         const bytes = this.folder.get(f.path) ?? new Uint8Array();
         const data = bytes.subarray(f.pos, f.pos + count);
@@ -439,6 +445,10 @@ export class LinuxProcess extends Native(class {}) {
             for (const b of data) this.output.push(b);
             this.chunks.push([f.std, data]);
             return data.length;
+        }
+        if (f.pipe && f.write) {
+            if (writePipe(this, f, data)) return data.length;
+            throw new Fault('SIGPIPE', 'pipe'); // nadie lee: Linux termina el programa
         }
         if (!f.file || !f.write) return -E.EBADF;
         const old = this.folder.get(f.path) ?? new Uint8Array();

@@ -6,6 +6,7 @@ import { PAGE, PERM } from './memory.js';
 import { parseElf, hexs } from './linux.js';
 import { C } from './libc.js';
 import { LINUX } from './linuxlib.js';
+import { XLIB } from './xlib.js';
 import { LIBC, X11 } from './libs.js';
 import { LIBC_DATA } from './linker.js';
 
@@ -95,7 +96,7 @@ export class Loader {
             if (n in LIBC_DATA) return;
             const at = base + CODE + 64 * k;
             m.exports.set(n, at);
-            proc.thunks.set(at, { dll: name, name: n, fn: LINUX[n] ?? C[n] });
+            proc.thunks.set(at, { dll: name, name: n, fn: name === 'libX11.so.6' ? XLIB[n] : (LINUX[n] ?? C[n]) });
         });
         m.find = (n) => m.exports.get(n) ?? 0;
         if (name === 'libc.so.6') {

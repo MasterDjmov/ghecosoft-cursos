@@ -3,8 +3,9 @@
 // por tandas sin trabar la página, avanza de a una orden, salta una rutina entera, espera el teclado y arma lo
 // que se ve: registros, banderas, consola, memoria, pila y la bitácora de llamadas al sistema.
 
-import { build, describeError, missionOf, faultMessage, stateReport, hex, readQword, LIMIT, MAX_OUTPUT, createProcess, loadMessage } from './index.js';
+import { build, deadlockMessage, describeError, frozenMessage, loopMessage, missionOf, faultMessage, stateReport, hex, readQword, LIMIT, MAX_OUTPUT, createProcess, loadMessage } from './index.js';
 import { REG32 } from './cpu.js';
+import { desktopOf } from './desktop.js';
 import { REG64 } from './cpu64.js';
 
 export const REGISTER_ORDER = ['eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', 'ebp', 'esp'];
@@ -63,7 +64,7 @@ export class X86Session {
             return this.error;
         }
         try {
-            this.proc = createProcess(this.program, { stdin: this.stdin, eof: false, terminal: true });
+            this.proc = createProcess(this.program, { stdin: this.stdin, eof: false, terminal: true, paced: true });
         } catch (e) {
             this.error = { line: null, message: loadMessage(e, this.program), raw: '', real: '', creature: 'ogre' };
             return this.error;
@@ -123,6 +124,49 @@ export class X86Session {
     get waiting() {
         if (this.status === 'dialog') return 'dialog';
         return this.status === 'input' ? 'line' : null;
+    }
+
+    // ── Las ventanas (D139, fase 6) ──────────────────────────────────────────────────────────────────────
+
+    get desktop() {
+        return this.proc ? desktopOf(this.proc) : null;
+    }
+
+    /** El reloj del escritorio va con el de la PC. */
+    sync() {
+        const now = performance.now();
+        if (this.desktop && this.realAt !== undefined) this.desktop.advance(now - this.realAt);
+        this.realAt = now;
+    }
+
+    /** El programa duerme en GetMessage (o XNextEvent): hasta que se cumpla el plazo, la persona haga algo o lo paren. */
+    async sleep() {
+        this.sync();
+        const { until, clock } = this.desktop;
+        const ms = until === null ? null : Math.max(0, until - clock);
+        await new Promise((r) => {
+            this.wake = r;
+            if (ms !== null) setTimeout(r, ms);
+        });
+        this.wake = null;
+        this.sync();
+    }
+
+    /** Lo que hace la persona en una ventana del tablero: un clic, una tecla, tocar la X. */
+    act(event) {
+        if (!this.desktop) return;
+        this.desktop.act(event);
+        this.wake?.();
+    }
+
+    /** Las ventanas que se ven, con su hoja. */
+    openWindows() {
+        return (this.desktop?.visible() ?? []).map((w) => ({ id: w.id, title: w.text ?? w.title ?? '', width: w.surface.width, height: w.surface.height, surface: w.surface }));
+    }
+
+    /** Se quedó esperando un mensaje que no puede llegar: no hay ninguna ventana a la vista ni nada pendiente. */
+    frozen() {
+        return this.status === 'window' && this.desktop.until === null && this.desktop.next === null && !this.desktop.visible().length;
     }
 
     /** Windows: tocaron un botón de la MessageBox que estaba esperando. */
@@ -198,7 +242,8 @@ export class X86Session {
 
     /** Una orden. Devuelve 'ok', 'halt' o 'input'. */
     step() {
-        if (this.status === 'exit' || this.status === 'fault') return 'halt';
+        if (this.over) return 'halt';
+        this.sync();
         const before = this.snapshot();
         const entry = this.entryAt(before.eip);
         const writes = new Map();
@@ -233,6 +278,10 @@ export class X86Session {
             this.explain = null;
             return 'input';
         }
+        if (this.status === 'window' && !this.frozen()) {
+            this.explain = null;
+            return 'sleep';
+        }
         this.locate();
         this.describe(entry, before, writes, false, api);
         return this.status === 'running' ? 'ok' : 'halt';
@@ -257,6 +306,7 @@ export class X86Session {
             if (n > LIMIT) return 'loop';
         }
         if (this.status === 'input' || this.status === 'dialog') return 'input';
+        if (this.status === 'window' && !this.frozen()) return 'sleep';
         this.locate();
         this.describe(entry, before, new Map(), true);
         return this.status === 'running' ? 'ok' : 'halt';
@@ -375,16 +425,23 @@ export class X86Session {
     }
 
     async runToEnd(onTick = () => {}) {
-        const limit = LIMIT;
-        if (this.status === 'exit' || this.status === 'fault') return 'halt';
+        if (this.over) return 'halt';
+        let from = this.proc.cpu.ticks; // desde la última vez que se durmió: un juego puede correr horas
         while (!this.stopped) {
             const start = this.proc.cpu.ticks;
+            this.sync();
             this.status = this.proc.run(100_000);
+            if (this.status === 'window' && !this.frozen()) {
+                onTick(true);
+                await this.sleep();
+                from = this.proc.cpu.ticks;
+                continue;
+            }
             if (this.status !== 'running') break;
-            if (this.proc.cpu.ticks > limit || this.proc.output.length > MAX_OUTPUT) return 'loop';
+            if (this.proc.cpu.ticks - from > LIMIT || this.proc.output.length > MAX_OUTPUT) return 'loop';
             onTick();
             await new Promise((r) => setTimeout(r, 0));
-            if (this.proc.cpu.ticks === start) break;
+            if (this.proc.cpu.ticks === start && !this.proc.family) break;
         }
         if (this.stopped) {
             this.stopped = false;
@@ -397,6 +454,7 @@ export class X86Session {
 
     stop() {
         this.stopped = true;
+        this.wake?.();
     }
 
     feed(text) {
@@ -418,7 +476,18 @@ export class X86Session {
         return report ? (out ? `${out.replace(/\n$/, '')}\n${report}` : report) : out;
     }
 
+    /** ¿Terminó? También si quedó trabado para siempre: una ventana sin mensajes o un abrazo mortal. */
+    get over() {
+        return ['exit', 'fault', 'deadlock'].includes(this.status) || (this.status === 'window' && this.frozen());
+    }
+
+    loopMessage() {
+        return loopMessage(this.proc);
+    }
+
     endMessage() {
+        if (this.status === 'window') return frozenMessage(this.proc);
+        if (this.status === 'deadlock') return deadlockMessage(this.proc);
         if (this.status === 'fault') return faultMessage(this.proc.fault);
         return null;
     }
@@ -458,7 +527,7 @@ export class X86Session {
             line: this.currentLine(),
             where: api ? `${this.windows ? api.dll.toUpperCase() : libName(api.dll)} · ${api.name}` : !entry && this.status !== 'exit' ? this.placeName(cpu.eip) : entry && !this.inMain(entry) ? `${entry.file.replace(/^(\.\.\/)+/, '')} · ${this.placeName(cpu.eip)}` : null,
             next: entry?.text ?? null,
-            canStepOver: this.status !== 'exit' && this.status !== 'fault' && this.nextCall() !== null,
+            canStepOver: !this.over && this.nextCall() !== null,
             consoleHtml: this.consoleHtml(),
             memory: this.memory(),
             stack: this.stack(),
@@ -469,7 +538,7 @@ export class X86Session {
             trail: [...this.trail].reverse(),
             exitCode: this.status === 'exit' || this.status === 'fault' ? this.proc.exitCode : null,
             exitHex: this.windows && this.proc.exitCode > 0xffff ? `${hex(this.proc.exitCode)}h` : null,
-            ended: this.status === 'exit' || this.status === 'fault',
+            ended: this.over,
             os: this.windows ? 'windows' : 'linux',
             libraries: this.libraries(),
             dialog: this.proc.dialog ?? null,
@@ -606,7 +675,7 @@ function condIndex(mnem) {
 /** Un renglón de la bitácora, como lo muestra strace: write(1, "Hola\n", 5) = 5 */
 export function logText(l) {
     const ret = l.ret === null ? '?' : l.ret < 0 ? `${l.ret} (${ERRNO[-l.ret] ?? 'error'})` : String(l.ret);
-    return `${l.name}(${l.args.join(', ')}) = ${ret}`;
+    return `${l.pid ? `[hijo ${l.pid}] ` : ''}${l.name}(${l.args.join(', ')}) = ${ret}`;
 }
 
 const ERRNO = { 2: 'ENOENT: no existe', 9: 'EBADF: número de archivo malo', 14: 'EFAULT: dirección mala', 17: 'EEXIST: ya existe', 22: 'EINVAL: valor inválido', 25: 'ENOTTY: no es una terminal', 29: 'ESPIPE', 38: 'ENOSYS: no existe esa llamada' };

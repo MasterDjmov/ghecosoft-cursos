@@ -17,6 +17,8 @@ import { API } from './windows-api.js';
 import { Block, Exit, Native } from './calls.js';
 import { C, CRuntime, format } from './libc.js';
 import { GDI32, MSVCRT } from './libs.js';
+import { finishProcess, newPipe, readPipe, spawn, splitCommand, wait, writePipe } from './processes.js';
+import { GDI32 as UI_GDI32, USER32 } from './user32.js';
 
 const STACK_TOP = { 32: 0x001a0000, 64: 0x00150000 }; // como en Windows: la pila del hilo principal, abajo de todo
 const STACK_PAGES = 256;
@@ -43,7 +45,7 @@ const INVALID = 0xffffffff;
 export const WIN_ERRORS = {
     0: 'ERROR_SUCCESS', 126: 'ERROR_MOD_NOT_FOUND', 127: 'ERROR_PROC_NOT_FOUND', 1114: 'ERROR_DLL_INIT_FAILED', 193: 'ERROR_BAD_EXE_FORMAT', 2: 'ERROR_FILE_NOT_FOUND', 3: 'ERROR_PATH_NOT_FOUND', 5: 'ERROR_ACCESS_DENIED', 6: 'ERROR_INVALID_HANDLE',
     8: 'ERROR_NOT_ENOUGH_MEMORY', 38: 'ERROR_HANDLE_EOF', 80: 'ERROR_FILE_EXISTS', 87: 'ERROR_INVALID_PARAMETER', 183: 'ERROR_ALREADY_EXISTS',
-    998: 'ERROR_NOACCESS',
+    109: 'ERROR_BROKEN_PIPE', 232: 'ERROR_NO_DATA', 998: 'ERROR_NOACCESS', 1400: 'ERROR_INVALID_WINDOW_HANDLE', 1407: 'ERROR_CANNOT_FIND_WND_CLASS', 1410: 'ERROR_CLASS_ALREADY_EXISTS',
 };
 // Cómo termina Windows un programa que falla (el código de salida es la excepción).
 export const NTSTATUS = {
@@ -136,7 +138,9 @@ export class WindowsProcess extends Native(class {}) {
         if (this.keyboard) this.stdin = crlf(this.stdin);
         this.name = opts.name ?? 'main.exe';
         this.args = opts.args ?? [];
-        this.handles = new Map([[3, { std: 0 }], [7, { std: 1 }], [11, { std: 2 }]]);
+        this.handles = opts.handles ?? new Map([[3, { std: 0 }], [7, { std: 1 }], [11, { std: 2 }]]);
+        this.pid = 4242;
+        this.paced = opts.paced ?? false; // el tablero: los relojes van con el de la PC
         this.nextHandle = 0x40;
         this.lastError = 0;
         this.exitCode = null;
@@ -359,6 +363,7 @@ export class WindowsProcess extends Native(class {}) {
     }
 
     stdoutMode() {
+        if (this.handles.get(7)?.std === undefined) return 'full'; // a una tubería: junta todo
         return this.terminal || this.lines ? 'none' : 'full'; // en la consola de Windows, printf muestra enseguida
     }
 
@@ -381,6 +386,7 @@ export class WindowsProcess extends Native(class {}) {
         const f = this.handles.get(h);
         if (!f) return null;
         if (f.std === 0) return this.readStdin(count).filter((b) => b !== 13);
+        if (f.pipe) return f.read ? readPipe(this, f, count).filter((b) => b !== 13) : null;
         if (!f.file || !f.read) return null;
         const data = (this.folder.get(f.path) ?? new Uint8Array()).subarray(f.pos, f.pos + count);
         f.pos += data.length;
@@ -388,7 +394,7 @@ export class WindowsProcess extends Native(class {}) {
     }
 
     ioWrite(h, data) {
-        this.writeHandle(h, data);
+        this.writeHandle(h, this.handles.get(h)?.pipe ? crlf(data) : data); // en modo texto, el fin de línea son dos bytes
     }
 
     ioClose(h) {
@@ -398,6 +404,8 @@ export class WindowsProcess extends Native(class {}) {
     writeHandle(h, data) {
         const f = this.handles.get(h);
         if (f.std === 1 || f.std === 2) return this.writeOut(f.std, data);
+        if (f.pipe) return writePipe(this, f, data);
+        if (f.lost) return true;
         const old = this.folder.get(f.path) ?? new Uint8Array();
         const pos = f.append ? old.length : f.pos;
         const next = new Uint8Array(Math.max(old.length, pos + data.length));
@@ -410,7 +418,7 @@ export class WindowsProcess extends Native(class {}) {
     // ── Ejecutar ─────────────────────────────────────────────────────────────────────────────────────────
 
     /** @returns {'running'|'exit'|'fault'|'input'|'dialog'} */
-    run(limit = 100_000) {
+    runSelf(limit = 100_000) {
         if (this.exitCode !== null) return this.fault ? 'fault' : 'exit';
         const cpu = this.cpu;
         cpu.tickLimit = cpu.ticks + limit;
@@ -495,7 +503,7 @@ export class WindowsProcess extends Native(class {}) {
     // ── Las llamadas a las DLL (cómo se leen los datos y se vuelve: calls.js) ────────────────────────────
 
     note(name, args, ret) {
-        if (this.log.length < 5000) this.log.push({ name, args, ret, at: this.cpu.start, os: 'windows' });
+        if (this.log.length < 5000) this.log.push({ name, args, ret, at: this.cpu.start, os: 'windows', ...(this.ppid ? { pid: this.pid } : {}) });
         return ret;
     }
 
@@ -513,6 +521,12 @@ export class WindowsProcess extends Native(class {}) {
         } catch {
             return hexs(ptr);
         }
+    }
+
+    /** Lo que se puede esperar con WaitForSingleObject: un proceso, su hilo principal o un hilo propio. */
+    waitable(h) {
+        const f = this.handles.get(h);
+        return f?.process ?? f?.thread ?? null;
     }
 
     handleName(h) {
@@ -605,8 +619,8 @@ const FUNCTIONS = {
         if (f.std === 1 || f.std === 2) this.writeOut(f.std, data);
         else if (f.std === 0) return this.fail('WriteFile', args(data), 6);
         else {
-            if (!f.write) return this.fail('WriteFile', args(data), 5);
-            this.writeHandle(h, data);
+            if (!f.write && !f.lost) return this.fail('WriteFile', args(data), 5);
+            if (this.writeHandle(h, data) === false) return this.fail('WriteFile', args(data), 232);
         }
         if (pDone) this.mem.write(pDone, 4, data.length);
         this.note('WriteFile', args(data), 'TRUE');
@@ -622,7 +636,10 @@ const FUNCTIONS = {
         if (!f) return this.fail('ReadFile', args(null), 6);
         let data;
         if (f.std === 0) data = this.readStdin(count);
-        else if (f.file) {
+        else if (f.pipe && f.read) {
+            data = readPipe(this, f, count);
+            if (!data.length && count) return this.fail('ReadFile', args(null), 109); // del otro lado ya no hay nadie
+        } else if (f.file) {
             if (!f.read) return this.fail('ReadFile', args(null), 5);
             const bytes = this.folder.get(f.path) ?? new Uint8Array();
             data = bytes.subarray(f.pos, f.pos + count);
@@ -675,6 +692,81 @@ const FUNCTIONS = {
         this.c?.flushAll(); // al cerrarse, MSVCRT.DLL muestra lo que printf tenía guardado
         throw new Exit(code);
     } },
+    // CreateProcessA(programa, línea, 0, 0, heredar, opciones, entorno, carpeta, &STARTUPINFO, &PROCESS_INFORMATION)
+    CreateProcessA: { n: 10, s: 'ppppddpppp', r: 'i', f([pApp, pLine, , , inherit, , , , pStart, pInfo]) {
+        const w = this.bits / 8;
+        const line = pLine ? this.mem.cstring(pLine) : this.mem.cstring(pApp);
+        const args = [this.str(pApp), JSON.stringify(line), 'NULL', 'NULL', inherit ? 'TRUE' : 'FALSE', '…'];
+        const wanted = pApp ? this.mem.cstring(pApp) : (splitCommand(line)[0] ?? '');
+        const short = /\.[^\\/.]*$/.test(wanted) || pApp ? wanted : `${wanted}.exe`;
+        const path = this.folder.get(short) ? short : [...this.folder.files.keys()].find((f) => f.split('/').pop().toLowerCase() === short.replace(/\\/g, '/').split('/').pop().toLowerCase());
+        const image = path && this.folder.get(path);
+        if (!image) return this.fail('CreateProcessA', args, 2);
+        const pe = parsePe(image);
+        if (pe.error || pe.dll || pe.bits !== this.bits) return this.fail('CreateProcessA', args, 193);
+        // Las manijas: las tres de la consola (o las que diga STARTUPINFO) y, si hereda, las que se dejan heredar.
+        const own = this.handles;
+        const handles = new Map([[3, own.get(3)], [7, own.get(7)], [11, own.get(11)]]);
+        if (inherit) for (const [h, f] of own) if (f.inherit) handles.set(h, f);
+        if (this.mem.read(pStart + (w === 8 ? 60 : 44), 4) & 0x100) {
+            [3, 7, 11].forEach((h, k) => {
+                const f = own.get(Number(this.mem.read(pStart + (w === 8 ? 80 : 56) + w * k, w)));
+                // Si no es heredable, el hijo recibe un número que no le sirve: su salida se pierde.
+                handles.set(h, f && (f.std !== undefined || (inherit && f.inherit)) ? f : { lost: true });
+            });
+        }
+        const child = spawn(this, image, { name: wanted, command: line, handles });
+        if (!child) return this.fail('CreateProcessA', args, 8);
+        const add = (f) => { const h = this.nextHandle; this.nextHandle += 4; own.set(h, f); return h; };
+        this.poke(pInfo, add({ process: child }));
+        this.poke(pInfo + w, add({ thread: child }));
+        this.mem.write(pInfo + 2 * w, 4, child.pid);
+        this.mem.write(pInfo + 2 * w + 4, 4, child.pid + 4);
+        return this.note('CreateProcessA', args, 'TRUE') && 1;
+    } },
+    WaitForSingleObject: { n: 2, s: 'hd', f([h, ms]) {
+        const target = this.waitable(h);
+        const shown = [this.handleName(h), ms === INVALID ? 'INFINITE' : ms];
+        if (!target) return this.fail('WaitForSingleObject', shown, 6, INVALID);
+        if (target.exitCode === null) {
+            const start = (this.waitStart ??= target.cpu.ticks);
+            if (ms !== 0 && (ms === INVALID || target.cpu.ticks - start < ms * 100_000)) wait(this, { kind: 'child', pid: target.pid });
+            this.waitStart = undefined;
+            return this.note('WaitForSingleObject', shown, '258 (WAIT_TIMEOUT)') && 258;
+        }
+        this.waitStart = undefined;
+        this.note('WaitForSingleObject', shown, '0 (WAIT_OBJECT_0)');
+        return 0;
+    } },
+    GetExitCodeProcess: { n: 2, s: 'hp', f([h, p]) {
+        const f = this.handles.get(h);
+        if (!f?.process) return this.fail('GetExitCodeProcess', [this.handleName(h), hexs(p)], 6);
+        const code = f.process.exitCode ?? 259; // STILL_ACTIVE
+        this.mem.write(p, 4, code);
+        return this.note('GetExitCodeProcess', [this.handleName(h), `[${code}]`], 'TRUE') && 1;
+    } },
+    TerminateProcess: { n: 2, s: 'hd', f([h, code]) {
+        const f = h === INVALID ? { process: this } : this.handles.get(h);
+        if (!f?.process) return this.fail('TerminateProcess', [this.handleName(h), code], 6);
+        this.note('TerminateProcess', [this.handleName(h), code], 'TRUE');
+        if (f.process === this) throw new Exit(code);
+        if (f.process.exitCode === null) finishProcess(f.process, code);
+        return 1;
+    } },
+    // CreatePipe(&lectura, &escritura, &SECURITY_ATTRIBUTES, tamaño)
+    CreatePipe: { n: 4, s: 'pppd', f([pRead, pWrite, pSec]) {
+        const inherit = pSec ? this.mem.read(pSec + 2 * (this.bits / 8), 4) !== 0 : false;
+        const out = newPipe().map((end) => { const h = this.nextHandle; this.nextHandle += 4; this.handles.set(h, { ...end, inherit }); return h; });
+        this.poke(pRead, out[0]);
+        this.poke(pWrite, out[1]);
+        return this.note('CreatePipe', [`[${out[0]}]`, `[${out[1]}]`, pSec ? (inherit ? '{ heredable }' : '{ no heredable }') : 'NULL', 0], 'TRUE') && 1;
+    } },
+    SetHandleInformation: { n: 3, s: 'hdd', f([h, mask, flags]) {
+        const f = this.handles.get(h);
+        if (!f) return this.fail('SetHandleInformation', [this.handleName(h), mask, flags], 6);
+        if (mask & 1) f.inherit = !!(flags & 1);
+        return this.note('SetHandleInformation', [this.handleName(h), mask, flags], 'TRUE') && 1;
+    } },
     ExitThread: { n: 1, s: 'd', f([code]) {
         this.note('ExitThread', [code | 0], '(no vuelve)');
         throw new Exit(code);
@@ -695,10 +787,11 @@ const FUNCTIONS = {
         return 0;
     } },
     GetTickCount: { n: 0, leaf: true, f() {
-        const t = Math.floor((this.now ?? Date.now()) - this.boot + this.cpu.ticks / 100_000) >>> 0;
+        const t = Math.floor((this.now ?? Date.now()) - this.boot + this.cpu.ticks / 100_000 + (this.ui && !this.paced ? this.ui.desktop.clock : 0)) >>> 0;
         return this.note('GetTickCount', [], t) && t;
     } },
     Sleep: { n: 1, s: 'd', f([ms]) {
+        this.ui?.desktop.pause(ms);
         this.note('Sleep', [ms], '');
         return 0;
     } },
@@ -760,14 +853,14 @@ const FUNCTIONS = {
     LocalFree: { n: 1, s: 'p', r: 'p', f([p]) { this.note('LocalFree', [hexs(p)], 0); return 0; } },
     GetCommandLineA: { n: 0, r: 'p', leaf: true, f() {
         if (!this.cmdline) {
-            const text = new TextEncoder().encode([this.name, ...this.args].join(' ') + '\0');
+            const text = new TextEncoder().encode((this.command ?? [this.name, ...this.args].join(' ')) + '\0');
             this.cmdline = this.alloc(text.length);
             this.mem.load(this.cmdline, text);
         }
         return this.note('GetCommandLineA', [], hexs(this.cmdline)) && this.cmdline;
     } },
     GetTickCount64: { n: 0, r: 'p', leaf: true, f() { return FUNCTIONS.GetTickCount.f.call(this); } },
-    GetCurrentProcessId: { n: 0, leaf: true, f() { return this.note('GetCurrentProcessId', [], this.pid ?? 4242); } },
+    GetCurrentProcessId: { n: 0, leaf: true, f() { return this.note('GetCurrentProcessId', [], this.pid); } },
     GetLocalTime: { n: 1, f([p]) {
         const d = new Date(this.now ?? Date.now());
         const vals = [d.getFullYear(), d.getMonth() + 1, d.getDay(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()];
@@ -819,7 +912,7 @@ const FUNCTIONS = {
     } },
     CloseHandle: { n: 1, s: 'h', f([h]) {
         if (!this.handles.has(h)) return this.fail('CloseHandle', [hexs(h)], 6);
-        if (this.handles.get(h).file) this.handles.delete(h);
+        if (this.handles.get(h).std === undefined) this.handles.delete(h);
         this.note('CloseHandle', [this.handleName(h)], 'TRUE');
         return 1;
     } },
@@ -856,6 +949,12 @@ const FUNCTIONS = {
         for (let i = 0; i < s.length; i++) this.mem.write8(dst + i, s[i]);
         return this.note('lstrcpyA', [hexs(dst), this.str(src)], hexs(dst)) && dst;
     } },
+    lstrcpynA: { n: 3, s: 'ppi', r: 'p', f([dst, src, max]) {
+        const s = new TextEncoder().encode(this.mem.cstring(src, 1 << 20)).subarray(0, Math.max(0, max - 1));
+        for (let i = 0; i < s.length; i++) this.mem.write8(dst + i, s[i]);
+        if (max > 0) this.mem.write8(dst + s.length, 0);
+        return this.note('lstrcpynA', [hexs(dst), this.str(src), max], hexs(dst)) && dst;
+    } },
     lstrcatA: { n: 2, s: 'pp', r: 'p', f([dst, src]) {
         const start = dst + this.mem.cstring(dst, 1 << 20).length;
         const s = new TextEncoder().encode(this.mem.cstring(src, 1 << 20) + '\0');
@@ -869,7 +968,9 @@ const FUNCTIONS = {
         this.note('lstrcmpA', [this.str(a), this.str(b)], r);
         return r;
     } },
-    // ── USER32 ──
+    // ── USER32 (las ventanas, en user32.js) ──
+    ...USER32,
+    ...UI_GDI32,
     MessageBoxA: { n: 4, s: 'pppd', f([hwnd, pText, pTitle, type]) {
         const text = pText ? this.mem.cstring(pText, 4096) : '';
         const title = pTitle ? this.mem.cstring(pTitle, 256) : 'Error';
@@ -939,7 +1040,7 @@ Object.assign(MS_C, {
     _strupr: letters('_strupr', (c) => (c >= 97 && c <= 122 ? c - 32 : c)),
     _exit: cdecl({ s: 'i', f([code]) { this.note('_exit', [code], '(no vuelve)'); throw new Exit(code); } }),
     _errno: cdecl({ s: '', r: 'p', leaf: true, f() { return this.c.errnoAt; } }),
-    _getpid: cdecl({ s: '', r: 'i', leaf: true, f() { return this.pid ?? 4242; } }),
+    _getpid: cdecl({ s: '', r: 'i', leaf: true, f() { return this.pid; } }),
     _isatty: cdecl({ s: 'i', r: 'i', f() { return this.terminal ? 1 : 0; } }),
     __iob_func: cdecl({ s: '', r: 'p', leaf: true, f() { return this.note('__iob_func', [], hexs(this.c.iob())) && this.c.iob(); } }),
     // __getmainargs(&argc, &argv, &envp, 0, &info): los argumentos, ya separados

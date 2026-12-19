@@ -11,6 +11,8 @@ import { sampleFiles } from './muestras.js';
 import { buildProject } from './project.js';
 import { LinkError } from './linker.js';
 import { objectFor } from './c-objetos.js';
+import { desktopOf } from './desktop.js';
+import { deadlockReason } from './processes.js';
 
 export { assemble, AsmError, LinuxProcess, WindowsProcess, Folder };
 
@@ -197,6 +199,7 @@ export function faultMessage(fault) {
         case 'illegal': return `La CPU no entiende esos bytes como una orden${fault.detail ? ` (${fault.detail})` : ''}. ¿El programa siguió de largo después de su última orden, sin un exit? «Illegal instruction».`;
         case 'misaligned': return `El Ogro de la Pila Desalineada: llamaste a ${fault.detail} con RSP en ${hex(fault.addr + 8)}, que no es múltiplo de 16. Al entrar a una función, RSP está corrido 8 (la vuelta que apiló el call): un push rbp, o sub rsp, 8, la alinea. En la compu a veces anda igual y a veces, «Segmentation fault».`;
         case 'api': return `La función ${fault.detail} existe, pero no está en el Linux de mentira. Probala en la compu, o avisale al profe.`;
+        case 'pipe': return 'El programa escribió en una tubería que ya nadie puede leer: Linux lo termina con la señal SIGPIPE (13).';
         case 'trap': return 'Punto de parada (int3): sin un depurador, Linux corta el programa con «Trace/breakpoint trap».';
     }
     return fault.message;
@@ -224,6 +227,34 @@ function windowsFault(fault, at, long) {
 }
 
 export const hex = (v, digits = 8) => (typeof v === 'bigint' ? BigInt.asUintN(64, v) : v < 0 ? v >>> 0 : v).toString(16).toUpperCase().padStart(digits, '0');
+
+// ── Cuando el programa se queda quieto (D139, fase 6): las ventanas y los procesos ──────────────────────
+
+/** El Gólem Congelado de las Ventanas: el programa espera un mensaje que no va a llegar nunca. */
+export function frozenMessage(proc) {
+    const desktop = desktopOf(proc);
+    const windows = proc.os === 'windows';
+    const loop = windows ? 'GetMessageA' : 'XNextEvent';
+    const open = desktop?.order ?? [];
+    if (!open.length) return `El Gólem Congelado de las Ventanas: ya no queda ninguna ventana y ${loop} sigue esperando, así que el programa no termina nunca. ${windows ? '¿Falta PostQuitMessage cuando llega WM_DESTROY?' : '¿Falta salir del bucle cuando se destruye la ventana?'}`;
+    if (!open.some((w) => w.visible)) return `El Gólem Congelado de las Ventanas: la ventana existe, pero nunca se mostró, y ${loop} espera mensajes que nadie puede mandar. ${windows ? '¿Falta WS_VISIBLE en el estilo, o ShowWindow?' : '¿Falta XMapWindow?'}`;
+    return `El Gólem Congelado de las Ventanas: la persona tocó la X tres veces y la ventana sigue ahí. ${windows ? '¿WM_CLOSE llega a DefWindowProcA o a DestroyWindow?' : '¿El bucle reconoce el ClientMessage con WM_DELETE_WINDOW y sale?'}`;
+}
+
+/** Todos los procesos esperan: a un hijo que no termina o a una tubería que nadie va a cerrar. */
+export function deadlockMessage(proc) {
+    const why = deadlockReason(proc);
+    if (why?.kind === 'pipe' && why.own) return `Abrazo mortal: el programa lee de la tubería y espera que se cierre la punta de escritura, pero una copia de esa punta la tiene abierta él mismo. Cerrá tu copia (${proc.os === 'windows' ? 'CloseHandle' : 'close'}) antes de leer.`;
+    if (why?.kind === 'child') return 'Abrazo mortal: el padre espera que el hijo termine, y el hijo está esperando algo que solo le puede dar el padre (¿lee de una tubería que el padre no cerró?).';
+    return 'Abrazo mortal: todos los procesos se quedaron esperando y ninguno puede despertar a otro.';
+}
+
+/** Dio vueltas hasta el límite: con una ventana abierta, es que no vuelve a pedir mensajes. */
+export function loopMessage(proc) {
+    const open = desktopOf(proc)?.visible().length;
+    if (open) return `El Gólem Congelado de las Ventanas: el programa trabaja sin volver al bucle de mensajes y la ventana «no responde». ¿Hay un bucle largo, o sin salida, adentro de ${proc.os === 'windows' ? 'la WndProc' : 'la respuesta a un evento'}?`;
+    return 'Nova se quedó dando vueltas: el programa no terminó (¿un bucle sin salida?)';
+}
 
 // ── Una corrida entera (para comprobar una micro-misión) ────────────────────────────────────────────────
 
@@ -258,7 +289,9 @@ export function runX86(code, { stdin = '', checks = '', limit = LIMIT, timeout =
     }
     // En Windows los renglones terminan con 13, 10: se compara como en la consola, sin el 13.
     const output = proc.os === 'windows' ? proc.text.replace(/\r\n/g, '\n') : proc.text;
-    if (status === 'running') return { output, error: 'Nova se quedó dando vueltas: el programa no terminó (¿un bucle sin salida?)', timedOut: true, ms: Date.now() - t0 };
+    if (status === 'running') return { output, error: loopMessage(proc), timedOut: true, ms: Date.now() - t0 };
+    if (status === 'window') return { output, error: frozenMessage(proc), ms: Date.now() - t0, creature: 'golem' };
+    if (status === 'deadlock') return { output, error: deadlockMessage(proc), ms: Date.now() - t0 };
     const report = checks ? stateReport(proc, checks, program) : '';
     const full = report ? (output ? `${output.replace(/\n$/, '')}\n${report}` : report) : output;
     if (status === 'fault') return { output: full, error: faultMessage(proc.fault), ms: Date.now() - t0, exitCode: proc.exitCode };
@@ -301,6 +334,9 @@ export function parseStateLine(line) {
     const value = parseValue(m[3].trim());
     if (value === null) return null;
     if (Object.hasOwn(REGS, lower)) return { name: name.toUpperCase(), kind: 'reg', size: REGS[lower].size * 8, target: lower, value };
+    // «punto 120 64 = 1F6FEBh» (fase 6): el color de un punto de la ventana, como quedó al cerrarse.
+    const dot = /^punto\s+(\d+)[\s,]+(\d+)$/.exec(lower);
+    if (dot) return { name: `punto ${Number(dot[1])} ${Number(dot[2])}`, kind: 'dot', size: 24, target: [Number(dot[1]), Number(dot[2])], value };
     if (lower in FLAG_BITS) return { name: name.toUpperCase(), kind: 'flag', size: 1, target: lower, value: value ? 1 : 0 };
     if (lower === 'código' || lower === 'codigo') return { name: 'código', kind: 'exit', size: 0, target: null, value };
     const mem = /^\[\s*(.+?)\s*\]$/.exec(name);
@@ -367,7 +403,11 @@ export function stateReport(proc, checks, program) {
             v = readRegister(cpu, p.target);
             if (v === null) { lines.push(`${p.name} = ?`); continue; }
         } else if (p.kind === 'flag') v = cpu[p.target];
-        else if (p.kind === 'exit') v = proc.exitCode ?? 0;
+        else if (p.kind === 'dot') {
+            const desktop = desktopOf(proc);
+            v = (desktop?.visible().at(-1) ?? desktop?.last)?.surface.get(...p.target) ?? null;
+            if (v === null) { lines.push(`${p.name} = ?`); continue; }
+        } else if (p.kind === 'exit') v = proc.exitCode ?? 0;
         else {
             const m = /^(\w+)\s*(?:\+\s*(\d+))?$/.exec(p.target);
             const base = m ? symbols.get(m[1]) : undefined;

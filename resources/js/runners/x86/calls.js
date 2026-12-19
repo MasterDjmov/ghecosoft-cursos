@@ -49,6 +49,12 @@ export const Native = (Base) => class extends Base {
         this.callbackReturn = null; // a dónde vuelve esa función (cada sistema pone la suya)
     }
 
+    /** Ejecuta hasta `limit` órdenes; si el programa lanzó otros procesos, también a ellos (processes.js). */
+    run(limit = 100_000) {
+        const status = this.runSelf(limit);
+        return this.family ? this.family.turn(this, status) : status;
+    }
+
     get convention() {
         return this.os === 'windows' ? CONVENTIONS.ms64 : CONVENTIONS.sysv;
     }

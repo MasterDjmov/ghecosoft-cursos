@@ -8208,7 +8208,7 @@ En el tablero, la ventana se abre de verdad: la podés tocar y cerrar con la X. 
 | `esperar 500` | espera 500 milisegundos (medio segundo) |
 | `cerrar` | toca la X |
 
-Si no hay nada escrito, la persona mira la ventana y la cierra.
+Si no hay Entrada, la persona **sos vos**: mirá la ventana y cerrala con la X. Recién ahí se comprueba.
 
 ### Código de ejemplo
 
@@ -8362,7 +8362,7 @@ Hacé que la ventana se vea.
 1. Ejecutá y leé qué dice el Gólem.
 2. Buscá `WS_OVERLAPPEDWINDOW` en `CreateWindowExA`.
 3. Agregale `+ WS_VISIBLE`, antes de la coma.
-4. Ejecutá: la persona la ve y la cierra.
+4. Ejecutá: ahí está. Cerrala con la X para que se compruebe.
 
 #### Código inicial
 ```asm
@@ -12728,7 +12728,7 @@ Pintá el rectángulo verde.
 1. `invoke  ___, [hwnd], hoja`, el primero → `BeginPaint`.
 2. `invoke  ___, 0032A046h` → `CreateSolidBrush`.
 3. `invoke  ___, rbx, pasto, rsi` → `FillRect`.
-4. Ejecutá: se comprueba un punto de adentro y uno de afuera.
+4. Ejecutá: se comprueba un punto de adentro y uno de afuera. Cerrá la ventana con la X para que se compruebe.
 
 #### Código inicial
 ```asm
@@ -12925,7 +12925,7 @@ Escribí el amarillo en el orden de Windows.
 1. Ejecutá: sale `00C8FF`, celeste.
 2. Buscá `AMARILLO  = 00FFC800h`.
 3. Dejalo en `0000C8FFh`: azul 00, verde C8, rojo FF.
-4. Ejecutá.
+4. Ejecutá. Cerrá la ventana con la X para que se compruebe.
 
 #### Código inicial
 ```asm
@@ -13124,7 +13124,7 @@ Elegí el pincel amarillo antes de dibujar.
 1. Ejecutá: el círculo está, pero es blanco.
 2. Antes de `Ellipse`, agregá `invoke  SelectObject, rbx, rsi`.
 3. Debajo, `mov     rdi, rax`: el que estaba.
-4. Ejecutá.
+4. Ejecutá. Cerrá la ventana con la X para que se compruebe.
 
 #### Código inicial
 ```asm
@@ -14081,7 +14081,7 @@ Pintá un sol cuadrado de 80 × 60.
 1. El color: `mov     edx, ___` → `00FFC800h`.
 2. El séptimo dato: `push    ___` → `60`.
 3. La limpieza: `add     rsp, ___`, el relleno y el dato → `16`.
-4. Ejecutá.
+4. Ejecutá. Cerrá la ventana con la X para que se compruebe.
 
 #### Código inicial
 ```asm
@@ -14687,7 +14687,7 @@ Dibujá el gráfico de la semana.
 2. `mov     ecx, ___`, el mayor → `40`.
 3. Arriba de la barra: `mov     ecx, 150` y `___     ecx, eax` → `sub`.
 4. El bucle: `cmp     rsi, ___` → `7`.
-5. Ejecutá: se comprueban las barras del lunes, el jueves y el domingo.
+5. Ejecutá: se comprueban las barras del lunes, el jueves y el domingo. Cerrá la ventana con la X para que se compruebe.
 
 #### Código inicial
 ```asm
@@ -17113,7 +17113,7 @@ Decile a Windows cuánto mide el molde.
 1. Ejecutá y leé el error.
 2. Buscá `clase   WNDCLASSEX 0, 0, WndProc`.
 3. Cambiá **el primer** 0 por `sizeof.WNDCLASSEX`.
-4. Ejecutá.
+4. Ejecutá. Cerrá la ventana con la X para que se compruebe.
 
 #### Código inicial
 ```asm

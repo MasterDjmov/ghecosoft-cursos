@@ -364,6 +364,26 @@ buf rb 16
         await js(`(${BOARD}).scrollIntoView({ block: 'start' })`);
         await shot('15-nodo-proyecto');
     }
+    if (process.env.WINDOW_URL) { // un nodo con ventanas (R03-N10): la micro-misión se ve, se cierra y se comprueba
+        await go(process.env.WINDOW_URL);
+        await until(`window.Alpine && ${BOARD}`);
+        const reinos = fs.readFileSync(new URL('../../cursos/ensamblador-32-64/03-red-de-los-reinos.md', import.meta.url), 'utf8');
+        const block = (step, title) => step.split(`#### ${title}\n`)[1].split(/```\w*\n/)[1].split('\n```')[0];
+        const now = (await data('d.code')).trim();
+        const step = reinos.split('### Micro-misión ').slice(1).find((s) => block(s, 'Código inicial').trim() === now);
+        check('la micro-misión con ventana está en el .md', !!step, true);
+        await setCode(block(step, 'Solución'));
+        await sleep(300);
+        await click('x86-run');
+        await sleep(1500);
+        await js(`(${BOARD}).scrollIntoView({ block: 'start' })`);
+        await shot('16-nodo-ventana');
+        await js(`(${BOARD}).querySelector("[data-test=x86-window-close]")?.click()`);
+        await idle();
+        await sleep(1500);
+        console.log(`  ${step.slice(0, 10)}: ${JSON.stringify(await data('d.output'))} · ${await data('d.status')}`);
+        await shot('17-nodo-ventana-cerrada');
+    }
 } catch (error) {
     fails++;
     console.log(`✗ ${error.message}`);

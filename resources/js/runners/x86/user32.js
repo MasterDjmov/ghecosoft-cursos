@@ -474,7 +474,7 @@ export const USER32 = {
             put(names, pText, size);
             put(names + size, pClass, size);
             put(names + 2 * size, ex, 4);
-            if (!(yield* ui.send(win, WM.NCCREATE, 0n, at))) return drop('la WndProc contestó 0 a WM_NCCREATE: la ventana no se crea (¿falta pasarle a DefWindowProcA lo que no atiende?)');
+            if (!(yield* ui.send(win, WM.NCCREATE, 0n, at)) && (ui.refused = true)) return drop('la WndProc contestó 0 a WM_NCCREATE: la ventana no se crea (¿falta pasarle a DefWindowProcA lo que no atiende?)');
             yield* ui.send(win, WM.NCCALCSIZE, 0n, at);
             if (BigInt.asIntN(32, yield* ui.send(win, WM.CREATE, 0n, at)) === -1n) return drop('la WndProc contestó -1 a WM_CREATE: la ventana no se crea');
             if (!ui.windows.has(id)) return 0;
@@ -523,7 +523,14 @@ export const USER32 = {
         }
         return 0n;
     }),
-    GetMessageA: fn('phdd', 'i', function (ui, [at]) {
+    GetMessageA: fn('phdd', 'i', function (ui, [at, only]) {
+        // Pedir solo los de una ventana que ya no está: -1, para siempre (el bucle que solo mira el 0 no termina más).
+        if (only && !ui.desktop.windows.has(Number(only))) {
+            ui.lost = true;
+            this.lastError = 1400;
+            this.note('GetMessageA', [hexs(at), hexs(only)], '-1 (esa ventana ya no existe)');
+            return -1;
+        }
         let m;
         while (!(m = ui.pull())) ui.desktop.sleep(ui.nextTimer());
         ui.last = m;

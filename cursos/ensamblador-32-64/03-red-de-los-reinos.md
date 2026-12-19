@@ -8080,3 +8080,10439 @@ Nova sonríe. Detrás del mostrador, una pared entera parpadea. No es una pared:
 - La sala redonda se abre: miles de etiquetas vuelan como estrellas, unidas por líneas de luz a sus bibliotecas; Supernova en el centro.
 - El Liche, ahora derecho y sereno, sentado tras un mostrador con una campanita y un catálogo luminoso.
 - Una ventana de sistema gigantesca, de marco helado, con un gólem de hielo inmóvil del otro lado; Supernova, chiquita, de espaldas, la mira.
+
+## R03-N08 · La primera ventana: el programa que escucha
+
+```meta
+tipo: tema
+criatura: golem
+padre: R03-N07
+precio: 0
+temas: gui.eventos
+usa: maq.bibliotecas, maq.convenciones, prog.funciones, prog.condicionales
+```
+
+### Crónica
+
+La ventana mide como un edificio. Nova camina a lo largo del vidrio, y del otro lado camina su reflejo.
+
+Detrás, sentado en un trono de escarcha, hay un gólem. Piedra oscura, hielo en las juntas. Tiene una mano levantada, como quien estaba por contestar algo. No parpadea.
+
+—¿Está… apagado? —susurra Gheco.
+
+—Está esperando algo —dice Sinapsis—. Hace mucho.
+
+Por debajo de la ventana, desde el fondo de la Red, viene una fila de luces chiquitas. Llegan hasta el trono, una detrás de otra, y ahí se amontonan. Miles. Nadie las atiende.
+
+Nova apoya la mano en el vidrio. —Para despertarlo, primero tengo que aprender a hacer una de estas.
+
+### Objetivos
+
+Abrir una ventana de verdad en Windows y en Linux, entender la **cola de mensajes** y contestar lo que hace la persona: un
+clic, una tecla, la X para cerrar.
+
+### Antes de empezar
+
+- `invoke`, `frame` y `proc`, de Supernova.
+- Las bibliotecas: hoy se usan `USER32.DLL` (Windows) y `libX11` (Linux).
+- Un *callback*: una función tuya que llama **otro**. Como la que le pasaste a `qsort`.
+
+### Explicación
+
+#### El programa deja de mandar
+Hasta hoy tu programa decidía todo: preguntaba, esperaba la respuesta y seguía. Con una ventana es al revés. La persona puede hacer clic, escribir, achicarla o cerrarla, **cuando quiera**.
+
+El sistema anota cada cosa como un **mensaje** y la deja en una fila: la **cola de mensajes**. Tu programa los saca de a uno:
+```
+  clic   ─┐                        ┌────────────────────┐
+  tecla  ─┼──> [ la cola ] ──────> │ sacar un mensaje   │
+  cerrar ─┘                        │ contestarlo        │
+                                   │ volver a la cola   │
+                                   └────────────────────┘
+```
+Eso es el **bucle de mensajes**. Todo programa con ventanas tiene uno adentro: el bloc de notas, un navegador, un juego. Y mientras no pasa nada, el programa duerme: no gasta nada.
+
+#### En Windows, cuatro pasos
+1. **El molde** (`RegisterClassExA`). Antes de abrir una ventana se registra su *clase*. Lo más importante que dice es **qué función va a contestar los mensajes**. La nuestra se llama `WndProc`.
+2. **La ventana** (`CreateWindowExA`). Título, estilo, posición y tamaño. Devuelve su *manija* (`HWND`): el número con el que la vas a nombrar.
+3. **El bucle.**
+```asm
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; dormir hasta que haya uno
+        test    eax, eax
+        jz      .fin                            ; 0: no hay mas, terminar
+        invoke  TranslateMessage, mensaje       ; de tecla a letra
+        invoke  DispatchMessageA, mensaje       ; mandarlo a WndProc
+        jmp     .bucle
+```
+4. **`WndProc`**, que Windows llama con cada mensaje.
+
+En el estilo, `WS_OVERLAPPEDWINDOW` es «una ventana común: con título, borde y botones». `WS_VISIBLE` es «que se vea».
+
+#### `WndProc`: la que contesta
+Recibe cuatro datos: la ventana (`hwnd`), **qué pasó** (`umsg`) y dos con los detalles (`wparam` y `lparam`). Compara `umsg` con los mensajes que le interesan:
+
+| Mensaje | Cuándo llega | Los detalles |
+|---|---|---|
+| `WM_LBUTTONDOWN` | clic izquierdo | en `lparam`: x (los 16 bits de abajo) e y (los 16 de arriba) |
+| `WM_KEYDOWN` | se apretó una tecla | en `wparam`: su código |
+| `WM_TIMER` | pasó el tiempo que pediste | en `wparam`: qué temporizador |
+| `WM_CLOSE` | tocaron la X | — |
+| `WM_DESTROY` | la ventana se está yendo | — |
+
+Lo que **no** le interesa se lo pasa a **`DefWindowProcA`**, que hace lo de siempre: dibujar el borde, mover la ventana, cerrarla con la X. Si no se lo pasás, nada de eso anda.
+
+Cuando contestó, devuelve 0 (`xor eax, eax`).
+
+#### Cerrar son dos cosas
+Cuando la ventana se destruye, llega `WM_DESTROY`. Pero **el programa sigue vivo**: el bucle está esperando mensajes. Con `PostQuitMessage` le dejás un último aviso en la cola, `WM_QUIT`, y `GetMessageA` devuelve 0.
+
+Sin eso queda un programa sin ventana que nadie ve y no termina nunca.
+
+#### Los datos en registros, otra vez
+Los cuatro datos llegan en `RCX`, `RDX`, `R8` y `R9`, y cualquier `invoke` los pisa. Por eso `WndProc` empieza guardándolos en su lugar de la sombra: `mov [hwnd], rcx`. Desde ahí se usan por su nombre.
+
+Y otra vez la regla: en un `invoke`, tus datos van en `R10`, `R11` o en memoria. Nunca en `RCX`, `RDX`, `R8` ni `R9`.
+
+#### En Linux: el servidor X
+En Linux, las ventanas las dibuja **otro programa**, el **servidor X**. El tuyo se conecta y le pide cosas con la biblioteca `libX11` (se enlaza con `-lX11`):
+1. `XOpenDisplay` se conecta. Lo que devuelve va como primer dato en casi todo.
+2. `XCreateSimpleWindow` crea la ventana. Tiene **9 datos**: seis en registros y tres en la pila.
+3. `XSelectInput` dice **qué eventos** querés (X les dice *eventos* a los mensajes). Lo que no pidas, no llega.
+4. `XMapWindow` la muestra.
+5. `XNextEvent` espera el próximo evento. El primer número dice qué es. No hay `WndProc`: los contestás ahí mismo.
+
+| | Windows | Linux |
+|---|---|---|
+| Qué llega | todo | solo lo que pediste |
+| Esperar | `GetMessageA` | `XNextEvent` |
+| Quién contesta | `WndProc` | el mismo bucle |
+| Un clic | `lparam` | x en `evento + 64`, y en `evento + 68` |
+| La X de la ventana | `WM_CLOSE` | `ClientMessage`, si lo pediste |
+
+#### La X de la ventana, en Linux
+Si no avisás nada, tocar la X **corta la conexión**: el programa muere de golpe, sin poder guardar. Para enterarte, se lo pedís:
+- `XInternAtom` te da el número que representa el texto `WM_DELETE_WINDOW`. A ese número se le dice *átomo*.
+- `XSetWMProtocols` dice: «cuando toquen la X, mandame eso».
+
+Después llega un `ClientMessage` con ese átomo en `evento + 56`.
+
+#### La Entrada es la persona
+En el tablero, la ventana se abre de verdad: la podés tocar y cerrar con la X. Al comprobar una micro-misión, la persona hace lo que dice la **Entrada**, un renglón por cosa:
+
+| Renglón | Qué hace |
+|---|---|
+| `clic 120 40` | un clic en x = 120, y = 40 (desde la esquina de arriba a la izquierda, hacia abajo) |
+| `tecla Esc` | aprieta una tecla |
+| `escribir Nova` | escribe eso |
+| `esperar 500` | espera 500 milisegundos (medio segundo) |
+| `cerrar` | toca la X |
+
+Si no hay nada escrito, la persona mira la ventana y la cierra.
+
+### Código de ejemplo
+
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        movsx   r10d, word [lparam]             ; x: los 16 bits de abajo
+        movsx   r11d, word [lparam + 2]         ; y: los 16 de arriba
+        invoke  printf, f_clic, r10, r11
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  printf, t_adios
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+f_clic  db 'Clic en (%d, %d)', 10, 0
+t_adios db 'La ventana se fue: aviso al bucle.', 10, 0
+t_fin   db 'GetMessageA dio 0: fin.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+### Entrada de ejemplo
+
+```
+clic 120 40
+clic 30 90
+cerrar
+```
+
+### Salida esperada
+
+```
+Clic en (120, 40)
+Clic en (30, 90)
+La ventana se fue: aviso al bucle.
+GetMessageA dio 0: fin.
+```
+
+### ¿Para qué sirve?
+
+El bucle de mensajes está en todos lados, aunque no lo veas. `addEventListener` en una página, el `OnClick` de C#, el `mainloop()` de Python: por debajo, alguien saca mensajes de una cola y llama a tu función. Hoy ese alguien sos vos.
+
+**En tu compu (Windows):** `fasm2 main.asm main.exe` y `main.exe`. Es un programa de consola, así ves los mensajes; para que no abra la consola, cambiá `console` por `GUI` en el primer renglón. **En Linux:** `sudo apt install libx11-dev` una sola vez; después `fasm2 main.asm main.o`, `gcc -no-pie main.o -lX11 -o main` y `./main`. Si tu Linux usa Wayland (el reemplazo nuevo de X), anda igual: trae un traductor.
+
+### Errores habituales
+
+**Gólem: sin `PostQuitMessage`.** La ventana se cierra y el programa queda vivo, escondido, en el Administrador de tareas.
+
+**Gólem: no llamar a `DefWindowProcA`.** La ventana no se mueve, no se dibuja y la X no hace nada.
+
+**Ogro: la ventana invisible.** Falta `WS_VISIBLE` (Windows) o `XMapWindow` (Linux). Existe, pero nadie la ve.
+
+**Troll: usar `RCX` después de un `invoke`.** Ya no es la ventana. Usá `[hwnd]`.
+
+**Ogro: los eventos que no pediste (Linux).** Sin `ButtonPressMask`, los clics no llegan, y nadie te avisa.
+
+### Prueba del sello
+
+- ¿Qué es la cola de mensajes? ¿Por qué el programa no gasta nada mientras nadie lo toca?
+- ¿Quién llama a `WndProc`?
+- ¿Para qué está `DefWindowProcA`?
+- ¿Por qué cerrar la ventana no termina el programa? ¿Qué lo termina?
+- En Linux, ¿qué pasa si no pedís `WM_DELETE_WINDOW`?
+
+### Micro-misión R03-N08-P1 · La ventana que nadie ve
+
+```meta
+lugar: El ventanal helado
+personajes: Supernova, Gheco
+criatura: golem
+carta: WS_VISIBLE | en el estilo de la ventana: que se vea. Sin eso existe, pero escondida
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Nova termina su primera ventana y da un paso atrás para admirarla. No hay nada. —¿Dónde está? —pregunta Gheco. —Acá —dice Nova, tanteando el aire—. Creo.
+
+#### Gheco sugiere
+El estilo dice **cómo es** la ventana. `WS_OVERLAPPEDWINDOW` es «una común, con título, borde y botones». Pero ninguna de esas dice que se muestre.
+
+Los estilos se suman: `WS_OVERLAPPEDWINDOW + WS_VISIBLE`.
+
+**El resto del código, por única vez.** Vas a verlo igual en todas las ventanas:
+- `clase WNDCLASSEX …` es **el molde**: dice cuánto mide (`sizeof` es «el tamaño de»), qué función contesta (`WndProc`), el puntero del mouse (`IDC_ARROW`, la flecha) y de qué programa es (`hInstance`).
+- `CW_USEDEFAULT`: «ubicala donde quieras».
+- `mensaje MSG`: el lugar donde `GetMessageA` deja cada mensaje. `TranslateMessage` convierte teclas en letras y `DispatchMessageA` se lo da a `WndProc`.
+- `WndProc` recibe cuatro datos: `hwnd` (la ventana), `umsg` (qué pasó), `wparam` y `lparam` (los detalles). Los guarda apenas llegan.
+- `WM_DESTROY`: el mensaje que llega cuando la ventana se va.
+
+#### Desafío
+Hacé que la ventana se vea.
+
+#### Pasos
+1. Ejecutá y leé qué dice el Gólem.
+2. Buscá `WS_OVERLAPPEDWINDOW` en `CreateWindowExA`.
+3. Agregale `+ WS_VISIBLE`, antes de la coma.
+4. Ejecutá: la persona la ve y la cierra.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.destruir:
+        invoke  printf, t_adios
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_adios db 'La persona vio la ventana y la cerro.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Salida esperada
+```
+La persona vio la ventana y la cerro.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.destruir:
+        invoke  printf, t_adios
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_adios db 'La persona vio la ventana y la cerro.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Un rectángulo de luz cian se abre en el aire, con su barra de título y su X. Nova pasa la mano por el borde. Del otro lado del ventanal, al gólem se le derrite una gota.
+
+#### Imagen
+- Supernova abre los brazos frente a un marco de ventana luminoso que recién aparece en el aire; atrás, un ventanal gigante helado con un gólem sentado.
+
+### Micro-misión R03-N08-P2 · La fila de luces
+
+```meta
+lugar: El ventanal helado
+personajes: Supernova, Sinapsis
+carta: el bucle | GetMessageA espera uno, DispatchMessageA lo manda a WndProc; 0 es el final
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Una ventana sin bucle es un buzón que nadie abre —dice Sinapsis, y señala la fila de luces—. Las cartas llegan igual.
+
+#### Gheco sugiere
+El bucle son cuatro pasos: **pedir** un mensaje, ver si es el último, **mandarlo** a `WndProc` y volver.
+
+- Pide: `GetMessageA`. Si no hay, duerme ahí.
+- Devuelve 0 cuando se terminó: hay que saltar a `.fin`.
+- Manda: `DispatchMessageA`.
+
+Para ver las luces, `WndProc` contesta un mensaje más: `WM_LBUTTONDOWN`, el clic izquierdo.
+
+#### Desafío
+Completá el bucle de mensajes.
+
+#### Pasos
+1. `invoke  ___, mensaje, 0, 0, 0` → `GetMessageA`.
+2. `jz      ___` → `.fin`.
+3. El último: `invoke  ___, mensaje` → `DispatchMessageA`.
+4. Ejecutá: se ven los dos clics.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  ___, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      ___                             ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  ___, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        invoke  printf, t_clic
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_clic  db 'Una luz atendida.', 10, 0
+t_fin   db 'No quedan mas.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+clic 60 50
+clic 200 80
+cerrar
+```
+
+#### Salida esperada
+```
+Una luz atendida.
+Una luz atendida.
+No quedan mas.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        invoke  printf, t_clic
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_clic  db 'Una luz atendida.', 10, 0
+t_fin   db 'No quedan mas.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Dos lucecitas entran por la ventana de Nova, una atrás de la otra, dan una vuelta contentas y se van. Las miles que esperan al gólem se dan vuelta a mirar.
+
+#### Imagen
+- Una fila de lucecitas entra de a una por una ventana flotante; Supernova las recibe con la mano abierta; atrás, miles de luces amontonadas miran.
+
+### Micro-misión R03-N08-P3 · El programa fantasma
+
+```meta
+lugar: El ventanal helado
+personajes: Supernova, Gheco
+criatura: golem
+carta: PostQuitMessage | la ventana se fue; esto le avisa al bucle que termine
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Gheco toca la X. La ventana se cierra. Nova espera. El programa… sigue ahí. Sin ventana. Escuchando en la oscuridad.
+
+#### Gheco sugiere
+Cerrar la ventana y terminar el programa son **dos cosas**. Cuando se destruye, llega `WM_DESTROY`; ahí el programa tiene que dejarle al bucle el último aviso.
+
+Se hace con `invoke  PostQuitMessage, 0`. El 0 es el código de salida: todo bien.
+
+#### Desafío
+Hacé que el programa termine cuando se va la ventana.
+
+#### Pasos
+1. Ejecutá: el Gólem dice que no queda ninguna ventana.
+2. Buscá la etiqueta `.destruir`.
+3. Debajo de su `printf`, agregá `invoke  PostQuitMessage, 0`.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.destruir:
+        invoke  printf, t_adios
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_adios db 'La ventana se fue.', 10, 0
+t_fin   db 'Y el programa tambien.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+cerrar
+```
+
+#### Salida esperada
+```
+La ventana se fue.
+Y el programa tambien.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.destruir:
+        invoke  printf, t_adios
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_adios db 'La ventana se fue.', 10, 0
+t_fin   db 'Y el programa tambien.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+—Despedirse también es un mensaje —dice Sinapsis. Nova mira al gólem. —Él nunca recibió el suyo.
+
+#### Imagen
+- Una silueta transparente de programa flota en la oscuridad sin ventana; Supernova le entrega una lucecita de despedida.
+
+### Micro-misión R03-N08-P4 · Dónde tocaste
+
+```meta
+lugar: El ventanal helado
+personajes: Supernova, Gheco
+carta: lparam de un clic | x en los 16 bits de abajo, y en los 16 de arriba: dos números en uno
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Gheco aprieta el vidrio con la nariz en tres lugares distintos. Nova quiere saber cuáles.
+
+#### Gheco sugiere
+`lparam` trae **dos** números pegados, de 16 bits cada uno:
+```
+   bits 31..16    bits 15..0
+       y              x
+```
+`word [lparam]` lee los 16 de abajo: la x. La y está **2 bytes más adelante** (16 bits son 2 bytes).
+
+`movsx` lee un número chico y lo agranda cuidando el signo: en un escritorio con dos pantallas, puede ser negativo.
+
+#### Desafío
+Leé la y del clic.
+
+#### Pasos
+1. Buscá `movsx   r11d, word [lparam + ___]`.
+2. Poné `2`.
+3. Ejecutá: las tres marcas de nariz.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        movsx   r10d, word [lparam]             ; x
+        movsx   r11d, word [lparam + ___]        ; y
+        invoke  printf, f_clic, r10, r11
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+f_clic  db 'Marca de nariz en (%d, %d)', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+clic 40 30
+clic 150 75
+clic 300 100
+cerrar
+```
+
+#### Salida esperada
+```
+Marca de nariz en (40, 30)
+Marca de nariz en (150, 75)
+Marca de nariz en (300, 100)
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        movsx   r10d, word [lparam]             ; x
+        movsx   r11d, word [lparam + 2]         ; y
+        invoke  printf, f_clic, r10, r11
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+f_clic  db 'Marca de nariz en (%d, %d)', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Tres marcas redondas en el vidrio, cada una con su número. Gheco las mira orgulloso. —Soy un artista.
+
+#### Imagen
+- Gheco, con la nariz pegada al vidrio de una ventana flotante, deja tres marcas redondas con coordenadas luminosas.
+
+### Micro-misión R03-N08-P5 · Esc es «me voy»
+
+```meta
+lugar: El ventanal helado
+personajes: Supernova, Sinapsis
+carta: WM_KEYDOWN | en wparam, el código de la tecla: las letras, su ASCII en mayúscula; Esc es 27
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Las ventanas buenas se cierran con Esc. Las mejores, también, te escuchan escribir.
+
+#### Gheco sugiere
+`WM_KEYDOWN` trae en `wparam` el **código** de la tecla. Las letras usan su número ASCII en mayúscula (N es 78). Las otras tienen nombre: `VK_ESCAPE`, `VK_RETURN`, `VK_LEFT`.
+
+Para cerrar desde el programa está `DestroyWindow`, con la manija de la ventana. Después llega solo el `WM_DESTROY`, y de ahí en más ya sabés.
+
+#### Desafío
+Hacé que Esc cierre la ventana.
+
+#### Pasos
+1. `cmp     [wparam], ___` → `VK_ESCAPE`.
+2. `invoke  ___, [hwnd]` → `DestroyWindow`.
+3. Ejecutá: tres teclas y afuera. Nadie tocó la X.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_KEYDOWN
+        je      .tecla
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.tecla:
+        cmp     [wparam], ___
+        je      .salir
+        invoke  printf, f_tecla, [wparam], [wparam]
+        xor     eax, eax
+        ret
+.salir:
+        invoke  printf, t_esc
+        invoke  ___, [hwnd]
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+f_tecla db 'Tecla %d: %c', 10, 0
+t_esc   db 'Esc: me voy.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+tecla N
+tecla O
+tecla V
+tecla Esc
+```
+
+#### Salida esperada
+```
+Tecla 78: N
+Tecla 79: O
+Tecla 86: V
+Esc: me voy.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_KEYDOWN
+        je      .tecla
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.tecla:
+        cmp     [wparam], VK_ESCAPE
+        je      .salir
+        invoke  printf, f_tecla, [wparam], [wparam]
+        xor     eax, eax
+        ret
+.salir:
+        invoke  printf, t_esc
+        invoke  DestroyWindow, [hwnd]
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+f_tecla db 'Tecla %d: %c', 10, 0
+t_esc   db 'Esc: me voy.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+N, O, V. Esc. La ventana se pliega como una carta y desaparece. Al gólem se le movió un dedo. Gheco jura que lo vio.
+
+#### Imagen
+- Letras luminosas N, O y V entran en una ventana que se pliega como una carta; detrás del ventanal helado, un dedo de piedra apenas levantado.
+
+### Micro-misión R03-N08-P6 · El título que cuenta
+
+```meta
+lugar: El ventanal helado
+personajes: Supernova, Gheco
+carta: SetWindowTextA | cambia el texto de una ventana; GetWindowTextA lo lee
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Gheco toca la ventana muchas veces seguidas. —¿Cuántas van? —pregunta Nova. —No sé. Que lo diga ella.
+
+#### Gheco sugiere
+El título de una ventana se cambia con `SetWindowTextA`: la manija y el texto nuevo. Para armar el texto con un número adentro está `sprintf`, igual que `printf` pero escribe **en la memoria** (en `nuevo`) y no en la pantalla.
+
+Acá están las dos cosas, pero el contador no se mueve: falta sumarle 1 en cada clic. Y el título hay que mandarlo.
+
+#### Desafío
+Contá los clics en el título.
+
+#### Pasos
+1. En `.clic`, primero: `inc     [clics]`.
+2. `sprintf` ya arma el texto en `nuevo`. Debajo, agregá `invoke  SetWindowTextA, [hwnd], nuevo`.
+3. Ejecutá. Al cerrar, el programa lee su propio título y lo muestra.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        invoke  sprintf, nuevo, f_titulo, [clics]
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  GetWindowTextA, [hwnd], leido, 64
+        invoke  printf, f_final, leido
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+clics    dq 0
+nuevo    rb 64
+leido    rb 64
+f_titulo db 'Nova - %lld clics', 0
+f_final  db 'El titulo dice: %s', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', sprintf, 'sprintf', \
+                exit, 'exit'
+```
+
+#### Entrada
+```
+clic 50 50
+clic 60 50
+clic 70 50
+clic 80 50
+cerrar
+```
+
+#### Salida esperada
+```
+El titulo dice: Nova - 4 clics
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        inc     [clics]
+        invoke  sprintf, nuevo, f_titulo, [clics]
+        invoke  SetWindowTextA, [hwnd], nuevo
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  GetWindowTextA, [hwnd], leido, 64
+        invoke  printf, f_final, leido
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+clics    dq 0
+nuevo    rb 64
+leido    rb 64
+f_titulo db 'Nova - %lld clics', 0
+f_final  db 'El titulo dice: %s', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', sprintf, 'sprintf', \
+                exit, 'exit'
+```
+
+#### Al superarla
+«Nova - 4 clics». —¿Y si toco cinco? —Cinco —dice Nova. —¿Y seis? —Gheco.
+
+#### Imagen
+- Gheco toca muchas veces una ventana flotante cuya barra de título muestra un número que sube; Supernova se ríe.
+
+### Micro-misión R03-N08-P7 · Lo que no pedís no llega
+
+```meta
+lugar: La orilla de Linux del ventanal
+personajes: Supernova, Sinapsis
+carta: XSelectInput | la lista de eventos que querés: lo que no esté, no llega
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Del lado de Linux, la ventana la dibuja otro: el servidor X, un gigante amable con un lápiz. —¿Clics? —dice—. Nadie me pidió clics.
+
+#### Gheco sugiere
+En X, los eventos se **piden** con `XSelectInput`. Cada uno es un bit, y se juntan con `or`:
+- `ExposureMask`: cuando hay que dibujar.
+- `ButtonPressMask`: los clics.
+
+El que falta no da error: simplemente no llega nunca.
+
+**El resto del código, por única vez:**
+- `XOpenDisplay` se conecta con el servidor X; `XDefaultRootWindow` da el escritorio, la «madre» de tu ventana.
+- `XCreateSimpleWindow` la crea, con un fondo blanco (`0FFFFFFh`), y `XMapWindow` la muestra.
+- `XNextEvent` espera un evento y lo deja en `evento`.
+- `XInternAtom` y `ClientMessage` son para la X de la ventana: los ves en la próxima.
+- `XDestroyWindow` y `XCloseDisplay` cierran la ventana y la conexión.
+- `align 8` acomoda lo que sigue en una dirección múltiplo de 8.
+
+#### Desafío
+Pedile los clics al servidor X.
+
+#### Pasos
+1. Ejecutá: la ventana se abre y los clics se pierden.
+2. Buscá `mov     edx, ExposureMask`, antes de `XSelectInput`.
+3. Agregale ` or ButtonPressMask`.
+4. Ejecutá: las coordenadas vienen en `evento + 64` y `evento + 68`.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+
+; los numeros de X11/X.h
+ButtonPress     = 4
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+ButtonPressMask = 1 shl 2
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, ButtonPress
+        je      .clic
+        cmp     eax, ClientMessage
+        jne     .bucle
+        mov     rax, qword [evento + 56]
+        cmp     rax, [cerrar]
+        jne     .bucle
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.clic:
+        lea     rdi, [f_clic]
+        mov     esi, dword [evento + 64]
+        mov     edx, dword [evento + 68]
+        xor     eax, eax
+        call    printf
+        jmp     .bucle
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+f_clic   db 'El gigante avisa: clic en (%d, %d)', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+clic 90 45
+clic 200 110
+cerrar
+```
+
+#### Salida esperada
+```
+El gigante avisa: clic en (90, 45)
+El gigante avisa: clic en (200, 110)
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+
+; los numeros de X11/X.h
+ButtonPress     = 4
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+ButtonPressMask = 1 shl 2
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask or ButtonPressMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, ButtonPress
+        je      .clic
+        cmp     eax, ClientMessage
+        jne     .bucle
+        mov     rax, qword [evento + 56]
+        cmp     rax, [cerrar]
+        jne     .bucle
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.clic:
+        lea     rdi, [f_clic]
+        mov     esi, dword [evento + 64]
+        mov     edx, dword [evento + 68]
+        xor     eax, eax
+        call    printf
+        jmp     .bucle
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+f_clic   db 'El gigante avisa: clic en (%d, %d)', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—¡Haberlo dicho antes! —El gigante del lápiz anota «clics» en su libreta. A partir de ahora, avisa.
+
+#### Imagen
+- Un gigante amable de luz con un lápiz enorme dibuja el marco de una ventana y anota en una libreta; Supernova le habla desde abajo.
+
+### Micro-misión R03-N08-P8 · La X sin portazo
+
+```meta
+lugar: La orilla de Linux del ventanal
+personajes: Supernova, Sinapsis
+carta: ClientMessage | la X de la ventana avisa con el átomo WM_DELETE_WINDOW, y el programa decide
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Del lado de Linux, tocar la X es un portazo: se corta todo, y lo que estaba sin guardar se pierde.
+
+#### Gheco sugiere
+Se arregla en dos partes. La primera ya está: `XSetWMProtocols` le pide al servidor que avise.
+
+La segunda es **reconocer** el aviso. Llega un evento `ClientMessage`, y en `evento + 56` trae el átomo: hay que compararlo con el que guardaste en `cerrar`. Si es ese, guardar y salir.
+
+#### Desafío
+Reconocé el pedido de cerrar.
+
+#### Pasos
+1. `cmp     eax, ___` → `ClientMessage`.
+2. `mov     rax, qword [evento + ___]` → `56`.
+3. `cmp     rax, ___` → `[cerrar]`.
+4. Ejecutá: guarda y se despide.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+
+; los numeros de X11/X.h
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, ___
+        jne     .bucle
+        mov     rax, qword [evento + ___]
+        cmp     rax, ___
+        jne     .bucle
+        lea     rdi, [t_chau]
+        xor     eax, eax
+        call    printf
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+t_chau   db 'Pidieron cerrar: guardo todo y me voy.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+cerrar
+```
+
+#### Salida esperada
+```
+Pidieron cerrar: guardo todo y me voy.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+
+; los numeros de X11/X.h
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, ClientMessage
+        jne     .bucle
+        mov     rax, qword [evento + 56]
+        cmp     rax, [cerrar]
+        jne     .bucle
+        lea     rdi, [t_chau]
+        xor     eax, eax
+        call    printf
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+t_chau   db 'Pidieron cerrar: guardo todo y me voy.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La ventana se cierra despacio, sin ruido. El gigante del lápiz hace una reverencia. Del otro lado del vidrio, la mano levantada del gólem bajó un centímetro.
+
+#### Imagen
+- Una ventana se cierra como una puerta suave; el gigante del lápiz hace una reverencia y Supernova saluda; atrás, el gólem helado.
+
+### Micro-misión R03-N08-P9 · Tres, dos, uno
+
+```meta
+lugar: El ventanal helado
+personajes: Supernova, Sinapsis, Gheco
+carta: SetTimer | cada tantos milisegundos llega un WM_TIMER, solo
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+El Gremio pide un aviso que se cierre solo. Con cuenta regresiva. —Así da más emoción —dice Gheco.
+
+#### Gheco sugiere
+`invoke  SetTimer, [ventana], 1, 1000, 0` pide un `WM_TIMER` cada 1000 milisegundos. El 1 es el número del temporizador, por si hay varios.
+
+El programa no espera en un bucle: **le avisan**. En cada aviso resta uno. Cuando llega a 0, se cierra.
+
+#### Desafío
+Armá la cuenta regresiva.
+
+#### Pasos
+1. `invoke  ___, [ventana], 1, 1000, 0` → `SetTimer`.
+2. El mensaje que llega: `cmp     edx, ___` → `WM_TIMER`.
+3. Restá uno: `___     [falta]` → `dec`.
+4. Si dio 0, a cerrar: `___      .salir` → `jz`.
+5. Ejecutá.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+        invoke  ___, [ventana], 1, 1000, 0         ; un aviso por segundo
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, ___
+        je      .segundo
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.segundo:
+        ___     [falta]
+        ___      .salir
+        invoke  printf, f_falta, [falta]
+        xor     eax, eax
+        ret
+.salir:
+        invoke  printf, t_cero
+        invoke  DestroyWindow, [hwnd]
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+falta   dq 4
+f_falta db 'Se cierra en %lld...', 10, 0
+t_cero  db 'Cero. Chau!', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Salida esperada
+```
+Se cierra en 3...
+Se cierra en 2...
+Se cierra en 1...
+Cero. Chau!
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 1000, 0         ; un aviso por segundo
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_TIMER
+        je      .segundo
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.segundo:
+        dec     [falta]
+        jz      .salir
+        invoke  printf, f_falta, [falta]
+        xor     eax, eax
+        ret
+.salir:
+        invoke  printf, t_cero
+        invoke  DestroyWindow, [hwnd]
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+falta   dq 4
+f_falta db 'Se cierra en %lld...', 10, 0
+t_cero  db 'Cero. Chau!', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Tres. Dos. Uno. La ventana se pliega sola y deja una chispita en el aire.
+
+—¿Vieron eso? —Gheco apunta al ventanal. Del otro lado, los ojos del gólem están encendidos. Muy poco, como dos brasas bajo la nieve. Mira la fila de luces. No se mueve. Pero ahora **las ve**.
+
+#### Imagen
+- Una ventana flotante con un tres, dos, uno luminoso; Gheco cuenta con los dedos.
+- Primer plano del gólem detrás del vidrio helado: dos brasas tenues se encienden en sus ojos.
+
+## R03-N09 · Formularios: un lugar para escribir y un botón
+
+```meta
+tipo: tema
+criatura: golem
+padre: R03-N08
+precio: 0
+temas: gui.componentes, gui.eventos
+usa: maq.bibliotecas, maq.registros, maq.convenciones, prog.cadenas, prog.condicionales
+```
+
+### Crónica
+
+Al pie del ventanal hay un mostrador de vidrio, vacío, con un cartel gastado: **ATENCIÓN**.
+
+—Acá trabajaba —dice Sinapsis, y mira al gólem—. La gente dejaba un pedido y él contestaba.
+
+—¿Y dónde lo dejaba? —pregunta Nova—. No hay nada para tocar.
+
+Pasa la mano por el mostrador. Nada. Ni un papelito, ni una campana.
+
+—Una ventana vacía no le sirve a nadie —dice Nova, y se arremanga—. Le falta un lugar para escribir. Y un botón.
+
+### Objetivos
+
+Armar un **formulario**: una etiqueta, un campo de texto, un botón y una casilla. Enterarte de qué tocaron, leer lo
+escrito y contestar. Y ver cómo se hace un botón cuando el sistema no te da ninguno.
+
+### Antes de empezar
+
+- La ventana, el bucle y `WndProc`, del nodo anterior.
+- Los tamaños: `word` son 16 bits y `movzx` completa con ceros.
+
+### Explicación
+
+#### Un botón es una ventana
+En Windows, un botón es **una ventana**. Un campo de texto, también. Se crean con la misma `CreateWindowExA`, con tres diferencias:
+- el molde **ya existe**: `BUTTON` (botón), `EDIT` (campo para escribir) o `STATIC` (un texto fijo, una etiqueta);
+- el estilo lleva `WS_CHILD`: es una **hija**, vive adentro de otra;
+- donde iba el menú va **su número**, el que elijas. Así sabés después quién avisa.
+```asm
+invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE, \
+        20, 60, 100, 26, [hwnd], 1, [clase.hInstance], 0
+```
+Los cuatro números son x, y, ancho y alto, adentro de la madre. A todos estos se les dice **controles**.
+
+El mejor momento para crearlos es `WM_CREATE`: la ventana ya existe y todavía no se vio.
+
+#### `WM_COMMAND`: la hija avisa
+Cuando pasa algo en un control, a la **madre** le llega un `WM_COMMAND`. En `wparam` hay dos números de 16 bits:
+```
+   bits 31..16       bits 15..0
+   qué pasó          quién avisa (su número)
+```
+```asm
+movzx   esi, word [wparam]              ; quien
+movzx   edi, word [wparam + 2]          ; que paso
+```
+
+| Control | Aviso | Cuándo |
+|---|---|---|
+| botón | `BN_CLICKED` (vale 0) | lo apretaron |
+| campo | `EN_CHANGE` | cambió el texto: una letra más, una menos |
+
+#### Leer y escribir un control
+Las mismas dos funciones del título:
+- `GetWindowTextA` copia lo que dice en tu memoria, y devuelve cuántas letras copió. 0 es «está vacío».
+- `SetWindowTextA` le cambia el texto.
+
+Necesitan la **manija** del control: guardala cuando lo creás.
+
+#### Preguntarle algo a un control
+`SendMessageA` le manda un mensaje a una ventana **y espera la respuesta**. A una casilla (un `BUTTON` con el estilo `BS_AUTOCHECKBOX`) se le pregunta si está marcada con el mensaje `BM_GETCHECK`: contesta 1 o 0.
+
+Tiene una prima, `PostMessageA`, que deja el mensaje en la cola y sigue de largo, sin esperar nada.
+
+#### Tab, Enter y Esc
+En cualquier formulario, Tab pasa al siguiente y Enter aprieta el botón principal. No lo hacen los controles: lo hace `IsDialogMessageA`, y hay que llamarla **en el bucle**, antes que nada:
+```asm
+invoke  IsDialogMessageA, [ventana], mensaje
+test    eax, eax
+jnz     .bucle                          ; era una de esas teclas: ya la atendio
+```
+Con Enter, le manda a la ventana un `WM_COMMAND` con el número 1 (`IDOK`). Con Esc, el número 2 (`IDCANCEL`). Por eso el botón principal conviene que sea el 1. Y los controles que Tab recorre llevan `WS_TABSTOP`.
+
+#### En Linux no hay botones
+El servidor X sabe dibujar rectángulos y letras, y avisar de teclas y clics. **No sabe qué es un botón.** Lo hacés vos:
+1. Cada vez que llega `Expose`, dibujás el rectángulo y el texto. X no guarda lo que dibujaste: si algo tapó la ventana, hay que dibujar de nuevo.
+2. En cada clic, te fijás si cayó **adentro** del rectángulo. Son cuatro comparaciones.
+
+Para dibujar hace falta un **GC** (*graphics context*, contexto gráfico): el lápiz, con su color y su letra. Lo da `XCreateGC`.
+
+Por eso en Linux casi nadie programa con X directo: usa una biblioteca que ya trae los controles hechos, como GTK o Qt.
+
+#### Tocar un control desde la Entrada
+Además de `clic 120 40`, la persona entiende `clic Saludar`: busca el control que dice eso y lo toca.
+
+### Código de ejemplo
+
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 340, 140, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  IsDialogMessageA, [ventana], mensaje
+        test    eax, eax
+        jnz     .bucle                          ; Tab, Enter o Esc: ya lo atendio
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_edit, 0, WS_CHILD + WS_VISIBLE + WS_BORDER + WS_TABSTOP + ES_AUTOHSCROLL, \
+                20, 20, 180, 24, [hwnd], 101, [clase.hInstance], 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE + WS_TABSTOP + BS_DEFPUSHBUTTON, \
+                210, 19, 90, 26, [hwnd], 1, [clase.hInstance], 0
+        invoke  CreateWindowExA, 0, c_texto, t_indica, WS_CHILD + WS_VISIBLE, \
+                20, 60, 300, 20, [hwnd], 102, [clase.hInstance], 0
+        mov     [cartel], rax
+        invoke  SetFocus, [campo]               ; el cursor arranca en el campo
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]              ; quien avisa
+        cmp     esi, 1
+        jne     .listo
+        invoke  GetWindowTextA, [campo], nombre, 32
+        test    eax, eax
+        jz      .listo                          ; no escribio nada
+        invoke  sprintf, saludo, f_saludo, nombre
+        invoke  SetWindowTextA, [cartel], saludo
+        invoke  printf, f_dice, saludo
+.listo:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+campo    dq 0
+cartel   dq 0
+nombre   rb 32
+saludo   rb 64
+c_edit   db 'EDIT', 0
+c_boton  db 'BUTTON', 0
+c_texto  db 'STATIC', 0
+t_boton  db 'Saludar', 0
+t_indica db 'Escribi tu nombre', 0
+f_saludo db 'Hola, %s!', 0
+f_dice   db 'El cartel dice: %s', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', sprintf, 'sprintf', \
+                exit, 'exit'
+```
+
+### Entrada de ejemplo
+
+```
+escribir Nova
+clic Saludar
+cerrar
+```
+
+### Salida esperada
+
+```
+El cartel dice: Hola, Nova!
+```
+
+### ¿Para qué sirve?
+
+Un `Button` de C# crea por dentro una ventana `BUTTON`, y su `Click` es este mismo `WM_COMMAND`. El `<button>` de una página lo dibuja el navegador a mano, como vos en Linux. Las herramientas que prueban programas solas hacen lo que hace acá la Entrada: buscan el botón por su texto y le mandan un clic.
+
+**En tu compu (Windows):** `fasm2 main.asm main.exe` y `main.exe`. Las letras te van a salir gruesas, como en Windows 3.1: para las modernas, a cada control se le manda `WM_SETFONT` con la letra que da `GetStockObject, DEFAULT_GUI_FONT`. **En Linux:** igual que en el nodo anterior, con `-lX11`.
+
+### Errores habituales
+
+**Troll: comparar `wparam` entero.** Trae pegado qué pasó. Con un botón parece que anda, porque su aviso vale 0. Con un campo, no coincide nunca.
+
+**Ogro: el control huérfano.** Sin `WS_CHILD` no se crea, o aparece afuera como una ventana suelta.
+
+**Ogro: Enter no hace nada.** Falta `IsDialogMessageA` en el bucle.
+
+**Orco: guardar la manija de otro.** `GetWindowTextA` con la manija de la ventana lee **el título**, no el campo.
+
+### Prueba del sello
+
+- ¿Qué tiene de distinto crear un botón y crear una ventana?
+- ¿Qué dos cosas vienen en `wparam` con `WM_COMMAND`?
+- ¿Qué diferencia hay entre `SendMessageA` y `PostMessageA`?
+- ¿Por qué el botón principal conviene que sea el número 1?
+- ¿Por qué en Linux hay que dibujar con cada `Expose`?
+
+### Micro-misión R03-N09-P1 · Una campana en el mostrador
+
+```meta
+lugar: El mostrador de vidrio
+personajes: Supernova, Gheco
+carta: BUTTON + WS_CHILD | un botón es una ventana hija de un molde que Windows ya trae
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Todo mostrador necesita una campana. Gheco busca una de bronce. Nova apoya dos dedos en el vidrio: —Esta se aprieta.
+
+#### Gheco sugiere
+El botón se crea igual que la ventana, en `WM_CREATE`, pero con un molde que Windows ya tiene: `BUTTON`. Y con el estilo de hija: `WS_CHILD`.
+
+Su número es 1. Cuando lo aprieten, a la madre le llega `WM_COMMAND`.
+
+#### Desafío
+Poné el botón y enterate cuando lo tocan.
+
+#### Pasos
+1. En los datos: `c_boton  db '___', 0` → `BUTTON`.
+2. En `CreateWindowExA`: `___ + WS_VISIBLE` → `WS_CHILD`.
+3. El aviso: `cmp     edx, ___` → `WM_COMMAND`.
+4. Ejecutá: la persona la toca dos veces.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, ___
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_boton, t_boton, ___ + WS_VISIBLE, \
+                20, 30, 120, 30, [hwnd], 1, [clase.hInstance], 0
+        xor     eax, eax
+        ret
+
+.aviso:
+        invoke  printf, t_ding
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+c_boton db '___', 0
+t_boton db 'Campana', 0
+t_ding  db 'Ding!', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+clic Campana
+clic Campana
+cerrar
+```
+
+#### Salida esperada
+```
+Ding!
+Ding!
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE, \
+                20, 30, 120, 30, [hwnd], 1, [clase.hInstance], 0
+        xor     eax, eax
+        ret
+
+.aviso:
+        invoke  printf, t_ding
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+c_boton db 'BUTTON', 0
+t_boton db 'Campana', 0
+t_ding  db 'Ding!', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+¡Ding! ¡Ding! El sonido cruza el ventanal y se pierde en el salón helado. Los ojos del gólem se mueven hacia el mostrador.
+
+#### Imagen
+- Un mostrador de vidrio con un botón luminoso en forma de campana; Gheco lo aprieta con las dos manos; del otro lado del ventanal, el gólem mira de reojo.
+
+### Micro-misión R03-N09-P2 · El número con algo pegado
+
+```meta
+lugar: El mostrador de vidrio
+personajes: Supernova, Sinapsis
+criatura: troll
+carta: movzx … word [wparam] | quién avisa son los 16 bits de abajo; arriba viene qué pasó
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El campo avisa cada vez que le escriben. Nova lo sabe porque Sinapsis lo ve pasar. Pero el programa, ni enterado.
+
+#### Gheco sugiere
+`wparam` trae dos números pegados: abajo, **quién** avisa (101); arriba, **qué** pasó. El programa los compara juntos, y `03000065h` no es 101.
+
+Lo engañoso: con un botón andaría igual, porque su aviso vale 0 y no ensucia nada.
+
+Leé solo los 16 de abajo: `movzx   esi, word [wparam]`.
+
+El campo es un control `EDIT`. `WS_TABSTOP` es «se llega con Tab», y `SetFocus` deja el cursor adentro, listo para escribir.
+
+#### Desafío
+Leé solo quién avisa.
+
+#### Pasos
+1. Ejecutá: el campo avisa y nadie lo anota.
+2. Buscá `mov     esi, dword [wparam]`.
+3. Cambialo por `movzx   esi, word [wparam]`.
+4. Ejecutá: un aviso por cada letra.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_edit, 0, WS_CHILD + WS_VISIBLE + WS_BORDER + WS_TABSTOP + ES_AUTOHSCROLL, \
+                20, 30, 180, 24, [hwnd], 101, [clase.hInstance], 0
+        mov     [campo], rax
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.aviso:
+        mov     esi, dword [wparam]
+        movzx   edi, word [wparam + 2]          ; que paso
+        cmp     esi, 101
+        jne     .listo
+        cmp     edi, EN_CHANGE                  ; cambio el texto
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, 32
+        invoke  printf, f_dice, texto
+.listo:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+campo   dq 0
+texto   rb 32
+c_edit  db 'EDIT', 0
+f_dice  db 'El campo dice: %s', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+escribir Hola
+cerrar
+```
+
+#### Salida esperada
+```
+El campo dice: H
+El campo dice: Ho
+El campo dice: Hol
+El campo dice: Hola
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_edit, 0, WS_CHILD + WS_VISIBLE + WS_BORDER + WS_TABSTOP + ES_AUTOHSCROLL, \
+                20, 30, 180, 24, [hwnd], 101, [clase.hInstance], 0
+        mov     [campo], rax
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]
+        movzx   edi, word [wparam + 2]          ; que paso
+        cmp     esi, 101
+        jne     .listo
+        cmp     edi, EN_CHANGE                  ; cambio el texto
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, 32
+        invoke  printf, f_dice, texto
+.listo:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+campo   dq 0
+texto   rb 32
+c_edit  db 'EDIT', 0
+f_dice  db 'El campo dice: %s', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+H, Ho, Hol, Hola. Cada letra, un aviso. Sinapsis despega con la uña la etiqueta de arriba y se la guarda. —Esto se lee aparte.
+
+#### Imagen
+- Sinapsis, alta y de filamentos de luz, separa con delicadeza dos etiquetas pegadas una encima de otra; Supernova mira un campo de texto flotante.
+
+### Micro-misión R03-N09-P3 · Leer el papelito
+
+```meta
+lugar: El mostrador de vidrio
+personajes: Supernova, Gheco
+carta: GetWindowTextA | la manija del control, dónde copiar y cuánto lugar hay
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Gheco escribe un pedido y toca el botón. Nova se asoma. El papelito está ahí, del otro lado del vidrio. Hay que leerlo.
+
+#### Gheco sugiere
+`GetWindowTextA` copia el texto de **una ventana** en tu memoria. ¿De cuál? De la que le pases. El campo tiene su propia manija, y hay que guardarla cuando nace: `CreateWindowExA` la devuelve en `RAX`.
+
+Devuelve cuántas letras copió. Si es 0, no escribieron nada.
+
+#### Desafío
+Guardá la manija del campo y leé lo que dice.
+
+#### Pasos
+1. Después de crear el campo: `mov     [campo], ___` → `rax`.
+2. `invoke  ___, [campo], texto, 64` → `GetWindowTextA`.
+3. Si copió 0 letras: `test    eax, eax` y `___      .vacio` → `jz`.
+4. Ejecutá: el primer toque es con el campo vacío. Después la persona vuelve al campo (`clic 60 40`), porque el botón se quedó con el teclado.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_edit, 0, WS_CHILD + WS_VISIBLE + WS_BORDER + WS_TABSTOP + ES_AUTOHSCROLL, \
+                20, 30, 180, 24, [hwnd], 101, [clase.hInstance], 0
+        mov     [campo], ___
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE, \
+                210, 29, 90, 26, [hwnd], 1, [clase.hInstance], 0
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]
+        cmp     esi, 1
+        jne     .listo
+        invoke  ___, [campo], texto, 64
+        test    eax, eax
+        ___      .vacio
+        invoke  printf, f_pedido, texto, rax
+        jmp     .listo
+.vacio:
+        invoke  printf, t_vacio
+.listo:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+campo    dq 0
+texto    rb 64
+c_edit   db 'EDIT', 0
+c_boton  db 'BUTTON', 0
+t_boton  db 'Pedir', 0
+f_pedido db 'Pedido: %s (%d letras)', 10, 0
+t_vacio  db 'El papelito esta en blanco.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+clic Pedir
+clic 60 40
+escribir Una sopa caliente
+clic Pedir
+cerrar
+```
+
+#### Salida esperada
+```
+El papelito esta en blanco.
+Pedido: Una sopa caliente (17 letras)
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_edit, 0, WS_CHILD + WS_VISIBLE + WS_BORDER + WS_TABSTOP + ES_AUTOHSCROLL, \
+                20, 30, 180, 24, [hwnd], 101, [clase.hInstance], 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE, \
+                210, 29, 90, 26, [hwnd], 1, [clase.hInstance], 0
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]
+        cmp     esi, 1
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, 64
+        test    eax, eax
+        jz      .vacio
+        invoke  printf, f_pedido, texto, rax
+        jmp     .listo
+.vacio:
+        invoke  printf, t_vacio
+.listo:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+campo    dq 0
+texto    rb 64
+c_edit   db 'EDIT', 0
+c_boton  db 'BUTTON', 0
+t_boton  db 'Pedir', 0
+f_pedido db 'Pedido: %s (%d letras)', 10, 0
+t_vacio  db 'El papelito esta en blanco.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+«Una sopa caliente». Nova lee, mira a Gheco, mira al gólem de hielo. —No es para mí —se defiende Gheco—. Es para él.
+
+#### Imagen
+- Gheco escribe un papelito detrás de un mostrador de vidrio; Supernova lo lee al trasluz y sonríe; al fondo, el gólem de hielo.
+
+### Micro-misión R03-N09-P4 · El cartel que contesta
+
+```meta
+lugar: El mostrador de vidrio
+personajes: Supernova, Sinapsis
+carta: SetWindowTextA | cambia el texto de cualquier ventana: un título, un botón, una etiqueta
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El cartel del mostrador dice ATENCIÓN desde hace un siglo. Va siendo hora de que diga otra cosa.
+
+#### Gheco sugiere
+Una etiqueta es una ventana del molde `STATIC`. Se le cambia el texto con `SetWindowTextA`, la misma que cambiaba el título.
+
+Fijate **a quién** se lo cambia el programa: le pasa `[hwnd]`, la ventana de afuera. Cambia el título, y el cartel sigue igual.
+
+#### Desafío
+Cambiale el texto al cartel, no a la ventana.
+
+#### Pasos
+1. Ejecutá: el cartel sigue diciendo ATENCION.
+2. Buscá `invoke  SetWindowTextA, [hwnd], t_abierto`.
+3. Cambiá `[hwnd]` por `[cartel]`.
+4. Ejecutá: al irse, el programa le pregunta al cartel qué dice.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_texto, t_viejo, WS_CHILD + WS_VISIBLE, \
+                20, 20, 260, 20, [hwnd], 102, [clase.hInstance], 0
+        mov     [cartel], rax
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE, \
+                20, 60, 90, 26, [hwnd], 1, [clase.hInstance], 0
+        xor     eax, eax
+        ret
+
+.aviso:
+        invoke  SetWindowTextA, [hwnd], t_abierto
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  GetWindowTextA, [cartel], leido, 64
+        invoke  printf, f_cartel, leido
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+cartel    dq 0
+leido     rb 64
+c_texto   db 'STATIC', 0
+c_boton   db 'BUTTON', 0
+t_viejo   db 'ATENCION', 0
+t_boton   db 'Abrir', 0
+t_abierto db 'Abierto: dejen sus pedidos', 0
+f_cartel  db 'El cartel dice: %s', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+clic Abrir
+cerrar
+```
+
+#### Salida esperada
+```
+El cartel dice: Abierto: dejen sus pedidos
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_texto, t_viejo, WS_CHILD + WS_VISIBLE, \
+                20, 20, 260, 20, [hwnd], 102, [clase.hInstance], 0
+        mov     [cartel], rax
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE, \
+                20, 60, 90, 26, [hwnd], 1, [clase.hInstance], 0
+        xor     eax, eax
+        ret
+
+.aviso:
+        invoke  SetWindowTextA, [cartel], t_abierto
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  GetWindowTextA, [cartel], leido, 64
+        invoke  printf, f_cartel, leido
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+cartel    dq 0
+leido     rb 64
+c_texto   db 'STATIC', 0
+c_boton   db 'BUTTON', 0
+t_viejo   db 'ATENCION', 0
+t_boton   db 'Abrir', 0
+t_abierto db 'Abierto: dejen sus pedidos', 0
+f_cartel  db 'El cartel dice: %s', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+«Abierto: dejen sus pedidos». Las miles de luces de la fila se agitan. Un murmullo. ¿Abierto? ¿Abierto **de verdad**?
+
+#### Imagen
+- Un cartel viejo y gastado se enciende con letras nuevas y cálidas; una multitud de lucecitas se agita esperanzada.
+
+### Micro-misión R03-N09-P5 · Enter también vale
+
+```meta
+lugar: El mostrador de vidrio
+personajes: Supernova, Gheco
+carta: IsDialogMessageA | en el bucle: se ocupa de Tab, Enter y Esc antes que nadie
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Gheco escribe y aprieta Enter. Nada. Aprieta más fuerte. Nada. —Con la lengua tampoco anda —informa.
+
+#### Gheco sugiere
+Enter, Tab y Esc no los entiende el campo: los entiende `IsDialogMessageA`, y hay que preguntarle **en el bucle**, antes de `TranslateMessage`.
+
+Si devuelve algo distinto de 0, ya lo atendió: de vuelta a `.bucle`, sin mandarlo a nadie más.
+
+Con Enter llega un `WM_COMMAND` con el número 1. Con Esc, con el 2.
+
+El estilo `BS_DEFPUSHBUTTON` es «botón principal»: se dibuja con un borde más marcado.
+
+#### Desafío
+Hacé que Enter apriete el botón y Esc cierre.
+
+#### Pasos
+1. `invoke  ___, [ventana], mensaje` → `IsDialogMessageA`.
+2. Debajo del `test`: `___     .bucle` → `jnz`.
+3. Ejecutá: escribe, Enter, y con Esc se va.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  ___, [ventana], mensaje
+        test    eax, eax
+        ___     .bucle                          ; era Tab, Enter o Esc
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_edit, 0, WS_CHILD + WS_VISIBLE + WS_BORDER + WS_TABSTOP + ES_AUTOHSCROLL, \
+                20, 30, 180, 24, [hwnd], 101, [clase.hInstance], 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE + WS_TABSTOP + BS_DEFPUSHBUTTON, \
+                210, 29, 90, 26, [hwnd], 1, [clase.hInstance], 0
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]
+        cmp     esi, 2                          ; IDCANCEL: Esc
+        je      .salir
+        cmp     esi, 1                          ; IDOK: el boton, o Enter
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, 64
+        invoke  printf, f_pedido, texto
+.listo:
+        xor     eax, eax
+        ret
+.salir:
+        invoke  printf, t_esc
+        invoke  DestroyWindow, [hwnd]
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+campo    dq 0
+texto    rb 64
+c_edit   db 'EDIT', 0
+c_boton  db 'BUTTON', 0
+t_boton  db 'Pedir', 0
+f_pedido db 'Pedido: %s', 10, 0
+t_esc    db 'Esc: mostrador cerrado.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+escribir Un abrigo
+tecla Enter
+tecla Esc
+```
+
+#### Salida esperada
+```
+Pedido: Un abrigo
+Esc: mostrador cerrado.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  IsDialogMessageA, [ventana], mensaje
+        test    eax, eax
+        jnz     .bucle                          ; era Tab, Enter o Esc
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_edit, 0, WS_CHILD + WS_VISIBLE + WS_BORDER + WS_TABSTOP + ES_AUTOHSCROLL, \
+                20, 30, 180, 24, [hwnd], 101, [clase.hInstance], 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE + WS_TABSTOP + BS_DEFPUSHBUTTON, \
+                210, 29, 90, 26, [hwnd], 1, [clase.hInstance], 0
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]
+        cmp     esi, 2                          ; IDCANCEL: Esc
+        je      .salir
+        cmp     esi, 1                          ; IDOK: el boton, o Enter
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, 64
+        invoke  printf, f_pedido, texto
+.listo:
+        xor     eax, eax
+        ret
+.salir:
+        invoke  printf, t_esc
+        invoke  DestroyWindow, [hwnd]
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+campo    dq 0
+texto    rb 64
+c_edit   db 'EDIT', 0
+c_boton  db 'BUTTON', 0
+t_boton  db 'Pedir', 0
+f_pedido db 'Pedido: %s', 10, 0
+t_esc    db 'Esc: mostrador cerrado.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Enter. El pedido entra solo. Gheco mira sus dedos con respeto nuevo. —Tanto tiempo buscando el botón.
+
+#### Imagen
+- Gheco, agotado, con la lengua afuera, apoya un dedo en una tecla Enter enorme y luminosa que se enciende.
+
+### Micro-misión R03-N09-P6 · La casilla del brillo
+
+```meta
+lugar: El mostrador de vidrio
+personajes: Supernova, Sinapsis
+carta: SendMessageA + BM_GETCHECK | le pregunta a la casilla si está marcada: 1 sí, 0 no
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Un pedido nuevo: una puerta. Con una casilla al lado: «Con brillo». Hay que saber si está marcada **en el momento** de hacerla.
+
+#### Gheco sugiere
+Una casilla es un `BUTTON` con el estilo `BS_AUTOCHECKBOX`: se marca y se desmarca sola. No hace falta contar los clics: se le **pregunta**.
+
+`SendMessageA` manda un mensaje y espera la respuesta en `RAX`. El mensaje es `BM_GETCHECK`. Contesta 1 si está marcada.
+
+#### Desafío
+Preguntale a la casilla antes de hacer la puerta.
+
+#### Pasos
+1. `invoke  ___, [casilla], BM_GETCHECK, 0, 0` → `SendMessageA`.
+2. `cmp     eax, ___` → `1`.
+3. Ejecutá: una puerta sin brillo y una con.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_boton, t_brillo, WS_CHILD + WS_VISIBLE + BS_AUTOCHECKBOX, \
+                20, 20, 160, 22, [hwnd], 3, [clase.hInstance], 0
+        mov     [casilla], rax
+        invoke  CreateWindowExA, 0, c_boton, t_hacer, WS_CHILD + WS_VISIBLE, \
+                20, 60, 120, 26, [hwnd], 1, [clase.hInstance], 0
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]
+        cmp     esi, 1
+        jne     .listo                          ; el 3 es la casilla: se marca sola
+        invoke  ___, [casilla], BM_GETCHECK, 0, 0
+        cmp     eax, ___
+        je      .con_brillo
+        invoke  printf, t_sin
+        jmp     .listo
+.con_brillo:
+        invoke  printf, t_con
+.listo:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+casilla  dq 0
+c_boton  db 'BUTTON', 0
+t_brillo db 'Con brillo', 0
+t_hacer  db 'Hacer la puerta', 0
+t_sin    db 'Puerta de hielo, lisa.', 10, 0
+t_con    db 'Puerta de hielo, con brillo.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+clic Hacer la puerta
+clic Con brillo
+clic Hacer la puerta
+cerrar
+```
+
+#### Salida esperada
+```
+Puerta de hielo, lisa.
+Puerta de hielo, con brillo.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_boton, t_brillo, WS_CHILD + WS_VISIBLE + BS_AUTOCHECKBOX, \
+                20, 20, 160, 22, [hwnd], 3, [clase.hInstance], 0
+        mov     [casilla], rax
+        invoke  CreateWindowExA, 0, c_boton, t_hacer, WS_CHILD + WS_VISIBLE, \
+                20, 60, 120, 26, [hwnd], 1, [clase.hInstance], 0
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]
+        cmp     esi, 1
+        jne     .listo                          ; el 3 es la casilla: se marca sola
+        invoke  SendMessageA, [casilla], BM_GETCHECK, 0, 0
+        cmp     eax, 1
+        je      .con_brillo
+        invoke  printf, t_sin
+        jmp     .listo
+.con_brillo:
+        invoke  printf, t_con
+.listo:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+casilla  dq 0
+c_boton  db 'BUTTON', 0
+t_brillo db 'Con brillo', 0
+t_hacer  db 'Hacer la puerta', 0
+t_sin    db 'Puerta de hielo, lisa.', 10, 0
+t_con    db 'Puerta de hielo, con brillo.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Dos puertas de hielo, una al lado de la otra. La segunda tiene brillitos. El gólem las mira largo. Mueve apenas la boca, como si dijera «prolijas».
+
+#### Imagen
+- Dos puertas de hielo flotantes, una lisa y otra con destellos; una casilla marcada con una tilde luminosa; Supernova orgullosa.
+
+### Micro-misión R03-N09-P7 · ¿Cuánto frío hace?
+
+```meta
+lugar: El mostrador de vidrio
+personajes: Supernova, Gheco
+carta: ES_NUMBER | el campo acepta solo cifras; atoi las pasa a número
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Para calentar a alguien hay que saber qué tan frío está. El termómetro mide en Celsius. El pergamino del gólem, en Fahrenheit.
+
+#### Gheco sugiere
+Dos cosas:
+1. En el campo se puede escribir cualquier cosa. Con el estilo `ES_NUMBER`, Windows deja pasar **solo cifras**.
+2. La cuenta es F = C × 9 ÷ 5 + 32. Primero multiplicar, después dividir: al revés se pierden decimales.
+
+`cdq` prepara `EDX` para la división con signo (`idiv`), como ya hiciste.
+
+`atoi` es la de la biblioteca de C: del texto `37` al número 37.
+
+#### Desafío
+Terminá el conversor.
+
+#### Pasos
+1. Al campo, agregale el estilo: cambiá `+ ___` por `+ ES_NUMBER`.
+2. `imul    eax, eax, ___` → `9`.
+3. `mov     ecx, ___`, lo que divide → `5`.
+4. `add     eax, ___` → `32`.
+5. Ejecutá: la persona escribe `3x7a`, y quedan las cifras.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_edit, 0, WS_CHILD + WS_VISIBLE + WS_BORDER + ___, \
+                20, 30, 100, 24, [hwnd], 101, [clase.hInstance], 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE, \
+                130, 29, 100, 26, [hwnd], 1, [clase.hInstance], 0
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]
+        cmp     esi, 1
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, 16
+        invoke  atoi, texto                     ; del texto al numero
+        mov     esi, eax                        ; ESI = Celsius
+        imul    eax, eax, ___
+        cdq
+        mov     ecx, ___
+        idiv    ecx
+        add     eax, ___
+        mov     edi, eax                        ; EDI = Fahrenheit
+        invoke  printf, f_da, rsi, rdi
+.listo:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+campo    dq 0
+texto    rb 16
+c_edit   db 'EDIT', 0
+c_boton  db 'BUTTON', 0
+t_boton  db 'Convertir', 0
+f_da     db '%d C = %d F', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', atoi, 'atoi', \
+                exit, 'exit'
+```
+
+#### Entrada
+```
+escribir 3x7a
+clic Convertir
+cerrar
+```
+
+#### Salida esperada
+```
+37 C = 98 F
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_edit, 0, WS_CHILD + WS_VISIBLE + WS_BORDER + ES_NUMBER, \
+                20, 30, 100, 24, [hwnd], 101, [clase.hInstance], 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE, \
+                130, 29, 100, 26, [hwnd], 1, [clase.hInstance], 0
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]
+        cmp     esi, 1
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, 16
+        invoke  atoi, texto                     ; del texto al numero
+        mov     esi, eax                        ; ESI = Celsius
+        imul    eax, eax, 9
+        cdq
+        mov     ecx, 5
+        idiv    ecx
+        add     eax, 32
+        mov     edi, eax                        ; EDI = Fahrenheit
+        invoke  printf, f_da, rsi, rdi
+.listo:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+campo    dq 0
+texto    rb 16
+c_edit   db 'EDIT', 0
+c_boton  db 'BUTTON', 0
+t_boton  db 'Convertir', 0
+f_da     db '%d C = %d F', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', atoi, 'atoi', \
+                exit, 'exit'
+```
+
+#### Al superarla
+37 C son 98 F. —Eso es la temperatura de alguien vivo —dice Nova, y apoya la palma en el vidrio—. Falta.
+
+#### Imagen
+- Un termómetro gigante de vidrio con dos escalas luminosas junto al ventanal; Supernova apoya la palma en el hielo, que se empaña.
+
+### Micro-misión R03-N09-P8 · Un botón hecho a mano
+
+```meta
+lugar: La orilla de Linux del ventanal
+personajes: Supernova, Sinapsis
+carta: adentro del rectángulo | x entre izquierda y derecha, y entre arriba y abajo: cuatro comparaciones
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—¿Botones? —el gigante del lápiz se ríe—. Yo te doy rectángulos y letras. El resto, armalo vos.
+
+#### Gheco sugiere
+El botón es un dibujo: un rectángulo de 120 × 30 en la posición (20, 40), y un texto. X no sabe que es un botón.
+
+Cuando llega un clic, preguntás si cayó adentro:
+- x menor que **20**: afuera. x desde **140** (20 + 120): afuera.
+- y menor que **40**: afuera. y desde **70** (40 + 30): afuera.
+
+Las dos de la x ya están. Faltan las de la y.
+
+Para dibujar: `XCreateGC` da **el lápiz** (GC), `XDrawRectangle` hace el borde y `XDrawString` escribe. Se dibuja cuando llega `Expose`: «hay que pintar».
+
+#### Desafío
+Completá las dos comparaciones de la altura.
+
+#### Pasos
+1. `cmp     edx, ___` con `jl`: el borde de arriba → `40`.
+2. `cmp     edx, ___` con `jge`: el borde de abajo → `70`.
+3. Ejecutá: tres clics, y uno solo cae en el botón.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+extrn XCreateGC
+extrn XDrawRectangle
+extrn XDrawString
+
+; los numeros de X11/X.h
+Expose          = 12
+ButtonPress     = 4
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+ButtonPressMask = 1 shl 2
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask or ButtonPressMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx                ; el lapiz (GC)
+        mov     rsi, r12
+        xor     edx, edx
+        xor     ecx, ecx
+        call    XCreateGC
+        mov     r13, rax                ; R13 = el lapiz
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, Expose
+        je      .dibujar
+        cmp     eax, ButtonPress
+        je      .clic
+        cmp     eax, ClientMessage
+        jne     .bucle
+        mov     rax, qword [evento + 56]
+        cmp     rax, [cerrar]
+        jne     .bucle
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.dibujar:
+        mov     rdi, rbx                ; el borde del boton
+        mov     rsi, r12
+        mov     rdx, r13
+        mov     ecx, 20                 ; x, y
+        mov     r8d, 40
+        mov     r9d, 120                ; ancho
+        sub     rsp, 8
+        push    30                      ; alto: el 7mo dato, en la pila
+        call    XDrawRectangle
+        add     rsp, 16
+        mov     rdi, rbx                ; y su texto
+        mov     rsi, r12
+        mov     rdx, r13
+        mov     ecx, 52
+        mov     r8d, 60
+        lea     r9, [t_boton]
+        sub     rsp, 8
+        push    7                       ; cuantas letras
+        call    XDrawString
+        add     rsp, 16
+        jmp     .bucle
+
+.clic:
+        mov     esi, dword [evento + 64]; x
+        mov     edx, dword [evento + 68]; y
+        cmp     esi, 20
+        jl      .afuera
+        cmp     esi, 140
+        jge     .afuera
+        cmp     edx, ___
+        jl      .afuera
+        cmp     edx, ___
+        jge     .afuera
+        lea     rdi, [f_si]
+        jmp     .contar
+.afuera:
+        lea     rdi, [f_no]
+.contar:
+        xor     eax, eax
+        call    printf
+        jmp     .bucle
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+t_boton  db 'Campana'
+f_si     db '(%d, %d): ding!', 10, 0
+f_no     db '(%d, %d): vidrio.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+clic 80 20
+clic 80 55
+clic 200 55
+cerrar
+```
+
+#### Salida esperada
+```
+(80, 20): vidrio.
+(80, 55): ding!
+(200, 55): vidrio.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+extrn XCreateGC
+extrn XDrawRectangle
+extrn XDrawString
+
+; los numeros de X11/X.h
+Expose          = 12
+ButtonPress     = 4
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+ButtonPressMask = 1 shl 2
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask or ButtonPressMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx                ; el lapiz (GC)
+        mov     rsi, r12
+        xor     edx, edx
+        xor     ecx, ecx
+        call    XCreateGC
+        mov     r13, rax                ; R13 = el lapiz
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, Expose
+        je      .dibujar
+        cmp     eax, ButtonPress
+        je      .clic
+        cmp     eax, ClientMessage
+        jne     .bucle
+        mov     rax, qword [evento + 56]
+        cmp     rax, [cerrar]
+        jne     .bucle
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.dibujar:
+        mov     rdi, rbx                ; el borde del boton
+        mov     rsi, r12
+        mov     rdx, r13
+        mov     ecx, 20                 ; x, y
+        mov     r8d, 40
+        mov     r9d, 120                ; ancho
+        sub     rsp, 8
+        push    30                      ; alto: el 7mo dato, en la pila
+        call    XDrawRectangle
+        add     rsp, 16
+        mov     rdi, rbx                ; y su texto
+        mov     rsi, r12
+        mov     rdx, r13
+        mov     ecx, 52
+        mov     r8d, 60
+        lea     r9, [t_boton]
+        sub     rsp, 8
+        push    7                       ; cuantas letras
+        call    XDrawString
+        add     rsp, 16
+        jmp     .bucle
+
+.clic:
+        mov     esi, dword [evento + 64]; x
+        mov     edx, dword [evento + 68]; y
+        cmp     esi, 20
+        jl      .afuera
+        cmp     esi, 140
+        jge     .afuera
+        cmp     edx, 40
+        jl      .afuera
+        cmp     edx, 70
+        jge     .afuera
+        lea     rdi, [f_si]
+        jmp     .contar
+.afuera:
+        lea     rdi, [f_no]
+.contar:
+        xor     eax, eax
+        call    printf
+        jmp     .bucle
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+t_boton  db 'Campana'
+f_si     db '(%d, %d): ding!', 10, 0
+f_no     db '(%d, %d): vidrio.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+El botón de Nova, dibujado a mano, suena igual que el otro. El gigante aplaude con la punta de los dedos. —Así hacen todos —confiesa—. Pero casi nadie mira cómo.
+
+#### Imagen
+- Supernova dibuja con un lápiz gigante prestado un botón rectangular en el aire; el gigante de luz aplaude bajito; una línea punteada marca el rectángulo.
+
+## R03-N10 · Dibujar: puntos, pinceles y cosas que se mueven
+
+```meta
+tipo: tema
+criatura: golem
+padre: R03-N09
+precio: 0
+temas: gui.dibujo
+usa: gui.eventos, maq.bibliotecas, maq.convenciones, prog.matematica-azar, prog.bucles
+```
+
+### Crónica
+
+El salón del gólem es gris. Paredes grises, piso gris, escarcha gris.
+
+—Con razón se congeló —dice Gheco—. Mirá lo que es esto.
+
+Nova toca el muro con un dedo y queda un punto de color. Un solo punto, chiquito, cian.
+
+—Cada punto es un número —dice Sinapsis—. Pintá los que quieras. Pero el muro **olvida**: si algo lo tapa, te va a pedir que pintes de nuevo.
+
+—¿Y si quiero que algo se mueva?
+
+—No lo movés —Sinapsis sonríe apenas—. Lo borrás y lo pintás un poquito más allá. Treinta veces por segundo.
+
+### Objetivos
+
+Dibujar rectángulos y círculos en los dos sistemas, entender los colores como números, pintar cuando Windows lo pide y
+hacer que algo se mueva.
+
+### Antes de empezar
+
+- La ventana y `WM_TIMER`.
+- Los números hexadecimales: dos cifras son un byte.
+
+### Explicación
+
+#### Dónde está cada punto
+El (0, 0) es la esquina de **arriba a la izquierda**. La x crece hacia la derecha; la y, **hacia abajo**, al revés que en matemática.
+
+#### Un color es un número
+Rojo, verde y azul, de 0 a 255 cada uno: un byte por color. Los dos sistemas usan los mismos tres… en **distinto orden**:
+
+| | El número | El amarillo del sol (rojo 255, verde 200, azul 0) |
+|---|---|---|
+| Windows | `00BBGGRRh` (azul, verde, rojo) | `0000C8FFh` |
+| Linux, y las páginas web | `00RRGGBBh` (rojo, verde, azul) | `00FFC800h` |
+
+Si te equivocás de orden no hay ningún error: el sol sale celeste.
+
+#### Windows pide, vos pintás
+Windows no guarda tu dibujo. Cuando la ventana aparece, o algo la tapó y se fue, te manda **`WM_PAINT`**: «pintá». Se contesta siempre así:
+```asm
+invoke  BeginPaint, [hwnd], hoja        ; devuelve el DC
+mov     rbx, rax
+; ... dibujar ...
+invoke  EndPaint, [hwnd], hoja
+```
+El **DC** (*device context*, contexto de dispositivo) es la hoja con sus herramientas: un **pincel** para rellenar y un **lápiz** para los bordes. Va como primer dato en todo lo que dibuja. Las funciones de dibujo están en `GDI32.DLL`.
+
+| Para | Se usa |
+|---|---|
+| un pincel de un color | `CreateSolidBrush, color` |
+| rellenar un rectángulo | `FillRect, dc, rect, pincel` (está en `USER32`) |
+| un círculo o una elipse | `Ellipse, dc, izquierda, arriba, derecha, abajo` |
+| elegir el pincel del DC | `SelectObject, dc, pincel` (devuelve el que estaba) |
+| devolver un pincel | `DeleteObject, pincel` |
+
+Un `RECT` son cuatro números de 4 bytes: izquierda, arriba, derecha y abajo.
+
+`FillRect` recibe el pincel. `Ellipse` **no**: usa el que esté elegido en el DC. Por eso antes va `SelectObject`.
+
+#### Lo que se crea, se devuelve
+Cada `CreateSolidBrush` ocupa un lugar, y Windows le da a cada programa **10.000**. Si pintás treinta veces por segundo y no los devolvés, en unos minutos te quedás sin pinceles y la ventana deja de dibujar. Todo lo que se crea, va a `DeleteObject`.
+
+#### Que algo se mueva
+1. Un temporizador avisa cada 30 milisegundos (`WM_TIMER`).
+2. Cambiás los números: `x = x + velocidad`.
+3. `InvalidateRect, [hwnd], 0, 0`: «lo que se ve está viejo». Windows manda un `WM_PAINT` apenas puede.
+4. Se pinta todo otra vez, con los números nuevos.
+
+Si cambiás los números y no avisás, la pelota se movió… pero nadie lo ve.
+
+**El rebote.** Cuando se pasa de un borde, la velocidad cambia de signo (`neg`) y empieza a volver.
+
+#### En Linux
+Con el GC (el lápiz) del nodo anterior:
+- `XSetForeground` elige el color;
+- `XFillRectangle` rellena: conexión, ventana, lápiz, x, y, ancho y **alto**, que es el séptimo y va en la pila.
+
+Y no hay temporizador. `XNextEvent` duerme hasta que pase algo; si nadie toca nada, la pelota queda quieta. Se arregla preguntando con límite de tiempo:
+- `XPending` dice cuántos eventos hay esperando.
+- Si no hay ninguno, `poll` espera en la conexión **hasta 30 milisegundos**. Si devuelve 0, se cumplió el tiempo: toca mover y pintar.
+
+#### Cómo se comprueba un dibujo
+En el **Estado esperado** vas a ver renglones como `punto 100 60 = 46A032h`: de qué color tiene que ser ese punto de la ventana cuando se cierra. Siempre en el orden rojo, verde, azul.
+
+### Código de ejemplo
+
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPED + WS_CAPTION + WS_SYSMENU + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 326, 229, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        invoke  CreateSolidBrush, 00EBCE87h     ; celeste: azul EB, verde CE, rojo 87
+        mov     rsi, rax
+        invoke  FillRect, rbx, cielo, rsi
+        invoke  DeleteObject, rsi
+        invoke  CreateSolidBrush, 0032A046h     ; verde
+        mov     rsi, rax
+        invoke  FillRect, rbx, pasto, rsi
+        invoke  DeleteObject, rsi
+        invoke  CreateSolidBrush, 0000C8FFh     ; amarillo
+        mov     rsi, rax
+        invoke  SelectObject, rbx, rsi          ; el pincel para Ellipse
+        mov     rdi, rax                        ; RDI = el que estaba
+        invoke  Ellipse, rbx, 230, 15, 270, 55
+        invoke  SelectObject, rbx, rdi          ; devolver el de antes...
+        invoke  DeleteObject, rsi               ; ...y borrar el nuestro
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  printf, t_hola
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+cielo   RECT 0, 0, 320, 120
+pasto   RECT 0, 120, 320, 200
+t_hola  db 'Un cielo, un pasto y un sol.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject', \
+                SelectObject, 'SelectObject', Ellipse, 'Ellipse'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+### Salida esperada
+
+```
+Un cielo, un pasto y un sol.
+```
+
+### ¿Para qué sirve?
+
+Todo lo que ves en una pantalla termina en esto: puntos con un número de color, pintados muchas veces por segundo. Los juegos, los videos y los gráficos de una planilla hacen lo mismo, con ayuda de la placa de video. Y los colores de una página (`#FFC800`) son los tres mismos bytes.
+
+**En tu compu (Windows):** `fasm2 main.asm main.exe` y `main.exe`. **En Linux:** con `-lX11`, como los anteriores. Para saber el color de un punto de la pantalla hay un cuentagotas en PowerToys (Windows) y en la mayoría de los escritorios de Linux (`xcolor`, `gpick`).
+
+### Errores habituales
+
+**Ogro: los colores al revés.** El rojo sale azul y el azul sale rojo. El verde sale bien, y eso confunde más.
+
+**Gólem: pinceles que no vuelven.** Anda bien un rato y después deja de dibujar.
+
+**Ogro: se movió y no se ve.** Falta `InvalidateRect`.
+
+**Gólem: pintar sin `BeginPaint`.** Windows cree que no contestaste y manda `WM_PAINT` sin parar.
+
+**Troll: `RCX` como dato de un `invoke`.** Las coordenadas van en `R10`, `R11` o en memoria, o el dibujo aparece en cualquier lado.
+
+### Prueba del sello
+
+- ¿Hacia dónde crece la y?
+- ¿Cómo se escribe el rojo puro en Windows? ¿Y en Linux?
+- ¿Por qué hay que volver a pintar cuando otra ventana tapó la tuya?
+- ¿Por qué `Ellipse` necesita `SelectObject` y `FillRect` no?
+- ¿Qué cuatro pasos hacen falta para que algo se mueva?
+
+### Micro-misión R03-N10-P1 · El primer color
+
+```meta
+lugar: El muro de escarcha
+personajes: Supernova, Gheco
+carta: WM_PAINT | BeginPaint da la hoja (el DC), se dibuja, y EndPaint avisa que terminaste
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Nova elige el color: verde pasto. Después de un siglo de gris, los nanobots casi no se animan.
+
+#### Gheco sugiere
+Cuando Windows manda `WM_PAINT`, te está pidiendo que pintes. Pedís la hoja con `BeginPaint`, dibujás y avisás con `EndPaint`.
+
+Para rellenar hacen falta un pincel (`CreateSolidBrush`) y un rectángulo (`FillRect`). `pasto` es un `RECT`: izquierda 40, arriba 30, derecha 200, abajo 90.
+
+`hoja PAINTSTRUCT` es el lugar donde Windows anota los datos de la hoja. Las funciones de dibujo están en otra DLL, `GDI32`. Y `DeleteObject`, al final, devuelve el pincel.
+
+#### Desafío
+Pintá el rectángulo verde.
+
+#### Pasos
+1. `invoke  ___, [hwnd], hoja`, el primero → `BeginPaint`.
+2. `invoke  ___, 0032A046h` → `CreateSolidBrush`.
+3. `invoke  ___, rbx, pasto, rsi` → `FillRect`.
+4. Ejecutá: se comprueba un punto de adentro y uno de afuera.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.pintar:
+        invoke  ___, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        invoke  ___, 0032A046h     ; verde
+        mov     rsi, rax
+        invoke  ___, rbx, pasto, rsi
+        invoke  DeleteObject, rsi
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+pasto   RECT 40, 30, 200, 90
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Estado esperado
+```
+punto 100 60 = 46A032h
+punto 10 10 = FFFFFFh
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        invoke  CreateSolidBrush, 0032A046h     ; verde
+        mov     rsi, rax
+        invoke  FillRect, rbx, pasto, rsi
+        invoke  DeleteObject, rsi
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+pasto   RECT 40, 30, 200, 90
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Un rectángulo verde en un muro gris. No es gran cosa. El gólem gira la cabeza para verlo mejor, y le cruje un siglo de hielo en el cuello.
+
+#### Imagen
+- Supernova pinta con la mano un rectángulo verde intenso en un muro de escarcha gris; sus nanobots hacen de pincel; el gólem gira apenas la cabeza.
+
+### Micro-misión R03-N10-P2 · El sol celeste
+
+```meta
+lugar: El muro de escarcha
+personajes: Supernova, Sinapsis
+criatura: ogre
+carta: 00BBGGRRh | en Windows el color va azul, verde, rojo: al revés que en Linux y en la web
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Nova pinta un sol. Le sale celeste. Gheco lo mira con los ojos entrecerrados. —¿Es de otro planeta?
+
+#### Gheco sugiere
+El amarillo es rojo 255 (`FF`), verde 200 (`C8`) y azul 0 (`00`). Ella escribió `00FFC800h`, en el orden de las páginas web: rojo, verde, azul.
+
+Windows lo lee **al revés**: azul, verde, rojo. Entonces entendió «azul 255, verde 200, rojo 0». Dalo vuelta de a dos cifras.
+
+#### Desafío
+Escribí el amarillo en el orden de Windows.
+
+#### Pasos
+1. Ejecutá: sale `00C8FF`, celeste.
+2. Buscá `AMARILLO  = 00FFC800h`.
+3. Dejalo en `0000C8FFh`: azul 00, verde C8, rojo FF.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+AMARILLO  = 00FFC800h                  ; azul, verde, rojo
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        invoke  CreateSolidBrush, AMARILLO
+        mov     rsi, rax
+        invoke  FillRect, rbx, sol, rsi
+        invoke  DeleteObject, rsi
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+sol     RECT 120, 20, 200, 100
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Estado esperado
+```
+punto 160 60 = FFC800h
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+AMARILLO  = 0000C8FFh                  ; azul, verde, rojo
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        invoke  CreateSolidBrush, AMARILLO
+        mov     rsi, rax
+        invoke  FillRect, rbx, sol, rsi
+        invoke  DeleteObject, rsi
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+sol     RECT 120, 20, 200, 100
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Amarillo. Un sol cuadrado, pero amarillo. Sobre el piso de escarcha se estira, por primera vez en años, una sombra.
+
+#### Imagen
+- Un sol cuadrado amarillo en un muro de escarcha da luz cálida; al lado, una versión celeste borrándose; Gheco entrecierra los ojos.
+
+### Micro-misión R03-N10-P3 · Redondo
+
+```meta
+lugar: El muro de escarcha
+personajes: Supernova, Gheco
+carta: SelectObject | Ellipse pinta con el pincel que esté elegido en el DC; devuelve el de antes
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Los soles son redondos —dice Gheco. —Ya lo sé. —Lo digo nomás.
+
+#### Gheco sugiere
+`Ellipse` dibuja el círculo que entra en un cuadrado: izquierda, arriba, derecha y abajo. Pero no recibe el pincel: usa **el que esté elegido** en el DC, que al principio es blanco.
+
+Se elige con `SelectObject, rbx, rsi`. Devuelve el que estaba; se lo guarda en `RDI` para dejar todo como antes.
+
+#### Desafío
+Elegí el pincel amarillo antes de dibujar.
+
+#### Pasos
+1. Ejecutá: el círculo está, pero es blanco.
+2. Antes de `Ellipse`, agregá `invoke  SelectObject, rbx, rsi`.
+3. Debajo, `mov     rdi, rax`: el que estaba.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        invoke  CreateSolidBrush, 0000C8FFh     ; amarillo
+        mov     rsi, rax
+        invoke  Ellipse, rbx, 120, 20, 200, 100
+        invoke  SelectObject, rbx, rdi          ; el de antes
+        invoke  DeleteObject, rsi
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject', \
+                SelectObject, 'SelectObject', Ellipse, 'Ellipse'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Estado esperado
+```
+punto 160 60 = FFC800h
+punto 122 22 = FFFFFFh
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        invoke  CreateSolidBrush, 0000C8FFh     ; amarillo
+        mov     rsi, rax
+        invoke  SelectObject, rbx, rsi
+        mov     rdi, rax
+        invoke  Ellipse, rbx, 120, 20, 200, 100
+        invoke  SelectObject, rbx, rdi          ; el de antes
+        invoke  DeleteObject, rsi
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject', \
+                SelectObject, 'SelectObject', Ellipse, 'Ellipse'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Redondo, amarillo, tibio. Del trono caen dos gotas. Tres. El gólem cierra los ojos, de cara al sol.
+
+#### Imagen
+- Un sol redondo pintado en el muro ilumina al gólem de hielo sentado en su trono, que cierra los ojos disfrutando el calor; gotitas caen.
+
+### Micro-misión R03-N10-P4 · Sin pinceles
+
+```meta
+lugar: El muro de escarcha
+personajes: Supernova, Sinapsis
+criatura: golem
+carta: DeleteObject | todo pincel que se crea se devuelve: hay lugar para 10.000
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El muro se pinta, se pinta, se pinta… y de golpe, nada. A los pies de Nova hay una montaña de pinceles usados.
+
+#### Gheco sugiere
+En cada pintada, el programa llena el muro de cuadraditos: 400. Y por cada uno crea un pincel. En 25 pintadas son 10.000, y Windows no da más: `CreateSolidBrush` devuelve 0.
+
+El que se crea y no se devuelve **se pierde**, aunque el programa siga. Después de usarlo: `DeleteObject`.
+
+Un `RECT` tiene cuatro partes con nombre: `left` (izquierda), `top` (arriba), `right` (derecha) y `bottom` (abajo). `InvalidateRect` le pide a Windows otra pintada: así hay un cuadro nuevo cada 30 milisegundos.
+
+#### Desafío
+Devolvé cada pincel después de usarlo.
+
+#### Pasos
+1. Ejecutá: se queda sin pinceles antes del cuadro 30.
+2. Buscá `FillRect`, adentro del bucle.
+3. Debajo, agregá `invoke  DeleteObject, rdi`.
+4. Ejecutá: los 30 cuadros.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 30, 0
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_TIMER
+        je      .cuadro
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.cuadro:
+        inc     [cuadros]
+        cmp     [cuadros], 30
+        je      .listo
+        invoke  InvalidateRect, [hwnd], 0, 0
+        xor     eax, eax
+        ret
+.listo:
+        invoke  printf, t_bien
+        invoke  DestroyWindow, [hwnd]
+        xor     eax, eax
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        mov     esi, 400                        ; 400 cuadraditos
+.otro:
+        invoke  CreateSolidBrush, 00EBCE87h
+        test    rax, rax
+        jz      .sin_pinceles
+        mov     rdi, rax                        ; RDI = el pincel
+        mov     eax, esi                        ; x = 12 * (n mod 20)
+        cdq
+        mov     ecx, 20
+        idiv    ecx
+        imul    edx, edx, 12
+        imul    eax, eax, 6                     ; y = 6 * (n / 20)
+        mov     [cuadro.left], edx
+        mov     [cuadro.top], eax
+        add     edx, 10
+        add     eax, 5
+        mov     [cuadro.right], edx
+        mov     [cuadro.bottom], eax
+        invoke  FillRect, rbx, cuadro, rdi
+        dec     esi
+        jnz     .otro
+        jmp     .fin_pintar
+.sin_pinceles:
+        invoke  printf, f_mal, [cuadros]
+        invoke  DestroyWindow, [hwnd]
+.fin_pintar:
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+cuadro  RECT
+cuadros dq 0
+t_bien  db '30 cuadros, y todos los pinceles en su lugar.', 10, 0
+f_mal   db 'Me quede sin pinceles en el cuadro %lld.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Salida esperada
+```
+30 cuadros, y todos los pinceles en su lugar.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 30, 0
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_TIMER
+        je      .cuadro
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.cuadro:
+        inc     [cuadros]
+        cmp     [cuadros], 30
+        je      .listo
+        invoke  InvalidateRect, [hwnd], 0, 0
+        xor     eax, eax
+        ret
+.listo:
+        invoke  printf, t_bien
+        invoke  DestroyWindow, [hwnd]
+        xor     eax, eax
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        mov     esi, 400                        ; 400 cuadraditos
+.otro:
+        invoke  CreateSolidBrush, 00EBCE87h
+        test    rax, rax
+        jz      .sin_pinceles
+        mov     rdi, rax                        ; RDI = el pincel
+        mov     eax, esi                        ; x = 12 * (n mod 20)
+        cdq
+        mov     ecx, 20
+        idiv    ecx
+        imul    edx, edx, 12
+        imul    eax, eax, 6                     ; y = 6 * (n / 20)
+        mov     [cuadro.left], edx
+        mov     [cuadro.top], eax
+        add     edx, 10
+        add     eax, 5
+        mov     [cuadro.right], edx
+        mov     [cuadro.bottom], eax
+        invoke  FillRect, rbx, cuadro, rdi
+        invoke  DeleteObject, rdi
+        dec     esi
+        jnz     .otro
+        jmp     .fin_pintar
+.sin_pinceles:
+        invoke  printf, f_mal, [cuadros]
+        invoke  DestroyWindow, [hwnd]
+.fin_pintar:
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+cuadro  RECT
+cuadros dq 0
+t_bien  db '30 cuadros, y todos los pinceles en su lugar.', 10, 0
+f_mal   db 'Me quede sin pinceles en el cuadro %lld.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Los pinceles vuelven solos a su vaso, uno por uno. La montaña desaparece. —Eso no lo enseña nadie hasta que se te cae el programa —dice Sinapsis—. Ahora ya lo sabés.
+
+#### Imagen
+- Miles de pinceles vuelan ordenados de vuelta a un vaso enorme; Supernova dirige el tránsito con las manos; Sinapsis asiente.
+
+### Micro-misión R03-N10-P5 · Se movió y nadie lo vio
+
+```meta
+lugar: El muro de escarcha
+personajes: Supernova, Gheco
+carta: InvalidateRect | lo que se ve está viejo: Windows manda un WM_PAINT
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Gheco empuja el cuadrado rojo. Adentro del programa se movió. En el muro, no. —¡Lo empujé! ¡Te juro que lo empujé!
+
+#### Gheco sugiere
+Cada clic le suma 60 a la x del cuadrado. El número cambia de verdad. Pero nadie volvió a pintar: se sigue viendo el dibujo de antes.
+
+Hay que avisarle a Windows: `invoke  InvalidateRect, [hwnd], 0, 1`. El 0 es «toda la ventana», y el 1, «borrá el fondo antes»: si no, quedaría también el cuadrado viejo.
+
+#### Desafío
+Avisá que lo que se ve está viejo.
+
+#### Pasos
+1. Ejecutá: los clics no cambian nada.
+2. En `.clic`, después de los `add`, agregá `invoke  InvalidateRect, [hwnd], 0, 1`.
+3. Ejecutá: dos clics, 120 puntos a la derecha.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        add     [cuadro.left], 60
+        add     [cuadro.right], 60
+        xor     eax, eax
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        invoke  CreateSolidBrush, 002828DCh     ; rojo
+        mov     rsi, rax
+        invoke  FillRect, rbx, cuadro, rsi
+        invoke  DeleteObject, rsi
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+cuadro  RECT 20, 40, 60, 80
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+clic 30 60
+clic 30 60
+```
+
+#### Estado esperado
+```
+punto 160 60 = DC2828h
+punto 40 60 = FFFFFFh
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        add     [cuadro.left], 60
+        add     [cuadro.right], 60
+        invoke  InvalidateRect, [hwnd], 0, 1
+        xor     eax, eax
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        invoke  CreateSolidBrush, 002828DCh     ; rojo
+        mov     rsi, rax
+        invoke  FillRect, rbx, cuadro, rsi
+        invoke  DeleteObject, rsi
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+cuadro  RECT 20, 40, 60, 80
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+El cuadrado salta. Y salta. Gheco corre atrás, empujando como si pesara. —¿Ves? Te dije que lo empujaba.
+
+#### Imagen
+- Gheco empuja con todas sus fuerzas un cuadrado rojo pintado en el muro, que deja una estela; Supernova cruza los brazos divertida.
+
+### Micro-misión R03-N10-P6 · La que rebota
+
+```meta
+lugar: El muro de escarcha
+personajes: Supernova, Sinapsis, Gheco
+carta: neg | cambiar el signo de la velocidad: la pelota vuelve
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+La pelota sale rodando, llega al borde… y sigue. Por afuera del muro. Gheco se asoma a ver dónde cayó.
+
+#### Gheco sugiere
+Cada 30 milisegundos, `x = x + velocidad`. Cuando la x pasa de 300 (el borde), tiene que **volver**: la velocidad, que era 7, pasa a ser -7. `neg` cambia el signo.
+
+Y de nuevo del otro lado: cuando la x es menor que 0, otro `neg`. Las comparaciones ya saltan a `.rebote`; falta lo que pasa ahí.
+
+#### Desafío
+Hacé que rebote.
+
+#### Pasos
+1. Ejecutá: pasa el borde y no para de «rebotar» afuera.
+2. En `.rebote`, antes de todo, agregá `neg     [vel]`.
+3. Debajo, `mov     eax, [vel]` y `add     [pel_x], eax`: un paso para adentro.
+4. Ejecutá: tres rebotes y listo.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 30, 0
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_TIMER
+        je      .cuadro
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.cuadro:
+        inc     [cuadros]
+        mov     eax, [vel]
+        add     [pel_x], eax                    ; moverla
+        cmp     [pel_x], 300
+        jg      .rebote
+        cmp     [pel_x], 0
+        jl      .rebote
+        jmp     .ver
+.rebote:
+        invoke  printf, f_rebote, [cuadros], [pel_x]
+        inc     [rebotes]
+        cmp     [rebotes], 3
+        jne     .ver
+        invoke  DestroyWindow, [hwnd]
+        xor     eax, eax
+        ret
+.ver:
+        invoke  InvalidateRect, [hwnd], 0, 1
+        xor     eax, eax
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        mov     r10d, [pel_x]
+        lea     r11d, [r10 + 30]                ; mide 30
+        invoke  Ellipse, rbx, r10, 40, r11, 70
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja     PAINTSTRUCT
+pel_x    dd 40
+vel      dd 7
+cuadros  dd 0
+rebotes  dd 0
+f_rebote db 'cuadro %3d: rebota, x = %d', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, Ellipse, 'Ellipse'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Salida esperada
+```
+cuadro  38: rebota, x = 299
+cuadro  81: rebota, x = 5
+cuadro 124: rebota, x = 299
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 30, 0
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_TIMER
+        je      .cuadro
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.cuadro:
+        inc     [cuadros]
+        mov     eax, [vel]
+        add     [pel_x], eax                    ; moverla
+        cmp     [pel_x], 300
+        jg      .rebote
+        cmp     [pel_x], 0
+        jl      .rebote
+        jmp     .ver
+.rebote:
+        neg     [vel]
+        mov     eax, [vel]
+        add     [pel_x], eax
+        invoke  printf, f_rebote, [cuadros], [pel_x]
+        inc     [rebotes]
+        cmp     [rebotes], 3
+        jne     .ver
+        invoke  DestroyWindow, [hwnd]
+        xor     eax, eax
+        ret
+.ver:
+        invoke  InvalidateRect, [hwnd], 0, 1
+        xor     eax, eax
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        mov     r10d, [pel_x]
+        lea     r11d, [r10 + 30]                ; mide 30
+        invoke  Ellipse, rbx, r10, 40, r11, 70
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja     PAINTSTRUCT
+pel_x    dd 40
+vel      dd 7
+cuadros  dd 0
+rebotes  dd 0
+f_rebote db 'cuadro %3d: rebota, x = %d', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, Ellipse, 'Ellipse'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Va y viene, va y viene. Del otro lado, los ojos del gólem la siguen. Izquierda. Derecha. Izquierda. Nadie se anima a decir nada, para no cortarlo.
+
+#### Imagen
+- Una pelota luminosa rebota en el muro dejando una estela en zigzag; los ojos del gólem la siguen; Gheco y Supernova contienen la respiración.
+
+### Micro-misión R03-N10-P7 · El lápiz del gigante
+
+```meta
+lugar: La orilla de Linux del ventanal
+personajes: Supernova, Sinapsis
+carta: XFillRectangle | siete datos: el alto va en la pila, con 8 de relleno
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Prestame el lápiz —dice Nova. El gigante se lo da. Es más grande que ella—. ¿Colores? —Los que quieras. Acá van **al derecho**.
+
+#### Gheco sugiere
+Primero el color del lápiz: `XSetForeground` con conexión, lápiz y color. En Linux, el orden es rojo, verde, azul: `00FFC800h` es amarillo.
+
+Después el rectángulo, con **siete** datos. Los seis primeros en registros, y el séptimo (el alto) en la pila. Como un `push` son 8 bytes, antes van 8 de relleno, para que la pila quede en 16.
+
+Las que rellenan el rectángulo son `XFillRectangle` (la de acá) y, del lado de Windows, la `FillRect` que ya usaste.
+
+#### Desafío
+Pintá un sol cuadrado de 80 × 60.
+
+#### Pasos
+1. El color: `mov     edx, ___` → `00FFC800h`.
+2. El séptimo dato: `push    ___` → `60`.
+3. La limpieza: `add     rsp, ___`, el relleno y el dato → `16`.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+extrn XCreateGC
+extrn XSetForeground
+extrn XFillRectangle
+
+; los numeros de X11/X.h
+Expose          = 12
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx                ; el lapiz (GC)
+        mov     rsi, r12
+        xor     edx, edx
+        xor     ecx, ecx
+        call    XCreateGC
+        mov     r13, rax                ; R13 = el lapiz
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, Expose
+        je      .dibujar
+        cmp     eax, ClientMessage
+        jne     .bucle
+        mov     rax, qword [evento + 56]
+        cmp     rax, [cerrar]
+        jne     .bucle
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.dibujar:
+        mov     rdi, rbx                ; el color del lapiz
+        mov     rsi, r13
+        mov     edx, ___          ; rojo, verde, azul
+        call    XSetForeground
+        mov     rdi, rbx
+        mov     rsi, r12
+        mov     rdx, r13
+        mov     ecx, 120                ; x
+        mov     r8d, 30                 ; y
+        mov     r9d, 80                 ; ancho
+        sub     rsp, 8                  ; relleno
+        push    ___                     ; alto
+        call    XFillRectangle
+        add     rsp, ___
+        jmp     .bucle
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+
+section '.note.GNU-stack'
+```
+
+#### Estado esperado
+```
+punto 160 60 = FFC800h
+punto 110 60 = FFFFFFh
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+extrn XCreateGC
+extrn XSetForeground
+extrn XFillRectangle
+
+; los numeros de X11/X.h
+Expose          = 12
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx                ; el lapiz (GC)
+        mov     rsi, r12
+        xor     edx, edx
+        xor     ecx, ecx
+        call    XCreateGC
+        mov     r13, rax                ; R13 = el lapiz
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, Expose
+        je      .dibujar
+        cmp     eax, ClientMessage
+        jne     .bucle
+        mov     rax, qword [evento + 56]
+        cmp     rax, [cerrar]
+        jne     .bucle
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.dibujar:
+        mov     rdi, rbx                ; el color del lapiz
+        mov     rsi, r13
+        mov     edx, 00FFC800h          ; rojo, verde, azul
+        call    XSetForeground
+        mov     rdi, rbx
+        mov     rsi, r12
+        mov     rdx, r13
+        mov     ecx, 120                ; x
+        mov     r8d, 30                 ; y
+        mov     r9d, 80                 ; ancho
+        sub     rsp, 8                  ; relleno
+        push    60                      ; alto
+        call    XFillRectangle
+        add     rsp, 16
+        jmp     .bucle
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Amarillo de una. El gigante se agacha a mirar el sol cuadrado y lo firma en un rincón, con permiso.
+
+#### Imagen
+- Supernova abraza un lápiz gigante y pinta con él un sol cuadrado; el gigante de luz se agacha a mirarlo de cerca.
+
+### Micro-misión R03-N10-P8 · El tic que no existe
+
+```meta
+lugar: La orilla de Linux del ventanal
+personajes: Supernova, Sinapsis
+carta: poll | esperar con límite: si devuelve 0, se cumplió el tiempo y toca mover
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Del lado de Linux, la pelota solo se mueve cuando alguien toca la ventana. Gheco la toca sin parar. —¡Me canso!
+
+#### Gheco sugiere
+`XNextEvent` duerme hasta que **pase algo**. Acá no hay `WM_TIMER`, así que se pregunta distinto:
+1. `XPending`: ¿hay eventos? Si hay, a atenderlos.
+2. Si no, `poll` espera en la conexión hasta 30 milisegundos.
+3. `poll` devolvió **0**: nadie habló y se cumplió el tiempo. A mover.
+
+`poll` recibe una fichita con el número de la conexión, cuántas fichas son (1) y el límite.
+
+El número de la conexión lo da `XConnectionNumber`: para Linux, la conexión con X es como un archivo abierto.
+
+#### Desafío
+Hacé que la pelota avance sola.
+
+#### Pasos
+1. Con eventos, a atenderlos: `___     .hay` → `jnz`.
+2. El límite de `poll`: `mov     edx, ___` → `30`.
+3. Si devolvió 0 se sigue de largo, a mover. Si no, `jne     .bucle` ya está.
+4. El paso: `add     [x], ___` → `10`.
+5. Ejecutá: llega sola a la otra punta.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+extrn XConnectionNumber
+extrn XPending
+extrn poll
+
+; los numeros de X11/X.h
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx
+        call    XConnectionNumber
+        mov     [ficha], eax
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        call    XPending                ; cuantos eventos hay?
+        test    eax, eax
+        ___     .hay
+        lea     rdi, [ficha]
+        mov     esi, 1                  ; una ficha
+        mov     edx, ___                ; hasta 30 milisegundos
+        call    poll
+        cmp     eax, 0
+        jne     .bucle                  ; hablo alguien
+        add     [x], ___                ; se cumplio el tiempo: un paso
+        cmp     [x], 300
+        jl      .bucle
+        lea     rdi, [t_fin]
+        mov     esi, [x]
+        xor     eax, eax
+        call    printf
+        jmp     .salir
+.hay:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, ClientMessage
+        jne     .bucle
+        mov     rax, qword [evento + 56]
+        cmp     rax, [cerrar]
+        jne     .bucle
+.salir:
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+x        dd 0
+ficha    dd 0                           ; el numero de la conexion
+         dw 1, 0                        ; POLLIN: avisame si hay algo para leer
+t_fin    db 'La pelota llego sola a x = %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+La pelota llego sola a x = 300
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+extrn XConnectionNumber
+extrn XPending
+extrn poll
+
+; los numeros de X11/X.h
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx
+        call    XConnectionNumber
+        mov     [ficha], eax
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        call    XPending                ; cuantos eventos hay?
+        test    eax, eax
+        jnz     .hay
+        lea     rdi, [ficha]
+        mov     esi, 1                  ; una ficha
+        mov     edx, 30                 ; hasta 30 milisegundos
+        call    poll
+        cmp     eax, 0
+        jne     .bucle                  ; hablo alguien
+        add     [x], 10                 ; se cumplio el tiempo: un paso
+        cmp     [x], 300
+        jl      .bucle
+        lea     rdi, [t_fin]
+        mov     esi, [x]
+        xor     eax, eax
+        call    printf
+        jmp     .salir
+.hay:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, ClientMessage
+        jne     .bucle
+        mov     rax, qword [evento + 56]
+        cmp     rax, [cerrar]
+        jne     .bucle
+.salir:
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+x        dd 0
+ficha    dd 0                           ; el numero de la conexion
+         dw 1, 0                        ; POLLIN: avisame si hay algo para leer
+t_fin    db 'La pelota llego sola a x = %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La pelota cruza sola. Gheco, tirado en el piso, levanta un pulgar. —Esto mismo hacen los juegos —dice Sinapsis—: esperar un poquito, mover, pintar.
+
+#### Imagen
+- Una pelota cruza sola una ventana dibujada; un reloj de arena diminuto marca treinta milésimas; Gheco, panza arriba, agotado y feliz.
+
+### Micro-misión R03-N10-P9 · Las barras del Gremio
+
+```meta
+lugar: El muro de escarcha
+personajes: Supernova, Sinapsis, Gheco
+carta: valor × 140 ÷ el mayor | primero multiplicar y después dividir, o da 0
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+El Gremio quiere ver sus ventas. No los números: **verlas**. Siete días, siete barras.
+
+#### Gheco sugiere
+La más alta mide 140 puntos, y las demás, en proporción: `alto = valor × 140 ÷ el mayor`. El mayor es 40. Con enteros, si dividís primero, 12 ÷ 40 da 0 y no hay barra.
+
+Otra trampa: la y crece hacia abajo. La base está en 150; una barra de 42 va desde la y **150 − 42** hasta 150.
+
+El bucle recorre los siete con `RSI`. La x de cada una es `20 + 45 × día`.
+
+#### Desafío
+Dibujá el gráfico de la semana.
+
+#### Pasos
+1. `imul    eax, eax, ___` → `140`.
+2. `mov     ecx, ___`, el mayor → `40`.
+3. Arriba de la barra: `mov     ecx, 150` y `___     ecx, eax` → `sub`.
+4. El bucle: `cmp     rsi, ___` → `7`.
+5. Ejecutá: se comprueban las barras del lunes, el jueves y el domingo.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 380, 220, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        invoke  CreateSolidBrush, 00EBCE87h
+        mov     rdi, rax                        ; RDI = el pincel
+        xor     esi, esi                        ; RSI = el dia
+.dia:
+        lea     r10, [ventas]
+        mov     eax, [r10 + rsi*4]
+        imul    eax, eax, ___                   ; primero multiplicar
+        cdq
+        mov     ecx, ___                        ; el mayor
+        idiv    ecx                             ; EAX = el alto
+        mov     ecx, 150
+        ___     ecx, eax                        ; la y crece hacia abajo
+        mov     [barra.top], ecx
+        mov     [barra.bottom], 150
+        imul    eax, esi, 45
+        add     eax, 20
+        mov     [barra.left], eax
+        add     eax, 30
+        mov     [barra.right], eax
+        mov     [alto], ecx
+        invoke  FillRect, rbx, barra, rdi
+        cmp     [anotado], 0
+        jne     .sigue                          ; anotar una sola vez
+        mov     r10d, 150
+        sub     r10d, [alto]
+        lea     r11, [ventas]
+        mov     r11d, [r11 + rsi*4]
+        invoke  printf, f_barra, r11, r10
+.sigue:
+        inc     rsi
+        cmp     rsi, ___
+        jl      .dia
+        mov     [anotado], 1
+        invoke  DeleteObject, rdi
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+barra   RECT
+ventas  dd 12, 30, 25, 40, 18, 35, 22
+alto    dd 0
+anotado db 0
+f_barra db '%d ventas: %d puntos', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Salida esperada
+```
+12 ventas: 42 puntos
+30 ventas: 105 puntos
+25 ventas: 87 puntos
+40 ventas: 140 puntos
+18 ventas: 63 puntos
+35 ventas: 122 puntos
+22 ventas: 77 puntos
+```
+
+#### Estado esperado
+```
+punto 30 140 = 87CEEBh
+punto 30 100 = FFFFFFh
+punto 170 15 = 87CEEBh
+punto 300 80 = 87CEEBh
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 380, 220, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_PAINT
+        je      .pintar
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.pintar:
+        invoke  BeginPaint, [hwnd], hoja
+        mov     rbx, rax                        ; RBX = el DC: donde se dibuja
+        invoke  CreateSolidBrush, 00EBCE87h
+        mov     rdi, rax                        ; RDI = el pincel
+        xor     esi, esi                        ; RSI = el dia
+.dia:
+        lea     r10, [ventas]
+        mov     eax, [r10 + rsi*4]
+        imul    eax, eax, 140                   ; primero multiplicar
+        cdq
+        mov     ecx, 40                         ; el mayor
+        idiv    ecx                             ; EAX = el alto
+        mov     ecx, 150
+        sub     ecx, eax                        ; la y crece hacia abajo
+        mov     [barra.top], ecx
+        mov     [barra.bottom], 150
+        imul    eax, esi, 45
+        add     eax, 20
+        mov     [barra.left], eax
+        add     eax, 30
+        mov     [barra.right], eax
+        mov     [alto], ecx
+        invoke  FillRect, rbx, barra, rdi
+        cmp     [anotado], 0
+        jne     .sigue                          ; anotar una sola vez
+        mov     r10d, 150
+        sub     r10d, [alto]
+        lea     r11, [ventas]
+        mov     r11d, [r11 + rsi*4]
+        invoke  printf, f_barra, r11, r10
+.sigue:
+        inc     rsi
+        cmp     rsi, 7
+        jl      .dia
+        mov     [anotado], 1
+        invoke  DeleteObject, rdi
+        invoke  EndPaint, [hwnd], hoja
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+hoja    PAINTSTRUCT
+barra   RECT
+ventas  dd 12, 30, 25, 40, 18, 35, 22
+alto    dd 0
+anotado db 0
+f_barra db '%d ventas: %d puntos', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        gdi32, 'GDI32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  gdi32, CreateSolidBrush, 'CreateSolidBrush', DeleteObject, 'DeleteObject'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Siete barras celestes, de distinto alto, como una fila de edificios. El Gremio aplaude.
+
+Nova da un paso atrás. El muro que era gris ahora tiene pasto, un sol, una pelota y una ciudad. Y hay un ruido nuevo: **toc, toc, toc**.
+
+Es agua. El gólem se está derritiendo de a gotas, y tiene los ojos bien abiertos. Mira la fila de luces. Mira sus manos de piedra. Y por primera vez se le oye la voz, ronca, como un cajón que no se abre hace años:
+
+—Son… muchas. Yo… **solo**.
+
+Sinapsis mira a Nova. —Entonces hay que enseñarle a no trabajar solo.
+
+#### Imagen
+- Un muro que era gris, ahora pintado con pasto, sol, pelota y siete barras celestes como una ciudad; Supernova lo contempla.
+- El gólem, goteando, se mira las manos enormes de piedra y hielo; delante, una fila interminable de lucecitas.
+
+## R03-N11 · Procesos: un programa que despierta a otro
+
+```meta
+tipo: tema
+criatura: ogre
+padre: R03-N10
+precio: 0
+temas: conc.procesos
+usa: maq.bibliotecas, maq.convenciones, prog.bits, prog.salida, err.validacion
+```
+
+### Crónica
+
+A un costado del trono hay una puerta baja. Atrás, un taller: mesas chiquitas, banquitos chiquitos, una estufa apagada.
+
+—Tuve ayudantes —dice el gólem, cada palabra con un crujido—. Se durmieron… esperándome.
+
+En cada banquito hay una chispa, hecha un ovillo. Nova se agacha y sopla una, despacito. La chispa se estira, bosteza y se cuadra como un soldado.
+
+—¿Qué hago? —pregunta, con voz de campanita.
+
+—Sumá de uno a cinco —dice Nova—. Y volvé a contarme.
+
+La chispa sale corriendo. Nova se queda esperando. **Esperar** también es parte del trabajo.
+
+### Objetivos
+
+Lanzar otro programa desde el tuyo, esperarlo, saber cómo terminó y leer lo que escribió, en Linux y en Windows.
+
+### Antes de empezar
+
+- El código de salida: ese número que deja un programa al terminar. 0 es «salió bien».
+- Los bits: `shr` y `and` para sacar un pedazo de un número.
+- Las manijas de Windows y los descriptores de Linux.
+
+### Explicación
+
+#### Programa y proceso
+Un **programa** es un archivo. Un **proceso** es un programa **corriendo**: tiene su memoria, sus registros y un número propio, el **PID** (*process id*). Del mismo programa puede haber diez procesos a la vez.
+
+El que lanza es el **padre**; el lanzado, el **hijo**.
+
+Acá hay dos archivos: `main.asm` es Nova, y `aprendiz.asm`, la chispa. Recibe un número, suma de 1 a ese número, lo cuenta y devuelve la suma como código de salida.
+
+#### En Linux: copiarse y transformarse
+Son dos pasos que se usan juntos.
+
+**1. `fork()`: el proceso se copia.** En la instrucción siguiente hay **dos** procesos iguales, cada uno con su copia de todo. Lo único distinto es `EAX`:
+```
+                  call fork
+                ┌─────┴──────┐
+   padre: EAX = PID del hijo   hijo: EAX = 0
+```
+Por eso después hay un `test` y dos caminos.
+
+**2. `execv(ruta, datos)`: el hijo se vuelve otro programa.** Se borra entero y arranca el nuevo en su lugar. Si anda, **no vuelve nunca**. Si vuelve, es que falló. `datos` es una tabla de punteros: el nombre del programa, sus datos y **un 0 al final**.
+
+El padre, mientras, llama a `waitpid(pid, &estado, 0)`: duerme hasta que el hijo termina.
+
+#### El estado
+`waitpid` deja un número con dos cosas adentro:
+```
+   bits 15..8                bits 6..0
+   el código de salida       la señal que lo mató (0: terminó solo)
+```
+El código se saca con `shr eax, 8` y `and eax, 0FFh`.
+
+Fijate: son **8 bits**. En Linux, un código de salida va de 0 a 255. Si el hijo devuelve 300, llega 44 (300 − 256).
+
+#### En Windows: todo en uno
+No hay copia. `CreateProcessA` crea el proceso y le carga el programa. Son diez datos, pero casi todos van en 0:
+
+| Dato | Acá | Para qué |
+|---|---|---|
+| 2.º | `linea` | el texto entero: `aprendiz.exe 24` |
+| 5.º | `TRUE` | que el hijo herede la pantalla |
+| 9.º | `arranque` | un `STARTUPINFO`: cómo arranca. Su primer campo, `cb`, es **su propio tamaño** |
+| 10.º | `proceso` | un `PROCESS_INFORMATION`: acá te deja las manijas del hijo |
+
+Después:
+- `WaitForSingleObject, [proceso.hProcess], INFINITE` espera a que termine.
+- `GetExitCodeProcess` te da el código, de **32 bits**: 300 llega como 300.
+- `CloseHandle` a las **dos** manijas que te dio: la del proceso y la de su hilo.
+
+#### Vaciar la bandeja
+`printf` no escribe en el momento: junta el texto en una bandeja (un *búfer*) y lo manda de a mucho. Con `fork`, la copia se lleva **también la bandeja**, y el texto sale dos veces. Por eso antes de lanzar a alguien se llama a `fflush(0)`: mandá todo ya.
+
+#### La tubería: leer lo que dice el hijo
+Un código es un solo número. Para recibir texto se arma una **tubería** (*pipe*): un caño con dos puntas. Lo que entra por la de **escritura** sale por la de **lectura**.
+
+Al hijo se le pone la punta de escritura **en el lugar de la pantalla**. Escribe como siempre y no se entera. En Linux lo hace `dup2(punta, 1)`; en Windows, el campo `hStdOutput` del `STARTUPINFO`.
+
+El padre lee hasta que le contestan 0: «del otro lado ya no queda nadie que pueda escribir». Y acá está la trampa: **el padre también tiene una copia de la punta de escritura**. Si no la cierra, siempre queda alguien que podría escribir: él mismo. Se espera a sí mismo para siempre.
+
+### Código de ejemplo
+
+`main.asm`
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fflush
+extrn fork
+extrn execv
+extrn waitpid
+extrn _exit
+
+section '.text' executable
+main:
+        push    rbx
+        lea     rdi, [t_manda]
+        xor     eax, eax
+        call    printf
+        xor     edi, edi
+        call    fflush                  ; vaciar la bandeja de printf
+
+        call    fork                    ; desde aca hay DOS procesos
+        test    eax, eax
+        jz      .hijo                   ; 0: soy el hijo
+        mov     ebx, eax                ; si no: el numero del hijo
+
+        mov     edi, ebx                ; el padre espera
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        mov     esi, [estado]
+        shr     esi, 8
+        and     esi, 0FFh               ; el codigo: bits 8 a 15
+        lea     rdi, [f_fin]
+        xor     eax, eax
+        call    printf
+        jmp     .listo
+
+.hijo:
+        lea     rdi, [t_ruta]
+        lea     rsi, [datos]
+        call    execv                   ; si anda, no vuelve
+        mov     edi, 127
+        call    _exit                   ; fallo: salir ya
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     rbx
+        ret
+
+section '.data' writeable
+estado  dd 0
+align 8
+datos   dq t_ruta, t_cinco, 0           ; su nombre, el dato y el 0 del final
+t_ruta  db './aprendiz', 0
+t_cinco db '5', 0
+t_manda db 'Nova manda una chispa.', 10, 0
+f_fin   db 'Nova: volvio con el codigo %d.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+`aprendiz.asm`
+```asm
+; programa: aprendiz
+; enlazar: gcc -no-pie
+; Recibe N, suma de 1 a N, lo cuenta y devuelve la suma como codigo de salida.
+format ELF64
+
+public main
+extrn printf
+extrn atoi
+
+section '.text' executable
+main:
+        push    rbx
+        cmp     edi, 2                  ; su nombre y un dato
+        jne     .uso
+        mov     rdi, [rsi + 8]          ; el dato, en texto
+        call    atoi
+        mov     esi, eax                ; N
+        xor     ebx, ebx
+.sumar:
+        add     ebx, eax
+        dec     eax
+        jg      .sumar
+        lea     rdi, [f_da]
+        mov     edx, ebx
+        xor     eax, eax
+        call    printf
+        mov     eax, ebx                ; lo que devuelve main es el codigo
+        pop     rbx
+        ret
+.uso:
+        lea     rdi, [t_uso]
+        xor     eax, eax
+        call    printf
+        mov     eax, 2
+        pop     rbx
+        ret
+
+section '.data' writeable
+f_da    db '  chispa: de 1 a %d suman %d', 10, 0
+t_uso   db '  chispa: necesito un solo numero', 10, 0
+
+section '.note.GNU-stack'
+```
+
+### Salida esperada
+
+```
+Nova manda una chispa.
+  chispa: de 1 a 5 suman 15
+Nova: volvio con el codigo 15.
+```
+
+### ¿Para qué sirve?
+
+La terminal hace esto con cada comando que escribís: se copia, se transforma, espera, y el código queda en `$?`. Un editor lanza al compilador y lee sus errores por una tubería. Un navegador tiene un proceso por pestaña: si una se cae, las demás siguen.
+
+**En tu compu (Linux):** se arman los dos, en la misma carpeta: `fasm2 aprendiz.asm aprendiz.o`, `gcc -no-pie aprendiz.o -o aprendiz`, y lo mismo con `main`. Probá `./aprendiz 5 ; echo $?`. **En Windows:** `fasm2 aprendiz.asm aprendiz.exe`, `fasm2 main.asm main.exe` y `main.exe`; el código se ve con `echo %ERRORLEVEL%`. Los procesos que están corriendo se miran con `ps` en Linux y con el Administrador de tareas en Windows.
+
+### Errores habituales
+
+**Ogro: el texto repetido.** Faltó `fflush` antes de `fork`: el hijo se llevó la bandeja llena.
+
+**Ogro: el hijo que siguió de largo.** `execv` falló y no había un `_exit` debajo: ahora hay dos Novas haciendo lo mismo.
+
+**Orco: la tabla sin el 0.** `execv` sigue leyendo lo que haya después.
+
+**Gólem: la tubería sin cerrar.** Padre e hijo esperándose. El tablero lo llama «abrazo mortal».
+
+**Ogro: creerle a un código de más de 255 en Linux.** Para números grandes, tubería.
+
+### Prueba del sello
+
+- ¿Qué diferencia hay entre un programa y un proceso?
+- ¿Cuántas veces vuelve `fork`? ¿Y `execv`?
+- ¿Por qué 300 llega como 44 en Linux y como 300 en Windows?
+- ¿Qué puede pasar si no llamás a `fflush` antes de `fork`?
+- ¿Quién tiene que cerrar la punta de escritura, y cuándo?
+
+### Micro-misión R03-N11-P1 · La chispa y su copia
+
+```meta
+lugar: El taller de las chispas
+personajes: Supernova, Gheco
+carta: fork | el proceso se copia: al hijo le da 0, y al padre, el número del hijo
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Nova sopla la primera chispa. La chispa se estira, se parte en dos y las dos dicen a la vez: —¿Yo soy yo?
+
+#### Gheco sugiere
+Después de `fork` hay **dos** procesos leyendo el mismo renglón. Se distinguen por `EAX`: el hijo tiene un 0.
+
+Entonces: `test eax, eax`, y si es 0, al camino del hijo. El otro es el padre, que espera con `waitpid`.
+
+Antes, `fflush(0)` vacía la bandeja de `printf`: si quedara algo adentro, la copia también lo llevaría y saldría dos veces.
+
+#### Desafío
+Mandá a cada uno por su camino.
+
+#### Pasos
+1. Debajo de `test    eax, eax`: `___      .hijo` → `jz`.
+2. El padre espera: `call    ___` → `waitpid`.
+3. Ejecutá: habla el hijo, y después el padre.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fflush
+extrn fork
+extrn waitpid
+
+section '.text' executable
+main:
+        push    rbp
+        xor     edi, edi
+        call    fflush                  ; vaciar la bandeja de printf
+        call    fork
+        test    eax, eax
+        ___      .hijo
+        mov     edi, eax                ; el padre: EAX es el numero del hijo
+        xor     esi, esi                ; no me interesa el estado
+        xor     edx, edx
+        call    ___
+        lea     rdi, [t_padre]
+        xor     eax, eax
+        call    printf
+        jmp     .listo
+.hijo:
+        lea     rdi, [t_hijo]
+        xor     eax, eax
+        call    printf
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     rbp
+        ret
+
+section '.data' writeable
+t_hijo  db 'Chispa nueva: fork me dio 0, soy la copia.', 10, 0
+t_padre db 'Chispa vieja: ya termino. Sigo yo.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+Chispa nueva: fork me dio 0, soy la copia.
+Chispa vieja: ya termino. Sigo yo.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fflush
+extrn fork
+extrn waitpid
+
+section '.text' executable
+main:
+        push    rbp
+        xor     edi, edi
+        call    fflush                  ; vaciar la bandeja de printf
+        call    fork
+        test    eax, eax
+        jz      .hijo
+        mov     edi, eax                ; el padre: EAX es el numero del hijo
+        xor     esi, esi                ; no me interesa el estado
+        xor     edx, edx
+        call    waitpid
+        lea     rdi, [t_padre]
+        xor     eax, eax
+        call    printf
+        jmp     .listo
+.hijo:
+        lea     rdi, [t_hijo]
+        xor     eax, eax
+        call    printf
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     rbp
+        ret
+
+section '.data' writeable
+t_hijo  db 'Chispa nueva: fork me dio 0, soy la copia.', 10, 0
+t_padre db 'Chispa vieja: ya termino. Sigo yo.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Las dos chispas se miran, se dan la mano y se reparten el trabajo. Gheco cuenta con los dedos: —Había una. Ahora hay dos. Y yo no toqué nada.
+
+#### Imagen
+- Una chispa luminosa con carita se divide en dos idénticas que se miran sorprendidas; Supernova agachada en un taller de mesas chiquitas.
+
+### Micro-misión R03-N11-P2 · La lista con un cero al final
+
+```meta
+lugar: El taller de las chispas
+personajes: Supernova, Sinapsis
+criatura: orc
+carta: execv | el nombre, los datos y un 0: sin el 0, sigue leyendo lo que haya
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Necesito **un solo** número —protesta la chispa. Nova revisa la nota: le dio uno. Pero abajo hay otra nota pegada.
+
+#### Gheco sugiere
+`execv` recibe una tabla de punteros y la lee **hasta encontrar un 0**. En la tabla no está, así que siguió de largo y se llevó también lo que había debajo: `otra`.
+
+Agregale un 0 al final.
+
+Debajo de `execv` hay un `_exit`: si `execv` falló, el hijo termina ahí mismo.
+
+#### Desafío
+Cerrá la tabla de datos.
+
+#### Pasos
+1. Ejecutá: la chispa se queja de que le llegaron de más.
+2. Buscá `datos   dq t_ruta, t_diez`.
+3. Agregale `, 0` al final.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fflush
+extrn fork
+extrn execv
+extrn waitpid
+extrn _exit
+
+section '.text' executable
+main:
+        push    rbp
+        xor     edi, edi
+        call    fflush                  ; vaciar la bandeja de printf
+        call    fork
+        test    eax, eax
+        jz      .hijo
+        mov     edi, eax
+        xor     esi, esi
+        xor     edx, edx
+        call    waitpid
+        lea     rdi, [t_fin]
+        xor     eax, eax
+        call    printf
+        jmp     .listo
+.hijo:
+        lea     rdi, [t_ruta]
+        lea     rsi, [datos]
+        call    execv                   ; si anda, no vuelve
+        mov     edi, 127
+        call    _exit
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     rbp
+        ret
+
+section '.data' writeable
+datos   dq t_ruta, t_diez
+otra    dq t_otra, 0
+t_ruta  db './aprendiz', 0
+t_diez  db '10', 0
+t_otra  db 'comprar carbon', 0
+t_fin   db 'Nova: gracias.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Archivos
+aprendiz.asm
+```asm
+; programa: aprendiz
+; enlazar: gcc -no-pie
+; Recibe N, suma de 1 a N, lo cuenta y devuelve la suma como codigo de salida.
+format ELF64
+
+public main
+extrn printf
+extrn atoi
+
+section '.text' executable
+main:
+        push    rbx
+        cmp     edi, 2                  ; su nombre y un dato
+        jne     .uso
+        mov     rdi, [rsi + 8]          ; el dato, en texto
+        call    atoi
+        mov     esi, eax                ; N
+        xor     ebx, ebx
+.sumar:
+        add     ebx, eax
+        dec     eax
+        jg      .sumar
+        lea     rdi, [f_da]
+        mov     edx, ebx
+        xor     eax, eax
+        call    printf
+        mov     eax, ebx                ; lo que devuelve main es el codigo
+        pop     rbx
+        ret
+.uso:
+        lea     rdi, [t_uso]
+        xor     eax, eax
+        call    printf
+        mov     eax, 2
+        pop     rbx
+        ret
+
+section '.data' writeable
+f_da    db '  chispa: de 1 a %d suman %d', 10, 0
+t_uso   db '  chispa: necesito un solo numero', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+  chispa: de 1 a 10 suman 55
+Nova: gracias.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fflush
+extrn fork
+extrn execv
+extrn waitpid
+extrn _exit
+
+section '.text' executable
+main:
+        push    rbp
+        xor     edi, edi
+        call    fflush                  ; vaciar la bandeja de printf
+        call    fork
+        test    eax, eax
+        jz      .hijo
+        mov     edi, eax
+        xor     esi, esi
+        xor     edx, edx
+        call    waitpid
+        lea     rdi, [t_fin]
+        xor     eax, eax
+        call    printf
+        jmp     .listo
+.hijo:
+        lea     rdi, [t_ruta]
+        lea     rsi, [datos]
+        call    execv                   ; si anda, no vuelve
+        mov     edi, 127
+        call    _exit
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     rbp
+        ret
+
+section '.data' writeable
+datos   dq t_ruta, t_diez, 0
+otra    dq t_otra, 0
+t_ruta  db './aprendiz', 0
+t_diez  db '10', 0
+t_otra  db 'comprar carbon', 0
+t_fin   db 'Nova: gracias.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Diez. Cincuenta y cinco. La chispa hace la venia. Después vuelve, en puntas de pie: —¿Y lo de comprar carbón… va igual?
+
+#### Imagen
+- Una chispa con carita lee una nota larguísima con un cero luminoso recién agregado al final; otra nota se despega y cae.
+
+### Micro-misión R03-N11-P3 · ¿Cómo te fue?
+
+```meta
+lugar: El taller de las chispas
+personajes: Supernova, Sinapsis
+criatura: ogre
+carta: el estado | shr 8 y and 0FFh: el código está en el segundo byte
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+La chispa vuelve y le entrega a Nova una ficha: **3840**. —¿Sumaste de 1 a 5 y te dio tres mil ochocientos cuarenta? —¡Quince! —dice la chispa, ofendida.
+
+#### Gheco sugiere
+`waitpid` no da el código pelado: da el **estado**. 3840 es `0F00h`. El código está en el segundo byte, y los de abajo dicen si lo mató una señal.
+
+`0F` es 15. Se corre 8 lugares a la derecha y se dejan 8 bits.
+
+#### Desafío
+Sacá el código del estado.
+
+#### Pasos
+1. `shr     esi, ___` → `8`.
+2. `and     esi, ___` → `0FFh`.
+3. Ejecutá. Después mirá el segundo: 300 no entra en 8 bits.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fflush
+extrn fork
+extrn execv
+extrn waitpid
+extrn _exit
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     r12, [tareas]
+.otra:
+        xor     edi, edi
+        call    fflush                  ; vaciar la bandeja de printf
+        mov     rax, [r12]
+        mov     [datos + 8], rax        ; el dato de esta vuelta
+        call    fork
+        test    eax, eax
+        jz      .hijo
+        mov     edi, eax
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        mov     esi, [estado]
+        shr     esi, ___
+        and     esi, ___
+        lea     rdi, [f_fin]
+        xor     eax, eax
+        call    printf
+        add     r12, 8
+        cmp     qword [r12], 0
+        jne     .otra
+        jmp     .listo
+.hijo:
+        lea     rdi, [t_ruta]
+        lea     rsi, [datos]
+        call    execv
+        mov     edi, 127
+        call    _exit
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+estado  dd 0
+align 8
+datos   dq t_ruta, 0, 0
+tareas  dq t_5, t_24, 0
+t_ruta  db './aprendiz', 0
+t_5     db '5', 0
+t_24    db '24', 0
+f_fin   db 'Nova: codigo %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Archivos
+aprendiz.asm
+```asm
+; programa: aprendiz
+; enlazar: gcc -no-pie
+; Recibe N, suma de 1 a N, lo cuenta y devuelve la suma como codigo de salida.
+format ELF64
+
+public main
+extrn printf
+extrn atoi
+
+section '.text' executable
+main:
+        push    rbx
+        cmp     edi, 2                  ; su nombre y un dato
+        jne     .uso
+        mov     rdi, [rsi + 8]          ; el dato, en texto
+        call    atoi
+        mov     esi, eax                ; N
+        xor     ebx, ebx
+.sumar:
+        add     ebx, eax
+        dec     eax
+        jg      .sumar
+        lea     rdi, [f_da]
+        mov     edx, ebx
+        xor     eax, eax
+        call    printf
+        mov     eax, ebx                ; lo que devuelve main es el codigo
+        pop     rbx
+        ret
+.uso:
+        lea     rdi, [t_uso]
+        xor     eax, eax
+        call    printf
+        mov     eax, 2
+        pop     rbx
+        ret
+
+section '.data' writeable
+f_da    db '  chispa: de 1 a %d suman %d', 10, 0
+t_uso   db '  chispa: necesito un solo numero', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+  chispa: de 1 a 5 suman 15
+Nova: codigo 15
+  chispa: de 1 a 24 suman 300
+Nova: codigo 44
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fflush
+extrn fork
+extrn execv
+extrn waitpid
+extrn _exit
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     r12, [tareas]
+.otra:
+        xor     edi, edi
+        call    fflush                  ; vaciar la bandeja de printf
+        mov     rax, [r12]
+        mov     [datos + 8], rax        ; el dato de esta vuelta
+        call    fork
+        test    eax, eax
+        jz      .hijo
+        mov     edi, eax
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        mov     esi, [estado]
+        shr     esi, 8
+        and     esi, 0FFh
+        lea     rdi, [f_fin]
+        xor     eax, eax
+        call    printf
+        add     r12, 8
+        cmp     qword [r12], 0
+        jne     .otra
+        jmp     .listo
+.hijo:
+        lea     rdi, [t_ruta]
+        lea     rsi, [datos]
+        call    execv
+        mov     edi, 127
+        call    _exit
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+estado  dd 0
+align 8
+datos   dq t_ruta, 0, 0
+tareas  dq t_5, t_24, 0
+t_ruta  db './aprendiz', 0
+t_5     db '5', 0
+t_24    db '24', 0
+f_fin   db 'Nova: codigo %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Quince. Y la segunda chispa trae 44. —Hizo trescientos —la defiende Sinapsis—. El sobre era chico: entran ocho bits. —300 menos 256 —dice Nova—. Cuarenta y cuatro.
+
+#### Imagen
+- Dos chispas entregan sobres diminutos; de uno asoma un 300 que no entra y se ve un 44; Sinapsis explica con el único ojo encendido.
+
+### Micro-misión R03-N11-P4 · La que siguió de largo
+
+```meta
+lugar: El taller de las chispas
+personajes: Supernova, Gheco
+criatura: ogre
+carta: _exit(127) | si execv vuelve, falló: el hijo tiene que irse en ese momento
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Nova manda una chispa a despertar a «fantasma». No existe. La chispa, sin saber qué hacer, se pone un guantelete y empieza a dar órdenes.
+
+#### Gheco sugiere
+Si `execv` **vuelve**, es que falló. Y el hijo sigue siendo una copia del padre: cae en el renglón de abajo y hace **el trabajo del padre**. Por eso el mensaje de Nova sale dos veces.
+
+El hijo tiene que irse ahí mismo: 127 (la costumbre para «no lo pude ejecutar») y `_exit`. Con el guion bajo: sale sin tocar lo que heredó.
+
+#### Desafío
+Hacé que el hijo se vaya si `execv` falla.
+
+#### Pasos
+1. Ejecutá: hay dos «Nova».
+2. Debajo del `fflush` del hijo, agregá `mov     edi, 127`.
+3. Debajo, `call    _exit`.
+4. Ejecutá: una sola Nova, y el código 127.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fflush
+extrn fork
+extrn execv
+extrn waitpid
+extrn _exit
+
+section '.text' executable
+main:
+        push    rbp
+        xor     edi, edi
+        call    fflush                  ; vaciar la bandeja de printf
+        call    fork
+        mov     ebx, eax
+        test    eax, eax
+        jnz     .padre
+
+        lea     rdi, [t_ruta]           ; el hijo
+        lea     rsi, [datos]
+        call    execv
+        lea     rdi, [t_fallo]          ; si llego aca, fallo
+        xor     eax, eax
+        call    printf
+        xor     edi, edi
+        call    fflush
+.padre:
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        mov     esi, [estado]
+        shr     esi, 8
+        and     esi, 0FFh
+        lea     rdi, [f_fin]
+        xor     eax, eax
+        call    printf
+
+        xor     eax, eax                ; return 0
+        pop     rbp
+        ret
+
+section '.data' writeable
+estado  dd 0
+align 8
+datos   dq t_ruta, 0
+t_ruta  db './fantasma', 0
+t_fallo db '  chispa: no existe ese programa', 10, 0
+f_fin   db 'Nova: termino con el codigo %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+  chispa: no existe ese programa
+Nova: termino con el codigo 127
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fflush
+extrn fork
+extrn execv
+extrn waitpid
+extrn _exit
+
+section '.text' executable
+main:
+        push    rbp
+        xor     edi, edi
+        call    fflush                  ; vaciar la bandeja de printf
+        call    fork
+        mov     ebx, eax
+        test    eax, eax
+        jnz     .padre
+
+        lea     rdi, [t_ruta]           ; el hijo
+        lea     rsi, [datos]
+        call    execv
+        lea     rdi, [t_fallo]          ; si llego aca, fallo
+        xor     eax, eax
+        call    printf
+        xor     edi, edi
+        call    fflush
+        mov     edi, 127
+        call    _exit
+.padre:
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        mov     esi, [estado]
+        shr     esi, 8
+        and     esi, 0FFh
+        lea     rdi, [f_fin]
+        xor     eax, eax
+        call    printf
+
+        xor     eax, eax                ; return 0
+        pop     rbp
+        ret
+
+section '.data' writeable
+estado  dd 0
+align 8
+datos   dq t_ruta, 0
+t_ruta  db './fantasma', 0
+t_fallo db '  chispa: no existe ese programa', 10, 0
+f_fin   db 'Nova: termino con el codigo %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La chispa vuelve, se saca el guantelete prestado y confiesa: —Era lindo mandar.
+
+#### Imagen
+- Una chispa diminuta con un guantelete cian enorme da órdenes subida a un banquito; Supernova se aguanta la risa; Gheco obedece.
+
+### Micro-misión R03-N11-P5 · Del lado de Windows, de una
+
+```meta
+lugar: El taller de las chispas
+personajes: Supernova, Sinapsis
+carta: CreateProcessA | crear, esperar (WaitForSingleObject) y preguntar el código (GetExitCodeProcess)
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Las chispas del otro costado del taller no se copian. Les das una nota con **todo** escrito y salen corriendo.
+
+#### Gheco sugiere
+Un solo pedido: `CreateProcessA`, con la línea entera (`aprendiz.exe 24`). Después, esperar y preguntar.
+
+El `STARTUPINFO` tiene que decir **cuánto mide**: su primer campo, `cb`, es `sizeof.STARTUPINFO`. Windows lo mira para saber qué versión le diste.
+
+`INFINITE` es «esperá lo que haga falta». Windows te da **dos** manijas, la del proceso (`hProcess`) y la de su hilo (`hThread`, el camino por donde va leyendo las órdenes): las dos se devuelven con `CloseHandle`.
+
+#### Desafío
+Lanzá, esperá y preguntá el código.
+
+#### Pasos
+1. `mov     [arranque.cb], ___` → `sizeof.STARTUPINFO`.
+2. `invoke  ___, [proceso.hProcess], INFINITE` → `WaitForSingleObject`.
+3. `invoke  ___, [proceso.hProcess], codigo` → `GetExitCodeProcess`.
+4. Ejecutá: el 300 llega entero.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE = 0FFFFFFFFh                   ; sin limite de tiempo
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        mov     [arranque.cb], ___
+        invoke  CreateProcessA, 0, linea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        invoke  ___, [proceso.hProcess], INFINITE
+        invoke  ___, [proceso.hProcess], codigo
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+        invoke  printf, f_fin, [codigo]
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+linea    db 'aprendiz.exe 24', 0
+codigo   dd 0
+arranque STARTUPINFO
+proceso  PROCESS_INFORMATION
+f_fin    db 'Nova: codigo %d', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+import  msvcrt, printf, 'printf', fflush, 'fflush', exit, 'exit'
+```
+
+#### Archivos
+aprendiz.asm
+```asm
+; programa: aprendiz.exe
+; Recibe N, suma de 1 a N, lo cuenta y devuelve la suma como codigo de salida.
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  __getmainargs, argc, argv, entorno, 0, info     ; corta la linea en palabras
+        cmp     [argc], 2
+        jne     .uso
+        mov     rax, [argv]
+        invoke  atoi, qword [rax + 8]
+        mov     esi, eax                ; N
+        xor     ebx, ebx
+.sumar:
+        add     ebx, eax
+        dec     eax
+        jg      .sumar
+        invoke  printf, f_da, rsi, rbx
+        invoke  exit, rbx
+.uso:
+        invoke  printf, t_uso
+        invoke  exit, 2
+        endf
+
+section '.data' data readable writeable
+argc    dd 0
+info    dd 0
+argv    dq 0
+entorno dq 0
+f_da    db '  chispa: de 1 a %d suman %d', 10, 0
+t_uso   db '  chispa: necesito un solo numero', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL'
+import  msvcrt, __getmainargs, '__getmainargs', atoi, 'atoi', \
+                printf, 'printf', exit, 'exit'
+```
+
+#### Salida esperada
+```
+  chispa: de 1 a 24 suman 300
+Nova: codigo 300
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE = 0FFFFFFFFh                   ; sin limite de tiempo
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        mov     [arranque.cb], sizeof.STARTUPINFO
+        invoke  CreateProcessA, 0, linea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        invoke  WaitForSingleObject, [proceso.hProcess], INFINITE
+        invoke  GetExitCodeProcess, [proceso.hProcess], codigo
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+        invoke  printf, f_fin, [codigo]
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+linea    db 'aprendiz.exe 24', 0
+codigo   dd 0
+arranque STARTUPINFO
+proceso  PROCESS_INFORMATION
+f_fin    db 'Nova: codigo %d', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+import  msvcrt, printf, 'printf', fflush, 'fflush', exit, 'exit'
+```
+
+#### Al superarla
+—¡Trescientos! —canta la chispa, y entrega un sobre grande, de 32 bits. Nova le devuelve las dos manijas. Las chispas prolijas siempre piden las manijas de vuelta.
+
+#### Imagen
+- Una chispa entrega un sobre grande con un 300 luminoso; Supernova le devuelve dos manijas doradas; mesas chiquitas alrededor.
+
+### Micro-misión R03-N11-P6 · El código de nadie
+
+```meta
+lugar: El taller de las chispas
+personajes: Supernova, Gheco
+criatura: ogre
+carta: GetLastError | CreateProcessA devolvió 0: no hay hijo. El 2 es «no encuentro el archivo»
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—¿Cómo le fue a Fantasma? —Cero —lee Nova—. O sea, perfecto. Gheco mira alrededor. —¿Y vos la viste salir?
+
+#### Gheco sugiere
+`fantasma.exe` no existe. `CreateProcessA` devolvió **0**, y nadie lo miró. El programa siguió preguntando por un hijo que no nació, y `codigo` quedó en 0, como estaba. «Salió bien.»
+
+Hay que revisar apenas vuelve: si dio 0, a `.no_salio`. Ahí `GetLastError` dice por qué.
+
+#### Desafío
+Revisá si el hijo existe antes de preguntar por él.
+
+#### Pasos
+1. Ejecutá: dice que terminó con 0. Mentira.
+2. Debajo de `CreateProcessA`, agregá `test    eax, eax`.
+3. Debajo, `jz      .no_salio`.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE = 0FFFFFFFFh                   ; sin limite de tiempo
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        mov     [arranque.cb], sizeof.STARTUPINFO
+        invoke  CreateProcessA, 0, linea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        invoke  WaitForSingleObject, [proceso.hProcess], INFINITE
+        invoke  GetExitCodeProcess, [proceso.hProcess], codigo
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+        invoke  printf, f_fin, [codigo]
+        invoke  exit, 0
+.no_salio:
+        invoke  GetLastError
+        invoke  printf, f_error, rax
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+linea    db 'fantasma.exe', 0
+codigo   dd 0
+arranque STARTUPINFO
+proceso  PROCESS_INFORMATION
+f_fin    db 'Nova: termino con %d', 10, 0
+f_error  db 'Nova: no salio nadie. Error %d: no encuentro el archivo.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+import  msvcrt, printf, 'printf', fflush, 'fflush', exit, 'exit'
+```
+
+#### Salida esperada
+```
+Nova: no salio nadie. Error 2: no encuentro el archivo.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE = 0FFFFFFFFh                   ; sin limite de tiempo
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        mov     [arranque.cb], sizeof.STARTUPINFO
+        invoke  CreateProcessA, 0, linea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        test    eax, eax
+        jz      .no_salio
+        invoke  WaitForSingleObject, [proceso.hProcess], INFINITE
+        invoke  GetExitCodeProcess, [proceso.hProcess], codigo
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+        invoke  printf, f_fin, [codigo]
+        invoke  exit, 0
+.no_salio:
+        invoke  GetLastError
+        invoke  printf, f_error, rax
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+linea    db 'fantasma.exe', 0
+codigo   dd 0
+arranque STARTUPINFO
+proceso  PROCESS_INFORMATION
+f_fin    db 'Nova: termino con %d', 10, 0
+f_error  db 'Nova: no salio nadie. Error %d: no encuentro el archivo.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+import  msvcrt, printf, 'printf', fflush, 'fflush', exit, 'exit'
+```
+
+#### Al superarla
+—Un cero puede ser «todo bien» o «no pasó nada» —dice Sinapsis—. Se parecen mucho. Por eso se pregunta antes.
+
+#### Imagen
+- Un banquito vacío iluminado por un reflector; Gheco lo señala; Supernova tacha un cero en una planilla.
+
+### Micro-misión R03-N11-P7 · El caño que no termina nunca
+
+```meta
+lugar: El taller de las chispas
+personajes: Supernova, Sinapsis
+criatura: golem
+carta: cerrar tu punta | mientras el padre tenga la de escritura, read espera para siempre
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Nova pone un caño entre su oído y la chispa. La chispa cuenta todo y se va. Nova sigue con la oreja pegada. Pasa una hora.
+
+#### Gheco sugiere
+`read` avisa que se terminó (con un 0) cuando **nadie más** puede escribir en el caño. Pero `fork` copió las dos puntas: Nova tiene una de escritura en la mano. Se está esperando a sí misma.
+
+Antes de leer, hay que cerrar la propia: está en `[puntas + 4]`.
+
+Las tres de los caños: `pipe` arma uno y deja sus dos puntas en `puntas`; `dup2(punta, 1)` pone esa punta **en el lugar de la pantalla** (la número 1), y `close` suelta una punta.
+
+#### Desafío
+Soltá la punta que no usás.
+
+#### Pasos
+1. Ejecutá y leé qué dice: un abrazo mortal.
+2. Arriba del primer `read`, agregá `mov     edi, [puntas + 4]`.
+3. Debajo, `call    close`.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fork
+extrn execv
+extrn waitpid
+extrn _exit
+extrn pipe
+extrn dup2
+extrn close
+extrn read
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [puntas]
+        call    pipe                    ; [puntas]: leer; [puntas + 4]: escribir
+        call    fork
+        test    eax, eax
+        jz      .hijo
+        mov     ebx, eax
+
+        mov     edi, [puntas]
+        lea     rsi, [texto]
+        mov     edx, 200
+        call    read                    ; lo que conto la chispa
+        mov     r12, rax                ; R12 = cuantos bytes
+.hasta_el_final:
+        mov     edi, [puntas]           ; leer hasta que no quede nadie del otro lado
+        lea     rsi, [sobra]
+        mov     edx, 64
+        call    read
+        test    rax, rax
+        jg      .hasta_el_final
+        mov     edi, ebx
+        xor     esi, esi
+        xor     edx, edx
+        call    waitpid
+        lea     rdi, [f_oi]
+        mov     rsi, r12
+        lea     rdx, [texto]
+        xor     eax, eax
+        call    printf
+        jmp     .listo
+.hijo:
+        mov     edi, [puntas + 4]
+        mov     esi, 1
+        call    dup2                    ; la punta, en el lugar de la pantalla
+        mov     edi, [puntas]
+        call    close
+        mov     edi, [puntas + 4]
+        call    close
+        lea     rdi, [t_ruta]
+        lea     rsi, [datos]
+        call    execv
+        mov     edi, 127
+        call    _exit
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+puntas  dd 0, 0
+datos   dq t_ruta, t_12, 0
+t_ruta  db './aprendiz', 0
+t_12    db '12', 0
+f_oi    db 'Nova escucho %ld bytes:', 10, '%s', 0
+texto   rb 256
+sobra   rb 64
+
+section '.note.GNU-stack'
+```
+
+#### Archivos
+aprendiz.asm
+```asm
+; programa: aprendiz
+; enlazar: gcc -no-pie
+; Recibe N, suma de 1 a N, lo cuenta y devuelve la suma como codigo de salida.
+format ELF64
+
+public main
+extrn printf
+extrn atoi
+
+section '.text' executable
+main:
+        push    rbx
+        cmp     edi, 2                  ; su nombre y un dato
+        jne     .uso
+        mov     rdi, [rsi + 8]          ; el dato, en texto
+        call    atoi
+        mov     esi, eax                ; N
+        xor     ebx, ebx
+.sumar:
+        add     ebx, eax
+        dec     eax
+        jg      .sumar
+        lea     rdi, [f_da]
+        mov     edx, ebx
+        xor     eax, eax
+        call    printf
+        mov     eax, ebx                ; lo que devuelve main es el codigo
+        pop     rbx
+        ret
+.uso:
+        lea     rdi, [t_uso]
+        xor     eax, eax
+        call    printf
+        mov     eax, 2
+        pop     rbx
+        ret
+
+section '.data' writeable
+f_da    db '  chispa: de 1 a %d suman %d', 10, 0
+t_uso   db '  chispa: necesito un solo numero', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+Nova escucho 29 bytes:
+  chispa: de 1 a 12 suman 78
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fork
+extrn execv
+extrn waitpid
+extrn _exit
+extrn pipe
+extrn dup2
+extrn close
+extrn read
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [puntas]
+        call    pipe                    ; [puntas]: leer; [puntas + 4]: escribir
+        call    fork
+        test    eax, eax
+        jz      .hijo
+        mov     ebx, eax
+
+        mov     edi, [puntas + 4]       ; Nova no escribe
+        call    close
+        mov     edi, [puntas]
+        lea     rsi, [texto]
+        mov     edx, 200
+        call    read                    ; lo que conto la chispa
+        mov     r12, rax                ; R12 = cuantos bytes
+.hasta_el_final:
+        mov     edi, [puntas]           ; leer hasta que no quede nadie del otro lado
+        lea     rsi, [sobra]
+        mov     edx, 64
+        call    read
+        test    rax, rax
+        jg      .hasta_el_final
+        mov     edi, ebx
+        xor     esi, esi
+        xor     edx, edx
+        call    waitpid
+        lea     rdi, [f_oi]
+        mov     rsi, r12
+        lea     rdx, [texto]
+        xor     eax, eax
+        call    printf
+        jmp     .listo
+.hijo:
+        mov     edi, [puntas + 4]
+        mov     esi, 1
+        call    dup2                    ; la punta, en el lugar de la pantalla
+        mov     edi, [puntas]
+        call    close
+        mov     edi, [puntas + 4]
+        call    close
+        lea     rdi, [t_ruta]
+        lea     rsi, [datos]
+        call    execv
+        mov     edi, 127
+        call    _exit
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+puntas  dd 0, 0
+datos   dq t_ruta, t_12, 0
+t_ruta  db './aprendiz', 0
+t_12    db '12', 0
+f_oi    db 'Nova escucho %ld bytes:', 10, '%s', 0
+texto   rb 256
+sobra   rb 64
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Nova suelta la punta y el caño se queda mudo. Terminó. —Estaba esperando que yo misma dijera algo —dice, colorada. El gólem baja la cabeza. Él sabe cómo se siente eso.
+
+#### Imagen
+- Supernova con la oreja pegada a un caño luminoso sostiene en la otra mano la otra punta; una chispa la mira perpleja; el gólem asoma por la puerta baja.
+
+### Micro-misión R03-N11-P8 · La pantalla de la chispa es un caño
+
+```meta
+lugar: El taller de las chispas
+personajes: Supernova, Sinapsis
+carta: hStdOutput | la pantalla del hijo es la punta de escritura; y cerrá tu copia
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Del lado de Windows, el caño viene en caja, con instrucciones. Seis renglones de instrucciones.
+
+#### Gheco sugiere
+`CreatePipe` da las dos puntas. En el `STARTUPINFO` se anota que el hijo use la de escritura **como pantalla**:
+- `dwFlags` = `STARTF_USESTDHANDLES`: «mirá las manijas que te pongo».
+- `hStdOutput` = la punta de escritura.
+
+`seguridad` dice que las manijas se pueden heredar. Y lo de siempre: cerrar tu copia antes de leer. Acá llega un byte más que en Linux, porque cada renglón termina en **dos**: 13 y 10.
+
+#### Desafío
+Conectá la chispa al caño.
+
+#### Pasos
+1. `mov     [arranque.dwFlags], ___` → `STARTF_USESTDHANDLES`.
+2. `mov     [arranque.hStdOutput], ___` → `rax`, que tiene la punta de escritura.
+3. `invoke  CloseHandle, ___` → `[escribir]`: tu copia.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE = 0FFFFFFFFh                   ; sin limite de tiempo
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  CreatePipe, leer, escribir, seguridad, 0
+        mov     [arranque.cb], sizeof.STARTUPINFO
+        mov     [arranque.dwFlags], ___
+        mov     rax, [escribir]
+        mov     [arranque.hStdOutput], ___
+        invoke  CreateProcessA, 0, linea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        invoke  CloseHandle, ___        ; Nova no escribe
+        xor     esi, esi                        ; RSI = cuantos bytes van
+.leer:
+        lea     r10, [texto]
+        add     r10, rsi
+        invoke  ReadFile, [leer], r10, 100, leidos, 0
+        test    eax, eax
+        jz      .listo                          ; ya no hay nadie del otro lado
+        mov     eax, [leidos]
+        test    eax, eax
+        jz      .listo
+        add     rsi, rax
+        jmp     .leer
+.listo:
+        invoke  WaitForSingleObject, [proceso.hProcess], INFINITE
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+        invoke  printf, f_oi, rsi, texto
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+linea     db 'aprendiz.exe 12', 0
+align 8
+seguridad dd 24, 0                      ; su tamano, y relleno
+          dq 0
+          dd TRUE, 0                     ; TRUE: el hijo puede heredar las puntas
+leer      dq 0
+escribir  dq 0
+leidos    dd 0
+arranque  STARTUPINFO
+proceso   PROCESS_INFORMATION
+f_oi      db 'Nova escucho %d bytes:', 10, '%s', 0
+texto     rb 256
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Archivos
+aprendiz.asm
+```asm
+; programa: aprendiz.exe
+; Recibe N, suma de 1 a N, lo cuenta y devuelve la suma como codigo de salida.
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  __getmainargs, argc, argv, entorno, 0, info     ; corta la linea en palabras
+        cmp     [argc], 2
+        jne     .uso
+        mov     rax, [argv]
+        invoke  atoi, qword [rax + 8]
+        mov     esi, eax                ; N
+        xor     ebx, ebx
+.sumar:
+        add     ebx, eax
+        dec     eax
+        jg      .sumar
+        invoke  printf, f_da, rsi, rbx
+        invoke  exit, rbx
+.uso:
+        invoke  printf, t_uso
+        invoke  exit, 2
+        endf
+
+section '.data' data readable writeable
+argc    dd 0
+info    dd 0
+argv    dq 0
+entorno dq 0
+f_da    db '  chispa: de 1 a %d suman %d', 10, 0
+t_uso   db '  chispa: necesito un solo numero', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL'
+import  msvcrt, __getmainargs, '__getmainargs', atoi, 'atoi', \
+                printf, 'printf', exit, 'exit'
+```
+
+#### Salida esperada
+```
+Nova escucho 30 bytes:
+  chispa: de 1 a 12 suman 78
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE = 0FFFFFFFFh                   ; sin limite de tiempo
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  CreatePipe, leer, escribir, seguridad, 0
+        mov     [arranque.cb], sizeof.STARTUPINFO
+        mov     [arranque.dwFlags], STARTF_USESTDHANDLES
+        mov     rax, [escribir]
+        mov     [arranque.hStdOutput], rax
+        invoke  CreateProcessA, 0, linea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        invoke  CloseHandle, [escribir]         ; Nova no escribe
+        xor     esi, esi                        ; RSI = cuantos bytes van
+.leer:
+        lea     r10, [texto]
+        add     r10, rsi
+        invoke  ReadFile, [leer], r10, 100, leidos, 0
+        test    eax, eax
+        jz      .listo                          ; ya no hay nadie del otro lado
+        mov     eax, [leidos]
+        test    eax, eax
+        jz      .listo
+        add     rsi, rax
+        jmp     .leer
+.listo:
+        invoke  WaitForSingleObject, [proceso.hProcess], INFINITE
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+        invoke  printf, f_oi, rsi, texto
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+linea     db 'aprendiz.exe 12', 0
+align 8
+seguridad dd 24, 0                      ; su tamano, y relleno
+          dq 0
+          dd TRUE, 0                     ; TRUE: el hijo puede heredar las puntas
+leer      dq 0
+escribir  dq 0
+leidos    dd 0
+arranque  STARTUPINFO
+proceso   PROCESS_INFORMATION
+f_oi      db 'Nova escucho %d bytes:', 10, '%s', 0
+texto     rb 256
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+La chispa habla como siempre, mirando al frente. Ni se entera de que su voz sale por otro lado. Gheco se asoma al caño y saluda: —¡Holaaa! —Dos bytes de más —dice Sinapsis.
+
+#### Imagen
+- Una chispa habla frente a un embudo de bronce; por un caño su voz llega como letras luminosas al oído de Supernova; Gheco mete la cabeza.
+
+### Micro-misión R03-N11-P9 · Tres chispas a la vez
+
+```meta
+lugar: El taller de las chispas
+personajes: Supernova, Sinapsis, Gheco
+carta: waitpid(-1) | esperar a cualquiera: el primero que termine
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+—De a una es lento —dice Nova. Sopla tres banquitos seguidos. Tres chispas se cuadran. El taller, por primera vez en un siglo, tiene ruido de taller.
+
+#### Gheco sugiere
+Si mandás una y la esperás, trabajan de a una. La gracia es **mandar a las tres** y recién después esperar.
+
+- El primer bucle lanza, con `fork`, sin esperar.
+- El segundo espera **a cualquiera**: en vez del número de un hijo, `waitpid` recibe **-1**. Se repite tres veces, y cada código se suma en `R13`.
+
+#### Desafío
+Repartí el trabajo y juntá los resultados.
+
+#### Pasos
+1. El padre no espera en el primer bucle: `___     .lanzar` mientras quede un dato → `jne`.
+2. En el segundo: `mov     edi, ___` → `-1`.
+3. `add     r13, ___`, el código ya limpio → `rax`.
+4. Son tres: `cmp     ebx, ___` → `3`.
+5. Ejecutá: 15 + 55 + 210.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fflush
+extrn fork
+extrn execv
+extrn waitpid
+extrn _exit
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     r12, [tareas]
+        xor     r13d, r13d              ; el total
+        xor     edi, edi
+        call    fflush                  ; vaciar la bandeja de printf
+.lanzar:
+        mov     rax, [r12]
+        mov     [datos + 8], rax
+        call    fork
+        test    eax, eax
+        jz      .hijo
+        add     r12, 8
+        cmp     qword [r12], 0
+        ___     .lanzar                 ; sin esperar: otra mas
+        lea     rdi, [t_salieron]
+        xor     eax, eax
+        call    printf
+
+        xor     ebx, ebx                ; cuantas volvieron
+.esperar:
+        mov     edi, ___                ; a cualquiera
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        mov     eax, [estado]
+        shr     eax, 8
+        and     eax, 0FFh
+        add     r13, ___
+        inc     ebx
+        cmp     ebx, ___
+        jl      .esperar
+        lea     rdi, [f_total]
+        mov     rsi, r13
+        xor     eax, eax
+        call    printf
+        jmp     .listo
+.hijo:
+        lea     rdi, [t_ruta]
+        lea     rsi, [datos]
+        call    execv
+        mov     edi, 127
+        call    _exit
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+estado  dd 0
+align 8
+datos   dq t_ruta, 0, 0
+tareas  dq t_5, t_10, t_20, 0
+t_ruta  db './aprendiz', 0
+t_5     db '5', 0
+t_10    db '10', 0
+t_20    db '20', 0
+t_salieron db 'Salieron las tres.', 10, 0
+f_total db 'Volvieron las tres. Entre todas: %ld', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Archivos
+aprendiz.asm
+```asm
+; programa: aprendiz
+; enlazar: gcc -no-pie
+; Recibe N, suma de 1 a N, y devuelve la suma como codigo de salida.
+format ELF64
+
+public main
+extrn printf
+extrn atoi
+
+section '.text' executable
+main:
+        push    rbx
+        cmp     edi, 2                  ; su nombre y un dato
+        jne     .uso
+        mov     rdi, [rsi + 8]          ; el dato, en texto
+        call    atoi
+        mov     esi, eax                ; N
+        xor     ebx, ebx
+.sumar:
+        add     ebx, eax
+        dec     eax
+        jg      .sumar
+        mov     eax, ebx                ; lo que devuelve main es el codigo
+        pop     rbx
+        ret
+.uso:
+        lea     rdi, [t_uso]
+        xor     eax, eax
+        call    printf
+        mov     eax, 2
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_uso   db '  chispa: necesito un solo numero', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+Salieron las tres.
+Volvieron las tres. Entre todas: 280
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fflush
+extrn fork
+extrn execv
+extrn waitpid
+extrn _exit
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     r12, [tareas]
+        xor     r13d, r13d              ; el total
+        xor     edi, edi
+        call    fflush                  ; vaciar la bandeja de printf
+.lanzar:
+        mov     rax, [r12]
+        mov     [datos + 8], rax
+        call    fork
+        test    eax, eax
+        jz      .hijo
+        add     r12, 8
+        cmp     qword [r12], 0
+        jne     .lanzar                 ; sin esperar: otra mas
+        lea     rdi, [t_salieron]
+        xor     eax, eax
+        call    printf
+
+        xor     ebx, ebx                ; cuantas volvieron
+.esperar:
+        mov     edi, -1                 ; a cualquiera
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        mov     eax, [estado]
+        shr     eax, 8
+        and     eax, 0FFh
+        add     r13, rax
+        inc     ebx
+        cmp     ebx, 3
+        jl      .esperar
+        lea     rdi, [f_total]
+        mov     rsi, r13
+        xor     eax, eax
+        call    printf
+        jmp     .listo
+.hijo:
+        lea     rdi, [t_ruta]
+        lea     rsi, [datos]
+        call    execv
+        mov     edi, 127
+        call    _exit
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+estado  dd 0
+align 8
+datos   dq t_ruta, 0, 0
+tareas  dq t_5, t_10, t_20, 0
+t_ruta  db './aprendiz', 0
+t_5     db '5', 0
+t_10    db '10', 0
+t_20    db '20', 0
+t_salieron db 'Salieron las tres.', 10, 0
+f_total db 'Volvieron las tres. Entre todas: %ld', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—Doscientos ochenta —dice Nova—. Entre las tres.
+
+Las chispas chocan las manos. Se despiertan las otras: cinco, diez, todo el taller. La estufa se enciende sola.
+
+En la puerta baja, agachado para entrar, está el gólem. Se levantó del trono. Deja un charco a cada paso. Mira sus ayudantes despiertas y le tiembla la barba de hielo.
+
+—La fila —dice—. ¿Todavía… hay alguien en la fila?
+
+Nova le tiende la mano. —**Todos**. Vamos.
+
+#### Imagen
+- Un taller lleno de chispas con carita despertándose, la estufa encendida, tres chocando las manos.
+- El gólem de hielo, agachado bajo una puerta baja, emocionado, goteando; Supernova le tiende la mano.
+
+## R03-N12 · Jefe: el Gólem Congelado de las Ventanas
+
+```meta
+tipo: jefe
+criatura: golem
+padre: R03-N11
+precio: 0
+insignia: Sello del Gólem Congelado de las Ventanas
+insignia_descripcion: Descongelaste al Gólem de las Ventanas: un programa con ventana contesta de a un mensaje, rápido, y vuelve siempre a la cola.
+temas: cal.depuracion, conc.ui-hilo
+usa: gui.eventos, gui.componentes, gui.dibujo, conc.procesos, maq.bibliotecas, maq.convenciones, err.validacion
+```
+
+### Crónica
+
+El gólem se planta frente al mostrador. Por la ventana enorme se ve la fila: miles y miles de luces, hasta donde llega la vista.
+
+—¿Qué te pasó? —pregunta Nova.
+
+—Un día… alguien pidió algo **largo** —dice él—. «Contame todos los copos de nieve.» Y los conté. Uno por uno. Sin levantar la cabeza. —Un crujido—. Cuando la levanté, había fila. Mucha. Me asusté. Y me quedé… así.
+
+Levanta la mano, quieta, como estaba.
+
+—No te congelaron —dice Nova, despacio—. **Dejaste de volver a la cola.**
+
+El gólem asiente. Caen pedacitos de hielo. El frío todavía lo tironea: la escarcha le sube otra vez por las rodillas.
+
+—Rápido —dice Sinapsis—. Antes de que se vuelva a dormir.
+
+### Objetivos
+
+Encontrar y arreglar todo lo que congela, esconde o deja huérfana a una ventana. Y armar un programa que mande el trabajo a
+otro, para poder seguir atendiendo.
+
+### Antes de empezar
+
+- La ventana, el formulario, el dibujo y los procesos: todo lo de este lado del ventanal.
+
+### Explicación
+
+#### «No responde»
+Cuando una ventana se pone blanca y dice **(No responde)**, no se rompió. Windows le manda mensajes y nadie los saca de la cola. Después de unos cinco segundos, la da por congelada.
+
+La causa casi siempre es una: `WndProc` **todavía no volvió**. Está haciendo algo largo. Y mientras no vuelve, no hay bucle: no se pinta, no se mueve, la X no contesta.
+
+**La regla de oro: `WndProc` contesta rápido y vuelve.**
+
+#### ¿Y si el trabajo es largo?
+Tres maneras, de menor a mayor:
+1. **En pedacitos.** Un `WM_TIMER` hace un poco, vuelve a la cola y sigue en el próximo aviso. Entre pedacito y pedacito, se atiende a la persona.
+2. **Otro proceso.** Se lo mandás a un aprendiz.
+3. **Otro hilo.** Dos caminos del mismo programa andando a la vez. Más adelante en la Constelación.
+
+#### ¿Qué ves? ¿Dónde miro?
+
+| Lo que se ve | Dónde mirar |
+|---|---|
+| No aparece ninguna ventana | ¿`RegisterClassExA` devolvió 0? `GetLastError` **87** es «un dato está mal» |
+| No aparece y no hay error | falta `WS_VISIBLE`, o `WndProc` no llama a `DefWindowProcA` |
+| Aparece y no contesta | `WndProc` está en algo largo |
+| La X no hace nada | `WM_CLOSE` no llega a `DefWindowProcA` |
+| Se cierra y el programa sigue vivo | falta `PostQuitMessage`, o el bucle no termina |
+| Deja de dibujar al rato | pinceles sin `DeleteObject` |
+| Padre e hijo quietos | una tubería que nadie cerró |
+
+#### `GetMessageA` tiene tres respuestas
+- **1**: hay un mensaje.
+- **0**: se terminó (`WM_QUIT`).
+- **−1**: error. Por ejemplo, pediste los mensajes de **una ventana que ya no existe**.
+
+El segundo dato es «los mensajes de qué ventana». Casi siempre va **0**, de todas. Si ponés la tuya, cuando se cierra empieza a dar −1; y un bucle que solo mira el 0 gira para siempre.
+
+### Código de ejemplo
+
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 300, 0
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_TIMER
+        je      .pedacito
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        inc     [clics]
+        invoke  printf, f_clic, [clics]         ; corto, y de vuelta a la cola
+        xor     eax, eax
+        ret
+
+.pedacito:
+        mov     ecx, 100                        ; un pedacito: 100 copos
+.copo:
+        inc     [copos]
+        dec     ecx
+        jnz     .copo
+        cmp     [copos], 500
+        jl      .seguir
+        invoke  KillTimer, [hwnd], 1
+        invoke  printf, f_copos, [copos]
+.seguir:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+copos   dq 0
+clics   dq 0
+f_clic  db 'Clic %lld: sigo atendiendo.', 10, 0
+f_copos db '%lld copos contados.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+### Entrada de ejemplo
+
+```
+clic 50 50
+esperar 400
+clic 90 50
+esperar 1500
+cerrar
+```
+
+### Salida esperada
+
+```
+Clic 1: sigo atendiendo.
+Clic 2: sigo atendiendo.
+500 copos contados.
+```
+
+### ¿Para qué sirve?
+
+Es el problema más común de cualquier programa con interfaz, en cualquier lenguaje. En una página, una cuenta larga congela la pestaña; en Android, la aplicación «no responde»; en C#, se usa `async` para no trabar la ventana. La regla es siempre la misma: el que atiende no se pone a contar copos.
+
+**En tu compu (Windows):** para verlo, poné `invoke Sleep, 20000` adentro de un clic y tocá la ventana: en unos segundos aparece «(No responde)». En el Administrador de tareas se ve igual. **En Linux** es el escritorio el que pregunta si querés forzar el cierre.
+
+### Errores habituales
+
+**Gólem: un `Sleep` adentro de `WndProc`.** Duerme todo: la ventana también.
+
+**Gólem: esperar a un hijo largo con `INFINITE`.** Es lo mismo: mientras espera, no atiende. Para uno cortito no se nota.
+
+**Ogro: mirar solo si `GetMessageA` dio 0.** También existe el −1.
+
+**Ogro: no preguntar si el molde se registró.** Todo lo que sigue falla en silencio.
+
+### Prueba del sello
+
+- ¿Qué quiere decir «No responde»?
+- ¿Por qué un `Sleep` en `WndProc` es mala idea?
+- ¿Cómo se hace algo largo sin congelar la ventana? Decí dos maneras.
+- ¿Qué tres cosas puede devolver `GetMessageA`?
+- No aparece ninguna ventana: ¿qué es lo primero que mirás?
+
+### Micro-misión R03-N12-P1 · El molde sin medida
+
+```meta
+lugar: El salón del trono
+personajes: Supernova, Sinapsis
+criatura: golem
+carta: WNDCLASSEX | su primer campo es su propio tamaño: sizeof.WNDCLASSEX
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+La escarcha le llega a las rodillas. Nova saca una ventana nueva para airear el salón. No abre. **Error 87.**
+
+#### Gheco sugiere
+El 87 es «un dato está mal». Las estructuras grandes de Windows empiezan diciendo **cuánto miden**, para que sepa qué versión le diste. Ya lo hiciste con `STARTUPINFO`.
+
+En `clase`, ese primer dato está en 0: «mido cero». Con razón no le cree.
+
+#### Desafío
+Decile a Windows cuánto mide el molde.
+
+#### Pasos
+1. Ejecutá y leé el error.
+2. Buscá `clase   WNDCLASSEX 0, 0, WndProc`.
+3. Cambiá **el primer** 0 por `sizeof.WNDCLASSEX`.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        test    eax, eax
+        jz      .sin_molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+.sin_molde:
+        invoke  GetLastError
+        invoke  printf, f_mal, rax
+        invoke  exit, 1
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.destruir:
+        invoke  printf, t_bien
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX 0, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_bien  db 'El molde sirve. Ventana abierta y cerrada.', 10, 0
+f_mal   db 'El molde no se registro: error %d', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Salida esperada
+```
+El molde sirve. Ventana abierta y cerrada.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        test    eax, eax
+        jz      .sin_molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+.sin_molde:
+        invoke  GetLastError
+        invoke  printf, f_mal, rax
+        invoke  exit, 1
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.destruir:
+        invoke  printf, t_bien
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_bien  db 'El molde sirve. Ventana abierta y cerrada.', 10, 0
+f_mal   db 'El molde no se registro: error %d', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Una bocanada de aire tibio entra por la ventana nueva. La escarcha retrocede un palmo. El gólem mueve los dedos del pie. Los dos.
+
+#### Imagen
+- Supernova abre de golpe una ventana luminosa en un salón de hielo; entra viento cálido; la escarcha retrocede de las rodillas del gólem.
+
+### Micro-misión R03-N12-P2 · Lo de siempre
+
+```meta
+lugar: El salón del trono
+personajes: Supernova, Gheco
+criatura: golem
+carta: DefWindowProcA | lo que no atendés, se lo pasás: abrir, mover, cerrar
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+—¿Y los demás mensajes? —pregunta Nova. —No eran para mí —dice el gólem—. Los… tiré. —¿**Todos**?
+
+#### Gheco sugiere
+A una ventana le llegan decenas de mensajes que vos no pediste: crearse, mostrarse, tener foco, pintarse el borde. Alguien los tiene que contestar.
+
+Este `WndProc` contesta 0 a todo lo que no conoce. Con eso, la ventana **ni siquiera nace**: uno de los primeros mensajes pregunta «¿seguimos?», y 0 es «no».
+
+Los que no te interesan van a `DefWindowProcA`, con los mismos cuatro datos.
+
+#### Desafío
+Pasale a Windows lo que no atendés.
+
+#### Pasos
+1. Ejecutá y leé.
+2. Buscá `xor     eax, eax`, justo antes del primer `ret` de `WndProc`.
+3. Cambialo por `invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]`.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        xor     eax, eax
+        ret
+
+.clic:
+        invoke  printf, t_clic
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  printf, t_adios
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_clic  db 'Este si era mio.', 10, 0
+t_adios db 'Y los demas, a quien corresponde.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+clic 80 50
+cerrar
+```
+
+#### Salida esperada
+```
+Este si era mio.
+Y los demas, a quien corresponde.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        invoke  printf, t_clic
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  printf, t_adios
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_clic  db 'Este si era mio.', 10, 0
+t_adios db 'Y los demas, a quien corresponde.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+Montones de papelitos salen del piso y vuelan a un buzón que dice «lo de siempre». El gólem respira hondo: no tenía que contestar todo él.
+
+#### Imagen
+- Cientos de papelitos luminosos vuelan del piso helado a un buzón enorme; el gólem suspira aliviado; Gheco surfea arriba de uno.
+
+### Micro-misión R03-N12-P3 · La pregunta que da menos uno
+
+```meta
+lugar: El salón del trono
+personajes: Supernova, Sinapsis
+criatura: golem
+carta: GetMessageA, 0 | de todas las ventanas. Si pedís los de una que ya no está, da -1 para siempre
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+La ventana se cierra… y el programa gira. Gira y gira. El gólem se marea de solo mirarlo.
+
+#### Gheco sugiere
+El bucle pide los mensajes de `[ventana]`. Mientras existe, anda perfecto. Cuando se destruye, `GetMessageA` contesta **-1**: «¿de cuál?». El bucle solo reconoce el 0, así que sigue preguntando.
+
+El segundo dato tiene que ser `0`: los mensajes de todas. Y, por las dudas, si da negativo (`js`), también a `.fin`.
+
+#### Desafío
+Hacé que el bucle termine.
+
+#### Pasos
+1. Ejecutá y leé.
+2. En `GetMessageA`, cambiá `[ventana]` por `0`.
+3. Debajo de `jz      .fin`, agregá `js      .fin`: salta si el resultado es negativo.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, [ventana], 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_fin   db 'Cerrada y terminada.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+cerrar
+```
+
+#### Salida esperada
+```
+Cerrada y terminada.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        js      .fin
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+t_fin   db 'Cerrada y terminada.', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+El giro para. El gólem se apoya en el mostrador y suelta un vapor largo, como una locomotora que se va deteniendo. La escarcha está por los tobillos.
+
+#### Imagen
+- Un remolino de flechas circulares se detiene; el gólem, mareado, apoya las manos en el mostrador y suelta vapor; Supernova lo sostiene.
+
+### Micro-misión R03-N12-P4 · Contar copos sin congelarse
+
+```meta
+lugar: El salón del trono
+personajes: Supernova, Sinapsis
+criatura: golem
+carta: en pedacitos | WndProc hace un poco y vuelve; el temporizador trae el próximo pedacito
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+—Mostrame cómo contabas —dice Nova.
+
+El gólem empieza. Uno. Dos. Alguien le toca el hombro y no se entera. Tres. La escarcha le salta a la cintura. —¡Pará! ¡**Volvé a la cola**!
+
+#### Gheco sugiere
+El clic entra a un bucle con `Sleep` y no vuelve hasta terminar. El segundo clic espera en la cola.
+
+En vez de un bucle, un **temporizador**:
+1. El clic lo enciende (`SetTimer`, cada 300) y **vuelve**.
+2. Cada `WM_TIMER` cuenta **un** copo y vuelve.
+3. Al llegar a 4, se apaga con `KillTimer`.
+
+La parte de `.copo` ya está escrita abajo, pero nadie la llama.
+
+#### Desafío
+Contá los copos de a uno, atendiendo en el medio.
+
+#### Pasos
+1. Ejecutá: «te escucho» sale al final de todo.
+2. Arriba, en las comparaciones de `WndProc`, agregá `cmp     edx, WM_TIMER` y `je      .copo`.
+3. En `.clic`, borrá desde `.contar:` hasta `jl      .contar`.
+4. En su lugar: `invoke  SetTimer, [hwnd], 1, 300, 0`.
+5. Ejecutá: contesta en el medio.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        cmp     [empezo], 1
+        je      .otra_vez
+        mov     [empezo], 1
+        invoke  printf, t_empiezo
+.contar:
+        inc     [copos]
+        invoke  printf, f_copo, [copos]
+        invoke  Sleep, 300                      ; un copo lleva su tiempo
+        cmp     [copos], 4
+        jl      .contar
+        xor     eax, eax
+        ret
+.otra_vez:
+        invoke  printf, t_si
+        xor     eax, eax
+        ret
+
+.copo:
+        inc     [copos]                         ; un pedacito
+        invoke  printf, f_copo, [copos]
+        cmp     [copos], 4
+        jl      .sigue
+        invoke  KillTimer, [hwnd], 1            ; ya estan todos
+.sigue:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+empezo    db 0
+copos     dq 0
+t_empiezo db 'Cuento copos.', 10, 0
+f_copo    db 'copo %lld', 10, 0
+t_si      db 'Si, te escucho!', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+clic 60 50
+esperar 540
+clic 60 50
+esperar 1500
+cerrar
+```
+
+#### Salida esperada
+```
+Cuento copos.
+copo 1
+copo 2
+Si, te escucho!
+copo 3
+copo 4
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_LBUTTONDOWN
+        je      .clic
+        cmp     edx, WM_TIMER
+        je      .copo
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.clic:
+        cmp     [empezo], 1
+        je      .otra_vez
+        mov     [empezo], 1
+        invoke  printf, t_empiezo
+        invoke  SetTimer, [hwnd], 1, 300, 0
+        xor     eax, eax
+        ret
+.otra_vez:
+        invoke  printf, t_si
+        xor     eax, eax
+        ret
+
+.copo:
+        inc     [copos]                         ; un pedacito
+        invoke  printf, f_copo, [copos]
+        cmp     [copos], 4
+        jl      .sigue
+        invoke  KillTimer, [hwnd], 1            ; ya estan todos
+.sigue:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+empezo    db 0
+copos     dq 0
+t_empiezo db 'Cuento copos.', 10, 0
+f_copo    db 'copo %lld', 10, 0
+t_si      db 'Si, te escucho!', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+—Uno —dice el gólem. Levanta la cabeza. —¿Sí? ¿Qué necesita? —Atiende. Baja la cabeza—. Dos. Se queda duro. No de frío: de sorpresa. —Se puede… hacer las dos cosas.
+
+#### Imagen
+- El gólem cuenta copos de nieve con una mano y con la otra atiende a una lucecita en el mostrador, sorprendido de sí mismo.
+
+### Micro-misión R03-N12-P5 · El que dice que sí y no se va
+
+```meta
+lugar: La orilla de Linux del ventanal
+personajes: Supernova, Gheco
+criatura: golem
+carta: reconocer y salir | atender el ClientMessage no alcanza: hay que dejar el bucle
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+El gigante del lápiz pide ayuda. Tiene una ventana educadísima: le pedís que se cierre, dice que sí, que ya va… y ahí se queda.
+
+#### Gheco sugiere
+Reconoce el pedido y lo anuncia. Pero después hay un `jmp     .bucle`: vuelve a esperar eventos, como si nada.
+
+Para irse hay que **no volver** al bucle: seguir de largo a `XDestroyWindow` y `XCloseDisplay`.
+
+#### Desafío
+Hacé que se vaya de verdad.
+
+#### Pasos
+1. Ejecutá: la persona lo pide tres veces.
+2. Buscá el `printf` de `t_si`.
+3. Borrá el `jmp     .bucle` que tiene debajo.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+
+; los numeros de X11/X.h
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, ClientMessage
+        jne     .bucle
+        mov     rax, qword [evento + 56]
+        cmp     rax, [cerrar]
+        jne     .bucle
+        lea     rdi, [t_si]
+        xor     eax, eax
+        call    printf
+        jmp     .bucle
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+t_si     db 'Si, si, ya me voy.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+cerrar
+```
+
+#### Salida esperada
+```
+Si, si, ya me voy.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lX11 -o %e
+format ELF64
+
+public main
+extrn XOpenDisplay
+extrn XDefaultRootWindow
+extrn XCreateSimpleWindow
+extrn XStoreName
+extrn XSelectInput
+extrn XInternAtom
+extrn XSetWMProtocols
+extrn XMapWindow
+extrn XNextEvent
+extrn XDestroyWindow
+extrn XCloseDisplay
+extrn printf
+
+; los numeros de X11/X.h
+ClientMessage   = 33
+ExposureMask    = 1 shl 15
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+
+        xor     edi, edi
+        call    XOpenDisplay            ; conectarse con el servidor X
+        mov     rbx, rax                ; RBX = la conexion
+        mov     rdi, rbx
+        call    XDefaultRootWindow      ; el escritorio: la madre de la ventana
+        sub     rsp, 8                  ; relleno
+        push    0FFFFFFh                ; 9no: el fondo
+        push    0                       ; 8vo: el borde
+        push    1                       ; 7mo: cuanto mide el borde
+        mov     rdi, rbx
+        mov     rsi, rax
+        xor     edx, edx                ; x, y
+        xor     ecx, ecx
+        mov     r8d, 360                ; ancho y alto
+        mov     r9d, 160
+        call    XCreateSimpleWindow
+        add     rsp, 32
+        mov     r12, rax                ; R12 = la ventana
+
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [titulo]
+        call    XStoreName
+        mov     rdi, rbx                ; que eventos queremos
+        mov     rsi, r12
+        mov     edx, ExposureMask
+        call    XSelectInput
+        mov     rdi, rbx                ; que la X nos avise
+        lea     rsi, [t_cerrar]
+        xor     edx, edx
+        call    XInternAtom
+        mov     [cerrar], rax
+        mov     rdi, rbx
+        mov     rsi, r12
+        lea     rdx, [cerrar]
+        mov     ecx, 1
+        call    XSetWMProtocols
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XMapWindow              ; y que se vea
+
+.bucle:
+        mov     rdi, rbx
+        lea     rsi, [evento]
+        call    XNextEvent              ; esperar un evento
+        mov     eax, dword [evento]     ; su tipo
+        cmp     eax, ClientMessage
+        jne     .bucle
+        mov     rax, qword [evento + 56]
+        cmp     rax, [cerrar]
+        jne     .bucle
+        lea     rdi, [t_si]
+        xor     eax, eax
+        call    printf
+        mov     rdi, rbx
+        mov     rsi, r12
+        call    XDestroyWindow
+        mov     rdi, rbx
+        call    XCloseDisplay
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+align 8
+cerrar   dq 0
+evento   rb 192                         ; un evento de X ocupa 192 bytes
+titulo   db 'Nova', 0
+t_cerrar db 'WM_DELETE_WINDOW', 0
+t_si     db 'Si, si, ya me voy.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Se va. El gigante guarda el lápiz detrás de la oreja. —Yo también a veces digo «ya va» —dice el gólem. —Todos —dice Nova.
+
+#### Imagen
+- Una ventana educada con sombrerito saluda y al fin se marcha; el gigante de luz se pone el lápiz detrás de la oreja; el gólem sonríe apenas.
+
+### Micro-misión R03-N12-P6 · Siguiente, por favor
+
+```meta
+lugar: El salón del trono
+personajes: Supernova, Sinapsis, Gheco
+criatura: golem
+carta: todo junto | la ventana atiende, la chispa trabaja, la tubería trae la respuesta
+recompensa: xp 40, oro 40
+```
+
+#### Escena
+La escarcha está en los pies. Falta un solo pedido, el primero, el de hace un siglo: «contame los copos de nieve».
+
+El gólem mira a Nova. Nova mira a la chispa más chiquita. La chispa ya está en puntas de pie, lista.
+
+#### Gheco sugiere
+La ventana tiene un cartel y un botón. Al tocarlo, `preguntar` lanza a la chispa con una tubería, lee lo que dice y lo deja en `respuesta`.
+
+Faltan cuatro cosas, y todas las hiciste ya:
+- el aviso de un control;
+- dónde escribe la chispa;
+- soltar tu punta de la tubería, o se esperan para siempre;
+- mostrar la respuesta **en el cartel**.
+
+#### Desafío
+Hacé que el gólem atienda el primer pedido de la fila.
+
+#### Pasos
+1. `cmp     edx, ___`, antes de `je      .aviso` → `WM_COMMAND`.
+2. `mov     [arranque.hStdOutput], ___` → `rax`.
+3. `invoke  CloseHandle, ___`, la copia nuestra → `[escribir]`.
+4. `invoke  SetWindowTextA, ___, respuesta` → `[cartel]`.
+5. Ejecutá.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE = 0FFFFFFFFh
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, ___
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_texto, t_hola, WS_CHILD + WS_VISIBLE, \
+                20, 20, 300, 20, [hwnd], 102, [clase.hInstance], 0
+        mov     [cartel], rax
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE, \
+                20, 60, 120, 28, [hwnd], 1, [clase.hInstance], 0
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]
+        cmp     esi, 1
+        jne     .nada
+        call    preguntar                       ; se lo manda a una chispa
+        test    eax, eax
+        jz      .nada
+        invoke  SetWindowTextA, ___, respuesta
+        invoke  printf, f_cartel, respuesta
+.nada:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  printf, t_paz
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+; preguntar: lanza a la chispa y deja lo que dijo en "respuesta". Devuelve 0 si no salio.
+proc preguntar uses rsi
+        invoke  CreatePipe, leer, escribir, seguridad, 0
+        mov     [arranque.cb], sizeof.STARTUPINFO
+        mov     [arranque.dwFlags], STARTF_USESTDHANDLES
+        mov     rax, [escribir]
+        mov     [arranque.hStdOutput], ___
+        invoke  CreateProcessA, 0, linea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        mov     esi, eax                        ; salio?
+        invoke  CloseHandle, ___         ; nuestra copia
+        test    esi, esi
+        jz      .volver
+        invoke  ReadFile, [leer], respuesta, 127, leidos, 0
+        mov     eax, [leidos]
+        lea     r10, [respuesta]
+        mov     byte [r10 + rax], 0             ; cerrar el texto
+        invoke  WaitForSingleObject, [proceso.hProcess], INFINITE
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+.volver:
+        invoke  CloseHandle, [leer]
+        mov     eax, esi
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+cartel    dq 0
+c_texto   db 'STATIC', 0
+c_boton   db 'BUTTON', 0
+t_hola    db 'Que necesita?', 0
+t_boton   db 'Contar copos', 0
+f_cartel  db 'El cartel dice: %s', 10, 0
+t_paz     db 'La fila esta vacia.', 10, 0
+linea     db 'aprendiz.exe 100', 0
+align 8
+seguridad dd 24, 0                      ; su tamano, y relleno
+          dq 0
+          dd TRUE, 0                    ; las puntas se pueden heredar
+leer      dq 0
+escribir  dq 0
+leidos    dd 0
+arranque  STARTUPINFO
+proceso   PROCESS_INFORMATION
+respuesta rb 128
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Archivos
+aprendiz.asm
+```asm
+; programa: aprendiz.exe
+; Recibe N y contesta cuantos copos hay en una montania de N pisos: 1 + 2 + ... + N
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  __getmainargs, argc, argv, entorno, 0, info     ; corta la linea en palabras
+        cmp     [argc], 2
+        jne     .uso
+        mov     rax, [argv]
+        invoke  atoi, qword [rax + 8]
+        mov     esi, eax                ; N
+        xor     ebx, ebx
+.sumar:
+        add     ebx, eax
+        dec     eax
+        jg      .sumar
+        invoke  printf, f_da, rsi, rbx
+        invoke  exit, 0
+.uso:
+        invoke  printf, t_uso
+        invoke  exit, 2
+        endf
+
+section '.data' data readable writeable
+argc    dd 0
+info    dd 0
+argv    dq 0
+entorno dq 0
+f_da    db 'En %d pisos hay %d copos', 0
+t_uso   db 'cuantos pisos?', 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL'
+import  msvcrt, __getmainargs, '__getmainargs', atoi, 'atoi', \
+                printf, 'printf', exit, 'exit'
+```
+
+#### Entrada
+```
+clic Contar copos
+cerrar
+```
+
+#### Salida esperada
+```
+El cartel dice: En 100 pisos hay 5050 copos
+La fila esta vacia.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE = 0FFFFFFFFh
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase         ; el molde
+        invoke  CreateWindowExA, 0, molde, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 360, 160, 0, 0, [clase.hInstance], 0
+        mov     [ventana], rax
+
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0   ; esperar un mensaje
+        test    eax, eax
+        jz      .fin                            ; 0: se termino
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje       ; y que lo atienda WndProc
+        jmp     .bucle
+.fin:
+        invoke  exit, 0
+        endf
+
+proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .aviso
+        cmp     edx, WM_DESTROY
+        je      .destruir
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        invoke  CreateWindowExA, 0, c_texto, t_hola, WS_CHILD + WS_VISIBLE, \
+                20, 20, 300, 20, [hwnd], 102, [clase.hInstance], 0
+        mov     [cartel], rax
+        invoke  CreateWindowExA, 0, c_boton, t_boton, WS_CHILD + WS_VISIBLE, \
+                20, 60, 120, 28, [hwnd], 1, [clase.hInstance], 0
+        xor     eax, eax
+        ret
+
+.aviso:
+        movzx   esi, word [wparam]
+        cmp     esi, 1
+        jne     .nada
+        call    preguntar                       ; se lo manda a una chispa
+        test    eax, eax
+        jz      .nada
+        invoke  SetWindowTextA, [cartel], respuesta
+        invoke  printf, f_cartel, respuesta
+.nada:
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  printf, t_paz
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+; preguntar: lanza a la chispa y deja lo que dijo en "respuesta". Devuelve 0 si no salio.
+proc preguntar uses rsi
+        invoke  CreatePipe, leer, escribir, seguridad, 0
+        mov     [arranque.cb], sizeof.STARTUPINFO
+        mov     [arranque.dwFlags], STARTF_USESTDHANDLES
+        mov     rax, [escribir]
+        mov     [arranque.hStdOutput], rax
+        invoke  CreateProcessA, 0, linea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        mov     esi, eax                        ; salio?
+        invoke  CloseHandle, [escribir]         ; nuestra copia
+        test    esi, esi
+        jz      .volver
+        invoke  ReadFile, [leer], respuesta, 127, leidos, 0
+        mov     eax, [leidos]
+        lea     r10, [respuesta]
+        mov     byte [r10 + rax], 0             ; cerrar el texto
+        invoke  WaitForSingleObject, [proceso.hProcess], INFINITE
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+.volver:
+        invoke  CloseHandle, [leer]
+        mov     eax, esi
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_WINDOW + 1, 0, molde, 0
+mensaje MSG
+ventana dq 0
+molde   db 'NovaVentana', 0
+titulo  db 'Nova', 0
+cartel    dq 0
+c_texto   db 'STATIC', 0
+c_boton   db 'BUTTON', 0
+t_hola    db 'Que necesita?', 0
+t_boton   db 'Contar copos', 0
+f_cartel  db 'El cartel dice: %s', 10, 0
+t_paz     db 'La fila esta vacia.', 10, 0
+linea     db 'aprendiz.exe 100', 0
+align 8
+seguridad dd 24, 0                      ; su tamano, y relleno
+          dq 0
+          dd TRUE, 0                    ; las puntas se pueden heredar
+leer      dq 0
+escribir  dq 0
+leidos    dd 0
+arranque  STARTUPINFO
+proceso   PROCESS_INFORMATION
+respuesta rb 128
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+include 'api/kernel32.inc'
+include 'api/user32.inc'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+El cartel se enciende: **En 100 pisos hay 5050 copos**.
+
+La primera luz de la fila lee la respuesta. Da un saltito. Y se va, feliz, con un siglo de demora.
+
+El último pedazo de hielo se suelta y cae con un ruido de campanas. Debajo no hay un monstruo: hay un gólem de piedra tibia, con musgo en los hombros y una sonrisa tímida. Se acomoda detrás del mostrador. A cada lado, una hilera de chispas.
+
+—**Siguiente, por favor** —dice. Y la fila, por fin, avanza.
+
+Pasan las luces, de a una. Azules, doradas, rojas. Nova las mira pasar. Y entonces frunce el ceño.
+
+Una no brilla. Es una **sombra** con forma de luz. Avanza con la fila, en su lugar, sin apuro. Cuando pasa frente al mostrador, el gólem la atiende como a todas, y no nota nada. Pero la luz que venía atrás sale… distinta.
+
+—¿Viste eso? —susurra Nova.
+
+—Lo vi —dice Sinapsis, muy quieta—. Se metió **en el medio**.
+
+#### Imagen
+- Un gólem de piedra tibia con musgo en los hombros, ya sin hielo, atiende sonriente detrás de un mostrador de vidrio con una hilera de chispas a cada lado; una fila de luces de colores avanza.
+- El cartel luminoso con «5050»; una lucecita salta de alegría; pedazos de hielo caen como campanas.
+- Entre las luces de la fila, una sombra oscura con forma de luz pasa inadvertida; Supernova y Sinapsis la miran, serias.

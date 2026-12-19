@@ -236,6 +236,7 @@ export function frozenMessage(proc) {
     const windows = proc.os === 'windows';
     const loop = windows ? 'GetMessageA' : 'XNextEvent';
     const open = desktop?.order ?? [];
+    if (!open.length && proc.ui?.refused) return 'El Gólem Congelado de las Ventanas: la ventana ni siquiera nació. La WndProc contestó 0 a WM_NCCREATE, uno de los primeros mensajes, y eso es «no la crees». ¿Los mensajes que no atendés van a DefWindowProcA?';
     if (!open.length) return `El Gólem Congelado de las Ventanas: ya no queda ninguna ventana y ${loop} sigue esperando, así que el programa no termina nunca. ${windows ? '¿Falta PostQuitMessage cuando llega WM_DESTROY?' : '¿Falta salir del bucle cuando se destruye la ventana?'}`;
     if (!open.some((w) => w.visible)) return `El Gólem Congelado de las Ventanas: la ventana existe, pero nunca se mostró, y ${loop} espera mensajes que nadie puede mandar. ${windows ? '¿Falta WS_VISIBLE en el estilo, o ShowWindow?' : '¿Falta XMapWindow?'}`;
     return `El Gólem Congelado de las Ventanas: la persona tocó la X tres veces y la ventana sigue ahí. ${windows ? '¿WM_CLOSE llega a DefWindowProcA o a DestroyWindow?' : '¿El bucle reconoce el ClientMessage con WM_DELETE_WINDOW y sale?'}`;
@@ -252,6 +253,7 @@ export function deadlockMessage(proc) {
 /** Dio vueltas hasta el límite: con una ventana abierta, es que no vuelve a pedir mensajes. */
 export function loopMessage(proc) {
     const open = desktopOf(proc)?.visible().length;
+    if (proc.ui?.lost) return 'El Gólem Congelado de las Ventanas: la ventana ya no existe y GetMessageA contesta -1 (error) una y otra vez. El bucle solo reconoce el 0. Si el 2.º dato es esa ventana, poné 0: «los mensajes de todas».';
     if (open) return `El Gólem Congelado de las Ventanas: el programa trabaja sin volver al bucle de mensajes y la ventana «no responde». ¿Hay un bucle largo, o sin salida, adentro de ${proc.os === 'windows' ? 'la WndProc' : 'la respuesta a un evento'}?`;
     return 'Nova se quedó dando vueltas: el programa no terminó (¿un bucle sin salida?)';
 }

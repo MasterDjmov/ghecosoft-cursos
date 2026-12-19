@@ -119,6 +119,7 @@ alcance: lenguaje
 - conc.hilos · Hilos y tareas · crear tareas, repartir trabajo
 - conc.sincronizacion · Sincronización · datos compartidos, candados, atómicos
 - conc.async · Asincronía · async/await, corrutinas
+- conc.procesos · Procesos · lanzar otro programa, esperarlo, su código de salida, hablar con él por una tubería
 - conc.ui-hilo · Tareas largas en una interfaz · no congelar la ventana
 
 ## cal · Calidad y herramientas

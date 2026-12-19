@@ -55,6 +55,7 @@ Todo se hace acá mismo, en el **tablero de Nova**: escribís el programa, lo ej
 | beast.troll | troll | trolls | m | Nace de la pila mal manejada: desbalanceada, desalineada o pisada. | El troll vive en la pila: un push de más y la función vuelve a cualquier lado. | curso |
 | beast.dragon | dragón | dragones | m | Guardián de los jefes: un programa grande hecho de piezas chicas. | Un dragón no se vence de un golpe. Se lo divide en partes, se vence cada una y recién entonces cae. | curso |
 | beast.lich | Liche de las Importaciones | Liches de las Importaciones | m | Nace de los nombres que un programa pide y nadie ofrece: la biblioteca que falta, la DLL equivocada, el orden al enlazar. | Fue el bibliotecario de la Red de los Reinos. Perdió el catálogo y se quedó juntando, en miles de cajoncitos, los nombres que nadie reclama: «undefined reference». | curso |
+| beast.golem | Gólem Congelado de las Ventanas | Gólems Congelados de las Ventanas | m | Nace de una ventana que no vuelve a su cola de mensajes: la que «no responde», la que no se cierra, la que nadie ve. | Atendía el mostrador del Reino de las Ventanas. Un día le pidieron contar todos los copos de nieve, se puso a contar sin levantar la cabeza y se congeló con la mano en alto. | curso |
 
 ## R00-N01 · Clase 0 · La Forja
 

@@ -30,6 +30,7 @@ test('el estado esperado de 32 bits se normaliza como lo informa el navegador', 
         ->and(AsmState::normalizeLine("byte [letra] = 'A'", true))->toBe('byte [letra] = 41h')
         ->and(AsmState::normalizeLine('dword [precios + 8] = 40', true))->toBe('dword [precios + 8] = 00000028h')
         ->and(AsmState::normalizeLine('código = 7', true))->toBe('código = 7')
+        ->and(AsmState::normalizeLine('Punto 100, 60 = 46a032h', true))->toBe(AsmState::normalizeLine('punto 100 60 = 46A032h', true))
         ->and(AsmState::normalizeLine('puerto 1 = 2', true))->toBeNull()
         ->and(AsmState::expected("hola\n", 'código = 3', true))->toBe("hola\n── Estado ──\ncódigo = 3")
         ->and(AsmState::invalidLines("EAX = 1\nRAQ = 2", true))->toBe(['RAQ = 2']);

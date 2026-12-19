@@ -42,7 +42,7 @@ estructuras, N05 System V, N06 las macros de 64 bits, N07 unir las dos convencio
 el jefe, el Ogro de la Pila Desalineada). Todas las soluciones se armaron con el fasm2 real y se corrieron en la PC
 (Windows, con Wine). El curso queda en 27 nodos y 198 micro-misiones, y `app:simulate-course` lo termina con los 5
 alumnos.
-**Fase 6 en marcha, en tres bloques: el bloque 1 (las bibliotecas) está hecho y a probar (2026-12-18).** Nuestro fasm arma
+**Fase 6 en marcha, en tres bloques: el 1 (las bibliotecas) y el 2 (ventanas y procesos) están hechos y a probar (2026-12-18).** Bloque 1: Nuestro fasm arma
 objetos (ELF64 y COFF) y DLL; un enlazador propio hace de `gcc`, `gcc -shared` y mingw; y los dos sistemas de mentira
 cargan bibliotecas de verdad: la PLT y la GOT, la IAT, el `rpath`, `dlopen` y `dlsym`, `LoadLibraryA` y `GetProcAddress`,
 `DllMain` y la biblioteca de C (la libc y MSVCRT). El tablero suma la pestaña **Bibliotecas** (qué se cargó y qué hay en
@@ -51,7 +51,17 @@ cada casillero) y muestra los otros archivos del proyecto. R03 · La Red de los 
 libc, N02 MSVCRT, N03 asm y C, N04 cargar con el programa andando, N05 tu propia biblioteca, N06 desde C++, Python y C# (con
 la guía para la compu) y N07 el jefe, el Liche de las Importaciones. Todas las soluciones se armaron también con fasm2, gcc
 y mingw y se corrieron en la PC (las de Windows, con Wine). Los `.c` de las micro-misiones llegan compilados en
-`runners/x86/c-objetos.js` (`scripts/asm3264/armar-c.mjs`). Siguen el bloque 2 (ventanas y procesos) y el 3 (ganchos).
+`runners/x86/c-objetos.js` (`scripts/asm3264/armar-c.mjs`). 
+**Bloque 2, ventanas y procesos (2026-12-18):** un escritorio de mentira (`runners/x86/desktop.js`, `surface.js`, `font.js`)
+que comparten USER32 y GDI32 (`user32.js`) y Xlib (`xlib.js`): clases, ventanas, la cola de mensajes, controles, temporizadores,
+`WM_PAINT` y dibujo. En el tablero, las ventanas se ven, se tocan y se cierran; al comprobar, lo que hace la persona sale de la
+Entrada (`clic 120 40`, `clic Saludar`, `escribir Nova`, `tecla Enter`, `esperar 500`, `cerrar`) y el dibujo se revisa con
+`punto X Y = RRGGBBh`. Los procesos (`processes.js`): `fork`, `execv`, `waitpid` y `pipe` en Linux; `CreateProcessA`,
+`WaitForSingleObject` y `CreatePipe` en Windows. Los errores se explican como en la PC: la ventana que «no responde», el programa
+que queda vivo sin ventana, el límite de 10.000 pinceles, el abrazo mortal de una tubería. El contenido: N08 la primera ventana,
+N09 formularios, N10 dibujar, N11 procesos y N12 el jefe, el Gólem Congelado de las Ventanas (5 nodos y 41 micro-misiones; el
+curso queda en 39 nodos y 295). Cada solución se armó también con fasm2 y gcc y se corrió en ventanas de verdad (X y Wine), con
+un programa que hace lo que dice la Entrada. Sigue el bloque 3 (ganchos, el Espectro Intruso y el Panel de Nova).
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,

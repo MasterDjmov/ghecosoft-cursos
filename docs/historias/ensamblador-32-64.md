@@ -70,6 +70,17 @@ preparada es lo que hace C cada vez que llamás a una función».
 - El final de N07 muestra la **ventana** gigante de marco helado con alguien de piedra y hielo del otro lado: es el **Gólem
   Congelado de las Ventanas**, del bloque 2.
 
+**Lo que ya quedó contado en R03, bloque 2 (N08–N12):**
+
+- **El Gólem Congelado de las Ventanas** no es un enemigo: atendía un mostrador. Le pidieron contar todos los copos de nieve, se
+  puso a contar sin levantar la cabeza, se le juntó la fila, se asustó y se congeló con la mano en alto. Se descongela de a poco
+  (un dedo en N08, los ojos en N08-P9, la cabeza y la voz en N10, se para en N11). Al final es de **piedra tibia con musgo en los
+  hombros** y vuelve al mostrador: «Siguiente, por favor». No tiene relación con el Gólem del 8086, donde nació Nova.
+- La **fila de luces** son los mensajes. Las **chispas** son sus ayudantes (los procesos): chiquitas, con carita y voz de campanita.
+- En la orilla de Linux, el **servidor X** es un gigante amable de luz, con un lápiz enorme.
+- El final de N12 muestra una **sombra con forma de luz** que pasa por la fila sin que el gólem la note, y la luz de atrás sale
+  distinta: es el **Espectro Intruso**, del bloque 3.
+
 ## El bestiario (con los mensajes reales de fasm)
 
 | Criatura | En ensamblador de 32/64 |
@@ -81,6 +92,7 @@ preparada es lo que hace C cada vez que llamás a una función».
 | Ogro | la lógica: banderas mal leídas, con o sin signo, la convención de llamada mal respetada |
 | Troll | la pila: desbalanceada, desalineada a 16, sin *shadow space* |
 | Liche | las bibliotecas: `undefined reference`, la DLL equivocada, el orden al enlazar |
+| Gólem | las ventanas: la que no responde, la que no se cierra, el programa que queda vivo sin ventana; y la tubería que espera para siempre |
 | Dragón | los jefes de cada región |
 
 ## La moneda

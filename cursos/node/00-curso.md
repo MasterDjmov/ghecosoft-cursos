@@ -613,15 +613,28 @@ recompensa: xp 15, monedas 4
 Nima pide la lista de los pedidos de hoy. El archivo le devuelve un sobre cerrado que dice *pendiente*. —Lo agarraste antes de que llegara —dice Telma—. Yo creía que eso ya lo habías aprendido.
 
 #### Gheco sugiere
-Leer un archivo **tarda**. `readFile` (leer archivo) no devuelve el texto: devuelve una **promesa**, algo que va a llegar. Si la usás así nomás, te quedás con el sobre cerrado.
+Leer un archivo del disco **tarda** un instante. Node no se queda esperando de brazos cruzados: `readFile` (leer archivo) pide el archivo y sigue con lo suyo, así que **no te entrega el texto en el momento**. Te entrega una **promesa**: un vale que dice «el texto va a llegar». Si usás ese vale como si fuera el texto, no funciona: te quedás con el sobre cerrado.
 
-**`await`** (esperá) va adelante y espera lo que hay adentro:
+**`await`** (esperá) se pone adelante y frena ahí hasta que el texto llega. Recién entonces el programa sigue, ya con el texto en la mano:
 
 ```javascript
-const texto = await readFile('lista.txt', 'utf8');
+const texto = await readFile('pedidos.json', 'utf8');
 ```
 
-`const` le pone un nombre a un dato para usarlo después. `JSON.parse(texto)` convierte el texto en una lista de verdad, `.length` dice cuántos hay y `pedidos[0]` es el primero (se cuenta desde cero). En los textos entre comillas invertidas (`` ` ``), lo que va en `${ }` se reemplaza por su valor.
+- **`const`** le pone un **nombre** a un dato para poder usarlo después. Acá, el texto del archivo queda guardado con el nombre `texto`.
+- Mirá el archivo **`pedidos.json`**, abajo del editor: es una **lista** (va entre corchetes `[ ]`) de pedidos, y cada pedido es un objeto con sus datos (`id`, `cliente`, `pide`). Pero el archivo es texto: para el programa, por ahora, es una tira de letras.
+- **`JSON.parse(texto)`** toma ese texto y lo convierte en una **lista de verdad**, con la que el programa ya puede trabajar. La guardamos con el nombre `pedidos`.
+
+Con la lista `pedidos` en la mano:
+
+- **`pedidos.length`** dice **cuántos** hay (acá, 3).
+- **`pedidos[0]`** es el **primero** de la lista. Se cuenta desde **cero**: `pedidos[0]` es el primero y `pedidos[1]` el segundo. Y `pedidos[0].cliente` es el `cliente` de ese primer pedido.
+
+Para armar un texto con datos adentro se usan las **comillas invertidas** (`` ` ``, la tecla que está al lado del 1), en vez de las comillas comunes. Todo lo que pongas entre `${ }` se reemplaza por su valor:
+
+```javascript
+console.log(`Hoy hay ${pedidos.length} pedidos`);   // Hoy hay 3 pedidos
+```
 
 #### Desafío
 El programa falla porque no espera el archivo. Arreglalo.

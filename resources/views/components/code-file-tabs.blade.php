@@ -9,8 +9,10 @@
             class="flex shrink-0 items-center gap-1.5 rounded-t-md border border-b-0 px-3 py-1.5 font-mono text-xs transition"
             x-bind:class="fileTab === i ? 'border-outline bg-surface-lowest text-white' : 'border-transparent text-ink-muted hover:bg-surface-high hover:text-ink'">
             <span class="size-2 rounded-full"
-                x-bind:class="{ css: 'bg-[#a855f7]', js: 'bg-[#fbbf24]', json: 'bg-[#fbbf24]', html: 'bg-[#f97316]', java: 'bg-[#ef4444]', php: 'bg-[#818cf8]', c: 'bg-[#22d3ee]', h: 'bg-[#67e8f9]', cpp: 'bg-[#22d3ee]', sql: 'bg-[#34d399]', py: 'bg-[#facc15]' }[file.includes('.') ? file.split('.').pop() : ''] ?? 'bg-[#64748b]'"></span>
+                x-bind:class="{ css: 'bg-[#a855f7]', js: 'bg-[#fbbf24]', json: 'bg-[#fbbf24]', html: 'bg-[#f97316]', java: 'bg-[#ef4444]', php: 'bg-[#818cf8]', c: 'bg-[#22d3ee]', h: 'bg-[#67e8f9]', cpp: 'bg-[#22d3ee]', sql: 'bg-[#34d399]', py: 'bg-[#facc15]', http: 'bg-[#22d3ee]', env: 'bg-[#f472b6]', xml: 'bg-[#94a3b8]', txt: 'bg-[#94a3b8]' }[file.includes('.') ? file.split('.').pop() : ''] ?? 'bg-[#64748b]'"></span>
             <span x-text="file.split('/').pop()"></span>
+            {{-- Cuando una solapa se puede editar y otras no (en Node: el archivo del alumno y los de solo lectura), estas llevan un candado. --}}
+            <flux:icon name="lock-closed" variant="micro" x-show="fileReadOnly[i] && fileReadOnly.some((r) => ! r)" x-cloak class="text-ink-muted" />
         </button>
     </template>
 </div>

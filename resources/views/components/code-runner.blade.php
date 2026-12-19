@@ -87,7 +87,7 @@
                 <span class="size-2.5 rounded-full bg-[#10b981]/70"></span>
             </span>
             <flux:icon name="document-text" variant="micro" class="shrink-0 text-ink-muted" />
-            <span class="min-w-0 truncate font-mono text-xs text-ink" @if ($fenced) x-text="files[fileTab]?.split('/').pop() ?? '{{ $name }}.{{ $extension }}'" @endif>{{ $nodeFile ?? $x86File ?? $name.'.'.$extension }}</span>
+            <span class="min-w-0 truncate font-mono text-xs text-ink" @if ($fenced || $language === 'node') x-text="files[fileTab]?.split('/').pop() ?? @js($nodeFile ?? $name.'.'.$extension)" @endif>{{ $nodeFile ?? $x86File ?? $name.'.'.$extension }}</span>
             @unless ($fenced)
                 <span class="tech-label hidden shrink-0 sm:inline">{{ $languageLabel }}</span>
             @endunless
@@ -128,7 +128,7 @@
             </div>
         </div>
 
-        @if ($isHtml || $fenced)
+        @if ($isHtml || $fenced || $language === 'node')
             <x-code-file-tabs />
         @endif
         @if ($fenced)

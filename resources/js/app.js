@@ -319,7 +319,12 @@ document.addEventListener('alpine:init', () => {
         jsLive: false,
         // Node (D142): además, los pedidos de la consigna, para leer qué le van a pedir al servidor.
         jsNode: config.language === 'node',
-        jsFiles: { ...(config.jsMission?.files ?? {}), ...(config.language === 'node' && config.jsMission?.requests ? { 'pedidos.http': config.jsMission.requests } : {}) },
+        // En Node los otros archivos del proyecto (index.js, los .json, los .sql…) van a solapas arriba del editor, como en
+        // HTML (D142); acá solo quedan los pedidos (pedidos.http), que se muestran como panel aparte. En JavaScript, TypeScript
+        // y React siguen abajo, como paneles que se despliegan.
+        jsFiles: config.language === 'node'
+            ? (config.jsMission?.requests ? { 'pedidos.http': config.jsMission.requests } : {})
+            : { ...(config.jsMission?.files ?? {}) },
         // React (D132, fase 4): «Para la compu», el proyecto de Vite en un .zip.
         jsReact: config.language === 'react',
         reactZipping: false,
@@ -340,6 +345,7 @@ document.addEventListener('alpine:init', () => {
         fileTab: 0,
         fileEditors: [],
         fileOriginals: [],
+        fileReadOnly: [],
         // Ejemplos de varios archivos (D116, App\Support\CodeFiles): lo que explica cada uno y cuál se ejecuta.
         fileNotes: [],
         fileAfter: [],
@@ -373,6 +379,11 @@ document.addEventListener('alpine:init', () => {
                 const { splitHtml } = await import('./editor/html-files.js');
                 const split = splitHtml(this.code);
                 if (split) return this.initFiles(split, createEditor, isHtml);
+            }
+            // Node (D142): el archivo que escribe el alumno y los otros del proyecto (de solo lectura), en solapas como en HTML.
+            if (config.language === 'node') {
+                const split = this.nodeSplit();
+                if (split.files.length > 1) return this.initFiles(split, createEditor, false);
             }
             this.editor = createEditor(this.$refs.editor, {
                 doc: this.code,
@@ -716,6 +727,25 @@ document.addEventListener('alpine:init', () => {
             else this.editor?.markLine(null);
 
             return result;
+        },
+
+        /** Node (D142): las solapas del editor — el archivo que escribe el alumno (la primera, editable) y los otros del
+         *  proyecto (de solo lectura), como en HTML. `this.code` sigue siendo siempre el archivo editable. */
+        nodeSplit() {
+            const mission = config.jsMission ?? {};
+            const main = mission.main ?? 'index.js';
+            const lang = (name) => {
+                const ext = name.split('.').pop();
+                if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return 'node';
+                if (ext === 'sql') return 'sql';
+                return 'text'; // .json, .http, .env, .txt, .xml: sin resaltado, pero se leen igual
+            };
+            const files = [{ name: main, text: this.code, language: lang(main), readOnly: Boolean(config.readOnly) }];
+            for (const [name, text] of Object.entries(mission.files ?? {})) {
+                if (name === main) continue;
+                files.push({ name, text, language: lang(name), readOnly: true });
+            }
+            return { files, join: (texts) => texts[0], run: null };
         },
 
         /** El proyecto de Node (D142): los archivos de la consigna con lo que escribió el alumno, y cuál escribe. */
@@ -1149,6 +1179,8 @@ document.addEventListener('alpine:init', () => {
         initFiles(split, createEditor, isHtml) {
             this.files = split.files.map((f) => f.name);
             this.fileOriginals = split.files.map((f) => f.text);
+            // Algunos archivos son de solo lectura (en Node, los que el alumno no edita); si no se dice, manda config.readOnly.
+            this.fileReadOnly = split.files.map((f) => f.readOnly ?? Boolean(config.readOnly));
             const texts = [...this.fileOriginals];
             this.fileEditors = split.files.map((file, i) => {
                 const pane = document.createElement('div');
@@ -1157,7 +1189,7 @@ document.addEventListener('alpine:init', () => {
                 return createEditor(pane, {
                     doc: file.text,
                     language: file.language,
-                    readOnly: Boolean(config.readOnly),
+                    readOnly: file.readOnly ?? Boolean(config.readOnly),
                     autocomplete: Boolean(config.autocomplete),
                     onChange: (text) => {
                         texts[i] = text;

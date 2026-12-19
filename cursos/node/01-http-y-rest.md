@@ -225,16 +225,18 @@ recompensa: xp 10, oro 10
 —Para saber contestar, primero hay que saber pedir bien —dice Rulo, y le da a Nima una tira en blanco—. Pedile los faroles al tablero. Está encendido, no muerde.
 
 #### Gheco sugiere
-**HTTP** es el idioma en que se escriben los pedidos. Un pedido empieza con un **verbo**, que dice qué querés hacer, y sigue con la **dirección**. El verbo para pedir que te muestren algo es **`GET`** (traer):
+**HTTP** es el idioma en que se escriben los pedidos. Un pedido empieza con un **verbo**, que dice qué querés hacer, y sigue con la **dirección** de lo que querés. El verbo para pedir que te muestren algo es **`GET`** (traer):
 
 ```http
 GET http://localhost:3000/algo
 ```
 
-- `localhost` es esta misma compu y `3000` es la puerta donde atiende el servidor.
-- `/algo` es la **ruta**: qué cosa querés.
+- `localhost` es esta misma compu y `3000` es la puerta —el **puerto**— donde atiende el servidor.
+- `/algo` es la **ruta**: qué cosa le estás pidiendo.
 
-Esta vez no escribís el servidor: el editor es el archivo `pedidos.http`, y el servidor (`index.js`) está abajo, ya hecho.
+**¿Dónde se escriben los pedidos?** En un archivo que termina en **`.http`**. Pensalo como una libreta de pedidos: escribís uno (su verbo y su dirección) y, al lado, aparece un botón que lo **manda** al servidor y te muestra lo que contesta. Un renglón que empieza con **`###`** es solo un **título** que ponés para acordarte de qué es cada pedido; ese renglón no se manda.
+
+Esta vez **no escribís el servidor**: ya está hecho. Arriba, en el editor, está el archivo **`pedidos.http`** (ahí va tu pedido); el servidor —el archivo `index.js`, «el que se enciende»— lo podés mirar abajo, ya resuelto.
 
 #### Desafío
 Escribí el pedido que trae los faroles: la ruta es `/faroles`.

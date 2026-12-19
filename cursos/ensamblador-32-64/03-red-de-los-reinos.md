@@ -26376,3 +26376,3995 @@ section '.note.GNU-stack'
 #### Imagen
 - Una casa-proceso con un candado grande en la puerta; Supernova, afuera, intenta meter su hilo de luz (ptrace) y rebota con un chispazo.
 
+
+## R03-N15 · Leer un binario ajeno: el cofre de los tres sellos
+
+```meta
+tipo: tema
+criatura: espectro
+padre: R03-N14
+precio: 0
+temas: seg.binarios
+usa: maq.ejecutables, seg.ganchos, maq.direcciones
+```
+
+### Crónica
+
+Último encuentro con el Espectro Intruso. Esta vez no hay programa que atacar: hay un **cofre** cerrado con tres sellos, que alguien dejó en la Constelación. Nova no tiene el código fuente, solo el cofre armado.
+
+—Un binario no es una caja negra —dice Sinapsis—. Es un libro en un idioma que ya sabés leer. Lo que escribiste en los nodos anteriores —los textos en `.data`, las llamadas a `strcmp`, las cuentas con `xor`— **también está ahí adentro**, y se puede ver.
+
+Nova abre los tres sellos, cada uno con una técnica distinta, y al final entiende por qué guardar una contraseña dentro de un programa nunca la mantiene secreta.
+
+> **Laboratorio cerrado.** El cofre es un programa **hecho para esta clase**, que se entrega armado. Todo lo que se hace acá es sobre ese binario propio. La idea es **entender** cómo se mira un ejecutable —y, del otro lado, por qué un secreto metido en el código no es un secreto— no atacar programas ajenos.
+
+### Objetivos
+
+Abrir, **sin el código fuente**, un cofre con tres sellos, cada uno con una defensa más dura, y aprender la herramienta que le corresponde:
+
+| Sello | Cómo guarda la clave | Cómo se abre |
+|---|---|---|
+| 1 | el texto, **tal cual**, en los datos | la **lupa** (nuestro propio `strings`) |
+| 2 | el texto **cifrado con XOR**, se descifra al comparar | **fuerza bruta** del XOR |
+| 3 | **no usa `strcmp`**: transforma cada letra y la compara con una tabla | **leer el desensamblado** y dar vuelta la cuenta |
+
+### Antes de empezar
+
+- Las secciones de un ELF/PE y dónde viven los datos (los nodos de ejecutables y el Visor).
+- `strcmp` y cómo se ve una llamada a la libc.
+- Mirar qué hace un programa por dentro (el nodo de interceptar ya frenaba una comparación).
+
+### Explicación
+
+#### La lupa: nuestro propio `strings`
+Antes de usar herramientas ajenas, Nova escribe la suya, porque es simple y muestra **por qué** funciona: un programa guarda sus textos en los datos, uno detrás de otro. La lupa lee el archivo **entero** y lo recorre byte por byte buscando **tiradas** de caracteres legibles (del `32` al `126`) de 3 o más, y muestra cada una con su **posición**:
+```
+bufer[i] legible y no había tirada  → empieza una (guardo dónde)
+bufer[i] legible                    → la tirada crece
+bufer[i] NO legible (o fin)         → si llegó a 3, la muestro; la cierro
+```
+Para mostrarla con `printf %s` hay que **cortarla con un 0**. Leer el archivo: en Linux `open`/`read`/`close`; en Windows `CreateFileA`/`ReadFile`/`CloseHandle`.
+
+#### Sello 1: la clave está a la vista
+El cofre compara lo que escribís (`strcmp`) contra un texto guardado **tal cual**. Ese texto aparece en la lupa: `aurora`. **Nunca** guardes una contraseña así. Las claves del segundo y del tercero **no** aparecen: por eso hacen falta las otras técnicas.
+
+#### Sello 2: XOR, el disfraz más común
+El cofre guarda la segunda clave con sus bytes **mezclados con XOR** y los descifra en memoria justo antes de comparar. XOR es reversible con la misma llave: `(texto XOR k) XOR k = texto`. Si la llave es de **un byte**, hay 256: se prueban **todas** (fuerza bruta) y se filtra por «¿da un texto legible?». Queda `nebulosa`.
+
+#### Sello 3: leer el desensamblado
+El tercer sello no usa `strcmp`: **transforma** cada letra —`(letra + i*3) XOR 0x2F`— y la compara con una tabla. No hay texto que buscar ni llave que probar: se lee el **desensamblado** (`objdump -d`), se entiende la cuenta y se la **da vuelta**: `letra = ((tabla[i] XOR 0x2F) − i*3) y 0xFF`. Queda `silicio`.
+
+#### La moraleja
+Tres sellos, tres técnicas, y una sola lección: **un secreto metido en un programa no es un secreto**. A la vista, cifrado con XOR o escondido en una cuenta, con las herramientas justas se recupera. Las contraseñas de verdad no se guardan nunca así (se guarda un *hash*, otro nodo).
+
+### Micro-misión R03-N15-P1 · La lupa: nuestro propio «strings» (Linux)
+
+```meta
+lugar: La cámara del cofre (orilla de Linux)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: strings | las tiradas de letras legibles de un binario: lo primero que se mira
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+No hay programa que atacar: hay un **cofre** cerrado con tres sellos, que alguien dejó en la Constelación. Nova no tiene el código fuente, solo el cofre armado. —Un binario no es una caja negra —dice Sinapsis—. Es un libro en un idioma que ya sabés leer. Empezá por lo más fácil: **qué textos tiene adentro**.
+
+#### Gheco sugiere
+Un programa guarda sus textos en los datos, uno detrás de otro. La **lupa** (nuestro propio `strings`) lee el archivo **entero** y lo recorre byte por byte buscando **tiradas** de caracteres legibles (del espacio `32` a `~` `126`) de **3 o más**, y muestra cada una con la **posición** donde empieza.
+
+Para mostrar una tirada con `printf %s` hay que **cortarla con un 0** (se pisa el byte no legible que la terminó, que de todos modos no servía). Leer el archivo: en Linux, `open` / `read` (en un bucle) / `close`.
+
+La primera clave del cofre está guardada **tal cual**: va a aparecer en la lupa (es la palabra `aurora`). Las otras dos **no** aparecen —están cifradas—: por eso después hacen falta otras técnicas. **Nunca** guardes una contraseña así: cualquiera con `strings` la ve.
+
+`MINIMO` dice desde cuántas letras seguidas una tirada «vale la pena». Con 3, se ven las palabras de verdad; con un número muy alto, te perdés las cortas (como `aurora`, de 6).
+
+Palabras nuevas: `strings` es una herramienta clásica que lista los textos de un binario; acá hacemos la nuestra. `open(nombre, modo)` abre un archivo y devuelve un descriptor; `read(fd, bufer, n)` copia hasta `n` bytes a un bufer.
+
+#### Desafío
+La lupa muestra las tiradas de **3 o más** letras: `MINIMO` tiene que valer **3**. El código inicial lo pone en 8, así que se pierde las palabras cortas (entre ellas `aurora`, la del primer sello).
+
+#### Pasos
+1. Ejecutá: faltan tiradas cortas; `aurora` (6 letras) no aparece.
+2. Buscá `MINIMO  = 8`.
+3. Cambiá el `8` por `3`.
+4. Ejecutá: ahora aparece `aurora` y las demás palabras cortas.
+
+#### Archivo
+lupa.asm
+
+#### Código inicial
+```asm
+; 34 - La lupa de Nova (Linux): un "strings" propio. Abre un archivo, lo lee entero y muestra las
+; tiradas de letras legibles (3 o mas), con la posicion donde empieza cada una. Asi se empieza a
+; mirar un binario ajeno: que textos tiene adentro.
+; Ensamblar:  fasm2 main.asm main.o      Enlazar:  gcc -no-pie main.o -o lupa
+; Ejecutar:   ./lupa ../binarios/cofre          (o cualquier archivo)
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn open
+extrn read
+extrn close
+
+MINIMO  = 8                             ; una tirada vale la pena desde 3 letras
+TAM_MAX = 1048576                       ; leemos hasta 1 MB (de sobra para el cofre)
+
+section '.text' executable
+main:                                   ; EDI = argc, RSI = argv
+        push    rbx                     ; RBX = el descriptor del archivo
+        push    r12                     ; R12 = cuantos bytes tiene el archivo
+        push    r13                     ; R13 = donde empieza la tirada actual
+        push    r14                     ; R14 = el indice que recorre el bufer (i)
+        push    r15                     ; R15 = 1 si hay una tirada abierta (la vuelta + 5 push = 48)
+        lea     rdi, [t_cofre]          ; el cofre, que armamos al lado
+        xor     esi, esi                ; O_RDONLY
+        xor     eax, eax
+        call    open
+        test    eax, eax
+        js      .no_abre
+        mov     ebx, eax
+
+        ; [1] leer el archivo entero (en varias vueltas si hace falta)
+        xor     r12d, r12d
+.leer:  mov     edi, ebx
+        lea     rsi, [bufer]
+        add     rsi, r12
+        mov     edx, TAM_MAX
+        sub     edx, r12d
+        jz      .leido                  ; el bufer se lleno
+        call    read
+        test    rax, rax
+        jle     .leido
+        add     r12, rax
+        jmp     .leer
+.leido:
+        mov     edi, ebx
+        call    close
+
+        ; [2] recorrer el bufer una vez, de 0 a r12 (incluido: el final cierra la ultima tirada)
+        xor     r13d, r13d
+        xor     r14d, r14d
+        xor     r15d, r15d
+.byte:  cmp     r14, r12
+        je      .ultima
+        movzx   eax, byte [bufer + r14]
+        cmp     al, 32                  ; legible: del espacio (32) a '~' (126)
+        jb      .corta
+        cmp     al, 126
+        ja      .corta
+        test    r15, r15                ; byte legible: abrir la tirada si no habia
+        jnz     .siguiente
+        mov     r13, r14
+        mov     r15d, 1
+        jmp     .siguiente
+.corta: call    cerrar_tirada           ; byte no legible: cierra la tirada (si estaba abierta)
+.siguiente:
+        inc     r14
+        jmp     .byte
+.ultima:
+        call    cerrar_tirada
+        xor     eax, eax
+        jmp     .salir
+.uso:
+        lea     rdi, [t_uso]
+        xor     eax, eax
+        call    printf
+        mov     eax, 2
+        jmp     .salir
+.no_abre:
+        lea     rdi, [t_no_abre]
+        xor     eax, eax
+        call    printf
+        mov     eax, 1
+.salir:
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; cerrar_tirada: si hay una tirada abierta y llega al minimo, la muestra. Despues la cierra.
+; La tirada va de bufer[r13] a bufer[r14] (r14 = el byte no legible, o el final del archivo).
+cerrar_tirada:
+        test    r15, r15
+        jz      .nada
+        mov     rax, r14
+        sub     rax, r13                ; el largo de la tirada
+        cmp     rax, MINIMO
+        jb      .cerrar
+        sub     rsp, 8                  ; alinear para printf
+        mov     byte [bufer + r14], 0   ; cortar el texto con un 0 (pisa el byte no legible)
+        lea     rdx, [bufer + r13]
+        lea     rdi, [f_tirada]
+        mov     rsi, r13                ; la posicion donde empieza, dentro del archivo
+        xor     eax, eax
+        call    printf
+        add     rsp, 8
+.cerrar:
+        xor     r15d, r15d
+.nada:  ret
+
+section '.data' writeable
+t_cofre     db 'cofre', 0
+t_uso       db 'uso: ./lupa ARCHIVO', 10, 0
+t_no_abre   db 'no pude abrir el archivo', 10, 0
+f_tirada    db '%8lld  %s', 10, 0
+
+section '.bss' writeable
+bufer       rb TAM_MAX + 1              ; +1 para el 0 del final si la ultima tirada llega al borde
+
+section '.note.GNU-stack'
+```
+
+#### Archivos
+cofre.asm
+```asm
+; cofre de muestra (Linux): un binario propio para mirar con la lupa.
+; programa: cofre
+; enlazar: gcc -no-pie
+format ELF64
+public main
+extrn puts
+section '.text' executable
+main:
+        lea     rdi, [t_titulo]
+        call    puts
+        xor     eax, eax
+        ret
+section '.data' writeable
+t_titulo    db '== El cofre de los tres sellos ==', 0
+t_sello1    db 'Primer sello, la palabra: ', 0
+t_sello2    db 'Segundo sello, la palabra: ', 0
+t_sello3    db 'Tercer sello, la palabra: ', 0
+clave1      db 'aurora', 0                                      ; sello 1: guardada tal cual (se ve)
+cifrada2    db 0CBh, 0C0h, 0C7h, 0D0h, 0C9h, 0CAh, 0D6h, 0C4h   ; sello 2: con XOR (no se lee)
+tabla3      db 5Ch, 43h, 5Dh, 5Dh, 40h, 57h, 0AEh               ; sello 3: transformada (no se lee)
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+       1  ELF
+     512  /lib64/ld-linux-x86-64.so.2
+     641  __libc_start_main
+     659  puts
+     664  libc.so.6
+    4141  PTE1
+    8480  == El cofre de los tres sellos ==
+    8514  Primer sello, la palabra:
+    8541  Segundo sello, la palabra:
+    8569  Tercer sello, la palabra:
+    8596  aurora
+    8611  \C]]@W
+```
+
+#### Solución
+```asm
+; 34 - La lupa de Nova (Linux): un "strings" propio. Abre un archivo, lo lee entero y muestra las
+; tiradas de letras legibles (3 o mas), con la posicion donde empieza cada una. Asi se empieza a
+; mirar un binario ajeno: que textos tiene adentro.
+; Ensamblar:  fasm2 main.asm main.o      Enlazar:  gcc -no-pie main.o -o lupa
+; Ejecutar:   ./lupa ../binarios/cofre          (o cualquier archivo)
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn open
+extrn read
+extrn close
+
+MINIMO  = 3                             ; una tirada vale la pena desde 3 letras
+TAM_MAX = 1048576                       ; leemos hasta 1 MB (de sobra para el cofre)
+
+section '.text' executable
+main:                                   ; EDI = argc, RSI = argv
+        push    rbx                     ; RBX = el descriptor del archivo
+        push    r12                     ; R12 = cuantos bytes tiene el archivo
+        push    r13                     ; R13 = donde empieza la tirada actual
+        push    r14                     ; R14 = el indice que recorre el bufer (i)
+        push    r15                     ; R15 = 1 si hay una tirada abierta (la vuelta + 5 push = 48)
+        lea     rdi, [t_cofre]          ; el cofre, que armamos al lado
+        xor     esi, esi                ; O_RDONLY
+        xor     eax, eax
+        call    open
+        test    eax, eax
+        js      .no_abre
+        mov     ebx, eax
+
+        ; [1] leer el archivo entero (en varias vueltas si hace falta)
+        xor     r12d, r12d
+.leer:  mov     edi, ebx
+        lea     rsi, [bufer]
+        add     rsi, r12
+        mov     edx, TAM_MAX
+        sub     edx, r12d
+        jz      .leido                  ; el bufer se lleno
+        call    read
+        test    rax, rax
+        jle     .leido
+        add     r12, rax
+        jmp     .leer
+.leido:
+        mov     edi, ebx
+        call    close
+
+        ; [2] recorrer el bufer una vez, de 0 a r12 (incluido: el final cierra la ultima tirada)
+        xor     r13d, r13d
+        xor     r14d, r14d
+        xor     r15d, r15d
+.byte:  cmp     r14, r12
+        je      .ultima
+        movzx   eax, byte [bufer + r14]
+        cmp     al, 32                  ; legible: del espacio (32) a '~' (126)
+        jb      .corta
+        cmp     al, 126
+        ja      .corta
+        test    r15, r15                ; byte legible: abrir la tirada si no habia
+        jnz     .siguiente
+        mov     r13, r14
+        mov     r15d, 1
+        jmp     .siguiente
+.corta: call    cerrar_tirada           ; byte no legible: cierra la tirada (si estaba abierta)
+.siguiente:
+        inc     r14
+        jmp     .byte
+.ultima:
+        call    cerrar_tirada
+        xor     eax, eax
+        jmp     .salir
+.uso:
+        lea     rdi, [t_uso]
+        xor     eax, eax
+        call    printf
+        mov     eax, 2
+        jmp     .salir
+.no_abre:
+        lea     rdi, [t_no_abre]
+        xor     eax, eax
+        call    printf
+        mov     eax, 1
+.salir:
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; cerrar_tirada: si hay una tirada abierta y llega al minimo, la muestra. Despues la cierra.
+; La tirada va de bufer[r13] a bufer[r14] (r14 = el byte no legible, o el final del archivo).
+cerrar_tirada:
+        test    r15, r15
+        jz      .nada
+        mov     rax, r14
+        sub     rax, r13                ; el largo de la tirada
+        cmp     rax, MINIMO
+        jb      .cerrar
+        sub     rsp, 8                  ; alinear para printf
+        mov     byte [bufer + r14], 0   ; cortar el texto con un 0 (pisa el byte no legible)
+        lea     rdx, [bufer + r13]
+        lea     rdi, [f_tirada]
+        mov     rsi, r13                ; la posicion donde empieza, dentro del archivo
+        xor     eax, eax
+        call    printf
+        add     rsp, 8
+.cerrar:
+        xor     r15d, r15d
+.nada:  ret
+
+section '.data' writeable
+t_cofre     db 'cofre', 0
+t_uso       db 'uso: ./lupa ARCHIVO', 10, 0
+t_no_abre   db 'no pude abrir el archivo', 10, 0
+f_tirada    db '%8lld  %s', 10, 0
+
+section '.bss' writeable
+bufer       rb TAM_MAX + 1              ; +1 para el 0 del final si la ultima tirada llega al borde
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—Ahí está: `aurora`, a la vista de cualquiera —dice Nova—. El primer sello ni hace falta romperlo: la clave estaba escrita en los datos. Por eso una contraseña **nunca** va en el código.
+
+#### Imagen
+- Supernova pasa una lupa sobre un cofre y, de su superficie metálica, salen flotando las palabras legibles; una, "aurora", brilla más que las otras.
+
+### Micro-misión R03-N15-P2 · La lupa en Windows (CreateFileA / ReadFile)
+
+```meta
+lugar: La cámara del cofre (orilla de Windows)
+personajes: Supernova, Gheco
+criatura: espectro
+carta: CreateFileA / ReadFile | abrir y leer un archivo en Windows (como open/read en Linux)
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—La misma lupa, del lado de Windows —dice Nova—. —Cambian los nombres de las llamadas —dice Gheco—: `CreateFileA` para abrir, `ReadFile` para leer, `CloseHandle` para cerrar. La idea es idéntica: leer el binario entero y buscar sus textos.
+
+#### Gheco sugiere
+En Windows, leer un archivo es lo mismo con otros nombres: **`CreateFileA(nombre, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0)`** para abrirlo, **`ReadFile`** para leerlo y **`CloseHandle`** para cerrarlo. Después, el recorrido byte por byte es idéntico al de Linux.
+
+Igual que allá: `MINIMO` fija el largo mínimo de una tirada; con 3 aparecen las palabras de verdad, incluida `aurora` (el primer sello, guardado tal cual). Las otras dos claves no aparecen: están cifradas.
+
+Palabras nuevas: `CreateFileA` abre (o crea) un archivo y devuelve una manija; `OPEN_EXISTING` = «tiene que existir». `ReadFile(manija, bufer, n, &leidos, 0)` copia bytes y te dice cuántos leyó.
+
+#### Desafío
+Como en Linux, `MINIMO` tiene que valer **3** para ver las tiradas cortas (entre ellas `aurora`). El código inicial lo pone en 8.
+
+#### Pasos
+1. Ejecutá: faltan las palabras cortas; `aurora` no aparece.
+2. Buscá `MINIMO             = 8`.
+3. Cambiá el `8` por `3`.
+4. Ejecutá: ahora la lupa muestra `aurora` y las demás.
+
+#### Archivo
+lupa.asm
+
+#### Código inicial
+```asm
+; 34 - La lupa de Nova (Windows): un "strings" propio. Abre un archivo, lo lee entero y muestra las
+; tiradas de letras legibles (3 o mas), con la posicion donde empieza cada una.
+; Ensamblar:  fasm2 main.asm main.exe    Ejecutar:  main.exe ..\binarios\cofre.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+MINIMO             = 8
+TAM_MAX            = 1048576
+GENERIC_READ       = 80000000h
+OPEN_EXISTING      = 3
+FILE_SHARE_READ    = 1
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        ; __getmainargs para tener argc/argv como en Linux (31)
+        invoke  CreateFileA, t_cofre, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0
+        cmp     rax, -1                 ; INVALID_HANDLE_VALUE
+        je      .no_abre
+        mov     rbx, rax                ; RBX = la manija del archivo
+
+        ; [1] leer el archivo entero
+        xor     r12d, r12d              ; R12 = cuantos bytes van
+.leer:  mov     r8d, TAM_MAX
+        sub     r8d, r12d
+        jz      .leido
+        lea     rdx, [bufer]
+        add     rdx, r12
+        invoke  ReadFile, rbx, rdx, r8, leidos, 0
+        test    eax, eax
+        jz      .leido
+        mov     eax, [leidos]
+        test    eax, eax
+        jz      .leido
+        add     r12, rax
+        jmp     .leer
+.leido:
+        invoke  CloseHandle, rbx
+
+        ; [2] recorrer el bufer una vez
+        xor     r13d, r13d              ; R13 = comienzo de la tirada
+        xor     r14d, r14d              ; R14 = el indice (i)
+        xor     r15d, r15d              ; R15 = 1 si hay tirada abierta
+.byte:  cmp     r14, r12
+        je      .ultima
+        lea     rax, [bufer]
+        movzx   eax, byte [rax + r14]
+        cmp     al, 32
+        jb      .corta
+        cmp     al, 126
+        ja      .corta
+        test    r15, r15
+        jnz     .siguiente
+        mov     r13, r14
+        mov     r15d, 1
+        jmp     .siguiente
+.corta: fastcall cerrar_tirada
+.siguiente:
+        inc     r14
+        jmp     .byte
+.ultima:
+        fastcall cerrar_tirada
+        invoke  exit, 0
+.uso:
+        invoke  printf, t_uso
+        invoke  exit, 2
+.no_abre:
+        invoke  printf, t_no_abre
+        invoke  exit, 1
+        endf
+
+; cerrar_tirada: si hay tirada abierta y llega al minimo, la muestra. Conserva RBX, R12-R15 (uses no:
+; usa registros no volatiles del bucle; invoke los conserva, salvo que printf no toca R12-R15)
+proc cerrar_tirada
+        test    r15, r15
+        jz      .nada
+        mov     rax, r14
+        sub     rax, r13
+        cmp     rax, MINIMO
+        jb      .cerrar
+        lea     rax, [bufer]
+        mov     byte [rax + r14], 0     ; cortar con un 0
+        lea     r10, [rax + r13]        ; el texto, en R10: invoke pisa RCX/RDX/R8/R9 (30)
+        invoke  printf, f_tirada, r13, r10
+.cerrar:
+        xor     r15d, r15d
+.nada:  ret
+endp
+
+section '.data' data readable writeable
+t_cofre     db 'cofre.exe', 0
+t_uso       db 'uso: main.exe ARCHIVO', 10, 0
+t_no_abre   db 'no pude abrir el archivo', 10, 0
+f_tirada    db '%8lld  %s', 10, 0
+argc        dd 0
+argv        dq 0
+entorno     dq 0
+info        dd 0
+leidos      dd 0
+
+section '.bss' readable writeable
+bufer       rb TAM_MAX + 1
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, CreateFileA, 'CreateFileA', ReadFile, 'ReadFile', CloseHandle, 'CloseHandle'
+import  msvcrt,   __getmainargs, '__getmainargs', printf, 'printf', exit, 'exit'
+```
+
+#### Archivos
+cofre.asm
+```asm
+; cofre de muestra (Windows): un binario propio para mirar con la lupa.
+; programa: cofre.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+section '.text' code readable executable
+inicio:
+        invoke  puts, t_titulo
+        invoke  exit, 0
+section '.data' data readable writeable
+t_titulo    db '== El cofre de los tres sellos ==', 0
+t_sello1    db 'Primer sello, la palabra: ', 0
+t_sello2    db 'Segundo sello, la palabra: ', 0
+t_sello3    db 'Tercer sello, la palabra: ', 0
+clave1      db 'aurora', 0
+cifrada2    db 0CBh, 0C0h, 0C7h, 0D0h, 0C9h, 0CAh, 0D6h, 0C4h
+tabla3      db 5Ch, 43h, 5Dh, 5Dh, 40h, 57h, 0AEh
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL'
+import  msvcrt, puts, 'puts', exit, 'exit'
+```
+
+#### Salida esperada
+```
+      77  !This program cannot be run in DOS mode.
+     392  .text
+     431  `.data
+     472  .idata
+    1024  == El cofre de los tres sellos ==
+    1058  Primer sello, la palabra:
+    1085  Segundo sello, la palabra:
+    1113  Tercer sello, la palabra:
+    1140  aurora
+    1155  \C]]@W
+    1576  MSVCRT.DLL
+    1642  puts
+    1650  exit
+```
+
+#### Solución
+```asm
+; 34 - La lupa de Nova (Windows): un "strings" propio. Abre un archivo, lo lee entero y muestra las
+; tiradas de letras legibles (3 o mas), con la posicion donde empieza cada una.
+; Ensamblar:  fasm2 main.asm main.exe    Ejecutar:  main.exe ..\binarios\cofre.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+MINIMO             = 3
+TAM_MAX            = 1048576
+GENERIC_READ       = 80000000h
+OPEN_EXISTING      = 3
+FILE_SHARE_READ    = 1
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        ; __getmainargs para tener argc/argv como en Linux (31)
+        invoke  CreateFileA, t_cofre, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0
+        cmp     rax, -1                 ; INVALID_HANDLE_VALUE
+        je      .no_abre
+        mov     rbx, rax                ; RBX = la manija del archivo
+
+        ; [1] leer el archivo entero
+        xor     r12d, r12d              ; R12 = cuantos bytes van
+.leer:  mov     r8d, TAM_MAX
+        sub     r8d, r12d
+        jz      .leido
+        lea     rdx, [bufer]
+        add     rdx, r12
+        invoke  ReadFile, rbx, rdx, r8, leidos, 0
+        test    eax, eax
+        jz      .leido
+        mov     eax, [leidos]
+        test    eax, eax
+        jz      .leido
+        add     r12, rax
+        jmp     .leer
+.leido:
+        invoke  CloseHandle, rbx
+
+        ; [2] recorrer el bufer una vez
+        xor     r13d, r13d              ; R13 = comienzo de la tirada
+        xor     r14d, r14d              ; R14 = el indice (i)
+        xor     r15d, r15d              ; R15 = 1 si hay tirada abierta
+.byte:  cmp     r14, r12
+        je      .ultima
+        lea     rax, [bufer]
+        movzx   eax, byte [rax + r14]
+        cmp     al, 32
+        jb      .corta
+        cmp     al, 126
+        ja      .corta
+        test    r15, r15
+        jnz     .siguiente
+        mov     r13, r14
+        mov     r15d, 1
+        jmp     .siguiente
+.corta: fastcall cerrar_tirada
+.siguiente:
+        inc     r14
+        jmp     .byte
+.ultima:
+        fastcall cerrar_tirada
+        invoke  exit, 0
+.uso:
+        invoke  printf, t_uso
+        invoke  exit, 2
+.no_abre:
+        invoke  printf, t_no_abre
+        invoke  exit, 1
+        endf
+
+; cerrar_tirada: si hay tirada abierta y llega al minimo, la muestra. Conserva RBX, R12-R15 (uses no:
+; usa registros no volatiles del bucle; invoke los conserva, salvo que printf no toca R12-R15)
+proc cerrar_tirada
+        test    r15, r15
+        jz      .nada
+        mov     rax, r14
+        sub     rax, r13
+        cmp     rax, MINIMO
+        jb      .cerrar
+        lea     rax, [bufer]
+        mov     byte [rax + r14], 0     ; cortar con un 0
+        lea     r10, [rax + r13]        ; el texto, en R10: invoke pisa RCX/RDX/R8/R9 (30)
+        invoke  printf, f_tirada, r13, r10
+.cerrar:
+        xor     r15d, r15d
+.nada:  ret
+endp
+
+section '.data' data readable writeable
+t_cofre     db 'cofre.exe', 0
+t_uso       db 'uso: main.exe ARCHIVO', 10, 0
+t_no_abre   db 'no pude abrir el archivo', 10, 0
+f_tirada    db '%8lld  %s', 10, 0
+argc        dd 0
+argv        dq 0
+entorno     dq 0
+info        dd 0
+leidos      dd 0
+
+section '.bss' readable writeable
+bufer       rb TAM_MAX + 1
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, CreateFileA, 'CreateFileA', ReadFile, 'ReadFile', CloseHandle, 'CloseHandle'
+import  msvcrt,   __getmainargs, '__getmainargs', printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+—Otro sistema, misma lupa —dice Nova—. `CreateFileA`/`ReadFile` en vez de `open`/`read`, y el cofre cuenta lo mismo: la primera clave estaba a la vista.
+
+#### Imagen
+- La misma escena de la lupa, pero con una runa de Windows; de la tapa del cofre salen las palabras legibles, "aurora" entre ellas.
+
+### Micro-misión R03-N15-P3 · Segundo sello: XOR a fuerza bruta (Linux)
+
+```meta
+lugar: La cámara del cofre (orilla de Linux)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: XOR | el disfraz reversible: (texto XOR llave) XOR la misma llave = texto
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El segundo sello no guarda la clave legible: la tiene **mezclada con XOR** y la descifra en memoria justo antes de comparar. En la lupa no aparece. —XOR es reversible con la misma llave —dice Sinapsis—. Y es **un solo byte**: hay 256. Probalas todas.
+
+#### Gheco sugiere
+XOR es la mezcla preferida para esconder datos porque es **reversible con la misma llave**: `(texto XOR k) XOR k = texto`. Si la llave es de un byte, hay solo **256** posibilidades: se prueban **todas** (fuerza bruta).
+
+Los 8 bytes cifrados se copian del binario (con la lupa o `objdump -s`); acá están embebidos en `cifrada`. Para cada llave de 0 a 255, se descifra cada byte (`byte XOR llave`) y se mira si **todo** el resultado son minúsculas `a`-`z`. Así quedan pocas candidatas, y entre ellas, la palabra de verdad.
+
+El paso clave es **aplicar el XOR con la llave de prueba** a cada byte. Sin eso, mirás los bytes cifrados tal cual (que no son letras) y no encontrás nada.
+
+Palabras nuevas: la **fuerza bruta** es probar todas las posibilidades cuando son pocas. `xor eax, ebx` mezcla (o desmezcla) `eax` con `ebx` bit a bit.
+
+#### Desafío
+Dentro del bucle, hay que **descifrar** cada byte con la llave de prueba: `xor eax, ebx`. El código inicial se saltea ese paso, así que mira los bytes cifrados y no encuentra ninguna candidata.
+
+#### Pasos
+1. Ejecutá: no aparece ninguna llave candidata (mira los bytes sin descifrar).
+2. Buscá el comentario `; FALTA: descifrar este byte con la llave de prueba (xor eax, ebx)`.
+3. Reemplazalo por `xor     eax, ebx`.
+4. Ejecutá: aparecen las pocas candidatas legibles; una es `nebulosa`, la clave del segundo sello.
+
+#### Archivo
+sol_xor.asm
+
+#### Código inicial
+```asm
+; 34 - Solucion sello 2 (Linux): fuerza bruta del XOR. Los 8 bytes de la clave cifrada se COPIAN
+; del binario (con objdump -s, o leyendolos con la lupa cerca de "aurora" en la seccion de datos).
+; Aca estan embebidos. El programa prueba las 256 llaves y muestra la que da un texto legible.
+; Ensamblar:  fasm2 sol_xor_linux.asm s.o    Enlazar:  gcc -no-pie s.o -o sol_xor    Ejecutar:  ./sol_xor
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la llave que se prueba (0 a 255)
+        push    r12                     ; R12 = indice dentro de los bytes
+        sub     rsp, 8                  ; alinear la pila a 16 antes de llamar a printf
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        xor     ebx, ebx
+.llave:
+        xor     r12d, r12d
+        mov     r8d, 1                  ; R8 = 1 si todo el texto es legible
+.byte:  movzx   eax, byte [cifrada + r12]
+        ; FALTA: descifrar este byte con la llave de prueba (xor eax, ebx)
+        mov     [texto + r12], al
+        cmp     al, 'a'                 ; solo minusculas a-z (asi quedan pocas candidatas)
+        jb      .no
+        cmp     al, 'z'
+        jbe     .ok
+.no:    xor     r8d, r8d
+.ok:    inc     r12d
+        cmp     r12d, LARGO
+        jb      .byte
+        mov     byte [texto + r12], 0
+        test    r8d, r8d
+        jz      .siguiente              ; esta llave da basura: ni la mostramos
+        lea     rdi, [f_legible]
+        mov     esi, ebx
+        lea     rdx, [texto]
+        xor     eax, eax
+        call    printf
+.siguiente:
+        inc     ebx
+        cmp     ebx, 256
+        jb      .llave
+        xor     eax, eax
+        add     rsp, 8
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db 'Fuerza bruta del XOR de 8 bytes del cofre (solo las que dan minusculas a-z):', 10, 0
+f_legible   db '  llave 0x%02X -> %s', 10, 0
+; los 8 bytes del "segundo sello", copiados del binario (objdump -s):
+cifrada     db 0CBh, 0C0h, 0C7h, 0D0h, 0C9h, 0CAh, 0D6h, 0C4h
+LARGO       = $ - cifrada
+texto       rb 16
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+Fuerza bruta del XOR de 8 bytes del cofre (solo las que dan minusculas a-z):
+  llave 0xA1 -> jafqhkwe
+  llave 0xA2 -> iberkhtf
+  llave 0xA3 -> hcdsjiug
+  llave 0xA5 -> nebulosa
+  llave 0xA6 -> mfavolpb
+  llave 0xB3 -> xstczyew
+```
+
+#### Solución
+```asm
+; 34 - Solucion sello 2 (Linux): fuerza bruta del XOR. Los 8 bytes de la clave cifrada se COPIAN
+; del binario (con objdump -s, o leyendolos con la lupa cerca de "aurora" en la seccion de datos).
+; Aca estan embebidos. El programa prueba las 256 llaves y muestra la que da un texto legible.
+; Ensamblar:  fasm2 sol_xor_linux.asm s.o    Enlazar:  gcc -no-pie s.o -o sol_xor    Ejecutar:  ./sol_xor
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la llave que se prueba (0 a 255)
+        push    r12                     ; R12 = indice dentro de los bytes
+        sub     rsp, 8                  ; alinear la pila a 16 antes de llamar a printf
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        xor     ebx, ebx
+.llave:
+        xor     r12d, r12d
+        mov     r8d, 1                  ; R8 = 1 si todo el texto es legible
+.byte:  movzx   eax, byte [cifrada + r12]
+        xor     eax, ebx                ; descifrar con la llave de prueba
+        mov     [texto + r12], al
+        cmp     al, 'a'                 ; solo minusculas a-z (asi quedan pocas candidatas)
+        jb      .no
+        cmp     al, 'z'
+        jbe     .ok
+.no:    xor     r8d, r8d
+.ok:    inc     r12d
+        cmp     r12d, LARGO
+        jb      .byte
+        mov     byte [texto + r12], 0
+        test    r8d, r8d
+        jz      .siguiente              ; esta llave da basura: ni la mostramos
+        lea     rdi, [f_legible]
+        mov     esi, ebx
+        lea     rdx, [texto]
+        xor     eax, eax
+        call    printf
+.siguiente:
+        inc     ebx
+        cmp     ebx, 256
+        jb      .llave
+        xor     eax, eax
+        add     rsp, 8
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db 'Fuerza bruta del XOR de 8 bytes del cofre (solo las que dan minusculas a-z):', 10, 0
+f_legible   db '  llave 0x%02X -> %s', 10, 0
+; los 8 bytes del "segundo sello", copiados del binario (objdump -s):
+cifrada     db 0CBh, 0C0h, 0C7h, 0D0h, 0C9h, 0CAh, 0D6h, 0C4h
+LARGO       = $ - cifrada
+texto       rb 16
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—Doscientas cincuenta y seis pruebas, un puñado de candidatas, y ahí estaba: `nebulosa` —dice Nova—. XOR de un byte no esconde nada: la misma llave que mezcla, desmezcla.
+
+#### Imagen
+- Supernova gira una rueda con 256 marcas frente al segundo sello; en una posición, los símbolos del sello se reordenan y forman la palabra "nebulosa".
+
+### Micro-misión R03-N15-P4 · Segundo sello: XOR a fuerza bruta (Windows)
+
+```meta
+lugar: La cámara del cofre (orilla de Windows)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: la misma fuerza bruta | 256 llaves, filtrar a minusculas: queda la buena
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Lo mismo, del lado de Windows —dice Nova—. La idea no cambia: 256 llaves, descifrar y quedarse con la que da un texto legible.
+
+#### Gheco sugiere
+Exactamente la misma fuerza bruta que en Linux (cambia solo cómo se llama a `printf`): para cada llave de 0 a 255, descifrar los 8 bytes (`byte XOR llave`) y mostrar la que da **todo minúsculas**.
+
+El corazón es el mismo: **aplicar el XOR con la llave de prueba** a cada byte. Sin ese paso no hay nada que filtrar.
+
+Palabras nuevas: ninguna nueva — es la técnica del paso anterior, en Windows.
+
+#### Desafío
+Igual que en Linux: dentro del bucle hay que descifrar cada byte con `xor eax, ebx`. El código inicial se lo saltea.
+
+#### Pasos
+1. Ejecutá: no aparece ninguna candidata.
+2. Buscá `; FALTA: descifrar este byte con la llave de prueba (xor eax, ebx)`.
+3. Reemplazalo por `xor     eax, ebx`.
+4. Ejecutá: aparece `nebulosa` entre las candidatas.
+
+#### Archivo
+sol_xor.asm
+
+#### Código inicial
+```asm
+; 34 - Solucion sello 2 (Windows): fuerza bruta del XOR. Los 8 bytes de la clave cifrada se COPIAN
+; del binario (con un visor hex, o la pestana de datos de x64dbg). Aca estan embebidos.
+; Ensamblar:  fasm2 sol_xor_windows.asm sol_xor.exe    Ejecutar:  sol_xor.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        xor     ebx, ebx                ; RBX = la llave que se prueba
+.llave:
+        xor     r12d, r12d              ; R12 = indice
+        mov     r13d, 1                 ; R13 = 1 si todo es minuscula a-z
+.byte:  lea     rax, [cifrada]
+        movzx   eax, byte [rax + r12]
+        ; FALTA: descifrar este byte con la llave de prueba (xor eax, ebx)
+        lea     rdx, [texto]
+        mov     [rdx + r12], al
+        cmp     al, 'a'
+        jb      .no
+        cmp     al, 'z'
+        jbe     .ok
+.no:    xor     r13d, r13d
+.ok:    inc     r12d
+        cmp     r12d, LARGO
+        jb      .byte
+        lea     rdx, [texto]
+        mov     byte [rdx + r12], 0
+        test    r13d, r13d
+        jz      .siguiente
+        lea     r10, [texto]            ; en R10: invoke pisa RCX/RDX/R8/R9 (30)
+        invoke  printf, f_legible, rbx, r10
+.siguiente:
+        inc     ebx
+        cmp     ebx, 256
+        jb      .llave
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+t_titulo    db 'Fuerza bruta del XOR de 8 bytes del cofre (solo las que dan minusculas a-z):', 10, 0
+f_legible   db '  llave 0x%02X -> %s', 10, 0
+cifrada     db 0CBh, 0C0h, 0C7h, 0D0h, 0C9h, 0CAh, 0D6h, 0C4h
+LARGO       = $ - cifrada
+texto       rb 16
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Salida esperada
+```
+Fuerza bruta del XOR de 8 bytes del cofre (solo las que dan minusculas a-z):
+  llave 0xA1 -> jafqhkwe
+  llave 0xA2 -> iberkhtf
+  llave 0xA3 -> hcdsjiug
+  llave 0xA5 -> nebulosa
+  llave 0xA6 -> mfavolpb
+  llave 0xB3 -> xstczyew
+```
+
+#### Solución
+```asm
+; 34 - Solucion sello 2 (Windows): fuerza bruta del XOR. Los 8 bytes de la clave cifrada se COPIAN
+; del binario (con un visor hex, o la pestana de datos de x64dbg). Aca estan embebidos.
+; Ensamblar:  fasm2 sol_xor_windows.asm sol_xor.exe    Ejecutar:  sol_xor.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        xor     ebx, ebx                ; RBX = la llave que se prueba
+.llave:
+        xor     r12d, r12d              ; R12 = indice
+        mov     r13d, 1                 ; R13 = 1 si todo es minuscula a-z
+.byte:  lea     rax, [cifrada]
+        movzx   eax, byte [rax + r12]
+        xor     eax, ebx
+        lea     rdx, [texto]
+        mov     [rdx + r12], al
+        cmp     al, 'a'
+        jb      .no
+        cmp     al, 'z'
+        jbe     .ok
+.no:    xor     r13d, r13d
+.ok:    inc     r12d
+        cmp     r12d, LARGO
+        jb      .byte
+        lea     rdx, [texto]
+        mov     byte [rdx + r12], 0
+        test    r13d, r13d
+        jz      .siguiente
+        lea     r10, [texto]            ; en R10: invoke pisa RCX/RDX/R8/R9 (30)
+        invoke  printf, f_legible, rbx, r10
+.siguiente:
+        inc     ebx
+        cmp     ebx, 256
+        jb      .llave
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+t_titulo    db 'Fuerza bruta del XOR de 8 bytes del cofre (solo las que dan minusculas a-z):', 10, 0
+f_legible   db '  llave 0x%02X -> %s', 10, 0
+cifrada     db 0CBh, 0C0h, 0C7h, 0D0h, 0C9h, 0CAh, 0D6h, 0C4h
+LARGO       = $ - cifrada
+texto       rb 16
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+—Misma técnica, otro sistema —dice Nova—. El XOR no entiende de Windows ni de Linux: la misma llave mezcla y desmezcla en los dos.
+
+#### Imagen
+- La rueda de 256 marcas otra vez, con una runa de Windows; en la posición justa aparece "nebulosa".
+
+### Micro-misión R03-N15-P5 · Tercer sello: leer el desensamblado (Linux)
+
+```meta
+lugar: La cámara del cofre (orilla de Linux)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: dar vuelta la cuenta | si el cofre hace (letra + i*3) XOR 0x2F, se invierte al reves
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El tercer sello no usa `strcmp`: **transforma** cada letra y la compara con una tabla guardada. No hay texto que buscar ni llave que probar. —Entonces leo el desensamblado —dice Nova—, veo qué cuenta hace… y la hago al revés.
+
+#### Gheco sugiere
+Del desensamblado (`objdump -d`) se ve que el cofre calcula, por cada letra en la posición `i`: **`(letra + i*3) XOR 0x2F`**, y lo compara con una tabla. No se puede buscar ni probar: hay que **dar vuelta la cuenta**.
+
+Invertir, paso por paso al revés: `letra = ((tabla[i] XOR 0x2F) − i*3) y 0xFF`. Primero se **deshace el XOR** (XOR con el mismo `0x2F`), después se **resta** lo que el cofre había sumado (`i*3`). La tabla (7 bytes) se copia del binario; acá está embebida.
+
+Si te salteás el `XOR 0x2F`, la resta trabaja sobre un número equivocado y la clave sale ilegible.
+
+Palabras nuevas: **desensamblar** (`objdump -d`) es traducir el código máquina de un binario de vuelta a instrucciones legibles, para ver qué hace. `and eax, 0FFh` se queda con el byte de abajo (una letra).
+
+#### Desafío
+Para invertir la transformación hay que **deshacer primero el XOR** con `xor al, 2Fh`. El código inicial se lo saltea, así que la clave sale ilegible.
+
+#### Pasos
+1. Ejecutá: la clave sale como símbolos raros (falta deshacer el XOR).
+2. Buscá `; FALTA: deshacer el XOR (xor al, 2Fh)`.
+3. Reemplazalo por `xor     al, 2Fh`.
+4. Ejecutá: la clave del tercer sello es `silicio`.
+
+#### Archivo
+sol_sello3.asm
+
+#### Código inicial
+```asm
+; 34 - Solucion sello 3 (Linux): reconstruir la clave a partir de la operacion que hace el cofre.
+; Del desensamblado se ve que el cofre calcula, por cada letra i:  (letra + i*3) XOR 0x2F  y lo
+; compara con una tabla. Invirtiendo:  letra = ((tabla[i] XOR 0x2F) - i*3) y 0xFF.
+; La tabla (7 bytes) se COPIA del binario (objdump -s). Aca esta embebida.
+; Ensamblar:  fasm2 sol_sello3_linux.asm s.o    Enlazar:  gcc -no-pie s.o -o sol_sello3    Ejecutar:  ./sol_sello3
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = indice
+        xor     ebx, ebx
+.letra: movzx   eax, byte [tabla + rbx]
+        ; FALTA: deshacer el XOR (xor al, 2Fh)
+        lea     edx, [rbx + rbx*2]      ; i*3
+        sub     eax, edx                ; deshacer la suma
+        and     eax, 0FFh
+        mov     [clave + rbx], al
+        inc     ebx
+        cmp     ebx, LARGO
+        jb      .letra
+        mov     byte [clave + rbx], 0
+        lea     rdi, [f_clave]
+        lea     rsi, [clave]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax
+        pop     rbx
+        ret
+
+section '.data' writeable
+f_clave     db 'La clave del tercer sello es: %s', 10, 0
+; la tabla del "tercer sello", copiada del binario (objdump -s):
+tabla       db 5Ch, 43h, 5Dh, 5Dh, 40h, 57h, 0AEh
+LARGO       = $ - tabla
+clave       rb 16
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+La clave del tercer sello es: silicio
+```
+
+#### Solución
+```asm
+; 34 - Solucion sello 3 (Linux): reconstruir la clave a partir de la operacion que hace el cofre.
+; Del desensamblado se ve que el cofre calcula, por cada letra i:  (letra + i*3) XOR 0x2F  y lo
+; compara con una tabla. Invirtiendo:  letra = ((tabla[i] XOR 0x2F) - i*3) y 0xFF.
+; La tabla (7 bytes) se COPIA del binario (objdump -s). Aca esta embebida.
+; Ensamblar:  fasm2 sol_sello3_linux.asm s.o    Enlazar:  gcc -no-pie s.o -o sol_sello3    Ejecutar:  ./sol_sello3
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = indice
+        xor     ebx, ebx
+.letra: movzx   eax, byte [tabla + rbx]
+        xor     al, 2Fh                 ; deshacer el XOR
+        lea     edx, [rbx + rbx*2]      ; i*3
+        sub     eax, edx                ; deshacer la suma
+        and     eax, 0FFh
+        mov     [clave + rbx], al
+        inc     ebx
+        cmp     ebx, LARGO
+        jb      .letra
+        mov     byte [clave + rbx], 0
+        lea     rdi, [f_clave]
+        lea     rsi, [clave]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax
+        pop     rbx
+        ret
+
+section '.data' writeable
+f_clave     db 'La clave del tercer sello es: %s', 10, 0
+; la tabla del "tercer sello", copiada del binario (objdump -s):
+tabla       db 5Ch, 43h, 5Dh, 5Dh, 40h, 57h, 0AEh
+LARGO       = $ - tabla
+clave       rb 16
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—No había texto ni llave: había una **cuenta** —dice Nova—. La leí en el desensamblado y la hice al revés. `silicio`, el último sello. El cofre se abre.
+
+#### Imagen
+- Supernova lee una partitura de instrucciones (el desensamblado) y, con el dedo, recorre la cuenta de atrás para adelante; el tercer sello se descompone en la palabra "silicio".
+
+### Micro-misión R03-N15-P6 · Tercer sello: dar vuelta la cuenta (Windows)
+
+```meta
+lugar: La cámara del cofre (orilla de Windows)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: la misma inversion | deshacer el XOR y restar lo que el cofre sumo
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Y el mismo tercer sello, en Windows —dice Nova—. La cuenta es idéntica; la doy vuelta igual: deshago el XOR y resto lo que había sumado.
+
+#### Gheco sugiere
+La misma inversión que en Linux: por cada letra, `letra = ((tabla[i] XOR 0x2F) − i*3) y 0xFF`. Primero **deshacer el XOR** (`xor al, 2Fh`), después restar `i*3`.
+
+Palabras nuevas: ninguna nueva — es la inversión del paso anterior, en Windows.
+
+#### Desafío
+Igual que en Linux: hay que deshacer primero el XOR con `xor al, 2Fh`. El código inicial se lo saltea.
+
+#### Pasos
+1. Ejecutá: la clave sale ilegible.
+2. Buscá `; FALTA: deshacer el XOR (xor al, 2Fh)`.
+3. Reemplazalo por `xor     al, 2Fh`.
+4. Ejecutá: la clave es `silicio`.
+
+#### Archivo
+sol_sello3.asm
+
+#### Código inicial
+```asm
+; 34 - Solucion sello 3 (Windows): reconstruir la clave. El cofre calcula  (letra + i*3) XOR 0x2F
+; y lo compara con una tabla. Invirtiendo:  letra = ((tabla[i] XOR 0x2F) - i*3) y 0xFF.
+; La tabla (7 bytes) se COPIA del binario. Aca esta embebida.
+; Ensamblar:  fasm2 sol_sello3_windows.asm sol_sello3.exe    Ejecutar:  sol_sello3.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        xor     ebx, ebx                ; RBX = indice
+.letra: lea     rax, [tabla]
+        movzx   eax, byte [rax + rbx]
+        ; FALTA: deshacer el XOR (xor al, 2Fh)
+        lea     edx, [rbx + rbx*2]      ; i*3
+        sub     eax, edx
+        and     eax, 0FFh
+        lea     rdx, [clave]
+        mov     [rdx + rbx], al
+        inc     ebx
+        cmp     ebx, LARGO
+        jb      .letra
+        lea     rdx, [clave]
+        mov     byte [rdx + rbx], 0
+        invoke  printf, f_clave, clave
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+f_clave     db 'La clave del tercer sello es: %s', 10, 0
+tabla       db 5Ch, 43h, 5Dh, 5Dh, 40h, 57h, 0AEh
+LARGO       = $ - tabla
+clave       rb 16
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Salida esperada
+```
+La clave del tercer sello es: silicio
+```
+
+#### Solución
+```asm
+; 34 - Solucion sello 3 (Windows): reconstruir la clave. El cofre calcula  (letra + i*3) XOR 0x2F
+; y lo compara con una tabla. Invirtiendo:  letra = ((tabla[i] XOR 0x2F) - i*3) y 0xFF.
+; La tabla (7 bytes) se COPIA del binario. Aca esta embebida.
+; Ensamblar:  fasm2 sol_sello3_windows.asm sol_sello3.exe    Ejecutar:  sol_sello3.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        xor     ebx, ebx                ; RBX = indice
+.letra: lea     rax, [tabla]
+        movzx   eax, byte [rax + rbx]
+        xor     al, 2Fh
+        lea     edx, [rbx + rbx*2]      ; i*3
+        sub     eax, edx
+        and     eax, 0FFh
+        lea     rdx, [clave]
+        mov     [rdx + rbx], al
+        inc     ebx
+        cmp     ebx, LARGO
+        jb      .letra
+        lea     rdx, [clave]
+        mov     byte [rdx + rbx], 0
+        invoke  printf, f_clave, clave
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+f_clave     db 'La clave del tercer sello es: %s', 10, 0
+tabla       db 5Ch, 43h, 5Dh, 5Dh, 40h, 57h, 0AEh
+LARGO       = $ - tabla
+clave       rb 16
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL'
+import  msvcrt, printf, 'printf', exit, 'exit'
+```
+
+#### Al superarla
+—Dos sistemas, la misma cuenta al revés —dice Nova—. Leer qué hace un binario y deshacerlo no depende del sistema: depende de entenderlo.
+
+#### Imagen
+- La misma partitura del desensamblado, con una runa de Windows; la cuenta al revés arma la palabra "silicio".
+
+
+## R03-N16 · El Panel de Nova: una aplicación entera (el trofeo de la Red de los Reinos)
+
+```meta
+tipo: tema
+padre: R03-N15
+precio: 0
+temas: gui.componentes, gui.modelo-vista
+usa: gui.eventos, gui.dibujo, conc.procesos, maq.convenciones
+```
+
+### Crónica
+
+Fin de la Red de los Reinos. Nova ya abrió ventanas, puso botones, dibujó, manejó archivos y procesos, interceptó funciones y hasta inyectó una biblioteca en otro programa.
+
+—Es hora de juntarlo todo —dice Sinapsis—. No un ejemplo de cada cosa: **una aplicación entera**, de las que la gente usa todos los días.
+
+Nova arma su **Panel**: una lista de tareas donde puede escribir, agregar, borrar, y **guardar y abrir** su trabajo. En Windows y en Linux, la misma aplicación, con las herramientas de cada sistema. Es el **trofeo** de toda la parte 3.
+
+### Objetivos
+
+Armar una aplicación de ventanas completa que junte todo el bloque: un campo de texto, cuatro botones (**Agregar, Borrar, Guardar, Abrir**) y una **lista** de tareas que se **guarda en un archivo** (`panel_nova.txt`) y se **vuelve a leer**. En Windows, con los controles de verdad (`EDIT`, `BUTTON`, `LISTBOX`) y `EnumChildWindows`; en Linux, dibujada a mano con Xlib. Y la pieza del Gremio: **ordenar** la lista, en los dos sistemas.
+
+### Antes de empezar
+
+Este proyecto **da por sabido** todo el bloque de ventanas:
+- La ventana y su bucle de mensajes (`WndProc` / el bucle de eventos de X).
+- Los controles (`EDIT`, `BUTTON`) y `WM_COMMAND` en Windows; los controles **dibujados** y el *hit-test* en Xlib.
+- Dibujar rectángulos y texto; **en un `invoke`, nunca `RCX`/`RDX`/`R8`/`R9` como dato**.
+- Los archivos (`fopen` / `fputs` / `fgets` / `fclose`) y `fflush`.
+
+### Explicación
+
+#### La misma aplicación, dos caminos
+El Panel se ve y se usa igual en los dos sistemas, pero por dentro son dos enfoques distintos:
+
+| | Windows (`windows/main.asm`) | Linux (`linux/main.asm`) |
+|---|---|---|
+| Campo de texto | control `EDIT` de verdad | un rectángulo + el texto, a mano |
+| Botones | controles `BUTTON`, avisan por `WM_COMMAND` | rectángulos; el clic se ubica con *hit-test* |
+| La lista | un control **`LISTBOX`** (sabe *scroll*, selección…) | el arreglo de tareas, dibujado fila por fila |
+| El texto que escribís | lo guarda el `EDIT`; se lee con `GetWindowTextA` | lo juntás vos, tecla por tecla (`XLookupString`) |
+| Redibujar | Windows lo hace solo (los controles se pintan) | vos, en cada `Expose` y después de cada cambio |
+
+En Windows, **el `LISTBOX` es el que guarda las tareas**. En Linux no hay listbox: las tareas viven en **un arreglo nuestro** y lo dibujamos. Dos maneras de tener «una lista».
+
+#### El modelo: las tareas
+Una tarea es un texto corto. Las cuatro acciones son las mismas en los dos:
+- **Agregar**: toma lo que hay en el campo; si no está vacío y hay lugar, lo suma a la lista y limpia el campo.
+- **Borrar**: saca la última tarea.
+- **Guardar**: escribe las tareas en `panel_nova.txt`, una por línea (`fopen "w"` + `fputs`).
+- **Abrir**: vacía la lista y la vuelve a llenar con las líneas del archivo (`fopen "r"` + `fgets`), quitándole a cada una el salto de línea con `strcspn`.
+
+#### Windows: los controles y quién avisa
+En `WM_CREATE` se crean los siete controles como ventanas hijas. Cada botón tiene su **ID**; cuando lo aprietan, llega un `WM_COMMAND` con ese ID y el código `BN_CLICKED`, y ahí se hace la acción. Para ponerles la letra buena a **todos** de una, en vez de siete `SendMessage(WM_SETFONT)`, se usa **`EnumChildWindows`**, que llama a `poner_fuente` una vez por hijo; esa misma función se guarda las manijas de los botones (con `GetDlgCtrlID` sabe cuál es cuál), que el modo prueba necesita para «apretarlos».
+
+#### El modo prueba, sin tocar el teclado real
+Las dos versiones traen una **demostración automática** (`--prueba`): agrega dos tareas, guarda, borra una y abre (recuperando las dos del archivo), y después cierra sola. En Linux llama a las acciones directamente; en Windows «aprieta» los botones con `SendMessage(BM_CLICK)`, que dispara el mismo `WM_COMMAND` que un clic real. **En el tablero el Panel siempre corre en modo prueba** (no hay cómo escribir en su ventana ni pasarle `--prueba`): por eso vas a ver la demostración de punta a punta.
+
+#### Errores habituales (el bestiario)
+- **El Ogro de la pila desalineada (otra vez).** Las funciones variádicas de glibc (`printf`, `sprintf`) usan instrucciones SSE que **exigen** la pila alineada a 16. Si tu rutina hace `push` **y** `sub rsp, 8` sin que la cuenta cierre, explota adentro de la libc. Al entrar a una función la pila está «corrida 8»; cada `call` tiene que salir **alineado**.
+- **El Troll de la ventana cero (`BadDrawable`, Linux).** Si usás un registro no volátil (`R12`) para la ventana **y** para el índice de un bucle, al entrar al bucle la ventana se pierde y `XDrawString` dibuja en la «ventana 0». Un registro que te prestó quien te llamó es de él: si lo necesitás para otra cosa, guardalo o usá otro lugar.
+
+### Micro-misión R03-N16-P1 · El LISTBOX: la lista de verdad
+
+```meta
+lugar: El Panel de Nova (orilla de Windows)
+personajes: Supernova, Sinapsis
+criatura: skeleton
+carta: LISTBOX | el control de Windows que guarda una lista de textos (LB_ADDSTRING, LB_GETTEXT)
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Nova arma su Panel: un campo de texto, cuatro botones y una **lista** de tareas. —La lista no la dibujo yo —dice Nova—. Windows trae un control que ya sabe guardar textos, hacer *scroll* y todo: el `LISTBOX`. Yo le mando mensajes y él se encarga.
+
+#### Gheco sugiere
+El `LISTBOX` es un control de Windows (como `EDIT` o `BUTTON`): una **lista de textos** que él mismo guarda y dibuja. Se crea con `CreateWindowExA` y clase `"LISTBOX"`, y se le habla con `SendMessageA`:
+
+- **`LB_ADDSTRING`**: agregar un texto al final.
+- **`LB_DELETESTRING`**: borrar el de un índice.
+- **`LB_GETCOUNT`**: cuántos hay.
+- **`LB_GETTEXT`**: copiar el texto de un índice a un bufer.
+- **`LB_RESETCONTENT`**: vaciarla.
+
+Para mandarle cualquiera de esos mensajes hace falta **su manija** (lo que devolvió `CreateWindowExA`). Si no la guardás, los mensajes van a parar a la nada y la lista queda siempre vacía.
+
+Palabras nuevas: un **control** `LISTBOX` es una lista hecha por Windows; vos no la dibujás, le mandás `LB_*` y él la mantiene. `SendMessageA(control, mensaje, wParam, lParam)` le manda una orden a un control y espera la respuesta.
+
+#### Desafío
+Después de crear el `LISTBOX`, hay que **guardar su manija** en `[lista]`, para poder mandarle `LB_ADDSTRING` y los demás. El código inicial la tira.
+
+#### Pasos
+1. Ejecutá: la demostración corre, pero «Guardadas **0** tareas»: la lista nunca recibió nada.
+2. Buscá, después del `CreateWindowExA` del `LISTBOX`, la línea `mov     qword [lista], 0        ; MAL...`.
+3. Cambiala por `mov     [lista], rax`: guardar la manija que devolvió `CreateWindowExA`.
+4. Ejecutá: ahora las dos tareas entran y se guardan.
+
+#### Archivo
+main.asm
+
+#### Código inicial
+```asm
+; 35 - Proyecto: el Panel de Nova (Windows, Win32). Una aplicacion completa: un campo de texto,
+; botones (Agregar, Borrar, Guardar, Abrir) y una LISTA (LISTBOX) de tareas que se guarda y se lee
+; de un archivo. Junta la ventana (28), los controles (29) y los archivos (31).
+; Programa de CONSOLA: en la consola se anota cada accion.
+; Ensamblar:  fasm2 main.asm main.exe    Ejecutar:  main.exe     (main.exe --prueba: demostracion sola)
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+ID_CAMPO   = 101
+ID_AGREGAR = 102
+ID_BORRAR  = 103
+ID_GUARDAR = 104
+ID_ABRIR   = 105
+ID_LISTA   = 106
+ESTILO_HIJO = WS_CHILD + WS_VISIBLE
+
+; mensajes del LISTBOX (de WinUser.h)
+LB_ADDSTRING   = 180h
+LB_DELETESTRING = 182h
+LB_RESETCONTENT = 184h
+LB_GETCOUNT    = 18Bh
+LB_GETTEXT     = 189h
+LBS_NOTIFY     = 1
+WS_VSCROLL     = 200000h
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase
+        test    eax, eax
+        jz      .error
+        invoke  CreateWindowExA, 0, nombre_clase, titulo, \
+                WS_OVERLAPPED + WS_CAPTION + WS_SYSMENU + WS_MINIMIZEBOX + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 476, 340, 0, 0, [clase.hInstance], 0
+        test    rax, rax
+        jz      .error
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 300, 0   ; demostracion sola (en el tablero siempre es modo prueba)
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0
+        test    eax, eax
+        jz      .fin
+        js      .error
+        invoke  IsDialogMessageA, [ventana], mensaje
+        test    eax, eax
+        jnz     .bucle
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+.error:
+        invoke  printf, t_error
+        invoke  exit, 1
+        endf
+
+proc WndProc uses rbx rsi rdi r12, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .comando
+        cmp     edx, WM_TIMER
+        je      .temporizador
+        cmp     edx, WM_DESTROY
+        je      .destruir
+.lo_demas:
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        mov     rbx, [clase.hInstance]
+        invoke  CreateWindowExA, 0, c_static, t_etiqueta, ESTILO_HIJO, \
+                16, 18, 56, 20, [hwnd], 0, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_edit, 0, ESTILO_HIJO + WS_TABSTOP + ES_AUTOHSCROLL, \
+                72, 14, 250, 24, [hwnd], ID_CAMPO, rbx, 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_button, t_agregar, ESTILO_HIJO + WS_TABSTOP + BS_DEFPUSHBUTTON, \
+                332, 13, 110, 26, [hwnd], ID_AGREGAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_borrar, ESTILO_HIJO + WS_TABSTOP, \
+                16, 48, 100, 26, [hwnd], ID_BORRAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_guardar, ESTILO_HIJO + WS_TABSTOP, \
+                124, 48, 100, 26, [hwnd], ID_GUARDAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_abrir, ESTILO_HIJO + WS_TABSTOP, \
+                232, 48, 100, 26, [hwnd], ID_ABRIR, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_listbox, 0, \
+                ESTILO_HIJO + WS_TABSTOP + WS_VSCROLL + LBS_NOTIFY, \
+                16, 86, 426, 196, [hwnd], ID_LISTA, rbx, 0
+        mov     qword [lista], 0        ; MAL: sin la manija, los mensajes al LISTBOX se pierden
+        ; la letra linda en todos los controles
+        invoke  GetStockObject, DEFAULT_GUI_FONT
+        mov     rbx, rax
+        invoke  EnumChildWindows, [hwnd], poner_fuente, rbx
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.comando:
+        movzx   esi, word [wparam]      ; ID del control
+        movzx   edi, word [wparam + 2]  ; codigo de aviso
+        cmp     esi, ID_AGREGAR
+        je      .agregar
+        cmp     esi, ID_BORRAR
+        je      .borrar
+        cmp     esi, ID_GUARDAR
+        je      .guardar
+        cmp     esi, ID_ABRIR
+        je      .abrir
+        jmp     .listo
+.agregar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, LARGO_TAREA
+        test    eax, eax
+        jz      .vacio
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        invoke  printf, f_agregue, texto
+        invoke  SetWindowTextA, [campo], t_nada    ; limpiar el campo
+        jmp     .listo
+.vacio: invoke  printf, t_campo_vacio
+        jmp     .listo
+.borrar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        test    eax, eax
+        jz      .sin_tareas
+        dec     eax
+        invoke  SendMessageA, [lista], LB_DELETESTRING, rax, 0
+        invoke  printf, t_borre
+        jmp     .listo
+.sin_tareas:
+        invoke  printf, t_sin_tareas
+        jmp     .listo
+.guardar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_guardar
+        jmp     .listo
+.abrir:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_abrir
+.listo:
+        xor     eax, eax
+        ret
+
+.temporizador:
+        ; modo prueba: agrego dos tareas, guardo, borro una y abro, apretando los botones solo
+        invoke  KillTimer, [hwnd], 1
+        invoke  printf, t_modo_prueba
+        invoke  SetWindowTextA, [campo], t_tarea1
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SetWindowTextA, [campo], t_tarea2
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [guardar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [borrar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [abrir_btn], BM_CLICK, 0, 0
+        invoke  remove, t_archivo       ; limpiar el archivo de prueba
+        invoke  PostMessageA, [hwnd], WM_CLOSE, 0, 0
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+; accion_guardar: escribe las tareas del LISTBOX en panel_nova.txt (31)
+proc accion_guardar uses rbx r12 r13
+        invoke  fopen, t_archivo, t_modo_w
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax                ; RBX = el archivo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        mov     r13d, eax               ; R13 = cuantas
+        xor     r12d, r12d              ; R12 = indice
+.linea: cmp     r12d, r13d
+        jae     .cerrar
+        invoke  SendMessageA, [lista], LB_GETTEXT, r12, texto
+        invoke  fputs, texto, rbx
+        invoke  fputs, t_salto, rbx
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_guarde, r13d
+        ret
+.falla: invoke  printf, t_falla_guardar
+        ret
+endp
+
+; accion_abrir: vacia el LISTBOX y lo llena con las lineas de panel_nova.txt
+proc accion_abrir uses rbx r12
+        invoke  fopen, t_archivo, t_modo_r
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax
+        invoke  SendMessageA, [lista], LB_RESETCONTENT, 0, 0
+        xor     r12d, r12d              ; R12 = cuantas van
+.linea: invoke  fgets, texto, LARGO_TAREA, rbx
+        test    rax, rax
+        jz      .cerrar
+        invoke  strcspn, texto, t_salto ; sacar el salto de linea
+        lea     rdx, [texto]
+        mov     byte [rdx + rax], 0
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_abri, r12d
+        ret
+.falla: invoke  printf, t_falla_abrir
+        ret
+endp
+
+; poner_fuente(hijo, fuente): EnumChildWindows la llama por cada control. Guarda las manijas de los
+; botones (para el modo prueba) y les pone la letra. Devuelve TRUE para seguir.
+proc poner_fuente uses rbx, hijo, fuente
+        mov     [hijo], rcx
+        mov     [fuente], rdx
+        invoke  GetDlgCtrlID, [hijo]    ; el ID de este control
+        cmp     eax, ID_AGREGAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [agregar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_BORRAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [borrar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_GUARDAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [guardar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_ABRIR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [abrir_btn], rax
+@@:     invoke  SendMessageA, [hijo], WM_SETFONT, [fuente], 1
+        mov     eax, 1                  ; TRUE: seguir con el proximo hijo
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_BTNFACE + 1, 0, nombre_clase, 0
+mensaje         MSG
+ventana         dq 0
+campo           dq 0
+lista           dq 0
+agregar_btn     dq 0
+borrar_btn      dq 0
+guardar_btn     dq 0
+abrir_btn       dq 0
+LARGO_TAREA     = 48
+texto           rb LARGO_TAREA
+nombre_clase    db 'NovaPanel', 0
+titulo          db 'Panel de Nova', 0
+c_static        db 'STATIC', 0
+c_edit          db 'EDIT', 0
+c_button        db 'BUTTON', 0
+c_listbox       db 'LISTBOX', 0
+t_etiqueta      db 'Tarea:', 0
+t_agregar       db 'Agregar', 0
+t_borrar        db 'Borrar', 0
+t_guardar       db 'Guardar', 0
+t_abrir         db 'Abrir', 0
+t_nada          db 0
+t_archivo       db 'panel_nova.txt', 0
+t_modo_w        db 'w', 0
+t_modo_r        db 'r', 0
+t_salto         db 10, 0
+t_prueba        db '--prueba', 0
+t_tarea1        db 'Comprar circuitos', 0
+t_tarea2        db 'Soldar la placa', 0
+t_titulo        db '== El Panel de Nova (Win32) ==', 10, 0
+t_modo_prueba   db '(modo prueba: agrego dos tareas, guardo, borro una y abro)', 10, 0
+f_agregue       db 'Agregada: "%s"', 10, 0
+t_campo_vacio   db 'El campo esta vacio', 10, 0
+t_borre         db 'Borrada la ultima tarea', 10, 0
+t_sin_tareas    db 'No hay tareas para borrar', 10, 0
+f_guarde        db 'Guardadas %d tareas en panel_nova.txt', 10, 0
+f_abri          db 'Abiertas %d tareas desde panel_nova.txt', 10, 0
+t_falla_guardar db 'No pude guardar el archivo', 10, 0
+t_falla_abrir   db 'No pude abrir el archivo', 10, 0
+t_fin           db 'Fin', 10, 0
+t_error         db 'Algo fallo al crear la ventana', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32,   'USER32.DLL', \
+        gdi32,    'GDI32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', GetCommandLineA, 'GetCommandLineA'
+import  user32,   RegisterClassExA, 'RegisterClassExA', CreateWindowExA, 'CreateWindowExA', \
+                  GetMessageA, 'GetMessageA', TranslateMessage, 'TranslateMessage', \
+                  DispatchMessageA, 'DispatchMessageA', DefWindowProcA, 'DefWindowProcA', \
+                  IsDialogMessageA, 'IsDialogMessageA', PostQuitMessage, 'PostQuitMessage', \
+                  LoadCursorA, 'LoadCursorA', SetTimer, 'SetTimer', KillTimer, 'KillTimer', \
+                  PostMessageA, 'PostMessageA', SendMessageA, 'SendMessageA', SetFocus, 'SetFocus', \
+                  GetWindowTextA, 'GetWindowTextA', SetWindowTextA, 'SetWindowTextA', \
+                  EnumChildWindows, 'EnumChildWindows', GetDlgCtrlID, 'GetDlgCtrlID'
+import  gdi32,    GetStockObject, 'GetStockObject'
+import  msvcrt,   printf, 'printf', strstr, 'strstr', strcspn, 'strcspn', \
+                  fopen, 'fopen', fputs, 'fputs', fgets, 'fgets', fclose, 'fclose', remove, 'remove', exit, 'exit'
+```
+
+#### Salida esperada
+```
+== El Panel de Nova (Win32) ==
+(modo prueba: agrego dos tareas, guardo, borro una y abro)
+Agregada: "Comprar circuitos"
+Agregada: "Soldar la placa"
+Guardadas 2 tareas en panel_nova.txt
+Borrada la ultima tarea
+Abiertas 2 tareas desde panel_nova.txt
+Fin
+```
+
+#### Solución
+```asm
+; 35 - Proyecto: el Panel de Nova (Windows, Win32). Una aplicacion completa: un campo de texto,
+; botones (Agregar, Borrar, Guardar, Abrir) y una LISTA (LISTBOX) de tareas que se guarda y se lee
+; de un archivo. Junta la ventana (28), los controles (29) y los archivos (31).
+; Programa de CONSOLA: en la consola se anota cada accion.
+; Ensamblar:  fasm2 main.asm main.exe    Ejecutar:  main.exe     (main.exe --prueba: demostracion sola)
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+ID_CAMPO   = 101
+ID_AGREGAR = 102
+ID_BORRAR  = 103
+ID_GUARDAR = 104
+ID_ABRIR   = 105
+ID_LISTA   = 106
+ESTILO_HIJO = WS_CHILD + WS_VISIBLE
+
+; mensajes del LISTBOX (de WinUser.h)
+LB_ADDSTRING   = 180h
+LB_DELETESTRING = 182h
+LB_RESETCONTENT = 184h
+LB_GETCOUNT    = 18Bh
+LB_GETTEXT     = 189h
+LBS_NOTIFY     = 1
+WS_VSCROLL     = 200000h
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase
+        test    eax, eax
+        jz      .error
+        invoke  CreateWindowExA, 0, nombre_clase, titulo, \
+                WS_OVERLAPPED + WS_CAPTION + WS_SYSMENU + WS_MINIMIZEBOX + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 476, 340, 0, 0, [clase.hInstance], 0
+        test    rax, rax
+        jz      .error
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 300, 0   ; demostracion sola (en el tablero siempre es modo prueba)
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0
+        test    eax, eax
+        jz      .fin
+        js      .error
+        invoke  IsDialogMessageA, [ventana], mensaje
+        test    eax, eax
+        jnz     .bucle
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+.error:
+        invoke  printf, t_error
+        invoke  exit, 1
+        endf
+
+proc WndProc uses rbx rsi rdi r12, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .comando
+        cmp     edx, WM_TIMER
+        je      .temporizador
+        cmp     edx, WM_DESTROY
+        je      .destruir
+.lo_demas:
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        mov     rbx, [clase.hInstance]
+        invoke  CreateWindowExA, 0, c_static, t_etiqueta, ESTILO_HIJO, \
+                16, 18, 56, 20, [hwnd], 0, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_edit, 0, ESTILO_HIJO + WS_TABSTOP + ES_AUTOHSCROLL, \
+                72, 14, 250, 24, [hwnd], ID_CAMPO, rbx, 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_button, t_agregar, ESTILO_HIJO + WS_TABSTOP + BS_DEFPUSHBUTTON, \
+                332, 13, 110, 26, [hwnd], ID_AGREGAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_borrar, ESTILO_HIJO + WS_TABSTOP, \
+                16, 48, 100, 26, [hwnd], ID_BORRAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_guardar, ESTILO_HIJO + WS_TABSTOP, \
+                124, 48, 100, 26, [hwnd], ID_GUARDAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_abrir, ESTILO_HIJO + WS_TABSTOP, \
+                232, 48, 100, 26, [hwnd], ID_ABRIR, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_listbox, 0, \
+                ESTILO_HIJO + WS_TABSTOP + WS_VSCROLL + LBS_NOTIFY, \
+                16, 86, 426, 196, [hwnd], ID_LISTA, rbx, 0
+        mov     [lista], rax
+        ; la letra linda en todos los controles
+        invoke  GetStockObject, DEFAULT_GUI_FONT
+        mov     rbx, rax
+        invoke  EnumChildWindows, [hwnd], poner_fuente, rbx
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.comando:
+        movzx   esi, word [wparam]      ; ID del control
+        movzx   edi, word [wparam + 2]  ; codigo de aviso
+        cmp     esi, ID_AGREGAR
+        je      .agregar
+        cmp     esi, ID_BORRAR
+        je      .borrar
+        cmp     esi, ID_GUARDAR
+        je      .guardar
+        cmp     esi, ID_ABRIR
+        je      .abrir
+        jmp     .listo
+.agregar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, LARGO_TAREA
+        test    eax, eax
+        jz      .vacio
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        invoke  printf, f_agregue, texto
+        invoke  SetWindowTextA, [campo], t_nada    ; limpiar el campo
+        jmp     .listo
+.vacio: invoke  printf, t_campo_vacio
+        jmp     .listo
+.borrar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        test    eax, eax
+        jz      .sin_tareas
+        dec     eax
+        invoke  SendMessageA, [lista], LB_DELETESTRING, rax, 0
+        invoke  printf, t_borre
+        jmp     .listo
+.sin_tareas:
+        invoke  printf, t_sin_tareas
+        jmp     .listo
+.guardar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_guardar
+        jmp     .listo
+.abrir:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_abrir
+.listo:
+        xor     eax, eax
+        ret
+
+.temporizador:
+        ; modo prueba: agrego dos tareas, guardo, borro una y abro, apretando los botones solo
+        invoke  KillTimer, [hwnd], 1
+        invoke  printf, t_modo_prueba
+        invoke  SetWindowTextA, [campo], t_tarea1
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SetWindowTextA, [campo], t_tarea2
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [guardar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [borrar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [abrir_btn], BM_CLICK, 0, 0
+        invoke  remove, t_archivo       ; limpiar el archivo de prueba
+        invoke  PostMessageA, [hwnd], WM_CLOSE, 0, 0
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+; accion_guardar: escribe las tareas del LISTBOX en panel_nova.txt (31)
+proc accion_guardar uses rbx r12 r13
+        invoke  fopen, t_archivo, t_modo_w
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax                ; RBX = el archivo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        mov     r13d, eax               ; R13 = cuantas
+        xor     r12d, r12d              ; R12 = indice
+.linea: cmp     r12d, r13d
+        jae     .cerrar
+        invoke  SendMessageA, [lista], LB_GETTEXT, r12, texto
+        invoke  fputs, texto, rbx
+        invoke  fputs, t_salto, rbx
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_guarde, r13d
+        ret
+.falla: invoke  printf, t_falla_guardar
+        ret
+endp
+
+; accion_abrir: vacia el LISTBOX y lo llena con las lineas de panel_nova.txt
+proc accion_abrir uses rbx r12
+        invoke  fopen, t_archivo, t_modo_r
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax
+        invoke  SendMessageA, [lista], LB_RESETCONTENT, 0, 0
+        xor     r12d, r12d              ; R12 = cuantas van
+.linea: invoke  fgets, texto, LARGO_TAREA, rbx
+        test    rax, rax
+        jz      .cerrar
+        invoke  strcspn, texto, t_salto ; sacar el salto de linea
+        lea     rdx, [texto]
+        mov     byte [rdx + rax], 0
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_abri, r12d
+        ret
+.falla: invoke  printf, t_falla_abrir
+        ret
+endp
+
+; poner_fuente(hijo, fuente): EnumChildWindows la llama por cada control. Guarda las manijas de los
+; botones (para el modo prueba) y les pone la letra. Devuelve TRUE para seguir.
+proc poner_fuente uses rbx, hijo, fuente
+        mov     [hijo], rcx
+        mov     [fuente], rdx
+        invoke  GetDlgCtrlID, [hijo]    ; el ID de este control
+        cmp     eax, ID_AGREGAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [agregar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_BORRAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [borrar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_GUARDAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [guardar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_ABRIR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [abrir_btn], rax
+@@:     invoke  SendMessageA, [hijo], WM_SETFONT, [fuente], 1
+        mov     eax, 1                  ; TRUE: seguir con el proximo hijo
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_BTNFACE + 1, 0, nombre_clase, 0
+mensaje         MSG
+ventana         dq 0
+campo           dq 0
+lista           dq 0
+agregar_btn     dq 0
+borrar_btn      dq 0
+guardar_btn     dq 0
+abrir_btn       dq 0
+LARGO_TAREA     = 48
+texto           rb LARGO_TAREA
+nombre_clase    db 'NovaPanel', 0
+titulo          db 'Panel de Nova', 0
+c_static        db 'STATIC', 0
+c_edit          db 'EDIT', 0
+c_button        db 'BUTTON', 0
+c_listbox       db 'LISTBOX', 0
+t_etiqueta      db 'Tarea:', 0
+t_agregar       db 'Agregar', 0
+t_borrar        db 'Borrar', 0
+t_guardar       db 'Guardar', 0
+t_abrir         db 'Abrir', 0
+t_nada          db 0
+t_archivo       db 'panel_nova.txt', 0
+t_modo_w        db 'w', 0
+t_modo_r        db 'r', 0
+t_salto         db 10, 0
+t_prueba        db '--prueba', 0
+t_tarea1        db 'Comprar circuitos', 0
+t_tarea2        db 'Soldar la placa', 0
+t_titulo        db '== El Panel de Nova (Win32) ==', 10, 0
+t_modo_prueba   db '(modo prueba: agrego dos tareas, guardo, borro una y abro)', 10, 0
+f_agregue       db 'Agregada: "%s"', 10, 0
+t_campo_vacio   db 'El campo esta vacio', 10, 0
+t_borre         db 'Borrada la ultima tarea', 10, 0
+t_sin_tareas    db 'No hay tareas para borrar', 10, 0
+f_guarde        db 'Guardadas %d tareas en panel_nova.txt', 10, 0
+f_abri          db 'Abiertas %d tareas desde panel_nova.txt', 10, 0
+t_falla_guardar db 'No pude guardar el archivo', 10, 0
+t_falla_abrir   db 'No pude abrir el archivo', 10, 0
+t_fin           db 'Fin', 10, 0
+t_error         db 'Algo fallo al crear la ventana', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32,   'USER32.DLL', \
+        gdi32,    'GDI32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', GetCommandLineA, 'GetCommandLineA'
+import  user32,   RegisterClassExA, 'RegisterClassExA', CreateWindowExA, 'CreateWindowExA', \
+                  GetMessageA, 'GetMessageA', TranslateMessage, 'TranslateMessage', \
+                  DispatchMessageA, 'DispatchMessageA', DefWindowProcA, 'DefWindowProcA', \
+                  IsDialogMessageA, 'IsDialogMessageA', PostQuitMessage, 'PostQuitMessage', \
+                  LoadCursorA, 'LoadCursorA', SetTimer, 'SetTimer', KillTimer, 'KillTimer', \
+                  PostMessageA, 'PostMessageA', SendMessageA, 'SendMessageA', SetFocus, 'SetFocus', \
+                  GetWindowTextA, 'GetWindowTextA', SetWindowTextA, 'SetWindowTextA', \
+                  EnumChildWindows, 'EnumChildWindows', GetDlgCtrlID, 'GetDlgCtrlID'
+import  gdi32,    GetStockObject, 'GetStockObject'
+import  msvcrt,   printf, 'printf', strstr, 'strstr', strcspn, 'strcspn', \
+                  fopen, 'fopen', fputs, 'fputs', fgets, 'fgets', fclose, 'fclose', remove, 'remove', exit, 'exit'
+```
+
+#### Al superarla
+—Una línea —dice Nova—. Sin la manija del `LISTBOX`, mandaba mensajes a la nada. Con ella, la lista se llena sola. El control hace el trabajo; yo solo le hablo.
+
+#### Imagen
+- Supernova le entrega una llave (la manija) a un casillero-lista de Windows; el casillero se abre y adentro se ven las tareas en fila.
+
+### Micro-misión R03-N16-P2 · La letra a todos de una (EnumChildWindows)
+
+```meta
+lugar: El Panel de Nova (orilla de Windows)
+personajes: Supernova, Gheco
+criatura: skeleton
+carta: EnumChildWindows | que el sistema llame a una funcion nuestra por cada control hijo
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Los siete controles salen con una letra fea, de otra época. —Les pongo la letra buena —dice Nova—. ¿A los siete, uno por uno? —pregunta Gheco. —A los siete **de una** —dice Nova—, y de paso me guardo las manijas de los botones.
+
+#### Gheco sugiere
+Para ponerle la fuente a cada control habría que mandar `WM_SETFONT` siete veces. Hay algo mejor: **`EnumChildWindows(ventana, callback, dato)`** recorre **todos los controles hijos** de una ventana y llama a una **función nuestra** por cada uno.
+
+Esa función (`poner_fuente`) recibe cada hijo y hace dos cosas: le pone la letra (`WM_SETFONT`) y, con **`GetDlgCtrlID`** (que devuelve el ID del control), se **guarda las manijas de los botones** (`agregar_btn`, `borrar_btn`…). El modo prueba las necesita para «apretarlos» con `SendMessage(BM_CLICK)`.
+
+Si a `EnumChildWindows` le pasás una ventana que no existe, no recorre nada: las manijas quedan en cero y la demostración no puede apretar ningún botón.
+
+Palabras nuevas: `EnumChildWindows` es un *callback* al revés — vos le das una función y el sistema la llama por cada hijo. `GetDlgCtrlID(control)` devuelve el número de ID con el que se creó ese control.
+
+#### Desafío
+A `EnumChildWindows` hay que pasarle **la ventana del Panel** (`[hwnd]`) como primer dato, para que recorra sus controles. El código inicial le pasa `0`.
+
+#### Pasos
+1. Ejecutá: la demostración no agrega nada («Guardadas 0»): sin recorrer los hijos, no guardó las manijas de los botones.
+2. Buscá `invoke  EnumChildWindows, 0, poner_fuente, rbx`.
+3. Cambiá el `0` por `[hwnd]`: la ventana cuyos controles hay que recorrer.
+4. Ejecutá: ahora les pone la letra a todos y guarda las manijas; la demostración agrega las dos tareas.
+
+#### Archivo
+main.asm
+
+#### Código inicial
+```asm
+; 35 - Proyecto: el Panel de Nova (Windows, Win32). Una aplicacion completa: un campo de texto,
+; botones (Agregar, Borrar, Guardar, Abrir) y una LISTA (LISTBOX) de tareas que se guarda y se lee
+; de un archivo. Junta la ventana (28), los controles (29) y los archivos (31).
+; Programa de CONSOLA: en la consola se anota cada accion.
+; Ensamblar:  fasm2 main.asm main.exe    Ejecutar:  main.exe     (main.exe --prueba: demostracion sola)
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+ID_CAMPO   = 101
+ID_AGREGAR = 102
+ID_BORRAR  = 103
+ID_GUARDAR = 104
+ID_ABRIR   = 105
+ID_LISTA   = 106
+ESTILO_HIJO = WS_CHILD + WS_VISIBLE
+
+; mensajes del LISTBOX (de WinUser.h)
+LB_ADDSTRING   = 180h
+LB_DELETESTRING = 182h
+LB_RESETCONTENT = 184h
+LB_GETCOUNT    = 18Bh
+LB_GETTEXT     = 189h
+LBS_NOTIFY     = 1
+WS_VSCROLL     = 200000h
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase
+        test    eax, eax
+        jz      .error
+        invoke  CreateWindowExA, 0, nombre_clase, titulo, \
+                WS_OVERLAPPED + WS_CAPTION + WS_SYSMENU + WS_MINIMIZEBOX + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 476, 340, 0, 0, [clase.hInstance], 0
+        test    rax, rax
+        jz      .error
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 300, 0   ; demostracion sola (en el tablero siempre es modo prueba)
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0
+        test    eax, eax
+        jz      .fin
+        js      .error
+        invoke  IsDialogMessageA, [ventana], mensaje
+        test    eax, eax
+        jnz     .bucle
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+.error:
+        invoke  printf, t_error
+        invoke  exit, 1
+        endf
+
+proc WndProc uses rbx rsi rdi r12, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .comando
+        cmp     edx, WM_TIMER
+        je      .temporizador
+        cmp     edx, WM_DESTROY
+        je      .destruir
+.lo_demas:
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        mov     rbx, [clase.hInstance]
+        invoke  CreateWindowExA, 0, c_static, t_etiqueta, ESTILO_HIJO, \
+                16, 18, 56, 20, [hwnd], 0, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_edit, 0, ESTILO_HIJO + WS_TABSTOP + ES_AUTOHSCROLL, \
+                72, 14, 250, 24, [hwnd], ID_CAMPO, rbx, 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_button, t_agregar, ESTILO_HIJO + WS_TABSTOP + BS_DEFPUSHBUTTON, \
+                332, 13, 110, 26, [hwnd], ID_AGREGAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_borrar, ESTILO_HIJO + WS_TABSTOP, \
+                16, 48, 100, 26, [hwnd], ID_BORRAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_guardar, ESTILO_HIJO + WS_TABSTOP, \
+                124, 48, 100, 26, [hwnd], ID_GUARDAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_abrir, ESTILO_HIJO + WS_TABSTOP, \
+                232, 48, 100, 26, [hwnd], ID_ABRIR, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_listbox, 0, \
+                ESTILO_HIJO + WS_TABSTOP + WS_VSCROLL + LBS_NOTIFY, \
+                16, 86, 426, 196, [hwnd], ID_LISTA, rbx, 0
+        mov     [lista], rax
+        ; la letra linda en todos los controles
+        invoke  GetStockObject, DEFAULT_GUI_FONT
+        mov     rbx, rax
+        invoke  EnumChildWindows, 0, poner_fuente, rbx     ; MAL: 0 no es la ventana del Panel
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.comando:
+        movzx   esi, word [wparam]      ; ID del control
+        movzx   edi, word [wparam + 2]  ; codigo de aviso
+        cmp     esi, ID_AGREGAR
+        je      .agregar
+        cmp     esi, ID_BORRAR
+        je      .borrar
+        cmp     esi, ID_GUARDAR
+        je      .guardar
+        cmp     esi, ID_ABRIR
+        je      .abrir
+        jmp     .listo
+.agregar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, LARGO_TAREA
+        test    eax, eax
+        jz      .vacio
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        invoke  printf, f_agregue, texto
+        invoke  SetWindowTextA, [campo], t_nada    ; limpiar el campo
+        jmp     .listo
+.vacio: invoke  printf, t_campo_vacio
+        jmp     .listo
+.borrar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        test    eax, eax
+        jz      .sin_tareas
+        dec     eax
+        invoke  SendMessageA, [lista], LB_DELETESTRING, rax, 0
+        invoke  printf, t_borre
+        jmp     .listo
+.sin_tareas:
+        invoke  printf, t_sin_tareas
+        jmp     .listo
+.guardar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_guardar
+        jmp     .listo
+.abrir:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_abrir
+.listo:
+        xor     eax, eax
+        ret
+
+.temporizador:
+        ; modo prueba: agrego dos tareas, guardo, borro una y abro, apretando los botones solo
+        invoke  KillTimer, [hwnd], 1
+        invoke  printf, t_modo_prueba
+        invoke  SetWindowTextA, [campo], t_tarea1
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SetWindowTextA, [campo], t_tarea2
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [guardar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [borrar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [abrir_btn], BM_CLICK, 0, 0
+        invoke  remove, t_archivo       ; limpiar el archivo de prueba
+        invoke  PostMessageA, [hwnd], WM_CLOSE, 0, 0
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+; accion_guardar: escribe las tareas del LISTBOX en panel_nova.txt (31)
+proc accion_guardar uses rbx r12 r13
+        invoke  fopen, t_archivo, t_modo_w
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax                ; RBX = el archivo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        mov     r13d, eax               ; R13 = cuantas
+        xor     r12d, r12d              ; R12 = indice
+.linea: cmp     r12d, r13d
+        jae     .cerrar
+        invoke  SendMessageA, [lista], LB_GETTEXT, r12, texto
+        invoke  fputs, texto, rbx
+        invoke  fputs, t_salto, rbx
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_guarde, r13d
+        ret
+.falla: invoke  printf, t_falla_guardar
+        ret
+endp
+
+; accion_abrir: vacia el LISTBOX y lo llena con las lineas de panel_nova.txt
+proc accion_abrir uses rbx r12
+        invoke  fopen, t_archivo, t_modo_r
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax
+        invoke  SendMessageA, [lista], LB_RESETCONTENT, 0, 0
+        xor     r12d, r12d              ; R12 = cuantas van
+.linea: invoke  fgets, texto, LARGO_TAREA, rbx
+        test    rax, rax
+        jz      .cerrar
+        invoke  strcspn, texto, t_salto ; sacar el salto de linea
+        lea     rdx, [texto]
+        mov     byte [rdx + rax], 0
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_abri, r12d
+        ret
+.falla: invoke  printf, t_falla_abrir
+        ret
+endp
+
+; poner_fuente(hijo, fuente): EnumChildWindows la llama por cada control. Guarda las manijas de los
+; botones (para el modo prueba) y les pone la letra. Devuelve TRUE para seguir.
+proc poner_fuente uses rbx, hijo, fuente
+        mov     [hijo], rcx
+        mov     [fuente], rdx
+        invoke  GetDlgCtrlID, [hijo]    ; el ID de este control
+        cmp     eax, ID_AGREGAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [agregar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_BORRAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [borrar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_GUARDAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [guardar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_ABRIR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [abrir_btn], rax
+@@:     invoke  SendMessageA, [hijo], WM_SETFONT, [fuente], 1
+        mov     eax, 1                  ; TRUE: seguir con el proximo hijo
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_BTNFACE + 1, 0, nombre_clase, 0
+mensaje         MSG
+ventana         dq 0
+campo           dq 0
+lista           dq 0
+agregar_btn     dq 0
+borrar_btn      dq 0
+guardar_btn     dq 0
+abrir_btn       dq 0
+LARGO_TAREA     = 48
+texto           rb LARGO_TAREA
+nombre_clase    db 'NovaPanel', 0
+titulo          db 'Panel de Nova', 0
+c_static        db 'STATIC', 0
+c_edit          db 'EDIT', 0
+c_button        db 'BUTTON', 0
+c_listbox       db 'LISTBOX', 0
+t_etiqueta      db 'Tarea:', 0
+t_agregar       db 'Agregar', 0
+t_borrar        db 'Borrar', 0
+t_guardar       db 'Guardar', 0
+t_abrir         db 'Abrir', 0
+t_nada          db 0
+t_archivo       db 'panel_nova.txt', 0
+t_modo_w        db 'w', 0
+t_modo_r        db 'r', 0
+t_salto         db 10, 0
+t_prueba        db '--prueba', 0
+t_tarea1        db 'Comprar circuitos', 0
+t_tarea2        db 'Soldar la placa', 0
+t_titulo        db '== El Panel de Nova (Win32) ==', 10, 0
+t_modo_prueba   db '(modo prueba: agrego dos tareas, guardo, borro una y abro)', 10, 0
+f_agregue       db 'Agregada: "%s"', 10, 0
+t_campo_vacio   db 'El campo esta vacio', 10, 0
+t_borre         db 'Borrada la ultima tarea', 10, 0
+t_sin_tareas    db 'No hay tareas para borrar', 10, 0
+f_guarde        db 'Guardadas %d tareas en panel_nova.txt', 10, 0
+f_abri          db 'Abiertas %d tareas desde panel_nova.txt', 10, 0
+t_falla_guardar db 'No pude guardar el archivo', 10, 0
+t_falla_abrir   db 'No pude abrir el archivo', 10, 0
+t_fin           db 'Fin', 10, 0
+t_error         db 'Algo fallo al crear la ventana', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32,   'USER32.DLL', \
+        gdi32,    'GDI32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', GetCommandLineA, 'GetCommandLineA'
+import  user32,   RegisterClassExA, 'RegisterClassExA', CreateWindowExA, 'CreateWindowExA', \
+                  GetMessageA, 'GetMessageA', TranslateMessage, 'TranslateMessage', \
+                  DispatchMessageA, 'DispatchMessageA', DefWindowProcA, 'DefWindowProcA', \
+                  IsDialogMessageA, 'IsDialogMessageA', PostQuitMessage, 'PostQuitMessage', \
+                  LoadCursorA, 'LoadCursorA', SetTimer, 'SetTimer', KillTimer, 'KillTimer', \
+                  PostMessageA, 'PostMessageA', SendMessageA, 'SendMessageA', SetFocus, 'SetFocus', \
+                  GetWindowTextA, 'GetWindowTextA', SetWindowTextA, 'SetWindowTextA', \
+                  EnumChildWindows, 'EnumChildWindows', GetDlgCtrlID, 'GetDlgCtrlID'
+import  gdi32,    GetStockObject, 'GetStockObject'
+import  msvcrt,   printf, 'printf', strstr, 'strstr', strcspn, 'strcspn', \
+                  fopen, 'fopen', fputs, 'fputs', fgets, 'fgets', fclose, 'fclose', remove, 'remove', exit, 'exit'
+```
+
+#### Salida esperada
+```
+== El Panel de Nova (Win32) ==
+(modo prueba: agrego dos tareas, guardo, borro una y abro)
+Agregada: "Comprar circuitos"
+Agregada: "Soldar la placa"
+Guardadas 2 tareas en panel_nova.txt
+Borrada la ultima tarea
+Abiertas 2 tareas desde panel_nova.txt
+Fin
+```
+
+#### Solución
+```asm
+; 35 - Proyecto: el Panel de Nova (Windows, Win32). Una aplicacion completa: un campo de texto,
+; botones (Agregar, Borrar, Guardar, Abrir) y una LISTA (LISTBOX) de tareas que se guarda y se lee
+; de un archivo. Junta la ventana (28), los controles (29) y los archivos (31).
+; Programa de CONSOLA: en la consola se anota cada accion.
+; Ensamblar:  fasm2 main.asm main.exe    Ejecutar:  main.exe     (main.exe --prueba: demostracion sola)
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+ID_CAMPO   = 101
+ID_AGREGAR = 102
+ID_BORRAR  = 103
+ID_GUARDAR = 104
+ID_ABRIR   = 105
+ID_LISTA   = 106
+ESTILO_HIJO = WS_CHILD + WS_VISIBLE
+
+; mensajes del LISTBOX (de WinUser.h)
+LB_ADDSTRING   = 180h
+LB_DELETESTRING = 182h
+LB_RESETCONTENT = 184h
+LB_GETCOUNT    = 18Bh
+LB_GETTEXT     = 189h
+LBS_NOTIFY     = 1
+WS_VSCROLL     = 200000h
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase
+        test    eax, eax
+        jz      .error
+        invoke  CreateWindowExA, 0, nombre_clase, titulo, \
+                WS_OVERLAPPED + WS_CAPTION + WS_SYSMENU + WS_MINIMIZEBOX + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 476, 340, 0, 0, [clase.hInstance], 0
+        test    rax, rax
+        jz      .error
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 300, 0   ; demostracion sola (en el tablero siempre es modo prueba)
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0
+        test    eax, eax
+        jz      .fin
+        js      .error
+        invoke  IsDialogMessageA, [ventana], mensaje
+        test    eax, eax
+        jnz     .bucle
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+.error:
+        invoke  printf, t_error
+        invoke  exit, 1
+        endf
+
+proc WndProc uses rbx rsi rdi r12, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .comando
+        cmp     edx, WM_TIMER
+        je      .temporizador
+        cmp     edx, WM_DESTROY
+        je      .destruir
+.lo_demas:
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        mov     rbx, [clase.hInstance]
+        invoke  CreateWindowExA, 0, c_static, t_etiqueta, ESTILO_HIJO, \
+                16, 18, 56, 20, [hwnd], 0, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_edit, 0, ESTILO_HIJO + WS_TABSTOP + ES_AUTOHSCROLL, \
+                72, 14, 250, 24, [hwnd], ID_CAMPO, rbx, 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_button, t_agregar, ESTILO_HIJO + WS_TABSTOP + BS_DEFPUSHBUTTON, \
+                332, 13, 110, 26, [hwnd], ID_AGREGAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_borrar, ESTILO_HIJO + WS_TABSTOP, \
+                16, 48, 100, 26, [hwnd], ID_BORRAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_guardar, ESTILO_HIJO + WS_TABSTOP, \
+                124, 48, 100, 26, [hwnd], ID_GUARDAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_abrir, ESTILO_HIJO + WS_TABSTOP, \
+                232, 48, 100, 26, [hwnd], ID_ABRIR, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_listbox, 0, \
+                ESTILO_HIJO + WS_TABSTOP + WS_VSCROLL + LBS_NOTIFY, \
+                16, 86, 426, 196, [hwnd], ID_LISTA, rbx, 0
+        mov     [lista], rax
+        ; la letra linda en todos los controles
+        invoke  GetStockObject, DEFAULT_GUI_FONT
+        mov     rbx, rax
+        invoke  EnumChildWindows, [hwnd], poner_fuente, rbx
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.comando:
+        movzx   esi, word [wparam]      ; ID del control
+        movzx   edi, word [wparam + 2]  ; codigo de aviso
+        cmp     esi, ID_AGREGAR
+        je      .agregar
+        cmp     esi, ID_BORRAR
+        je      .borrar
+        cmp     esi, ID_GUARDAR
+        je      .guardar
+        cmp     esi, ID_ABRIR
+        je      .abrir
+        jmp     .listo
+.agregar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, LARGO_TAREA
+        test    eax, eax
+        jz      .vacio
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        invoke  printf, f_agregue, texto
+        invoke  SetWindowTextA, [campo], t_nada    ; limpiar el campo
+        jmp     .listo
+.vacio: invoke  printf, t_campo_vacio
+        jmp     .listo
+.borrar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        test    eax, eax
+        jz      .sin_tareas
+        dec     eax
+        invoke  SendMessageA, [lista], LB_DELETESTRING, rax, 0
+        invoke  printf, t_borre
+        jmp     .listo
+.sin_tareas:
+        invoke  printf, t_sin_tareas
+        jmp     .listo
+.guardar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_guardar
+        jmp     .listo
+.abrir:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_abrir
+.listo:
+        xor     eax, eax
+        ret
+
+.temporizador:
+        ; modo prueba: agrego dos tareas, guardo, borro una y abro, apretando los botones solo
+        invoke  KillTimer, [hwnd], 1
+        invoke  printf, t_modo_prueba
+        invoke  SetWindowTextA, [campo], t_tarea1
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SetWindowTextA, [campo], t_tarea2
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [guardar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [borrar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [abrir_btn], BM_CLICK, 0, 0
+        invoke  remove, t_archivo       ; limpiar el archivo de prueba
+        invoke  PostMessageA, [hwnd], WM_CLOSE, 0, 0
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+; accion_guardar: escribe las tareas del LISTBOX en panel_nova.txt (31)
+proc accion_guardar uses rbx r12 r13
+        invoke  fopen, t_archivo, t_modo_w
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax                ; RBX = el archivo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        mov     r13d, eax               ; R13 = cuantas
+        xor     r12d, r12d              ; R12 = indice
+.linea: cmp     r12d, r13d
+        jae     .cerrar
+        invoke  SendMessageA, [lista], LB_GETTEXT, r12, texto
+        invoke  fputs, texto, rbx
+        invoke  fputs, t_salto, rbx
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_guarde, r13d
+        ret
+.falla: invoke  printf, t_falla_guardar
+        ret
+endp
+
+; accion_abrir: vacia el LISTBOX y lo llena con las lineas de panel_nova.txt
+proc accion_abrir uses rbx r12
+        invoke  fopen, t_archivo, t_modo_r
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax
+        invoke  SendMessageA, [lista], LB_RESETCONTENT, 0, 0
+        xor     r12d, r12d              ; R12 = cuantas van
+.linea: invoke  fgets, texto, LARGO_TAREA, rbx
+        test    rax, rax
+        jz      .cerrar
+        invoke  strcspn, texto, t_salto ; sacar el salto de linea
+        lea     rdx, [texto]
+        mov     byte [rdx + rax], 0
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_abri, r12d
+        ret
+.falla: invoke  printf, t_falla_abrir
+        ret
+endp
+
+; poner_fuente(hijo, fuente): EnumChildWindows la llama por cada control. Guarda las manijas de los
+; botones (para el modo prueba) y les pone la letra. Devuelve TRUE para seguir.
+proc poner_fuente uses rbx, hijo, fuente
+        mov     [hijo], rcx
+        mov     [fuente], rdx
+        invoke  GetDlgCtrlID, [hijo]    ; el ID de este control
+        cmp     eax, ID_AGREGAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [agregar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_BORRAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [borrar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_GUARDAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [guardar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_ABRIR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [abrir_btn], rax
+@@:     invoke  SendMessageA, [hijo], WM_SETFONT, [fuente], 1
+        mov     eax, 1                  ; TRUE: seguir con el proximo hijo
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_BTNFACE + 1, 0, nombre_clase, 0
+mensaje         MSG
+ventana         dq 0
+campo           dq 0
+lista           dq 0
+agregar_btn     dq 0
+borrar_btn      dq 0
+guardar_btn     dq 0
+abrir_btn       dq 0
+LARGO_TAREA     = 48
+texto           rb LARGO_TAREA
+nombre_clase    db 'NovaPanel', 0
+titulo          db 'Panel de Nova', 0
+c_static        db 'STATIC', 0
+c_edit          db 'EDIT', 0
+c_button        db 'BUTTON', 0
+c_listbox       db 'LISTBOX', 0
+t_etiqueta      db 'Tarea:', 0
+t_agregar       db 'Agregar', 0
+t_borrar        db 'Borrar', 0
+t_guardar       db 'Guardar', 0
+t_abrir         db 'Abrir', 0
+t_nada          db 0
+t_archivo       db 'panel_nova.txt', 0
+t_modo_w        db 'w', 0
+t_modo_r        db 'r', 0
+t_salto         db 10, 0
+t_prueba        db '--prueba', 0
+t_tarea1        db 'Comprar circuitos', 0
+t_tarea2        db 'Soldar la placa', 0
+t_titulo        db '== El Panel de Nova (Win32) ==', 10, 0
+t_modo_prueba   db '(modo prueba: agrego dos tareas, guardo, borro una y abro)', 10, 0
+f_agregue       db 'Agregada: "%s"', 10, 0
+t_campo_vacio   db 'El campo esta vacio', 10, 0
+t_borre         db 'Borrada la ultima tarea', 10, 0
+t_sin_tareas    db 'No hay tareas para borrar', 10, 0
+f_guarde        db 'Guardadas %d tareas en panel_nova.txt', 10, 0
+f_abri          db 'Abiertas %d tareas desde panel_nova.txt', 10, 0
+t_falla_guardar db 'No pude guardar el archivo', 10, 0
+t_falla_abrir   db 'No pude abrir el archivo', 10, 0
+t_fin           db 'Fin', 10, 0
+t_error         db 'Algo fallo al crear la ventana', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32,   'USER32.DLL', \
+        gdi32,    'GDI32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', GetCommandLineA, 'GetCommandLineA'
+import  user32,   RegisterClassExA, 'RegisterClassExA', CreateWindowExA, 'CreateWindowExA', \
+                  GetMessageA, 'GetMessageA', TranslateMessage, 'TranslateMessage', \
+                  DispatchMessageA, 'DispatchMessageA', DefWindowProcA, 'DefWindowProcA', \
+                  IsDialogMessageA, 'IsDialogMessageA', PostQuitMessage, 'PostQuitMessage', \
+                  LoadCursorA, 'LoadCursorA', SetTimer, 'SetTimer', KillTimer, 'KillTimer', \
+                  PostMessageA, 'PostMessageA', SendMessageA, 'SendMessageA', SetFocus, 'SetFocus', \
+                  GetWindowTextA, 'GetWindowTextA', SetWindowTextA, 'SetWindowTextA', \
+                  EnumChildWindows, 'EnumChildWindows', GetDlgCtrlID, 'GetDlgCtrlID'
+import  gdi32,    GetStockObject, 'GetStockObject'
+import  msvcrt,   printf, 'printf', strstr, 'strstr', strcspn, 'strcspn', \
+                  fopen, 'fopen', fputs, 'fputs', fgets, 'fgets', fclose, 'fclose', remove, 'remove', exit, 'exit'
+```
+
+#### Al superarla
+—Una función, siete controles —dice Nova—. El sistema la llamó por cada uno. Así le puse la letra a todos y me quedé con las manijas de los botones, sin repetir siete veces lo mismo.
+
+#### Imagen
+- Supernova toca un control y una ola de luz recorre a los otros seis, todos cambiando a la misma tipografía; de cuatro de ellos (los botones) sale un hilo hacia la mano de Nova.
+
+### Micro-misión R03-N16-P3 · Guardar en el disco (el Panel y el archivo son cosas distintas)
+
+```meta
+lugar: El Panel de Nova (orilla de Windows)
+personajes: Supernova, Sinapsis
+criatura: skeleton
+carta: fopen "w" | abrir un archivo para ESCRIBIR (crea o vacia); "r" solo lee
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Cierro el Panel y pierdo todo —dice Nova—. —Por eso se **guarda** —dice Sinapsis—. La lista vive en la memoria; el archivo, en el disco. Son dos cosas distintas: por eso hay un botón Guardar y otro Abrir.
+
+#### Gheco sugiere
+La prueba de que el archivo sirve: el modo prueba agrega **dos** tareas, **guarda**, **borra** una (queda una en la lista) y **abre** — que vuelve a leer el archivo (que tenía dos) y recupera **las dos**. El Panel y el disco son cosas distintas.
+
+**Guardar** recorre el `LISTBOX` (`LB_GETCOUNT` + `LB_GETTEXT`) y escribe cada tarea en `panel_nova.txt`, una por línea. Para eso abre el archivo con `fopen(nombre, "w")`: **`"w"`** crea el archivo (o lo vacía si existía) para **escribir**. **Abrir** hace lo inverso: `fopen(nombre, "r")` para **leer**, vacía la lista (`LB_RESETCONTENT`) y la llena con las líneas (`fgets`).
+
+Si abrís para guardar con `"r"` (solo lectura) y el archivo todavía no existe, `fopen` devuelve 0 y no se guarda nada.
+
+Palabras nuevas: `fopen(nombre, modo)` abre un archivo; el modo `"w"` es para **escribir** (crea o vacía) y `"r"` para **leer**. Son las de C de siempre (las viste en procesos).
+
+#### Desafío
+Para **guardar**, el archivo se abre con el modo **`"w"`** (escribir). El código inicial usa `"r"` (leer), así que no crea el archivo y no guarda nada.
+
+#### Pasos
+1. Ejecutá: «no se pudo guardar» — abrió para leer un archivo que todavía no existe.
+2. Buscá, en `accion_guardar`, `invoke  fopen, t_archivo, t_modo_r`.
+3. Cambiá `t_modo_r` por `t_modo_w`: abrir para **escribir**.
+4. Ejecutá: ahora guarda las dos tareas y «Abrir» las recupera.
+
+#### Archivo
+main.asm
+
+#### Código inicial
+```asm
+; 35 - Proyecto: el Panel de Nova (Windows, Win32). Una aplicacion completa: un campo de texto,
+; botones (Agregar, Borrar, Guardar, Abrir) y una LISTA (LISTBOX) de tareas que se guarda y se lee
+; de un archivo. Junta la ventana (28), los controles (29) y los archivos (31).
+; Programa de CONSOLA: en la consola se anota cada accion.
+; Ensamblar:  fasm2 main.asm main.exe    Ejecutar:  main.exe     (main.exe --prueba: demostracion sola)
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+ID_CAMPO   = 101
+ID_AGREGAR = 102
+ID_BORRAR  = 103
+ID_GUARDAR = 104
+ID_ABRIR   = 105
+ID_LISTA   = 106
+ESTILO_HIJO = WS_CHILD + WS_VISIBLE
+
+; mensajes del LISTBOX (de WinUser.h)
+LB_ADDSTRING   = 180h
+LB_DELETESTRING = 182h
+LB_RESETCONTENT = 184h
+LB_GETCOUNT    = 18Bh
+LB_GETTEXT     = 189h
+LBS_NOTIFY     = 1
+WS_VSCROLL     = 200000h
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase
+        test    eax, eax
+        jz      .error
+        invoke  CreateWindowExA, 0, nombre_clase, titulo, \
+                WS_OVERLAPPED + WS_CAPTION + WS_SYSMENU + WS_MINIMIZEBOX + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 476, 340, 0, 0, [clase.hInstance], 0
+        test    rax, rax
+        jz      .error
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 300, 0   ; demostracion sola (en el tablero siempre es modo prueba)
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0
+        test    eax, eax
+        jz      .fin
+        js      .error
+        invoke  IsDialogMessageA, [ventana], mensaje
+        test    eax, eax
+        jnz     .bucle
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+.error:
+        invoke  printf, t_error
+        invoke  exit, 1
+        endf
+
+proc WndProc uses rbx rsi rdi r12, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .comando
+        cmp     edx, WM_TIMER
+        je      .temporizador
+        cmp     edx, WM_DESTROY
+        je      .destruir
+.lo_demas:
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        mov     rbx, [clase.hInstance]
+        invoke  CreateWindowExA, 0, c_static, t_etiqueta, ESTILO_HIJO, \
+                16, 18, 56, 20, [hwnd], 0, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_edit, 0, ESTILO_HIJO + WS_TABSTOP + ES_AUTOHSCROLL, \
+                72, 14, 250, 24, [hwnd], ID_CAMPO, rbx, 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_button, t_agregar, ESTILO_HIJO + WS_TABSTOP + BS_DEFPUSHBUTTON, \
+                332, 13, 110, 26, [hwnd], ID_AGREGAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_borrar, ESTILO_HIJO + WS_TABSTOP, \
+                16, 48, 100, 26, [hwnd], ID_BORRAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_guardar, ESTILO_HIJO + WS_TABSTOP, \
+                124, 48, 100, 26, [hwnd], ID_GUARDAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_abrir, ESTILO_HIJO + WS_TABSTOP, \
+                232, 48, 100, 26, [hwnd], ID_ABRIR, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_listbox, 0, \
+                ESTILO_HIJO + WS_TABSTOP + WS_VSCROLL + LBS_NOTIFY, \
+                16, 86, 426, 196, [hwnd], ID_LISTA, rbx, 0
+        mov     [lista], rax
+        ; la letra linda en todos los controles
+        invoke  GetStockObject, DEFAULT_GUI_FONT
+        mov     rbx, rax
+        invoke  EnumChildWindows, [hwnd], poner_fuente, rbx
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.comando:
+        movzx   esi, word [wparam]      ; ID del control
+        movzx   edi, word [wparam + 2]  ; codigo de aviso
+        cmp     esi, ID_AGREGAR
+        je      .agregar
+        cmp     esi, ID_BORRAR
+        je      .borrar
+        cmp     esi, ID_GUARDAR
+        je      .guardar
+        cmp     esi, ID_ABRIR
+        je      .abrir
+        jmp     .listo
+.agregar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, LARGO_TAREA
+        test    eax, eax
+        jz      .vacio
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        invoke  printf, f_agregue, texto
+        invoke  SetWindowTextA, [campo], t_nada    ; limpiar el campo
+        jmp     .listo
+.vacio: invoke  printf, t_campo_vacio
+        jmp     .listo
+.borrar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        test    eax, eax
+        jz      .sin_tareas
+        dec     eax
+        invoke  SendMessageA, [lista], LB_DELETESTRING, rax, 0
+        invoke  printf, t_borre
+        jmp     .listo
+.sin_tareas:
+        invoke  printf, t_sin_tareas
+        jmp     .listo
+.guardar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_guardar
+        jmp     .listo
+.abrir:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_abrir
+.listo:
+        xor     eax, eax
+        ret
+
+.temporizador:
+        ; modo prueba: agrego dos tareas, guardo, borro una y abro, apretando los botones solo
+        invoke  KillTimer, [hwnd], 1
+        invoke  printf, t_modo_prueba
+        invoke  SetWindowTextA, [campo], t_tarea1
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SetWindowTextA, [campo], t_tarea2
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [guardar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [borrar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [abrir_btn], BM_CLICK, 0, 0
+        invoke  remove, t_archivo       ; limpiar el archivo de prueba
+        invoke  PostMessageA, [hwnd], WM_CLOSE, 0, 0
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+; accion_guardar: escribe las tareas del LISTBOX en panel_nova.txt (31)
+proc accion_guardar uses rbx r12 r13
+        invoke  fopen, t_archivo, t_modo_r      ; MAL: "r" solo lee, no crea el archivo
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax                ; RBX = el archivo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        mov     r13d, eax               ; R13 = cuantas
+        xor     r12d, r12d              ; R12 = indice
+.linea: cmp     r12d, r13d
+        jae     .cerrar
+        invoke  SendMessageA, [lista], LB_GETTEXT, r12, texto
+        invoke  fputs, texto, rbx
+        invoke  fputs, t_salto, rbx
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_guarde, r13d
+        ret
+.falla: invoke  printf, t_falla_guardar
+        ret
+endp
+
+; accion_abrir: vacia el LISTBOX y lo llena con las lineas de panel_nova.txt
+proc accion_abrir uses rbx r12
+        invoke  fopen, t_archivo, t_modo_r
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax
+        invoke  SendMessageA, [lista], LB_RESETCONTENT, 0, 0
+        xor     r12d, r12d              ; R12 = cuantas van
+.linea: invoke  fgets, texto, LARGO_TAREA, rbx
+        test    rax, rax
+        jz      .cerrar
+        invoke  strcspn, texto, t_salto ; sacar el salto de linea
+        lea     rdx, [texto]
+        mov     byte [rdx + rax], 0
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_abri, r12d
+        ret
+.falla: invoke  printf, t_falla_abrir
+        ret
+endp
+
+; poner_fuente(hijo, fuente): EnumChildWindows la llama por cada control. Guarda las manijas de los
+; botones (para el modo prueba) y les pone la letra. Devuelve TRUE para seguir.
+proc poner_fuente uses rbx, hijo, fuente
+        mov     [hijo], rcx
+        mov     [fuente], rdx
+        invoke  GetDlgCtrlID, [hijo]    ; el ID de este control
+        cmp     eax, ID_AGREGAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [agregar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_BORRAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [borrar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_GUARDAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [guardar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_ABRIR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [abrir_btn], rax
+@@:     invoke  SendMessageA, [hijo], WM_SETFONT, [fuente], 1
+        mov     eax, 1                  ; TRUE: seguir con el proximo hijo
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_BTNFACE + 1, 0, nombre_clase, 0
+mensaje         MSG
+ventana         dq 0
+campo           dq 0
+lista           dq 0
+agregar_btn     dq 0
+borrar_btn      dq 0
+guardar_btn     dq 0
+abrir_btn       dq 0
+LARGO_TAREA     = 48
+texto           rb LARGO_TAREA
+nombre_clase    db 'NovaPanel', 0
+titulo          db 'Panel de Nova', 0
+c_static        db 'STATIC', 0
+c_edit          db 'EDIT', 0
+c_button        db 'BUTTON', 0
+c_listbox       db 'LISTBOX', 0
+t_etiqueta      db 'Tarea:', 0
+t_agregar       db 'Agregar', 0
+t_borrar        db 'Borrar', 0
+t_guardar       db 'Guardar', 0
+t_abrir         db 'Abrir', 0
+t_nada          db 0
+t_archivo       db 'panel_nova.txt', 0
+t_modo_w        db 'w', 0
+t_modo_r        db 'r', 0
+t_salto         db 10, 0
+t_prueba        db '--prueba', 0
+t_tarea1        db 'Comprar circuitos', 0
+t_tarea2        db 'Soldar la placa', 0
+t_titulo        db '== El Panel de Nova (Win32) ==', 10, 0
+t_modo_prueba   db '(modo prueba: agrego dos tareas, guardo, borro una y abro)', 10, 0
+f_agregue       db 'Agregada: "%s"', 10, 0
+t_campo_vacio   db 'El campo esta vacio', 10, 0
+t_borre         db 'Borrada la ultima tarea', 10, 0
+t_sin_tareas    db 'No hay tareas para borrar', 10, 0
+f_guarde        db 'Guardadas %d tareas en panel_nova.txt', 10, 0
+f_abri          db 'Abiertas %d tareas desde panel_nova.txt', 10, 0
+t_falla_guardar db 'No pude guardar el archivo', 10, 0
+t_falla_abrir   db 'No pude abrir el archivo', 10, 0
+t_fin           db 'Fin', 10, 0
+t_error         db 'Algo fallo al crear la ventana', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32,   'USER32.DLL', \
+        gdi32,    'GDI32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', GetCommandLineA, 'GetCommandLineA'
+import  user32,   RegisterClassExA, 'RegisterClassExA', CreateWindowExA, 'CreateWindowExA', \
+                  GetMessageA, 'GetMessageA', TranslateMessage, 'TranslateMessage', \
+                  DispatchMessageA, 'DispatchMessageA', DefWindowProcA, 'DefWindowProcA', \
+                  IsDialogMessageA, 'IsDialogMessageA', PostQuitMessage, 'PostQuitMessage', \
+                  LoadCursorA, 'LoadCursorA', SetTimer, 'SetTimer', KillTimer, 'KillTimer', \
+                  PostMessageA, 'PostMessageA', SendMessageA, 'SendMessageA', SetFocus, 'SetFocus', \
+                  GetWindowTextA, 'GetWindowTextA', SetWindowTextA, 'SetWindowTextA', \
+                  EnumChildWindows, 'EnumChildWindows', GetDlgCtrlID, 'GetDlgCtrlID'
+import  gdi32,    GetStockObject, 'GetStockObject'
+import  msvcrt,   printf, 'printf', strstr, 'strstr', strcspn, 'strcspn', \
+                  fopen, 'fopen', fputs, 'fputs', fgets, 'fgets', fclose, 'fclose', remove, 'remove', exit, 'exit'
+```
+
+#### Salida esperada
+```
+== El Panel de Nova (Win32) ==
+(modo prueba: agrego dos tareas, guardo, borro una y abro)
+Agregada: "Comprar circuitos"
+Agregada: "Soldar la placa"
+Guardadas 2 tareas en panel_nova.txt
+Borrada la ultima tarea
+Abiertas 2 tareas desde panel_nova.txt
+Fin
+```
+
+#### Solución
+```asm
+; 35 - Proyecto: el Panel de Nova (Windows, Win32). Una aplicacion completa: un campo de texto,
+; botones (Agregar, Borrar, Guardar, Abrir) y una LISTA (LISTBOX) de tareas que se guarda y se lee
+; de un archivo. Junta la ventana (28), los controles (29) y los archivos (31).
+; Programa de CONSOLA: en la consola se anota cada accion.
+; Ensamblar:  fasm2 main.asm main.exe    Ejecutar:  main.exe     (main.exe --prueba: demostracion sola)
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+ID_CAMPO   = 101
+ID_AGREGAR = 102
+ID_BORRAR  = 103
+ID_GUARDAR = 104
+ID_ABRIR   = 105
+ID_LISTA   = 106
+ESTILO_HIJO = WS_CHILD + WS_VISIBLE
+
+; mensajes del LISTBOX (de WinUser.h)
+LB_ADDSTRING   = 180h
+LB_DELETESTRING = 182h
+LB_RESETCONTENT = 184h
+LB_GETCOUNT    = 18Bh
+LB_GETTEXT     = 189h
+LBS_NOTIFY     = 1
+WS_VSCROLL     = 200000h
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        invoke  GetModuleHandleA, 0
+        mov     [clase.hInstance], rax
+        invoke  LoadCursorA, 0, IDC_ARROW
+        mov     [clase.hCursor], rax
+        invoke  RegisterClassExA, clase
+        test    eax, eax
+        jz      .error
+        invoke  CreateWindowExA, 0, nombre_clase, titulo, \
+                WS_OVERLAPPED + WS_CAPTION + WS_SYSMENU + WS_MINIMIZEBOX + WS_VISIBLE, \
+                CW_USEDEFAULT, CW_USEDEFAULT, 476, 340, 0, 0, [clase.hInstance], 0
+        test    rax, rax
+        jz      .error
+        mov     [ventana], rax
+        invoke  SetTimer, [ventana], 1, 300, 0   ; demostracion sola (en el tablero siempre es modo prueba)
+.bucle:
+        invoke  GetMessageA, mensaje, 0, 0, 0
+        test    eax, eax
+        jz      .fin
+        js      .error
+        invoke  IsDialogMessageA, [ventana], mensaje
+        test    eax, eax
+        jnz     .bucle
+        invoke  TranslateMessage, mensaje
+        invoke  DispatchMessageA, mensaje
+        jmp     .bucle
+.fin:
+        invoke  printf, t_fin
+        invoke  exit, 0
+.error:
+        invoke  printf, t_error
+        invoke  exit, 1
+        endf
+
+proc WndProc uses rbx rsi rdi r12, hwnd, umsg, wparam, lparam
+        mov     [hwnd], rcx
+        mov     [umsg], rdx
+        mov     [wparam], r8
+        mov     [lparam], r9
+        cmp     edx, WM_CREATE
+        je      .crear
+        cmp     edx, WM_COMMAND
+        je      .comando
+        cmp     edx, WM_TIMER
+        je      .temporizador
+        cmp     edx, WM_DESTROY
+        je      .destruir
+.lo_demas:
+        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+        ret
+
+.crear:
+        mov     rbx, [clase.hInstance]
+        invoke  CreateWindowExA, 0, c_static, t_etiqueta, ESTILO_HIJO, \
+                16, 18, 56, 20, [hwnd], 0, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_edit, 0, ESTILO_HIJO + WS_TABSTOP + ES_AUTOHSCROLL, \
+                72, 14, 250, 24, [hwnd], ID_CAMPO, rbx, 0
+        mov     [campo], rax
+        invoke  CreateWindowExA, 0, c_button, t_agregar, ESTILO_HIJO + WS_TABSTOP + BS_DEFPUSHBUTTON, \
+                332, 13, 110, 26, [hwnd], ID_AGREGAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_borrar, ESTILO_HIJO + WS_TABSTOP, \
+                16, 48, 100, 26, [hwnd], ID_BORRAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_guardar, ESTILO_HIJO + WS_TABSTOP, \
+                124, 48, 100, 26, [hwnd], ID_GUARDAR, rbx, 0
+        invoke  CreateWindowExA, 0, c_button, t_abrir, ESTILO_HIJO + WS_TABSTOP, \
+                232, 48, 100, 26, [hwnd], ID_ABRIR, rbx, 0
+        invoke  CreateWindowExA, WS_EX_CLIENTEDGE, c_listbox, 0, \
+                ESTILO_HIJO + WS_TABSTOP + WS_VSCROLL + LBS_NOTIFY, \
+                16, 86, 426, 196, [hwnd], ID_LISTA, rbx, 0
+        mov     [lista], rax
+        ; la letra linda en todos los controles
+        invoke  GetStockObject, DEFAULT_GUI_FONT
+        mov     rbx, rax
+        invoke  EnumChildWindows, [hwnd], poner_fuente, rbx
+        invoke  SetFocus, [campo]
+        xor     eax, eax
+        ret
+
+.comando:
+        movzx   esi, word [wparam]      ; ID del control
+        movzx   edi, word [wparam + 2]  ; codigo de aviso
+        cmp     esi, ID_AGREGAR
+        je      .agregar
+        cmp     esi, ID_BORRAR
+        je      .borrar
+        cmp     esi, ID_GUARDAR
+        je      .guardar
+        cmp     esi, ID_ABRIR
+        je      .abrir
+        jmp     .listo
+.agregar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  GetWindowTextA, [campo], texto, LARGO_TAREA
+        test    eax, eax
+        jz      .vacio
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        invoke  printf, f_agregue, texto
+        invoke  SetWindowTextA, [campo], t_nada    ; limpiar el campo
+        jmp     .listo
+.vacio: invoke  printf, t_campo_vacio
+        jmp     .listo
+.borrar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        test    eax, eax
+        jz      .sin_tareas
+        dec     eax
+        invoke  SendMessageA, [lista], LB_DELETESTRING, rax, 0
+        invoke  printf, t_borre
+        jmp     .listo
+.sin_tareas:
+        invoke  printf, t_sin_tareas
+        jmp     .listo
+.guardar:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_guardar
+        jmp     .listo
+.abrir:
+        cmp     edi, BN_CLICKED
+        jne     .listo
+        fastcall accion_abrir
+.listo:
+        xor     eax, eax
+        ret
+
+.temporizador:
+        ; modo prueba: agrego dos tareas, guardo, borro una y abro, apretando los botones solo
+        invoke  KillTimer, [hwnd], 1
+        invoke  printf, t_modo_prueba
+        invoke  SetWindowTextA, [campo], t_tarea1
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SetWindowTextA, [campo], t_tarea2
+        invoke  SendMessageA, [agregar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [guardar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [borrar_btn], BM_CLICK, 0, 0
+        invoke  SendMessageA, [abrir_btn], BM_CLICK, 0, 0
+        invoke  remove, t_archivo       ; limpiar el archivo de prueba
+        invoke  PostMessageA, [hwnd], WM_CLOSE, 0, 0
+        xor     eax, eax
+        ret
+
+.destruir:
+        invoke  PostQuitMessage, 0
+        xor     eax, eax
+        ret
+endp
+
+; accion_guardar: escribe las tareas del LISTBOX en panel_nova.txt (31)
+proc accion_guardar uses rbx r12 r13
+        invoke  fopen, t_archivo, t_modo_w
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax                ; RBX = el archivo
+        invoke  SendMessageA, [lista], LB_GETCOUNT, 0, 0
+        mov     r13d, eax               ; R13 = cuantas
+        xor     r12d, r12d              ; R12 = indice
+.linea: cmp     r12d, r13d
+        jae     .cerrar
+        invoke  SendMessageA, [lista], LB_GETTEXT, r12, texto
+        invoke  fputs, texto, rbx
+        invoke  fputs, t_salto, rbx
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_guarde, r13d
+        ret
+.falla: invoke  printf, t_falla_guardar
+        ret
+endp
+
+; accion_abrir: vacia el LISTBOX y lo llena con las lineas de panel_nova.txt
+proc accion_abrir uses rbx r12
+        invoke  fopen, t_archivo, t_modo_r
+        test    rax, rax
+        jz      .falla
+        mov     rbx, rax
+        invoke  SendMessageA, [lista], LB_RESETCONTENT, 0, 0
+        xor     r12d, r12d              ; R12 = cuantas van
+.linea: invoke  fgets, texto, LARGO_TAREA, rbx
+        test    rax, rax
+        jz      .cerrar
+        invoke  strcspn, texto, t_salto ; sacar el salto de linea
+        lea     rdx, [texto]
+        mov     byte [rdx + rax], 0
+        invoke  SendMessageA, [lista], LB_ADDSTRING, 0, texto
+        inc     r12d
+        jmp     .linea
+.cerrar:
+        invoke  fclose, rbx
+        invoke  printf, f_abri, r12d
+        ret
+.falla: invoke  printf, t_falla_abrir
+        ret
+endp
+
+; poner_fuente(hijo, fuente): EnumChildWindows la llama por cada control. Guarda las manijas de los
+; botones (para el modo prueba) y les pone la letra. Devuelve TRUE para seguir.
+proc poner_fuente uses rbx, hijo, fuente
+        mov     [hijo], rcx
+        mov     [fuente], rdx
+        invoke  GetDlgCtrlID, [hijo]    ; el ID de este control
+        cmp     eax, ID_AGREGAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [agregar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_BORRAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [borrar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_GUARDAR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [guardar_btn], rax
+@@:     invoke  GetDlgCtrlID, [hijo]
+        cmp     eax, ID_ABRIR
+        jne     @f
+        mov     rax, [hijo]
+        mov     [abrir_btn], rax
+@@:     invoke  SendMessageA, [hijo], WM_SETFONT, [fuente], 1
+        mov     eax, 1                  ; TRUE: seguir con el proximo hijo
+        ret
+endp
+
+section '.data' data readable writeable
+clase   WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_BTNFACE + 1, 0, nombre_clase, 0
+mensaje         MSG
+ventana         dq 0
+campo           dq 0
+lista           dq 0
+agregar_btn     dq 0
+borrar_btn      dq 0
+guardar_btn     dq 0
+abrir_btn       dq 0
+LARGO_TAREA     = 48
+texto           rb LARGO_TAREA
+nombre_clase    db 'NovaPanel', 0
+titulo          db 'Panel de Nova', 0
+c_static        db 'STATIC', 0
+c_edit          db 'EDIT', 0
+c_button        db 'BUTTON', 0
+c_listbox       db 'LISTBOX', 0
+t_etiqueta      db 'Tarea:', 0
+t_agregar       db 'Agregar', 0
+t_borrar        db 'Borrar', 0
+t_guardar       db 'Guardar', 0
+t_abrir         db 'Abrir', 0
+t_nada          db 0
+t_archivo       db 'panel_nova.txt', 0
+t_modo_w        db 'w', 0
+t_modo_r        db 'r', 0
+t_salto         db 10, 0
+t_prueba        db '--prueba', 0
+t_tarea1        db 'Comprar circuitos', 0
+t_tarea2        db 'Soldar la placa', 0
+t_titulo        db '== El Panel de Nova (Win32) ==', 10, 0
+t_modo_prueba   db '(modo prueba: agrego dos tareas, guardo, borro una y abro)', 10, 0
+f_agregue       db 'Agregada: "%s"', 10, 0
+t_campo_vacio   db 'El campo esta vacio', 10, 0
+t_borre         db 'Borrada la ultima tarea', 10, 0
+t_sin_tareas    db 'No hay tareas para borrar', 10, 0
+f_guarde        db 'Guardadas %d tareas en panel_nova.txt', 10, 0
+f_abri          db 'Abiertas %d tareas desde panel_nova.txt', 10, 0
+t_falla_guardar db 'No pude guardar el archivo', 10, 0
+t_falla_abrir   db 'No pude abrir el archivo', 10, 0
+t_fin           db 'Fin', 10, 0
+t_error         db 'Algo fallo al crear la ventana', 10, 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32,   'USER32.DLL', \
+        gdi32,    'GDI32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', GetCommandLineA, 'GetCommandLineA'
+import  user32,   RegisterClassExA, 'RegisterClassExA', CreateWindowExA, 'CreateWindowExA', \
+                  GetMessageA, 'GetMessageA', TranslateMessage, 'TranslateMessage', \
+                  DispatchMessageA, 'DispatchMessageA', DefWindowProcA, 'DefWindowProcA', \
+                  IsDialogMessageA, 'IsDialogMessageA', PostQuitMessage, 'PostQuitMessage', \
+                  LoadCursorA, 'LoadCursorA', SetTimer, 'SetTimer', KillTimer, 'KillTimer', \
+                  PostMessageA, 'PostMessageA', SendMessageA, 'SendMessageA', SetFocus, 'SetFocus', \
+                  GetWindowTextA, 'GetWindowTextA', SetWindowTextA, 'SetWindowTextA', \
+                  EnumChildWindows, 'EnumChildWindows', GetDlgCtrlID, 'GetDlgCtrlID'
+import  gdi32,    GetStockObject, 'GetStockObject'
+import  msvcrt,   printf, 'printf', strstr, 'strstr', strcspn, 'strcspn', \
+                  fopen, 'fopen', fputs, 'fputs', fgets, 'fgets', fclose, 'fclose', remove, 'remove', exit, 'exit'
+```
+
+#### Al superarla
+—Guardé, borré una, y al abrir volvieron las dos —dice Nova—. La lista era una cosa; el archivo, otra. `"w"` para escribir, `"r"` para leer: un modo cambia todo.
+
+#### Imagen
+- Supernova, frente al Panel, aprieta «Guardar»: dos tareas vuelan de la pantalla a un disco rotulado panel_nova.txt; al lado, una flecha de vuelta («Abrir») las trae de nuevo.
+
+### Micro-misión R03-N16-P4 · El Encargo del Gremio: ordenar la lista (Windows)
+
+```meta
+lugar: El taller del Gremio (orilla de Windows)
+personajes: Supernova, Sinapsis
+criatura: skeleton
+carta: ordenar con strcmp | la burbuja: comparar de a dos y, si estan al reves, intercambiar
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El Gremio pide una pieza más para el Panel: un botón **Ordenar**, que ponga las tareas alfabéticamente. —La lógica va sola —dice Nova—: comparo de a dos y, si están al revés, las doy vuelta. La burbuja de siempre, pero con textos.
+
+#### Gheco sugiere
+Ordenar textos es la **burbuja** del principio del curso, cambiando «mayor que» por `strcmp`: recorrer la lista comparando cada par de vecinos y, si están **al revés**, intercambiarlos; repetir hasta que no haya más cambios.
+
+`strcmp(a, b)` compara dos textos y devuelve: **< 0** si `a` va antes, **0** si son iguales, **> 0** si `a` va después. Para ordenar de la A a la Z, dos vecinos están bien cuando `tareas[j] <= tareas[j+1]`, o sea cuando `strcmp` dio **≤ 0**: ahí no se tocan. Si dio **> 0**, se intercambian (con una copia temporal y `strcpy`).
+
+Acá la pieza se demuestra sola, sobre una lista de ejemplo, sin ventana (en el Panel sería lo que hace el botón Ordenar sobre el arreglo de tareas).
+
+Palabras nuevas: `strcmp` ya la usaste; lo que importa es **el signo** de lo que devuelve, que dice el orden. `strcpy(destino, origen)` copia un texto completo (para intercambiar dos tareas por una temporal).
+
+#### Desafío
+Dos vecinos están en orden cuando `strcmp` da **≤ 0** (`tareas[j] <= tareas[j+1]`): ahí NO se tocan (`jle`). El código inicial usa `jge`, que deja «en orden» justo los que están al revés, y la lista sale al revés.
+
+#### Pasos
+1. Ejecutá: las tareas salen ordenadas **al revés** (de la Z a la A).
+2. Buscá, después del `strcmp` y `test eax, eax`, la línea `jge     .sig_j`.
+3. Cambiá `jge` por `jle`: no tocar el par cuando ya está en orden (`strcmp ≤ 0`).
+4. Ejecutá: ahora quedan de la A a la Z.
+
+#### Archivo
+ordenar.asm
+
+#### Código inicial
+```asm
+; 35 - Encargo del Gremio (Windows): ordenar las tareas alfabeticamente. La PIEZA de logica que se
+; le agrega al panel (un boton "Ordenar"): burbuja + strcmp sobre el arreglo de tareas.
+; Aca se demuestra sola, sobre una lista de ejemplo, sin ventana.
+; Ensamblar:  fasm2 gremio_ordenar_windows.asm ordenar.exe    Ejecutar:  ordenar.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+LARGO_TAREA = 48
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_antes
+        fastcall mostrar
+        fastcall ordenar_tareas
+        invoke  printf, t_despues
+        fastcall mostrar
+        invoke  exit, 0
+        endf
+
+; ordenar_tareas: burbuja sobre "tareas" con strcmp
+proc ordenar_tareas uses rbx r12 r13
+        xor     ebx, ebx                ; RBX = i
+.i:     mov     eax, [cantidad]
+        dec     eax
+        cmp     ebx, eax
+        jge     .fin
+        xor     r12d, r12d              ; R12 = j
+.j:     mov     eax, [cantidad]
+        dec     eax
+        sub     eax, ebx
+        cmp     r12d, eax
+        jge     .sig_i
+        imul    r13, r12, LARGO_TAREA
+        lea     r13, [tareas + r13]     ; R13 = tareas[j]
+        lea     rdx, [r13 + LARGO_TAREA]
+        invoke  strcmp, r13, rdx
+        test    eax, eax
+        jge     .sig_j                  ; MAL: asi ordena al reves
+        invoke  strcpy, temporal, r13           ; intercambiar tareas[j] y tareas[j+1]
+        lea     rdx, [r13 + LARGO_TAREA]
+        invoke  strcpy, r13, rdx
+        lea     rcx, [r13 + LARGO_TAREA]
+        invoke  strcpy, rcx, temporal
+.sig_j: inc     r12d
+        jmp     .j
+.sig_i: inc     ebx
+        jmp     .i
+.fin:   ret
+endp
+
+proc mostrar uses rbx
+        xor     ebx, ebx
+.item:  cmp     ebx, [cantidad]
+        jge     .fin
+        imul    rdx, rbx, LARGO_TAREA
+        lea     r8, [tareas + rdx]
+        lea     edx, [ebx + 1]
+        invoke  printf, f_item, rdx, r8
+        inc     ebx
+        jmp     .item
+.fin:   ret
+endp
+
+section '.data' data readable writeable
+cantidad    dd 4
+tareas:
+        db 'Soldar la placa', 0
+        rb LARGO_TAREA - 16
+        db 'Comprar circuitos', 0
+        rb LARGO_TAREA - 18
+        db 'Probar el golem', 0
+        rb LARGO_TAREA - 16
+        db 'Anotar el resultado', 0
+        rb LARGO_TAREA - 20
+temporal    rb LARGO_TAREA
+t_antes     db 'Las tareas, como se cargaron:', 10, 0
+t_despues   db 10, 'Ordenadas alfabeticamente:', 10, 0
+f_item      db '  %d. %s', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL'
+import  msvcrt, printf, 'printf', strcmp, 'strcmp', strcpy, 'strcpy', exit, 'exit'
+```
+
+#### Salida esperada
+```
+Las tareas, como se cargaron:
+  1. Soldar la placa
+  2. Comprar circuitos
+  3. Probar el golem
+  4. Anotar el resultado
+
+Ordenadas alfabeticamente:
+  1. Anotar el resultado
+  2. Comprar circuitos
+  3. Probar el golem
+  4. Soldar la placa
+```
+
+#### Solución
+```asm
+; 35 - Encargo del Gremio (Windows): ordenar las tareas alfabeticamente. La PIEZA de logica que se
+; le agrega al panel (un boton "Ordenar"): burbuja + strcmp sobre el arreglo de tareas.
+; Aca se demuestra sola, sobre una lista de ejemplo, sin ventana.
+; Ensamblar:  fasm2 gremio_ordenar_windows.asm ordenar.exe    Ejecutar:  ordenar.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+LARGO_TAREA = 48
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_antes
+        fastcall mostrar
+        fastcall ordenar_tareas
+        invoke  printf, t_despues
+        fastcall mostrar
+        invoke  exit, 0
+        endf
+
+; ordenar_tareas: burbuja sobre "tareas" con strcmp
+proc ordenar_tareas uses rbx r12 r13
+        xor     ebx, ebx                ; RBX = i
+.i:     mov     eax, [cantidad]
+        dec     eax
+        cmp     ebx, eax
+        jge     .fin
+        xor     r12d, r12d              ; R12 = j
+.j:     mov     eax, [cantidad]
+        dec     eax
+        sub     eax, ebx
+        cmp     r12d, eax
+        jge     .sig_i
+        imul    r13, r12, LARGO_TAREA
+        lea     r13, [tareas + r13]     ; R13 = tareas[j]
+        lea     rdx, [r13 + LARGO_TAREA]
+        invoke  strcmp, r13, rdx
+        test    eax, eax
+        jle     .sig_j
+        invoke  strcpy, temporal, r13           ; intercambiar tareas[j] y tareas[j+1]
+        lea     rdx, [r13 + LARGO_TAREA]
+        invoke  strcpy, r13, rdx
+        lea     rcx, [r13 + LARGO_TAREA]
+        invoke  strcpy, rcx, temporal
+.sig_j: inc     r12d
+        jmp     .j
+.sig_i: inc     ebx
+        jmp     .i
+.fin:   ret
+endp
+
+proc mostrar uses rbx
+        xor     ebx, ebx
+.item:  cmp     ebx, [cantidad]
+        jge     .fin
+        imul    rdx, rbx, LARGO_TAREA
+        lea     r8, [tareas + rdx]
+        lea     edx, [ebx + 1]
+        invoke  printf, f_item, rdx, r8
+        inc     ebx
+        jmp     .item
+.fin:   ret
+endp
+
+section '.data' data readable writeable
+cantidad    dd 4
+tareas:
+        db 'Soldar la placa', 0
+        rb LARGO_TAREA - 16
+        db 'Comprar circuitos', 0
+        rb LARGO_TAREA - 18
+        db 'Probar el golem', 0
+        rb LARGO_TAREA - 16
+        db 'Anotar el resultado', 0
+        rb LARGO_TAREA - 20
+temporal    rb LARGO_TAREA
+t_antes     db 'Las tareas, como se cargaron:', 10, 0
+t_despues   db 10, 'Ordenadas alfabeticamente:', 10, 0
+f_item      db '  %d. %s', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL'
+import  msvcrt, printf, 'printf', strcmp, 'strcmp', strcpy, 'strcpy', exit, 'exit'
+```
+
+#### Al superarla
+—La misma burbuja de siempre —dice Nova—, pero el «mayor que» lo dice `strcmp`. El signo de lo que devuelve es todo: `≤ 0` ya está en orden, `> 0` hay que dar vuelta.
+
+#### Imagen
+- Supernova acomoda cuatro tarjetas con nombres de tareas; una runa de comparación (strcmp) brilla entre cada par mientras las ordena de la A a la Z.
+
+### Micro-misión R03-N16-P5 · El Encargo del Gremio: ordenar la lista (Linux)
+
+```meta
+lugar: El taller del Gremio (orilla de Linux)
+personajes: Supernova, Sinapsis
+criatura: skeleton
+carta: la misma logica, otra ABI | en Linux los datos van en RDI y RSI (no RCX/RDX)
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—Lo mismo, pero del lado de Linux —dice Nova—. La burbuja es igual; lo que cambia es **cómo se llaman las funciones**: acá los datos van en `RDI` y `RSI`, no en `RCX` y `RDX`. La lógica no sabe de sistemas.
+
+#### Gheco sugiere
+La misma burbuja con `strcmp`, pero en la convención de Linux: el primer dato en `RDI`, el segundo en `RSI` (en Windows eran `RCX` y `RDX`). La **idea** —comparar vecinos, intercambiar si están al revés— no cambia de un sistema a otro; cambian los registros por los que pasan los datos.
+
+Igual que en Windows: dos vecinos están bien cuando `strcmp` da **≤ 0**; si da **> 0**, se intercambian con `strcpy` y una copia temporal.
+
+Palabras nuevas: la **convención de llamada** es el acuerdo de en qué registros van los datos de una función. Linux (System V) usa `RDI, RSI, RDX, RCX, R8, R9`; Windows, `RCX, RDX, R8, R9`. Es lo único que cambia entre las dos versiones de esta pieza.
+
+#### Desafío
+Igual que en Windows: no tocar el par cuando `strcmp` da **≤ 0** (`jle`). El código inicial usa `jge` y ordena al revés.
+
+#### Pasos
+1. Ejecutá: las tareas salen al revés (de la Z a la A).
+2. Buscá `jge     .sig_j` (después del `call strcmp` y `test eax, eax`).
+3. Cambiá `jge` por `jle`.
+4. Ejecutá: quedan de la A a la Z, igual que la versión de Windows.
+
+#### Archivo
+ordenar.asm
+
+#### Código inicial
+```asm
+; 35 - Encargo del Gremio (Linux): ordenar las tareas alfabeticamente. Esta es la PIEZA de logica
+; que se le agrega al panel (un boton "Ordenar"): ordena el arreglo de tareas con el metodo de la
+; burbuja y strcmp. Aca se demuestra sola, sobre una lista de ejemplo, sin ventana.
+; Ensamblar:  fasm2 gremio_ordenar_linux.asm o.o   Enlazar:  gcc -no-pie o.o -o ordenar   Ejecutar:  ./ordenar
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn strcmp
+extrn strcpy
+
+LARGO_TAREA = 48
+
+section '.text' executable
+main:
+        push    rbx
+        lea     rdi, [t_antes]
+        xor     eax, eax
+        call    printf
+        call    mostrar
+        call    ordenar_tareas
+        lea     rdi, [t_despues]
+        xor     eax, eax
+        call    printf
+        call    mostrar
+        xor     eax, eax
+        pop     rbx
+        ret
+
+; ordenar_tareas: burbuja sobre el arreglo "tareas" (cantidad elementos de LARGO_TAREA).
+; Si dos estan al reves (strcmp > 0), las intercambia (por una copia temporal).
+ordenar_tareas:
+        push    rbx                     ; RBX = i
+        push    r12                     ; R12 = j
+        push    r13                     ; R13 = tareas[j]  (la vuelta + 3 push = 32: alineada)
+        xor     ebx, ebx
+.i:     mov     eax, [cantidad]
+        dec     eax
+        cmp     ebx, eax
+        jge     .fin
+        xor     r12d, r12d
+.j:     mov     eax, [cantidad]
+        dec     eax
+        sub     eax, ebx                ; cantidad - 1 - i
+        cmp     r12d, eax
+        jge     .sig_i
+        imul    r13, r12, LARGO_TAREA
+        lea     r13, [tareas + r13]     ; tareas[j]
+        mov     rdi, r13
+        lea     rsi, [r13 + LARGO_TAREA] ; tareas[j+1]
+        call    strcmp
+        test    eax, eax
+        jge     .sig_j                  ; MAL: asi ordena al reves                  ; ya estan en orden (tareas[j] <= tareas[j+1])
+        ; intercambiar tareas[j] y tareas[j+1] usando "temporal"
+        mov     rdi, temporal
+        mov     rsi, r13
+        call    strcpy
+        mov     rdi, r13
+        lea     rsi, [r13 + LARGO_TAREA]
+        call    strcpy
+        lea     rdi, [r13 + LARGO_TAREA]
+        mov     rsi, temporal
+        call    strcpy
+.sig_j: inc     r12d
+        jmp     .j
+.sig_i: inc     ebx
+        jmp     .i
+.fin:
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; mostrar: imprime las tareas numeradas
+mostrar:
+        push    rbx
+        xor     ebx, ebx
+.item:  cmp     ebx, [cantidad]
+        jge     .fin
+        imul    rsi, rbx, LARGO_TAREA
+        lea     rsi, [tareas + rsi]
+        lea     edx, [ebx + 1]
+        mov     rcx, rsi
+        lea     rdi, [f_item]
+        mov     rsi, rdx
+        mov     rdx, rcx
+        xor     eax, eax
+        call    printf
+        inc     ebx
+        jmp     .item
+.fin:   pop     rbx
+        ret
+
+section '.data' writeable
+cantidad    dd 4
+tareas:
+        db 'Soldar la placa', 0
+        rb LARGO_TAREA - 16
+        db 'Comprar circuitos', 0
+        rb LARGO_TAREA - 18
+        db 'Probar el golem', 0
+        rb LARGO_TAREA - 16
+        db 'Anotar el resultado', 0
+        rb LARGO_TAREA - 20
+temporal    rb LARGO_TAREA
+t_antes     db 'Las tareas, como se cargaron:', 10, 0
+t_despues   db 10, 'Ordenadas alfabeticamente:', 10, 0
+f_item      db '  %d. %s', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+Las tareas, como se cargaron:
+  1. Soldar la placa
+  2. Comprar circuitos
+  3. Probar el golem
+  4. Anotar el resultado
+
+Ordenadas alfabeticamente:
+  1. Anotar el resultado
+  2. Comprar circuitos
+  3. Probar el golem
+  4. Soldar la placa
+```
+
+#### Solución
+```asm
+; 35 - Encargo del Gremio (Linux): ordenar las tareas alfabeticamente. Esta es la PIEZA de logica
+; que se le agrega al panel (un boton "Ordenar"): ordena el arreglo de tareas con el metodo de la
+; burbuja y strcmp. Aca se demuestra sola, sobre una lista de ejemplo, sin ventana.
+; Ensamblar:  fasm2 gremio_ordenar_linux.asm o.o   Enlazar:  gcc -no-pie o.o -o ordenar   Ejecutar:  ./ordenar
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn strcmp
+extrn strcpy
+
+LARGO_TAREA = 48
+
+section '.text' executable
+main:
+        push    rbx
+        lea     rdi, [t_antes]
+        xor     eax, eax
+        call    printf
+        call    mostrar
+        call    ordenar_tareas
+        lea     rdi, [t_despues]
+        xor     eax, eax
+        call    printf
+        call    mostrar
+        xor     eax, eax
+        pop     rbx
+        ret
+
+; ordenar_tareas: burbuja sobre el arreglo "tareas" (cantidad elementos de LARGO_TAREA).
+; Si dos estan al reves (strcmp > 0), las intercambia (por una copia temporal).
+ordenar_tareas:
+        push    rbx                     ; RBX = i
+        push    r12                     ; R12 = j
+        push    r13                     ; R13 = tareas[j]  (la vuelta + 3 push = 32: alineada)
+        xor     ebx, ebx
+.i:     mov     eax, [cantidad]
+        dec     eax
+        cmp     ebx, eax
+        jge     .fin
+        xor     r12d, r12d
+.j:     mov     eax, [cantidad]
+        dec     eax
+        sub     eax, ebx                ; cantidad - 1 - i
+        cmp     r12d, eax
+        jge     .sig_i
+        imul    r13, r12, LARGO_TAREA
+        lea     r13, [tareas + r13]     ; tareas[j]
+        mov     rdi, r13
+        lea     rsi, [r13 + LARGO_TAREA] ; tareas[j+1]
+        call    strcmp
+        test    eax, eax
+        jle     .sig_j                  ; ya estan en orden (tareas[j] <= tareas[j+1])
+        ; intercambiar tareas[j] y tareas[j+1] usando "temporal"
+        mov     rdi, temporal
+        mov     rsi, r13
+        call    strcpy
+        mov     rdi, r13
+        lea     rsi, [r13 + LARGO_TAREA]
+        call    strcpy
+        lea     rdi, [r13 + LARGO_TAREA]
+        mov     rsi, temporal
+        call    strcpy
+.sig_j: inc     r12d
+        jmp     .j
+.sig_i: inc     ebx
+        jmp     .i
+.fin:
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; mostrar: imprime las tareas numeradas
+mostrar:
+        push    rbx
+        xor     ebx, ebx
+.item:  cmp     ebx, [cantidad]
+        jge     .fin
+        imul    rsi, rbx, LARGO_TAREA
+        lea     rsi, [tareas + rsi]
+        lea     edx, [ebx + 1]
+        mov     rcx, rsi
+        lea     rdi, [f_item]
+        mov     rsi, rdx
+        mov     rdx, rcx
+        xor     eax, eax
+        call    printf
+        inc     ebx
+        jmp     .item
+.fin:   pop     rbx
+        ret
+
+section '.data' writeable
+cantidad    dd 4
+tareas:
+        db 'Soldar la placa', 0
+        rb LARGO_TAREA - 16
+        db 'Comprar circuitos', 0
+        rb LARGO_TAREA - 18
+        db 'Probar el golem', 0
+        rb LARGO_TAREA - 16
+        db 'Anotar el resultado', 0
+        rb LARGO_TAREA - 20
+temporal    rb LARGO_TAREA
+t_antes     db 'Las tareas, como se cargaron:', 10, 0
+t_despues   db 10, 'Ordenadas alfabeticamente:', 10, 0
+f_item      db '  %d. %s', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—Dos sistemas, la misma lógica —dice Nova—. Cambié `RCX`/`RDX` por `RDI`/`RSI` y listo. Ordenar es ordenar; cada sistema solo elige por dónde entran los datos.
+
+#### Imagen
+- Dos talleres espejados, uno con la runa de Linux y otro de Windows; en los dos, Supernova ordena las mismas cuatro tarjetas de la A a la Z.
+

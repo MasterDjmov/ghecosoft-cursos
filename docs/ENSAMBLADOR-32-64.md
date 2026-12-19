@@ -73,8 +73,30 @@ El nodo N13 (`seg.ganchos`; criatura `beast.espectro`) tiene 8 micro-misiones: e
 llames a vos mismo» (el Troll), el vigía (`dladdr`), la IAT y el vigía de Windows, el silenciador (interceptar `MessageBoxA`) y el
 Encargo del Gremio (registro de `fopen`, con la trampa del enlace perezoso y `dlsym(RTLD_DEFAULT)`). El curso queda en **40 nodos y 303
 micro-misiones**. Los seis ejemplos del material de `32-Interceptar` corren en el emulador (el único que no, `gremio_registro_linux.asm`,
-es una desalineación de pila del propio material que la PC tolera con AL=0; la micro-misión del curso está alineada). Siguen la inyección
-(3b: `CreateRemoteThread`, `ptrace`, `/proc/PID/maps`…) y el Panel de Nova (3c).
+es una desalineación de pila del propio material que la PC tolera con AL=0; la micro-misión del curso está alineada).
+
+**Sub-bloque 3b — inyectar en OTRO proceso (2026-12-19):** meter una biblioteca en un proceso ajeno sin que tenga una línea preparada.
+El nodo N14 (`seg.inyeccion`; criatura `beast.espectro`; `padre: R03-N13`) tiene **7 micro-misiones**: Windows el hilo ajeno
+(`VirtualAllocEx` + `WriteProcessMemory` + `CreateRemoteThread(LoadLibraryA)`); Linux congelar y teledirigir (`ptrace` ATTACH/GETREGS/
+POKEDATA/SETREGS/CONT, el ASLR con `/proc/PID/maps` y `su dlopen = su libc + distancia fija`); el entrenador que cambia la memoria de
+otro proceso sin cargarle nada (Linux `/proc/PID/mem`, Windows `VirtualQueryEx`); el guardián que detecta el módulo intruso (Linux
+`dl_iterate_phdr`, Windows Toolhelp `CreateToolhelp32Snapshot`/`Module32First`/`Module32Next`, en modo simulacro: la aldea se carga sola
+la biblioteca); y la defensa `prctl(PR_SET_DUMPABLE, 0)` que hace rebotar el `PTRACE_ATTACH`. Las APIs ya estaban en el emulador desde el
+motor de 3b (sesión anterior): se verificó con `probar-material.mjs --parte=3 Inyeccion` (6/6) sin regresiones (parte 1 141/141, parte 2
+44/44). El curso queda en **41 nodos y 310 micro-misiones**.
+
+**Sub-bloque 3c — leer un binario y el proyecto final (2026-12-19):** cierra R03 con dos nodos. **N15 · Leer un binario ajeno**
+(`seg.binarios`; criatura `beast.espectro`) tiene **6 micro-misiones** (el cofre de los tres sellos): la lupa (nuestro `strings`) en
+Linux (`open`/`read`) y Windows (`CreateFileA`/`ReadFile`) leyendo un **cofre de muestra** armado como compañero —chico y seguro de
+mostrar: `aurora` a la vista, los bytes de los sellos 2 y 3 cifrados—, el sello 2 (fuerza bruta del XOR, embebido, Linux y Windows) y el
+sello 3 (dar vuelta la cuenta `(letra+i*3) XOR 0x2F` leyendo el desensamblado, Linux y Windows). La lupa se abre a un nombre fijo (el
+tablero no pasa argumentos) y a `sol_xor_linux` se le alinea la pila (el `push r8` interno sobraba). **N16 · El Panel de Nova** (el
+«trofeo» de R03; `gui.componentes`, `gui.modelo-vista`; sin criatura) tiene **5 micro-misiones**: el `LISTBOX` (guardar su manija),
+`EnumChildWindows` (la letra y las manijas de los botones), guardar/abrir con archivos (el panel Windows corre forzado en modo prueba) y
+el Encargo del Gremio (ordenar la lista con burbuja + `strcmp`, Linux y Windows). Para N16 se agregó al emulador (`user32.js`)
+**`EnumChildWindows`** y el soporte de **`LISTBOX`** (`LB_ADDSTRING`/`DELETESTRING`/`RESETCONTENT`/`GETTEXT`/`GETCOUNT` + dibujo); el
+material de `35-Panel-de-Nova` da 4/4. Sin regresiones (parte 1 141/141, parte 2 44/44). `probar-curso.mjs cursos/ensamblador-32-64` =
+**360 bien, 0 mal**. **R03 completo; el curso queda en 43 nodos y 321 micro-misiones.**
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,

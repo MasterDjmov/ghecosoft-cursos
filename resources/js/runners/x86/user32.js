@@ -214,6 +214,12 @@ export class WinUi {
             case WM.BM_GETCHECK: return BigInt(win.check ?? 0);
             case WM.BM_SETCHECK: win.check = Number(w); this.drawControl(win); return 0n;
             case WM.EM_LIMITTEXT: win.limit = Number(w) || 0x7fffffff; return 0n;
+            // LISTBOX: una lista de textos (win.items). Los mensajes que usa el Panel de Nova.
+            case 0x180: (win.items ??= []).push(l ? latin(mem, Number(l)) : ''); this.drawControl(win); return BigInt(win.items.length - 1); // LB_ADDSTRING
+            case 0x182: { const it = win.items ??= []; const i = Number(w); if (i >= 0 && i < it.length) it.splice(i, 1); this.drawControl(win); return BigInt(it.length); } // LB_DELETESTRING
+            case 0x184: win.items = []; this.drawControl(win); return 0n; // LB_RESETCONTENT
+            case 0x189: { const s = (win.items ??= [])[Number(w)] ?? ''; const b = bytesOf(s); [...b, 0].forEach((v, k) => mem.write8(Number(l) + k, v)); return BigInt(b.length); } // LB_GETTEXT
+            case 0x18b: return BigInt((win.items ??= []).length); // LB_GETCOUNT
             case WM.LBUTTONDOWN: if (win.kind !== 'STATIC') yield* this.setFocus(win); return 0n;
             case WM.BM_CLICK: if (win.kind === 'BUTTON') { yield* this.setFocus(win); yield* this.click(win); } return 0n;
             case WM.LBUTTONUP: if (win.kind === 'BUTTON') yield* this.click(win); return 0n;
@@ -290,6 +296,13 @@ export class WinUi {
                 const t = fit(text, w - 4);
                 s.text(x + Math.floor((w - textWidth(t.length)) / 2), mid, t, ink);
             }
+        } else if (win.kind === 'LISTBOX') {
+            s.fill(x, y, w, h, win.disabled ? 0xf0f0f0 : 0xffffff);
+            s.frame(x, y, w, h, 0x7a7a7a);
+            (win.items ?? []).forEach((line, k) => {
+                const top = y + 2 + k * FONT_HEIGHT;
+                if (top + FONT_HEIGHT <= y + h) s.text(x + 4, top, fit(bytesOf(line), w - 8), ink);
+            });
         } else {
             s.fill(x, y, w, h, this.faceOf(win));
             const align = win.style & 3;
@@ -382,7 +395,7 @@ function vkOf(ch) {
     return (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || c === 32 ? c : 0xbe;
 }
 
-const BUILTIN = new Set(['BUTTON', 'EDIT', 'STATIC']);
+const BUILTIN = new Set(['BUTTON', 'EDIT', 'STATIC', 'LISTBOX']);
 
 // ── Las funciones ────────────────────────────────────────────────────────────────────────────────────────
 // En 64 bits, s: p (dirección o tamaño), h (manija), l (64 bits), d/i (32 bits). `ui` se crea con la primera que hace falta.
@@ -642,6 +655,21 @@ export const USER32 = {
     GetWindowTextLengthA: onWindow('GetWindowTextLengthA', 'h', 'i', (ui, win) => win.text.length),
     GetDlgItem: onWindow('GetDlgItem', 'hi', 'h', (ui, win, [, id]) => win.children.find((c) => (c.ctl | 0) === id)?.id ?? 0),
     GetDlgCtrlID: onWindow('GetDlgCtrlID', 'h', 'i', (ui, win) => win.ctl),
+    // EnumChildWindows(padre, callback, dato): llama a callback(hijo, dato) por cada ventana hija
+    // (y las hijas de ellas). Si la callback devuelve 0 (FALSE), para. Devuelve TRUE.
+    EnumChildWindows: fn('hpp', 'd', function* (ui, [hParent, cb, lParam]) {
+        const parent = ui.win(hParent);
+        if (!parent) return this.fail('EnumChildWindows', [hexs(hParent), hexs(cb)], 1400);
+        const all = [];
+        (function collect(w) { for (const c of w.children) { all.push(c); collect(c); } })(parent);
+        this.note('EnumChildWindows', [hexs(hParent), hexs(cb), String(lParam)], all.length);
+        for (const c of all) {
+            if (!ui.windows.has(c.id)) continue; // por si una callback cerró alguno
+            const r = yield { call: Number(cb), args: [c.id, lParam] };
+            if (BigInt.asUintN(64, BigInt(r ?? 0)) === 0n) break; // FALSE: cortar
+        }
+        return 1;
+    }),
     GetParent: onWindow('GetParent', 'h', 'h', (ui, win) => win.parent?.id ?? 0),
     IsWindow: fn('h', 'd', (ui, [h]) => (ui.win(h) ? 1 : 0)),
     IsWindowVisible: fn('h', 'd', (ui, [h]) => (ui.win(h) && ui.shown(ui.win(h)) ? 1 : 0)),

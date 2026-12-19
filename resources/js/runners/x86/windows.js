@@ -280,7 +280,9 @@ export class WindowsProcess extends Native(class {}) {
         if (known) return known;
         const short = name.replace(/\\/g, '/').split('/').pop().toLowerCase();
         const full = /\.[^.]*$/.test(short) ? short : `${short}.dll`;
-        const path = /[\\/]/.test(name) ? name : [...this.folder.files.keys()].find((f) => f.split('/').pop().toLowerCase() === full) ?? full;
+        let path = /[\\/]/.test(name) ? name : [...this.folder.files.keys()].find((f) => f.split('/').pop().toLowerCase() === full) ?? full;
+        // Con una ruta completa que la carpeta de mentira no tiene tal cual, se busca por el nombre del archivo.
+        if (this.folder.get(path) === null) path = [...this.folder.files.keys()].find((f) => f.split('/').pop().toLowerCase() === full) ?? path;
         const image = this.folder.get(path);
         if (!image) return full in DLLS[this.bits] ? this.systemDll(full) : null;
         const pe = parsePe(image);
@@ -595,6 +597,19 @@ function hexByte(n) {
     return '0x' + n.toString(16);
 }
 
+/** Module32First / Module32Next: escribe el nombre del módulo actual de la foto en MODULEENTRY32 (+48). */
+function moduleEntry(proc, label, h, pEntry, first) {
+    const f = proc.handles.get(h);
+    if (!f?.snapshot) return proc.fail(label, [proc.handleName(h), hexs(pEntry)], 6);
+    if (first) f.pos = 0;
+    if (f.pos >= f.snapshot.length) return proc.note(label, [proc.handleName(h), hexs(pEntry)], 'FALSE') && 0;
+    const name = f.snapshot[f.pos++];
+    const bytes = new TextEncoder().encode(name).subarray(0, 255);
+    for (let i = 0; i < bytes.length; i++) proc.mem.write8(pEntry + 48 + i, bytes[i]); // szModule
+    proc.mem.write8(pEntry + 48 + bytes.length, 0);
+    return proc.note(label, [proc.handleName(h), JSON.stringify(name)], 'TRUE') && 1;
+}
+
 function quote(bytes) {
     const max = 32;
     let s = '';
@@ -740,9 +755,29 @@ const FUNCTIONS = {
         this.mem.write(pInfo + 2 * w + 4, 4, child.pid + 4);
         return this.note('CreateProcessA', args, 'TRUE') && 1;
     } },
+    CreateRemoteThread: { n: 7, s: 'hppppdp', r: 'p', f([h, , , start, param, , pTid]) {
+        const p = this.handles.get(h)?.process;
+        if (!p) return this.fail('CreateRemoteThread', [this.handleName(h), hexs(start), hexs(param)], 6);
+        // KERNEL32 vive en la misma dirección en los dos procesos: la aldea tiene que reconocer el mismo casillero.
+        if (!p.thunks.has(start) && this.thunks.has(start)) p.thunks.set(start, this.thunks.get(start));
+        const code = p.runRemoteCall(start, param); // el hilo nuevo corre start(param) en la aldea (LoadLibraryA(ruta))
+        const th = this.nextHandle;
+        this.nextHandle += 4;
+        this.handles.set(th, { remoteThread: true, exitCode: Number(code & 0xffffffffn), process: p });
+        if (pTid) this.mem.write(pTid, 4, p.pid + 8);
+        return this.note('CreateRemoteThread', [`${hexs(h)} (${p.name})`, hexs(start), hexs(param)], hexs(th)) && th;
+    } },
+    GetExitCodeThread: { n: 2, s: 'hp', f([h, pCode]) {
+        const f = this.handles.get(h);
+        if (!f || !(f.remoteThread || f.thread)) return this.fail('GetExitCodeThread', [this.handleName(h), hexs(pCode)], 6);
+        const code = f.remoteThread ? f.exitCode : f.thread.exitCode ?? 259;
+        this.mem.write(pCode, 4, code >>> 0);
+        return this.note('GetExitCodeThread', [this.handleName(h), `[${code}]`], 'TRUE') && 1;
+    } },
     WaitForSingleObject: { n: 2, s: 'hd', f([h, ms]) {
-        const target = this.waitable(h);
         const shown = [this.handleName(h), ms === INVALID ? 'INFINITE' : ms];
+        if (this.handles.get(h)?.remoteThread) return this.note('WaitForSingleObject', shown, '0 (WAIT_OBJECT_0)') && 0; // el hilo remoto ya corrió entero
+        const target = this.waitable(h);
         if (!target) return this.fail('WaitForSingleObject', shown, 6, INVALID);
         if (target.exitCode === null) {
             const start = (this.waitStart ??= target.cpu.ticks);
@@ -838,6 +873,18 @@ const FUNCTIONS = {
         if (size > 0) this.mem.write8(buf + n, 0);
         return this.note('GetModuleFileNameA', [h ? `${hexs(h)} (${m.name})` : 'NULL', JSON.stringify(path), size], n) && n;
     } },
+    // GetFullPathNameA(nombre, tamaño, buffer, &parte): la ruta completa (la aldea busca la DLL desde su carpeta).
+    GetFullPathNameA: { n: 4, s: 'pdpp', f([pName, len, buf, pPart]) {
+        const name = this.mem.cstring(pName, 260);
+        const base = name.replace(/\\/g, '/').split('/').pop();
+        const full = `C:\\Users\\Nova\\${base}`;
+        const bytes = new TextEncoder().encode(full);
+        const n = Math.max(0, Math.min(bytes.length, len - 1));
+        for (let i = 0; i < n; i++) this.mem.write8(buf + i, bytes[i]);
+        if (len > 0) this.mem.write8(buf + n, 0);
+        if (pPart) this.poke(pPart, buf + (full.length - base.length));
+        return this.note('GetFullPathNameA', [JSON.stringify(name), len, hexs(buf), pPart ? hexs(pPart) : 'NULL'], n) && n;
+    } },
     // ── KERNEL32: las bibliotecas mientras el programa corre ──
     LoadLibraryA: { n: 1, s: 'p', r: 'p', * f([p]) {
         const name = this.mem.cstring(p);
@@ -922,6 +969,50 @@ const FUNCTIONS = {
     VirtualFree: { n: 3, s: 'ppd', f([p, size, type]) {
         return this.note('VirtualFree', [hexs(p), size, hexs(type)], 'TRUE') && 1;
     } },
+    // ── KERNEL32: la memoria de OTRO proceso (la inyección) ──
+    VirtualAllocEx: { n: 5, s: 'hpddd', r: 'p', f([h, addr, size, type, prot]) {
+        const p = this.handles.get(h)?.process;
+        if (!p) return this.fail('VirtualAllocEx', [this.handleName(h), hexs(addr), size], 6);
+        const at = p.alloc(Math.ceil(size / PAGE) * PAGE + PAGE);
+        const aligned = Math.ceil(at / PAGE) * PAGE;
+        p.mem.map(aligned, Math.max(size, PAGE), PERM.R | PERM.W);
+        return this.note('VirtualAllocEx', [`${hexs(h)} (${p.name})`, hexs(addr), size, hexs(type), pageName(prot)], hexs(aligned)) && aligned;
+    } },
+    VirtualFreeEx: { n: 4, s: 'hpdd', f([h, addr]) {
+        const p = this.handles.get(h)?.process;
+        if (!p) return this.fail('VirtualFreeEx', [this.handleName(h), hexs(addr)], 6);
+        return this.note('VirtualFreeEx', [`${hexs(h)} (${p.name})`, hexs(addr)], 'TRUE') && 1;
+    } },
+    WriteProcessMemory: { n: 5, s: 'hppdp', f([h, dst, src, size, pWritten]) {
+        const p = this.handles.get(h)?.process;
+        if (!p) return this.fail('WriteProcessMemory', [this.handleName(h), hexs(dst), hexs(src), size], 6);
+        p.mem.load(dst, this.mem.bytes(src, size)); // lee de Nova y escribe en la aldea (el cargador ignora permisos)
+        if (pWritten) this.mem.write(pWritten, this.bits / 8, size);
+        return this.note('WriteProcessMemory', [`${hexs(h)} (${p.name})`, hexs(dst), hexs(src), size], 'TRUE') && 1;
+    } },
+    ReadProcessMemory: { n: 5, s: 'hppdp', f([h, src, dst, size, pRead]) {
+        const p = this.handles.get(h)?.process;
+        if (!p) return this.fail('ReadProcessMemory', [this.handleName(h), hexs(src), hexs(dst), size], 6);
+        this.mem.load(dst, p.mem.bytes(src, size)); // lee de la aldea y escribe en Nova
+        if (pRead) this.mem.write(pRead, this.bits / 8, size);
+        return this.note('ReadProcessMemory', [`${hexs(h)} (${p.name})`, hexs(src), hexs(dst), size], 'TRUE') && 1;
+    } },
+    // VirtualQueryEx: recorrer las zonas de memoria de otro proceso (MEMORY_BASIC_INFORMATION, 48 bytes en 64 bits).
+    VirtualQueryEx: { n: 4, s: 'hppd', f([h, addr, pInfo]) {
+        const p = this.handles.get(h)?.process;
+        if (!p) return this.fail('VirtualQueryEx', [this.handleName(h), hexs(addr)], 6);
+        const r = p.mem.regionAt(addr);
+        if (!r) return this.note('VirtualQueryEx', [`${hexs(h)} (${p.name})`, hexs(addr), hexs(pInfo), 48], 0) && 0; // el fin de la memoria: el recorrido corta
+        const prot = r.mapped ? permToPage(r.perm) : 1; // PAGE_NOACCESS para un hueco libre
+        this.mem.write(pInfo + 0, 8, BigInt(r.base)); // BaseAddress
+        this.mem.write(pInfo + 8, 8, BigInt(r.base)); // AllocationBase
+        this.mem.write(pInfo + 16, 4, prot); // AllocationProtect
+        this.mem.write(pInfo + 24, 8, BigInt(r.size)); // RegionSize
+        this.mem.write(pInfo + 32, 4, r.mapped ? 0x1000 : 0x10000); // State: MEM_COMMIT / MEM_FREE
+        this.mem.write(pInfo + 36, 4, prot); // Protect
+        this.mem.write(pInfo + 40, 4, r.mapped ? 0x1000000 : 0); // Type: MEM_IMAGE
+        return this.note('VirtualQueryEx', [`${hexs(h)} (${p.name})`, hexs(addr), hexs(pInfo), 48], 48) && 48;
+    } },
     // VirtualProtect(dir, bytes, prot, &viejo): cambia los permisos de una zona y anota los que tenía.
     VirtualProtect: { n: 4, s: 'ppdp', f([addr, size, prot, pOld]) {
         const before = this.mem.protect(addr, size, PAGE_PERM[prot] ?? PERM.R);
@@ -996,6 +1087,17 @@ const FUNCTIONS = {
         if (max > 0) this.mem.write8(dst + s.length, 0);
         return this.note('lstrcpynA', [hexs(dst), this.str(src), max], hexs(dst)) && dst;
     } },
+    // ── KERNEL32: la foto de los módulos (el guardián del Gremio) ──
+    // CreateToolhelp32Snapshot(flags, pid): una «foto» de los módulos cargados (pid 0 = este proceso).
+    CreateToolhelp32Snapshot: { n: 2, s: 'dd', r: 'h', f([flags, pid]) {
+        const names = this.modules.map((m) => m.name.replace(/\\/g, '/').split('/').pop()); // el .exe y las DLL propias, en orden de carga
+        const h = this.nextHandle;
+        this.nextHandle += 4;
+        this.handles.set(h, { snapshot: names, pos: 0 });
+        return this.note('CreateToolhelp32Snapshot', [hexs(flags), pid], hexs(h)) && h;
+    } },
+    Module32First: { n: 2, s: 'hp', f([h, pEntry]) { return moduleEntry(this, 'Module32First', h, pEntry, true); } },
+    Module32Next: { n: 2, s: 'hp', f([h, pEntry]) { return moduleEntry(this, 'Module32Next', h, pEntry, false); } },
     lstrcatA: { n: 2, s: 'pp', r: 'p', f([dst, src]) {
         const start = dst + this.mem.cstring(dst, 1 << 20).length;
         const s = new TextEncoder().encode(this.mem.cstring(src, 1 << 20) + '\0');

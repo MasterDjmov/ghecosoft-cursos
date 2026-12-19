@@ -21708,3 +21708,4671 @@ section '.note.GNU-stack'
 
 #### Imagen
 - Supernova con un libro de registro donde se escriben solas tres líneas; al lado, un casillero con un hilo que se desvanece (el gancho perezoso).
+
+## R03-N14 · La Inyección: meter una biblioteca en OTRO proceso (`CreateRemoteThread` y `ptrace`)
+
+```meta
+tipo: tema
+criatura: espectro
+padre: R03-N13
+precio: 0
+temas: seg.inyeccion
+usa: seg.ganchos, maq.bibliotecas, maq.ejecutables, maq.direcciones
+```
+
+### Crónica
+
+En el nodo anterior el Espectro tenía trampa: el gancho lo ponía el propio programa, desde adentro. —Un intruso de verdad está **afuera** —dice Sinapsis—. No puede tocar tu código ni tus etiquetas. Lo único que tiene es tu número de proceso… y el permiso del sistema.
+
+Nova arma un pueblo de prueba, **la aldea**: un programa que anuncia cada turno y espera un Enter, y no sabe nada de espectros. Después aprende a hacer lo que hacen los depuradores, los *trainers* de los juegos y el malware: **congelar otro proceso, escribir en su memoria y obligarlo a cargar una biblioteca**. Y, para cerrar, arma un **guardián** que se dé cuenta y una **defensa** que directamente no lo deja entrar.
+
+> **Laboratorio cerrado.** Todo se hace sobre **la aldea, un programa propio lanzado por nosotros**. En una PC real, Windows Defender y otros antivirus **van a marcar** el inyector de Windows: `VirtualAllocEx` + `WriteProcessMemory` + `CreateRemoteThread` es exactamente lo que buscan. No es un falso positivo: es lo que hace. Se prueba en una máquina virtual o con Wine; no se usa contra programas ajenos. Acá corre todo en el tablero, sin tocar tu sistema.
+
+### Objetivos
+
+Meter una biblioteca en **otro** proceso sin que ese proceso tenga una sola línea preparada para eso. En **Windows**, con `VirtualAllocEx` + `WriteProcessMemory` + `CreateRemoteThread(LoadLibraryA)`. En **Linux**, con `ptrace`: congelar la aldea, ubicar su `dlopen` a pesar del ASLR y teledirigirla para que lo llame. Después: un **entrenador** que cambia la memoria de otro proceso sin cargarle nada (Linux y Windows), un **guardián** que detecta el módulo intruso (`dl_iterate_phdr` y Toolhelp) y una **defensa** (`prctl`) que bloquea el enganche.
+
+### Antes de empezar
+
+- Lanzar un proceso y hablarle por **tuberías** (el nodo de procesos): así el inyector sabe en qué momento está la aldea.
+- El gancho de la IAT/GOT, la función falsa y **el enlace perezoso** (N13): la biblioteca inyectada hace eso, pero desde adentro del otro proceso.
+- Cargar una biblioteca con el programa andando (`LoadLibraryA`, `dlopen`) y armar una `.so` / una DLL con función de arranque (`DllMain`, `-Wl,-init`).
+
+### Explicación
+
+#### Los tres programas
+Por sistema hay tres archivos, armados en la misma carpeta:
+
+| | Linux | Windows |
+|---|---|---|
+| La víctima | `aldea` | `aldea.exe` |
+| Lo que se inyecta | `libinyectado.so` | `espectro.dll` |
+| El inyector (Nova) | `main` | `main.exe` |
+
+**La aldea** anuncia un turno con `puts` («Aldea: turno 1, todo en orden») y espera un Enter. **Nova** la lanza con dos tuberías (como en procesos): por una le «aprieta Enter», por la otra lee lo que la aldea escribe y lo muestra con `aldea>` adelante. Así Nova sabe **exactamente** cuándo la aldea está quieta esperando: ahí ataca.
+
+#### Lo que se inyecta: una biblioteca que se ejecuta sola
+Una biblioteca tiene una función que el cargador ejecuta **al cargarla**: `DllMain` (motivo `DLL_PROCESS_ATTACH`) en Windows, la función de arranque (`-Wl,-init,iniciar`) en Linux. Ahí adentro, el espectro hace lo del N13 pero **sobre el programa que lo cargó**: busca el casillero de `puts` en la IAT/GOT de la **aldea** y lo cambia por el suyo. Al final escribe `[espectro] entre en la aldea y cambie su puts` en la salida **de la aldea**: Nova lo lee por la tubería, como prueba de que el código corrió **adentro del otro proceso**.
+
+#### Windows: un hilo ajeno que ejecuta `LoadLibraryA`
+Nova pide memoria en la aldea (`VirtualAllocEx`), escribe ahí la **ruta completa** de la DLL (`WriteProcessMemory`) y crea **un hilo nuevo en la aldea** (`CreateRemoteThread`) que arranca en `LoadLibraryA` con esa ruta. `KERNEL32.DLL` está en el mismo lugar en todos los procesos, así que la dirección de `LoadLibraryA` de Nova sirve allá. La aldea no se congela: el hilo corre al mismo tiempo que el principal.
+
+#### Linux: `ptrace`, congelar y teledirigir
+No hay «crear un hilo en otro proceso». Hay `ptrace`: congelar la aldea (`PTRACE_ATTACH`), guardar sus registros (`PTRACE_GETREGS`), ubicar su `dlopen` (la libc se carga en otro lugar por el **ASLR**, pero `dlopen` está a distancia fija del arranque: se calcula con `/proc/PID/maps`), escribirle la ruta en la pila (`PTRACE_POKEDATA`), cambiarle los registros para que llame a `dlopen` (`PTRACE_SETREGS`, con la vuelta a 0) y soltarla (`PTRACE_CONT` → `SIGSEGV` al volver a 0 → `PTRACE_SETREGS` de vuelta + `PTRACE_DETACH`).
+
+#### Sin cargar nada: el entrenador
+A veces no hace falta una biblioteca: alcanza con **cambiarle la memoria** a la aldea. En Linux, por `/proc/PID/mem` (su memoria como un archivo) después de congelarla. En Windows, con `VirtualQueryEx` + `WriteProcessMemory`, sin congelarla. El texto nuevo tiene que medir **lo mismo** que el viejo.
+
+#### Darse cuenta, y no dejar entrar
+Un **guardián** cuenta sus módulos y desconfía de lo nuevo: `dl_iterate_phdr` en Linux, `CreateToolhelp32Snapshot` (Toolhelp) en Windows. Así trabajan los antitrampas y los antivirus. Y una **defensa** mejor todavía: `prctl(PR_SET_DUMPABLE, 0)` le dice al sistema que a este proceso **nadie lo engancha** con `ptrace` — el inyector de Linux rebota antes de empezar.
+
+### Micro-misión R03-N14-P1 · Windows: el hilo ajeno
+
+```meta
+lugar: La aldea (orilla de Windows)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: CreateRemoteThread | crear un hilo que arranca en una funcion de un dato, adentro de OTRO proceso
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+La aldea anuncia su turno y espera un Enter, tranquila. Nova la lanzó ella misma, con dos tuberías: por una le aprieta Enter, por la otra escucha lo que dice. —No le toqué ni una línea —dice Nova—. Solo tengo su número de proceso… y el permiso del sistema.
+
+#### Gheco sugiere
+Para meter una biblioteca en **otro** proceso en Windows, Nova hace tres cosas sobre la aldea (el primer dato de cada función es la **manija del proceso**, la que devolvió `CreateProcessA`):
+
+1. **`VirtualAllocEx`**: pedir memoria **adentro de la aldea** (como `VirtualAlloc`, pero en otro proceso).
+2. **`WriteProcessMemory`**: escribir ahí la **ruta completa** de `espectro.dll`. Tiene que estar en la memoria **de la aldea**: una dirección de Nova, allá, no significa nada.
+3. **`CreateRemoteThread`**: crear un **hilo nuevo adentro de la aldea** que empiece en `LoadLibraryA`, con la ruta como su único dato.
+
+El truco es el **encaje**: un hilo empieza en una función que recibe **un** dato, y `LoadLibraryA(ruta)` es exactamente eso. Por eso el hilo arranca en `LoadLibraryA` y recibe la ruta. La aldea **no se congela**: el hilo nuevo corre al mismo tiempo que el principal (que sigue esperando el Enter), porque un proceso puede tener muchos hilos y todos comparten la memoria.
+
+¿Por qué sirve la dirección de `LoadLibraryA` **de Nova** en la aldea? Porque `KERNEL32.DLL` se carga en el **mismo lugar en todos los procesos** (Windows lo elige una vez por arranque). La misma función, en el mismo lugar.
+
+Palabras nuevas: `VirtualAllocEx` / `WriteProcessMemory` / `CreateRemoteThread` son las versiones «en otro proceso» de `VirtualAlloc`, un `mov` y crear un hilo; la primera manija que reciben dice **sobre qué proceso** trabajan. `GetProcAddress(módulo, "nombre")` busca una función por su nombre dentro de una DLL ya cargada y devuelve su dirección.
+
+#### Desafío
+El hilo remoto tiene que **arrancar en `LoadLibraryA`** (que quedó en `RSI`), con la ruta (`RBX`) como su dato. El código inicial lo hace arrancar en la ruta.
+
+#### Pasos
+1. Ejecutá: el hilo arranca en la ruta (un texto, no código) y no carga nada; no aparece el espectro.
+2. Buscá `CreateRemoteThread, [proceso.hProcess], 0, 0, rbx, rbx, 0, 0`.
+3. El 4.º dato es **dónde arranca el hilo**: cambiá el primer `rbx` por `rsi` (la dirección de `LoadLibraryA`).
+4. Tiene que quedar `..., 0, 0, rsi, rbx, 0, 0`. Ejecutá: ahora el espectro entra en la aldea.
+
+#### Archivo
+main.asm
+
+#### Código inicial
+```asm
+; 33 - Inyeccion (Windows): Nova lanza la aldea y le hace cargar espectro.dll creando un hilo
+; ADENTRO de ella (CreateRemoteThread) que ejecuta LoadLibraryA. La DLL intercepta su puts.
+; Ensamblar:  fasm2 main.asm main.exe     Ejecutar:  main.exe
+;             (con aldea.exe y espectro.dll armados en la misma carpeta)
+; usa: aldea.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE            = 0FFFFFFFFh
+HANDLE_FLAG_INHERIT = 1
+MEM_COMMIT_RESERVE  = 1000h + 2000h     ; MEM_COMMIT + MEM_RESERVE: reservar Y darle memoria de verdad
+MEM_RELEASE         = 8000h
+PAGE_READWRITE      = 4
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        invoke  fflush, 0
+
+        ; [1] lanzar la aldea con dos tuberias: su teclado y su pantalla (31)
+        invoke  CreatePipe, aldea_lee, nova_escribe, seguridad, 0
+        invoke  CreatePipe, nova_lee, aldea_escribe, seguridad, 0
+        invoke  SetHandleInformation, [nova_escribe], HANDLE_FLAG_INHERIT, 0   ; las puntas de Nova
+        invoke  SetHandleInformation, [nova_lee], HANDLE_FLAG_INHERIT, 0       ; no se heredan
+        mov     [arranque.cb], sizeof.STARTUPINFO
+        mov     [arranque.dwFlags], STARTF_USESTDHANDLES
+        mov     rax, [aldea_lee]
+        mov     [arranque.hStdInput], rax
+        mov     rax, [aldea_escribe]
+        mov     [arranque.hStdOutput], rax
+        mov     [arranque.hStdError], rax
+        invoke  CreateProcessA, 0, t_aldea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        test    eax, eax
+        jz      .error
+        invoke  CloseHandle, [aldea_lee]        ; esas puntas son de la aldea
+        invoke  CloseHandle, [aldea_escribe]
+
+        fastcall escuchar               ; "Aldea: turno 1, todo en orden"
+
+        ; [2] la inyeccion
+        fastcall inyectar
+        test    eax, eax
+        jnz     .error
+        fastcall escuchar               ; lo que dice el espectro al entrar
+
+        ; [3] la aldea sigue sola: dos Enter, y despues se le cierra el teclado
+        fastcall apretar_enter
+        fastcall escuchar
+        fastcall apretar_enter
+        fastcall escuchar
+        invoke  CloseHandle, [nova_escribe]
+        fastcall escuchar
+
+        invoke  WaitForSingleObject, [proceso.hProcess], INFINITE
+        invoke  GetExitCodeProcess, [proceso.hProcess], codigo
+        invoke  printf, f_termino, [codigo]
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+        invoke  exit, 0
+.error:
+        invoke  GetLastError
+        invoke  printf, f_error, rax
+        invoke  exit, 1
+        endf
+
+; escuchar: lee un renglon de la aldea (de a un byte, hasta el fin de linea) y lo muestra
+proc escuchar uses rbx
+        xor     ebx, ebx
+.letra: lea     rdx, [renglon + rbx]
+        invoke  ReadFile, [nova_lee], rdx, 1, leidos, 0
+        test    eax, eax
+        jz      .fin
+        cmp     [leidos], 0
+        je      .fin
+        mov     al, [renglon + rbx]
+        cmp     al, 13                  ; el 13 del fin de linea de Windows: no se guarda
+        je      .letra
+        inc     ebx
+        cmp     al, 10
+        je      .fin
+        cmp     ebx, 254
+        jb      .letra
+.fin:   test    ebx, ebx
+        jz      .nada
+        mov     byte [renglon + rbx], 0
+        invoke  printf, f_aldea, renglon
+.nada:  ret
+endp
+
+; apretar_enter: un Enter en el teclado de la aldea
+proc apretar_enter
+        invoke  printf, t_enter
+        invoke  WriteFile, [nova_escribe], t_salto, 1, leidos, 0
+        ret
+endp
+
+; inyectar: devuelve EAX = 0 si salio bien
+proc inyectar uses rbx rsi
+        ; [a] la ruta COMPLETA de la DLL: la aldea la va a buscar desde su propia carpeta
+        invoke  GetFullPathNameA, t_dll, 260, ruta, 0
+        mov     esi, eax
+        inc     esi                     ; RSI = el largo, con el 0 del final
+
+        ; [b] pedir memoria ADENTRO de la aldea y escribir ahi la ruta
+        invoke  VirtualAllocEx, [proceso.hProcess], 0, 4096, MEM_COMMIT_RESERVE, PAGE_READWRITE
+        test    rax, rax
+        jz      .fallo
+        mov     rbx, rax                ; RBX = la direccion, en la memoria de la ALDEA
+        invoke  WriteProcessMemory, [proceso.hProcess], rbx, ruta, rsi, 0
+        test    eax, eax
+        jz      .fallo
+        invoke  printf, t_escribi
+
+        ; [c] la direccion de LoadLibraryA: KERNEL32.DLL esta en el MISMO lugar en todos los procesos
+        ;     (se elige una vez por arranque de Windows), asi que la nuestra sirve para la aldea
+        invoke  GetModuleHandleA, t_kernel32
+        invoke  GetProcAddress, rax, t_loadlibrary
+        mov     rsi, rax
+
+        ; [d] un hilo NUEVO adentro de la aldea, que empieza en LoadLibraryA(ruta)
+        invoke  CreateRemoteThread, [proceso.hProcess], 0, 0, rbx, rbx, 0, 0
+        test    rax, rax
+        jz      .fallo
+        mov     rsi, rax                ; RSI = el hilo
+        invoke  printf, t_hilo
+        invoke  WaitForSingleObject, rsi, INFINITE
+        invoke  GetExitCodeThread, rsi, codigo          ; lo que devolvio LoadLibraryA (32 bits)
+        invoke  CloseHandle, rsi
+        invoke  VirtualFreeEx, [proceso.hProcess], rbx, 0, MEM_RELEASE  ; la ruta ya no hace falta
+        cmp     [codigo], 0
+        je      .no_cargo
+        invoke  printf, t_cargada
+        xor     eax, eax
+        ret
+.no_cargo:
+        invoke  printf, t_no_cargada
+.fallo: mov     eax, 1
+        ret
+endp
+
+section '.data' data readable writeable
+t_titulo    db '== Nova inyecta al espectro en la aldea (CreateRemoteThread + LoadLibraryA) ==', 10, 'Lanzo aldea.exe', 10, 0
+t_aldea     db 'aldea.exe', 0
+t_dll       db 'espectro.dll', 0
+t_kernel32  db 'KERNEL32.DLL', 0
+t_loadlibrary db 'LoadLibraryA', 0
+f_aldea     db '  aldea> %s', 0
+t_enter     db 'Nova aprieta Enter', 10, 0
+t_salto     db 10
+t_escribi   db 'Nova pide memoria en la aldea (VirtualAllocEx) y escribe la ruta de espectro.dll', 10, \
+               '  (WriteProcessMemory)', 10, 0
+t_hilo      db 'Nova crea un hilo en la aldea (CreateRemoteThread) que ejecuta LoadLibraryA(ruta)', 10, 0
+t_cargada   db '  el hilo termino: LoadLibraryA devolvio una manija, la DLL quedo cargada', 10, 0
+t_no_cargada db '  LoadLibraryA devolvio 0: no pudo cargar la DLL', 10, 0
+f_termino   db 'La aldea termino con el codigo %d', 10, 0
+f_error     db 'Algo fallo: error %d', 10, 0
+seguridad   dd 24, 0
+            dq 0
+            dd TRUE, 0                  ; SECURITY_ATTRIBUTES con bInheritHandle = TRUE (31)
+aldea_lee   dq 0
+nova_escribe dq 0
+nova_lee    dq 0
+aldea_escribe dq 0
+leidos      dd 0
+codigo      dd 0
+arranque    STARTUPINFO
+proceso     PROCESS_INFORMATION
+ruta        rb 260
+renglon     rb 256
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, CreateProcessA, 'CreateProcessA', CreatePipe, 'CreatePipe', \
+                  SetHandleInformation, 'SetHandleInformation', ReadFile, 'ReadFile', \
+                  WriteFile, 'WriteFile', CloseHandle, 'CloseHandle', \
+                  WaitForSingleObject, 'WaitForSingleObject', GetExitCodeProcess, 'GetExitCodeProcess', \
+                  GetExitCodeThread, 'GetExitCodeThread', GetLastError, 'GetLastError', \
+                  GetFullPathNameA, 'GetFullPathNameA', VirtualAllocEx, 'VirtualAllocEx', \
+                  VirtualFreeEx, 'VirtualFreeEx', WriteProcessMemory, 'WriteProcessMemory', \
+                  CreateRemoteThread, 'CreateRemoteThread', GetModuleHandleA, 'GetModuleHandleA', \
+                  GetProcAddress, 'GetProcAddress'
+import  msvcrt,   printf, 'printf', fflush, 'fflush', exit, 'exit'
+```
+
+#### Archivos
+aldea.asm
+```asm
+; 33 - La aldea (Windows): la VICTIMA, un programa comun y corriente. Anuncia cada turno con puts
+; y espera un Enter. No sabe nada de espectros. (La lanza y la maneja main.asm, el inyector.)
+; Ensamblar:  fasm2 aldea.asm aldea.exe    Ejecutar:  aldea.exe
+; programa: aldea.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+TURNOS = 3
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetStdHandle, STD_INPUT_HANDLE
+        mov     r12, rax                ; R12 = el teclado (o la tuberia que lo reemplace)
+        mov     ebx, 1                  ; RBX = el turno
+.turno:
+        lea     rdi, [linea]            ; "Aldea: turno N, todo en orden"
+        lea     rsi, [t_turno]
+.copiar:
+        lodsb
+        cmp     al, '#'
+        jne     .poner
+        lea     eax, [ebx + '0']
+.poner: stosb
+        test    al, al
+        jnz     .copiar
+        invoke  puts, linea             ; [1] el anuncio: lo que el espectro va a interceptar
+        invoke  fflush, 0               ; [2] la salida es una tuberia: mandarla YA (31)
+        invoke  ReadFile, r12, linea, 64, leidos, 0     ; [3] esperar un Enter
+        test    eax, eax
+        jz      .fin                    ; no hay mas entrada (la tuberia se cerro)
+        cmp     [leidos], 0
+        je      .fin
+        inc     ebx
+        cmp     ebx, TURNOS
+        jbe     .turno
+.fin:   invoke  puts, t_dormir
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+t_turno     db 'Aldea: turno #, todo en orden', 0
+t_dormir    db 'Aldea: no hay mas turnos, me voy a dormir', 0
+leidos      dd 0
+linea       rb 64
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetStdHandle, 'GetStdHandle', ReadFile, 'ReadFile'
+import  msvcrt,   puts, 'puts', fflush, 'fflush', exit, 'exit'
+```
+
+espectro.asm
+```asm
+; 33 - El espectro inyectado (Windows): la DLL que main.asm le hace cargar a la aldea con
+; CreateRemoteThread + LoadLibraryA. Al cargarse, Windows llama a su DllMain: ahi busca el casillero
+; de puts en la IAT del programa que la cargo y pone su propia funcion (la tecnica del 32, desde adentro).
+; Ensamblar:  fasm2 espectro.asm espectro.dll
+; biblioteca: espectro.dll
+format PE64 DLL
+entry DllMain
+include 'win64a.inc'
+
+PAGE_READWRITE     = 4
+DLL_PROCESS_ATTACH = 1
+
+section '.text' code readable executable
+
+; BOOL DllMain(dll, motivo, reservado): RCX, RDX, R8. Se ejecuta en el hilo que hizo LoadLibraryA:
+; aca, el hilo que el inyector creo ADENTRO de la aldea
+proc DllMain uses r12
+        cmp     edx, DLL_PROCESS_ATTACH ; [1] solo al cargarse
+        jne     .listo
+        invoke  GetModuleHandleA, 0     ; [2] GetModuleHandleA(0) = el .exe del PROCESO: la aldea
+        mov     [base_propia], rax      ;     (no esta DLL)
+        fastcall buscar_casillero, t_msvcrt, t_puts
+        test    rax, rax
+        jz      .listo
+        mov     r12, rax
+        invoke  VirtualProtect, r12, 8, PAGE_READWRITE, permiso_viejo
+        mov     rax, [r12]              ; [3] en Windows la IAT ya esta llena: el original esta ahi
+        mov     [original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  printf, t_entre         ; [4] avisar (en la salida de la aldea: lo ve el inyector)
+        invoke  fflush, 0
+.listo: mov     eax, 1                  ; TRUE: "cargame"
+        ret
+endp
+
+; espectro_puts: el puts falso (como en el 32)
+espectro_puts:
+        push    rbx
+        sub     rsp, 32
+        mov     rbx, rcx
+        lea     rcx, [t_marca]
+        call    [printf]
+        mov     rcx, rbx
+        call    [original]
+        add     rsp, 32
+        pop     rbx
+        ret
+
+; buscar_casillero(dll, funcion): RCX = nombre de la DLL, RDX = nombre de la funcion.
+; Devuelve en RAX la direccion de su casillero en la IAT, o 0. Recorre el propio programa en memoria:
+;   base + [base + 3Ch] = la cabecera PE; PE + 144 = el directorio de importaciones (su RVA)
+;   descriptores de 20 bytes, uno por DLL: +0 nombres (OriginalFirstThunk), +12 nombre de la DLL,
+;   +16 casilleros (FirstThunk). Las dos tablas van en paralelo, de a 8 bytes, hasta un 0.
+proc buscar_casillero uses rbx rsi rdi r12 r13
+        mov     r12, rcx
+        mov     r13, rdx
+        mov     rbx, [base_propia]      ; todas las direcciones de la cabecera son RVA: base + RVA
+        mov     eax, [rbx + 3Ch]        ; e_lfanew: donde empieza la cabecera PE (14)
+        add     rax, rbx
+        mov     eax, [rax + 24 + 112 + 8]   ; cabecera opcional (24) -> directorios (112) -> el 2.o
+        test    eax, eax
+        jz      .no_hay
+        lea     rsi, [rbx + rax]        ; RSI = el primer descriptor
+.dll:   mov     eax, [rsi + 12]
+        test    eax, eax
+        jz      .no_hay                 ; el descriptor vacio marca el final
+        lea     rax, [rbx + rax]
+        invoke  lstrcmpiA, r12, rax     ; los nombres de DLL no distinguen mayusculas
+        test    eax, eax
+        jz      .esta_la_dll
+        add     rsi, 20
+        jmp     .dll
+.esta_la_dll:
+        mov     eax, [rsi]              ; RDI = la tabla de NOMBRES
+        lea     rdi, [rbx + rax]
+        mov     eax, [rsi + 16]         ; RSI = la tabla de CASILLEROS (la IAT)
+        lea     rsi, [rbx + rax]
+.funcion:
+        mov     rax, [rdi]
+        test    rax, rax
+        jz      .no_hay
+        bt      rax, 63                 ; bit 63 = importada por numero, no por nombre
+        jc      .siguiente
+        lea     rax, [rbx + rax + 2]    ; RVA de { pista (2 bytes), nombre }
+        invoke  lstrcmpA, r13, rax
+        test    eax, eax
+        jz      .encontrada
+.siguiente:
+        add     rdi, 8
+        add     rsi, 8
+        jmp     .funcion
+.encontrada:
+        mov     rax, rsi
+        ret
+.no_hay:
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+t_msvcrt    db 'MSVCRT.DLL', 0
+t_puts      db 'puts', 0
+t_marca     db '[espectro] ', 0
+t_entre     db '[espectro] entre en la aldea y cambie su puts', 10, 0
+base_propia dq 0
+original    dq 0
+permiso_viejo dd 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', VirtualProtect, 'VirtualProtect', \
+                  lstrcmpA, 'lstrcmpA', lstrcmpiA, 'lstrcmpiA'
+import  msvcrt,   printf, 'printf', fflush, 'fflush'
+
+section '.reloc' fixups data readable discardable   ; la DLL puede caer en cualquier lugar (26)
+```
+
+#### Salida esperada
+```
+== Nova inyecta al espectro en la aldea (CreateRemoteThread + LoadLibraryA) ==
+Lanzo aldea.exe
+  aldea> Aldea: turno 1, todo en orden
+Nova pide memoria en la aldea (VirtualAllocEx) y escribe la ruta de espectro.dll
+  (WriteProcessMemory)
+Nova crea un hilo en la aldea (CreateRemoteThread) que ejecuta LoadLibraryA(ruta)
+  el hilo termino: LoadLibraryA devolvio una manija, la DLL quedo cargada
+  aldea> [espectro] entre en la aldea y cambie su puts
+Nova aprieta Enter
+  aldea> [espectro] Aldea: turno 2, todo en orden
+Nova aprieta Enter
+  aldea> [espectro] Aldea: turno 3, todo en orden
+  aldea> [espectro] Aldea: no hay mas turnos, me voy a dormir
+La aldea termino con el codigo 0
+```
+
+#### Solución
+```asm
+; 33 - Inyeccion (Windows): Nova lanza la aldea y le hace cargar espectro.dll creando un hilo
+; ADENTRO de ella (CreateRemoteThread) que ejecuta LoadLibraryA. La DLL intercepta su puts.
+; Ensamblar:  fasm2 main.asm main.exe     Ejecutar:  main.exe
+;             (con aldea.exe y espectro.dll armados en la misma carpeta)
+; usa: aldea.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE            = 0FFFFFFFFh
+HANDLE_FLAG_INHERIT = 1
+MEM_COMMIT_RESERVE  = 1000h + 2000h     ; MEM_COMMIT + MEM_RESERVE: reservar Y darle memoria de verdad
+MEM_RELEASE         = 8000h
+PAGE_READWRITE      = 4
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        invoke  fflush, 0
+
+        ; [1] lanzar la aldea con dos tuberias: su teclado y su pantalla (31)
+        invoke  CreatePipe, aldea_lee, nova_escribe, seguridad, 0
+        invoke  CreatePipe, nova_lee, aldea_escribe, seguridad, 0
+        invoke  SetHandleInformation, [nova_escribe], HANDLE_FLAG_INHERIT, 0   ; las puntas de Nova
+        invoke  SetHandleInformation, [nova_lee], HANDLE_FLAG_INHERIT, 0       ; no se heredan
+        mov     [arranque.cb], sizeof.STARTUPINFO
+        mov     [arranque.dwFlags], STARTF_USESTDHANDLES
+        mov     rax, [aldea_lee]
+        mov     [arranque.hStdInput], rax
+        mov     rax, [aldea_escribe]
+        mov     [arranque.hStdOutput], rax
+        mov     [arranque.hStdError], rax
+        invoke  CreateProcessA, 0, t_aldea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        test    eax, eax
+        jz      .error
+        invoke  CloseHandle, [aldea_lee]        ; esas puntas son de la aldea
+        invoke  CloseHandle, [aldea_escribe]
+
+        fastcall escuchar               ; "Aldea: turno 1, todo en orden"
+
+        ; [2] la inyeccion
+        fastcall inyectar
+        test    eax, eax
+        jnz     .error
+        fastcall escuchar               ; lo que dice el espectro al entrar
+
+        ; [3] la aldea sigue sola: dos Enter, y despues se le cierra el teclado
+        fastcall apretar_enter
+        fastcall escuchar
+        fastcall apretar_enter
+        fastcall escuchar
+        invoke  CloseHandle, [nova_escribe]
+        fastcall escuchar
+
+        invoke  WaitForSingleObject, [proceso.hProcess], INFINITE
+        invoke  GetExitCodeProcess, [proceso.hProcess], codigo
+        invoke  printf, f_termino, [codigo]
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+        invoke  exit, 0
+.error:
+        invoke  GetLastError
+        invoke  printf, f_error, rax
+        invoke  exit, 1
+        endf
+
+; escuchar: lee un renglon de la aldea (de a un byte, hasta el fin de linea) y lo muestra
+proc escuchar uses rbx
+        xor     ebx, ebx
+.letra: lea     rdx, [renglon + rbx]
+        invoke  ReadFile, [nova_lee], rdx, 1, leidos, 0
+        test    eax, eax
+        jz      .fin
+        cmp     [leidos], 0
+        je      .fin
+        mov     al, [renglon + rbx]
+        cmp     al, 13                  ; el 13 del fin de linea de Windows: no se guarda
+        je      .letra
+        inc     ebx
+        cmp     al, 10
+        je      .fin
+        cmp     ebx, 254
+        jb      .letra
+.fin:   test    ebx, ebx
+        jz      .nada
+        mov     byte [renglon + rbx], 0
+        invoke  printf, f_aldea, renglon
+.nada:  ret
+endp
+
+; apretar_enter: un Enter en el teclado de la aldea
+proc apretar_enter
+        invoke  printf, t_enter
+        invoke  WriteFile, [nova_escribe], t_salto, 1, leidos, 0
+        ret
+endp
+
+; inyectar: devuelve EAX = 0 si salio bien
+proc inyectar uses rbx rsi
+        ; [a] la ruta COMPLETA de la DLL: la aldea la va a buscar desde su propia carpeta
+        invoke  GetFullPathNameA, t_dll, 260, ruta, 0
+        mov     esi, eax
+        inc     esi                     ; RSI = el largo, con el 0 del final
+
+        ; [b] pedir memoria ADENTRO de la aldea y escribir ahi la ruta
+        invoke  VirtualAllocEx, [proceso.hProcess], 0, 4096, MEM_COMMIT_RESERVE, PAGE_READWRITE
+        test    rax, rax
+        jz      .fallo
+        mov     rbx, rax                ; RBX = la direccion, en la memoria de la ALDEA
+        invoke  WriteProcessMemory, [proceso.hProcess], rbx, ruta, rsi, 0
+        test    eax, eax
+        jz      .fallo
+        invoke  printf, t_escribi
+
+        ; [c] la direccion de LoadLibraryA: KERNEL32.DLL esta en el MISMO lugar en todos los procesos
+        ;     (se elige una vez por arranque de Windows), asi que la nuestra sirve para la aldea
+        invoke  GetModuleHandleA, t_kernel32
+        invoke  GetProcAddress, rax, t_loadlibrary
+        mov     rsi, rax
+
+        ; [d] un hilo NUEVO adentro de la aldea, que empieza en LoadLibraryA(ruta)
+        invoke  CreateRemoteThread, [proceso.hProcess], 0, 0, rsi, rbx, 0, 0
+        test    rax, rax
+        jz      .fallo
+        mov     rsi, rax                ; RSI = el hilo
+        invoke  printf, t_hilo
+        invoke  WaitForSingleObject, rsi, INFINITE
+        invoke  GetExitCodeThread, rsi, codigo          ; lo que devolvio LoadLibraryA (32 bits)
+        invoke  CloseHandle, rsi
+        invoke  VirtualFreeEx, [proceso.hProcess], rbx, 0, MEM_RELEASE  ; la ruta ya no hace falta
+        cmp     [codigo], 0
+        je      .no_cargo
+        invoke  printf, t_cargada
+        xor     eax, eax
+        ret
+.no_cargo:
+        invoke  printf, t_no_cargada
+.fallo: mov     eax, 1
+        ret
+endp
+
+section '.data' data readable writeable
+t_titulo    db '== Nova inyecta al espectro en la aldea (CreateRemoteThread + LoadLibraryA) ==', 10, 'Lanzo aldea.exe', 10, 0
+t_aldea     db 'aldea.exe', 0
+t_dll       db 'espectro.dll', 0
+t_kernel32  db 'KERNEL32.DLL', 0
+t_loadlibrary db 'LoadLibraryA', 0
+f_aldea     db '  aldea> %s', 0
+t_enter     db 'Nova aprieta Enter', 10, 0
+t_salto     db 10
+t_escribi   db 'Nova pide memoria en la aldea (VirtualAllocEx) y escribe la ruta de espectro.dll', 10, \
+               '  (WriteProcessMemory)', 10, 0
+t_hilo      db 'Nova crea un hilo en la aldea (CreateRemoteThread) que ejecuta LoadLibraryA(ruta)', 10, 0
+t_cargada   db '  el hilo termino: LoadLibraryA devolvio una manija, la DLL quedo cargada', 10, 0
+t_no_cargada db '  LoadLibraryA devolvio 0: no pudo cargar la DLL', 10, 0
+f_termino   db 'La aldea termino con el codigo %d', 10, 0
+f_error     db 'Algo fallo: error %d', 10, 0
+seguridad   dd 24, 0
+            dq 0
+            dd TRUE, 0                  ; SECURITY_ATTRIBUTES con bInheritHandle = TRUE (31)
+aldea_lee   dq 0
+nova_escribe dq 0
+nova_lee    dq 0
+aldea_escribe dq 0
+leidos      dd 0
+codigo      dd 0
+arranque    STARTUPINFO
+proceso     PROCESS_INFORMATION
+ruta        rb 260
+renglon     rb 256
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, CreateProcessA, 'CreateProcessA', CreatePipe, 'CreatePipe', \
+                  SetHandleInformation, 'SetHandleInformation', ReadFile, 'ReadFile', \
+                  WriteFile, 'WriteFile', CloseHandle, 'CloseHandle', \
+                  WaitForSingleObject, 'WaitForSingleObject', GetExitCodeProcess, 'GetExitCodeProcess', \
+                  GetExitCodeThread, 'GetExitCodeThread', GetLastError, 'GetLastError', \
+                  GetFullPathNameA, 'GetFullPathNameA', VirtualAllocEx, 'VirtualAllocEx', \
+                  VirtualFreeEx, 'VirtualFreeEx', WriteProcessMemory, 'WriteProcessMemory', \
+                  CreateRemoteThread, 'CreateRemoteThread', GetModuleHandleA, 'GetModuleHandleA', \
+                  GetProcAddress, 'GetProcAddress'
+import  msvcrt,   printf, 'printf', fflush, 'fflush', exit, 'exit'
+```
+
+#### Al superarla
+—Un hilo mío, corriendo en su casa —dice Nova—. Arrancó en `LoadLibraryA`, cargó la DLL, y la DLL hizo lo suyo en SU `puts`. La aldea ni se enteró: sigue esperando el Enter.
+
+#### Imagen
+- Supernova, desde afuera de una casa-proceso, mete un hilo de luz por una ventana; adentro, un segundo farol se enciende sin que el primero (el hilo principal) se apague.
+
+### Micro-misión R03-N14-P2 · Linux: congelar y teledirigir
+
+```meta
+lugar: La aldea (orilla de Linux)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: ptrace | congelar otro proceso, leerle y cambiarle los registros, y hacerlo llamar a dlopen
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+En Linux no hay «crear un hilo en otro proceso». —Lo que hay es `ptrace` —dice Sinapsis—, lo que usa `gdb`: congelar un proceso, leerle y cambiarle la memoria y los registros, y dejarlo seguir. —Entonces lo congelo —dice Nova— y lo obligo a llamar a `dlopen` él mismo.
+
+#### Gheco sugiere
+La inyección en Linux es una coreografía de `ptrace`, siempre con el PID de la aldea:
+
+1. **`PTRACE_ATTACH`** + `waitpid`: la aldea se detiene (señal 19, `SIGSTOP`). Estaba **adentro de `read`** esperando el Enter.
+2. **`PTRACE_GETREGS`**: copiar sus 27 registros (`struct user_regs_struct`), para devolvérselos **exactos** al final.
+3. **¿Dónde está `dlopen` en la aldea?** Cada proceso carga la libc en **otro lugar** (ASLR: la dirección se sortea, justamente para complicarle la vida a los intrusos). Pero **adentro** de la libc, `dlopen` está siempre a la misma distancia del comienzo:
+```
+  mi  dlopen  = dlsym(0, "dlopen")
+  mi  libc    = el 1.er renglón con "/libc.so" de /proc/self/maps
+  su  libc    = el 1.er renglón con "/libc.so" de /proc/PID/maps
+  su  dlopen  = su libc + (mi dlopen - mi libc)
+```
+4. **`PTRACE_POKEDATA`** escribe la ruta en su pila, y **`PTRACE_SETREGS`** le cambia los registros: `RIP = su dlopen`, `RDI = la ruta`, y la dirección de vuelta puesta en **0**.
+5. **`PTRACE_CONT`**: la aldea corre `dlopen` (y el constructor de la biblioteca) y, al volver, salta a 0 → se detiene con `SIGSEGV`. Ahí Nova le devuelve sus registros (`PTRACE_SETREGS`) y la suelta (`PTRACE_DETACH`). La aldea sigue, **cambiada**.
+
+`/proc/PID/maps` es un archivo de texto que el núcleo arma con el mapa de memoria del proceso: un renglón por zona, que empieza con la dirección (`strtoul(renglón, …, 16)` saca el número).
+
+Palabras nuevas: `ptrace(qué, pid, dir, dato)` es la llamada con la que un proceso controla a otro (engancharse, leer/escribir su memoria y sus registros, soltarlo). `dlsym(0, "nombre")` busca una función por su nombre en lo que ya está cargado. `strtoul(texto, …, 16)` lee un número en hexadecimal del principio de un texto.
+
+#### Desafío
+`base_libc` busca en `/proc/PID/maps` el renglón de la libc para saber **dónde se cargó en la aldea**. El código inicial busca un nombre que no existe, así que no la encuentra y la inyección falla.
+
+#### Pasos
+1. Ejecutá: «Algo falló» — `base_libc` no encuentra la libc en el mapa (busca `/libc.XX`).
+2. Buscá en la sección `.data`: `t_libc_so   db '/libc.XX', 0`.
+3. Cambialo por `t_libc_so   db '/libc.so', 0`: así reconoce el renglón de la libc (`.../libc.so.6`).
+4. Ejecutá: ahora ubica su `dlopen`, la teledirige y el espectro entra.
+
+#### Archivo
+main.asm
+
+#### Código inicial
+```asm
+; 33 - Inyeccion (Linux): Nova lanza la aldea, la congela con ptrace y le hace llamar a dlopen
+; para que cargue libinyectado.so, que intercepta su puts. Despues la suelta y la aldea sigue... cambiada.
+; Ensamblar:  fasm2 main.asm main.o       Enlazar:  gcc -no-pie main.o -o main
+; Ejecutar:   ./main          (con ./aldea y ./libinyectado.so armados en la misma carpeta)
+; enlazar: gcc -no-pie
+; usa: aldea
+format ELF64
+
+public main
+extrn printf
+extrn sprintf
+extrn fflush
+extrn fork
+extrn execv
+extrn _exit
+extrn pipe
+extrn dup2
+extrn close
+extrn write
+extrn fdopen
+extrn fopen
+extrn fgets
+extrn fclose
+extrn strstr
+extrn strtoul
+extrn waitpid
+extrn ptrace
+extrn dlsym
+
+PTRACE_POKEDATA = 5                     ; escribir 8 bytes en la memoria del otro
+PTRACE_CONT     = 7                     ; que siga
+PTRACE_GETREGS  = 12                    ; leer todos sus registros
+PTRACE_SETREGS  = 13                    ; cambiarlos
+PTRACE_ATTACH   = 16                    ; engancharse (lo congela con SIGSTOP)
+PTRACE_DETACH   = 17                    ; soltarlo
+RTLD_DEFAULT    = 0
+RTLD_NOW        = 2
+SIGSEGV         = 11
+
+; struct user_regs_struct (sys/user.h): 27 registros de 8 bytes, en este orden
+REG_RAX      = 80
+REG_RSI      = 104
+REG_RDI      = 112
+REG_ORIG_RAX = 120                      ; el numero de llamada al sistema en la que estaba (o -1)
+REG_RIP      = 128
+REG_RSP      = 152
+TAM_REGS     = 27 * 8
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = el PID de la aldea
+        push    r12
+        push    r13                     ; 3 push + la vuelta = 32: alineada
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+
+        ; [1] lanzar la aldea con dos tuberias: una para su teclado y otra para su pantalla (31)
+        lea     rdi, [a_aldea]
+        call    pipe
+        lea     rdi, [de_aldea]
+        call    pipe
+        xor     edi, edi
+        call    fflush
+        call    fork
+        test    eax, eax
+        js      .error
+        jz      .hijo
+        mov     ebx, eax
+        mov     edi, [a_aldea]          ; el padre no lee de la entrada de la aldea...
+        call    close
+        mov     edi, [de_aldea + 4]     ; ...ni escribe en su salida
+        call    close
+        mov     edi, [de_aldea]         ; FILE * para leer de a renglones con fgets
+        lea     rsi, [t_modo_r]
+        call    fdopen
+        mov     [entrada], rax
+
+        call    escuchar                ; "Aldea: turno 1, todo en orden"
+
+        ; [2] la inyeccion
+        call    inyectar
+        test    eax, eax
+        jnz     .error
+        call    escuchar                ; lo que dice el espectro al entrar
+
+        ; [3] la aldea sigue sola: dos Enter, y despues se le cierra el teclado
+        call    apretar_enter
+        call    escuchar
+        call    apretar_enter
+        call    escuchar
+        mov     edi, [a_aldea + 4]
+        call    close
+        call    escuchar
+
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        lea     rdi, [f_termino]
+        movzx   esi, byte [estado + 1]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax
+        jmp     .salir
+.error:
+        lea     rdi, [t_error]
+        xor     eax, eax
+        call    printf
+        mov     eax, 1
+.salir: pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.hijo:                                  ; ---- la aldea: teclado y pantalla = las tuberias ----
+        mov     edi, [a_aldea]
+        xor     esi, esi
+        call    dup2
+        mov     edi, [de_aldea + 4]
+        mov     esi, 1
+        call    dup2
+        mov     edi, [a_aldea]
+        call    close
+        mov     edi, [a_aldea + 4]
+        call    close
+        mov     edi, [de_aldea]
+        call    close
+        mov     edi, [de_aldea + 4]
+        call    close
+        lea     rdi, [t_aldea]
+        lea     rsi, [argumentos]
+        call    execv
+        mov     edi, 127
+        call    _exit
+
+; escuchar: lee un renglon de la aldea y lo muestra
+escuchar:
+        sub     rsp, 8
+        lea     rdi, [renglon]
+        mov     esi, 256
+        mov     rdx, [entrada]
+        call    fgets
+        test    rax, rax
+        jz      .nada
+        lea     rdi, [f_aldea]
+        lea     rsi, [renglon]
+        xor     eax, eax
+        call    printf
+.nada:  add     rsp, 8
+        ret
+
+; apretar_enter: "aprieta Enter" en el teclado de la aldea
+apretar_enter:
+        sub     rsp, 8
+        lea     rdi, [t_enter]
+        xor     eax, eax
+        call    printf
+        mov     edi, [a_aldea + 4]
+        lea     rsi, [t_salto]
+        mov     edx, 1
+        call    write
+        add     rsp, 8
+        ret
+
+; inyectar: RBX = PID de la aldea. Devuelve EAX = 0 si salio bien
+inyectar:
+        push    r12                     ; R12 = la direccion de dlopen en la aldea
+        push    r13                     ; R13 = donde queda la ruta en la pila de la aldea
+        push    r14                     ; la vuelta + 3 push = 32: alineada
+        ; [a] engancharse: la aldea se congela (estaba esperando un Enter, adentro de read)
+        mov     edi, PTRACE_ATTACH
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        test    rax, rax
+        jnz     .fallo
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid                 ; esperar a que se detenga de verdad
+        lea     rdi, [f_congelada]
+        movzx   esi, byte [estado + 1]  ; detenido: la senal que lo detuvo (19 = SIGSTOP)
+        xor     eax, eax
+        call    printf
+
+        ; [b] guardar todos sus registros, para dejarla despues exactamente como estaba
+        mov     edi, PTRACE_GETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [guardados]
+        xor     eax, eax
+        call    ptrace
+        lea     rdi, [f_syscall]
+        mov     rsi, [guardados + REG_ORIG_RAX]
+        xor     eax, eax
+        call    printf
+
+        ; [c] donde esta dlopen EN LA ALDEA: la libc de cada proceso se carga en otro lugar (ASLR),
+        ;     pero adentro de la libc, dlopen esta siempre a la misma distancia del comienzo
+        xor     edi, edi
+        lea     rsi, [t_dlopen]
+        call    dlsym                   ; mi dlopen
+        mov     r12, rax
+        lea     rdi, [ruta_maps]
+        lea     rsi, [t_maps_mio]
+        xor     eax, eax
+        call    sprintf
+        call    base_libc               ; el comienzo de MI libc
+        sub     r12, rax                ; la distancia
+        mov     r13, rax
+        lea     rdi, [ruta_maps]
+        lea     rsi, [f_maps]
+        mov     edx, ebx
+        xor     eax, eax
+        call    sprintf
+        call    base_libc               ; el comienzo de SU libc
+        test    rax, rax
+        jz      .fallo
+        lea     rdi, [t_misma]
+        cmp     rax, r13
+        je      .decir
+        lea     rdi, [t_distinta]
+.decir: add     r12, rax                ; R12 = su dlopen
+        xor     eax, eax
+        call    printf
+
+        ; [d] escribir la ruta de la biblioteca en SU pila, bien lejos de lo que esta usando
+        mov     r13, [guardados + REG_RSP]
+        sub     r13, 1024
+        and     r13, -16
+        xor     r14d, r14d
+.palabra:
+        mov     edi, PTRACE_POKEDATA    ; de a 8 bytes
+        mov     esi, ebx
+        lea     rdx, [r13 + r14]
+        mov     rcx, qword [t_biblioteca + r14]
+        xor     eax, eax
+        call    ptrace
+        add     r14, 8
+        cmp     r14, LARGO_BIBLIOTECA
+        jb      .palabra
+        lea     rdi, [f_escribi]
+        lea     rsi, [t_biblioteca]
+        xor     eax, eax
+        call    printf
+
+        ; [e] registros nuevos: "llama a dlopen(ruta, RTLD_NOW)", con la vuelta a la direccion 0
+        lea     rsi, [guardados]
+        lea     rdi, [nuevos]
+        mov     ecx, TAM_REGS
+        rep     movsb
+        lea     rax, [r13 - 32 - 8]     ; la pila: alineada a 16 menos los 8 de la vuelta
+        mov     [nuevos + REG_RSP], rax
+        mov     edi, PTRACE_POKEDATA
+        mov     esi, ebx
+        mov     rdx, rax
+        xor     ecx, ecx                ; la direccion de vuelta: 0
+        xor     eax, eax
+        call    ptrace
+        mov     [nuevos + REG_RIP], r12
+        mov     [nuevos + REG_RDI], r13
+        mov     qword [nuevos + REG_RSI], RTLD_NOW
+        mov     qword [nuevos + REG_RAX], 0
+        mov     qword [nuevos + REG_ORIG_RAX], -1   ; "no estaba en una llamada al sistema" (ver abajo)
+        mov     edi, PTRACE_SETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [nuevos]
+        xor     eax, eax
+        call    ptrace
+
+        ; [f] que siga: corre dlopen (y el constructor de la biblioteca) y al volver salta a 0
+        mov     edi, PTRACE_CONT
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        cmp     byte [estado + 1], SIGSEGV      ; se detuvo por el salto a 0: dlopen termino
+        jne     .fallo
+        mov     edi, PTRACE_GETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [nuevos]
+        xor     eax, eax
+        call    ptrace
+        lea     rdi, [t_cargada]
+        cmp     qword [nuevos + REG_RAX], 0     ; lo que devolvio dlopen: la manija (o 0)
+        jne     .resultado
+        lea     rdi, [t_no_cargada]
+.resultado:
+        xor     eax, eax
+        call    printf
+
+        ; [g] devolverle sus registros y soltarla (el SIGSEGV no se le entrega: dato 0)
+        mov     edi, PTRACE_SETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [guardados]
+        xor     eax, eax
+        call    ptrace
+        mov     edi, PTRACE_DETACH
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        lea     rdi, [t_suelto]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax
+        jmp     .volver
+.fallo:
+        mov     eax, 1
+.volver:
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+; base_libc: busca en el mapa de memoria (ruta_maps) el primer renglon de la libc y devuelve
+; en RAX donde empieza (el numero en hexadecimal del principio del renglon), o 0
+base_libc:
+        push    rbx                     ; RBX = el archivo
+        push    r12                     ; R12 = el resultado
+        sub     rsp, 8                  ; la vuelta + 2 push + 8 = 32: alineada
+        xor     r12d, r12d
+        lea     rdi, [ruta_maps]
+        lea     rsi, [t_modo_r]
+        call    fopen
+        test    rax, rax
+        jz      .fin
+        mov     rbx, rax
+.renglon:
+        lea     rdi, [renglon]
+        mov     esi, 256
+        mov     rdx, rbx
+        call    fgets
+        test    rax, rax
+        jz      .cerrar
+        lea     rdi, [renglon]
+        lea     rsi, [t_libc_so]        ; ".../libc.so.6" (o ".../libc-2.31.so" en Linux viejos)
+        call    strstr
+        test    rax, rax
+        jnz     .esta
+        lea     rdi, [renglon]
+        lea     rsi, [t_libc_guion]
+        call    strstr
+        test    rax, rax
+        jz      .renglon
+.esta:  lea     rdi, [renglon]          ; "7f12a3c00000-7f12a3c28000 r--p ..."
+        xor     esi, esi
+        mov     edx, 16
+        call    strtoul
+        mov     r12, rax
+.cerrar:
+        mov     rdi, rbx
+        call    fclose
+.fin:   mov     rax, r12
+        add     rsp, 8
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db '== Nova inyecta al espectro en la aldea (ptrace + dlopen) ==', 10, 'Lanzo ./aldea', 10, 0
+t_aldea     db './aldea', 0
+argumentos  dq t_aldea, 0
+t_modo_r    db 'r', 0
+f_aldea     db '  aldea> %s', 0
+t_enter     db 'Nova aprieta Enter', 10, 0
+t_salto     db 10
+f_congelada db 'Nova se engancha (PTRACE_ATTACH): la aldea queda congelada por la senal %d', 10, 0
+f_syscall   db '  estaba adentro de la llamada al sistema %ld (0 = read: esperando el Enter)', 10, 0
+t_dlopen    db 'dlopen', 0
+t_maps_mio  db '/proc/self/maps', 0
+f_maps      db '/proc/%d/maps', 0
+t_libc_so   db '/libc.XX', 0
+t_libc_guion db '/libc-', 0
+t_misma     db '  su libc esta en el MISMO lugar que la mia (sin ASLR?)', 10, 0
+t_distinta  db '  su libc esta en otro lugar que la mia (ASLR): su dlopen = su libc + la misma distancia', 10, 0
+f_escribi   db '  escribo "%s" en su pila (PTRACE_POKEDATA)', 10, 'Nova le cambia los registros: RIP = dlopen, RDI = la ruta, vuelta a 0', 10, 0
+t_cargada   db '  la aldea se detuvo al volver a 0 (SIGSEGV): dlopen devolvio una manija, biblioteca cargada', 10, 0
+t_no_cargada db '  dlopen devolvio 0: no pudo cargar la biblioteca', 10, 0
+t_suelto    db 'Nova le devuelve sus registros y la suelta (PTRACE_DETACH)', 10, 0
+f_termino   db 'La aldea termino con el codigo %d', 10, 0
+t_error     db 'Algo fallo (ptrace no permitido? ver el bestiario)', 10, 0
+align 8
+t_biblioteca db './libinyectado.so', 0
+LARGO_BIBLIOTECA = ($ - t_biblioteca + 7) and not 7
+            rb LARGO_BIBLIOTECA - ($ - t_biblioteca)   ; relleno hasta un multiplo de 8
+a_aldea     dd 0, 0
+de_aldea    dd 0, 0
+estado      dd 0
+entrada     dq 0
+align 8
+guardados   rq 27                       ; rq (y no rb): cada registro es un qword
+nuevos      rq 27
+ruta_maps   rb 64
+renglon     rb 256
+
+section '.note.GNU-stack'
+```
+
+#### Archivos
+aldea.asm
+```asm
+; 33 - La aldea (Linux): la VICTIMA, un programa comun y corriente. Anuncia cada turno con puts
+; y espera un Enter. No sabe nada de espectros. (Lo lanza y lo maneja main.asm, el inyector.)
+; Ensamblar:  fasm2 aldea.asm aldea.o    Enlazar:  gcc -no-pie aldea.o -o aldea    Ejecutar:  ./aldea
+; enlazar: gcc -no-pie
+; programa: aldea
+format ELF64
+
+public main
+extrn puts
+extrn fflush
+extrn fgets
+extrn stdin                             ; FILE *stdin: una VARIABLE de la libc, no una funcion
+
+TURNOS = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = el turno
+        mov     ebx, 1
+.turno:
+        lea     rsi, [linea]            ; "Aldea: turno N, todo en orden"
+        mov     edx, ebx
+        call    armar_turno
+        lea     rdi, [linea]
+        call    puts                    ; [1] el anuncio: lo que el espectro va a interceptar
+        xor     edi, edi
+        call    fflush                  ; [2] la salida es una tuberia: mandarla YA (31)
+        lea     rdi, [linea]            ; [3] esperar un Enter (si no hay mas entrada, terminar)
+        mov     esi, 64
+        mov     rdx, [stdin]
+        call    fgets
+        test    rax, rax
+        jz      .fin
+        inc     ebx
+        cmp     ebx, TURNOS
+        jbe     .turno
+.fin:   lea     rdi, [t_dormir]
+        call    puts
+        xor     eax, eax
+        pop     rbx
+        ret
+
+; armar_turno: escribe "Aldea: turno N, todo en orden" en el bufer (RSI), con N = EDX (1 a 9)
+armar_turno:
+        mov     rdi, rsi
+        lea     rsi, [t_turno]
+.copiar:
+        lodsb
+        cmp     al, '#'
+        jne     .poner
+        lea     eax, [edx + '0']
+.poner: stosb
+        test    al, al
+        jnz     .copiar
+        ret
+
+section '.data' writeable
+t_turno     db 'Aldea: turno #, todo en orden', 0
+t_dormir    db 'Aldea: no hay mas turnos, me voy a dormir', 0
+linea       rb 64
+
+section '.note.GNU-stack'
+```
+
+inyectado.asm
+```asm
+; 33 - El espectro inyectado (Linux): la biblioteca que main.asm le hace cargar a la aldea con ptrace.
+; Al cargarse se ejecuta sola (un "constructor": -Wl,-init,iniciar), busca el casillero de puts en la
+; GOT del programa que la cargo y pone ahi su propia funcion (la tecnica del 32, pero desde ADENTRO de otro).
+; Ensamblar:  fasm2 inyectado.asm inyectado.o
+; Armar:      gcc -shared -Wl,-init,iniciar inyectado.o -o libinyectado.so
+; biblioteca: libinyectado.so
+; enlazar: gcc -shared -Wl,-init,iniciar
+format ELF64
+
+public iniciar                          ; el enlazador la anota como la funcion de arranque (DT_INIT)
+extrn dlopen
+extrn dlsym
+extrn printf
+extrn fflush
+extrn mprotect
+extrn strcmp
+
+RTLD_NOW    = 2
+RTLD_DEFAULT = 0
+DT_NULL     = 0
+DT_PLTRELSZ = 2
+DT_STRTAB   = 5
+DT_SYMTAB   = 6
+DT_JMPREL   = 23
+PROT_READ   = 1
+PROT_WRITE  = 2
+
+section '.text' executable
+
+; iniciar: el constructor. El cargador (ld.so) lo llama al terminar de cargar la biblioteca,
+; antes de que dlopen vuelva. Igual que DllMain en Windows.
+iniciar:
+        push    rbx
+        push    r12
+        push    r13                     ; la vuelta + 3 push = 32: alineada
+        xor     edi, edi                ; [1] dlopen(NULL): "el programa principal". Devuelve su
+        mov     esi, RTLD_NOW           ;     link_map, la ficha que el cargador lleva de cada modulo:
+        call    PLT.dlopen              ;     +0 l_addr, +8 l_name, +16 l_ld (su seccion dinamica)
+        test    rax, rax
+        jz      .volver
+        mov     rdi, [rax + 16]
+        lea     rsi, [t_puts]
+        mov     rdx, [rax]
+        call    buscar_casillero        ; [2] el casillero de puts en la GOT de la ALDEA
+        test    rax, rax
+        jz      .volver
+        mov     rbx, rax
+        mov     rdi, rbx
+        and     rdi, -4096
+        mov     esi, 4096
+        mov     edx, PROT_READ + PROT_WRITE
+        call    PLT.mprotect
+        xor     edi, edi                ; [3] el original, pedido por nombre (el casillero puede no
+        lea     rsi, [t_puts]           ;     tenerlo todavia: el gancho que se borra solo, 32)
+        call    PLT.dlsym
+        mov     [original], rax
+        lea     rax, [espectro_puts]
+        mov     [rbx], rax
+        lea     rdi, [t_entre]          ; [4] avisar (en la salida de la aldea: lo ve el inyector)
+        xor     eax, eax
+        call    PLT.printf
+        xor     edi, edi
+        call    PLT.fflush
+.volver:
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; espectro_puts: el puts falso (como en el 32)
+espectro_puts:
+        push    rbx
+        mov     rbx, rdi
+        lea     rdi, [t_marca]
+        xor     eax, eax
+        call    PLT.printf
+        mov     rdi, rbx
+        call    qword [original]
+        pop     rbx
+        ret
+
+; buscar_casillero: RDI = la seccion dinamica de un programa, RSI = nombre de una funcion importada,
+; RDX = l_addr (cuanto se corrio el programa al cargarse: 0 con gcc -no-pie). Devuelve en RAX la
+; direccion de su casillero en la GOT, o 0. Es el del 32, con la seccion dinamica como dato:
+;   _DYNAMIC: pares (etiqueta, valor) -> donde estan JMPREL, SYMTAB y STRTAB
+;   JMPREL: reubicaciones de 24 bytes: r_offset (el casillero), r_info (simbolo << 32 | tipo), r_addend
+;   SYMTAB: simbolos de 24 bytes; los primeros 4 = donde empieza su nombre en STRTAB
+buscar_casillero:
+        push    rbx                     ; RBX = el final de JMPREL
+        push    r12                     ; R12 = el nombre buscado
+        push    r13                     ; R13 = la reubicacion actual
+        push    r14                     ; R14 = SYMTAB
+        push    r15                     ; R15 = STRTAB
+        push    rbp                     ; RBP = l_addr
+        sub     rsp, 8                  ; la vuelta + 6 push + 8 = 64: alineada
+        mov     r12, rsi
+        mov     rbp, rdx
+        mov     rsi, rdi
+        xor     ebx, ebx
+        xor     r13d, r13d
+.etiqueta:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, DT_NULL
+        je      .recorrer
+        cmp     rax, DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .etiqueta
+.recorrer:
+        add     rbx, r13                ; el final = el comienzo + el tamano
+.reubicacion:
+        cmp     r13, rbx
+        jae     .no_hay
+        mov     eax, [r13 + 12]         ; los 32 bits de arriba de r_info: el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name: donde empieza el nombre
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    PLT.strcmp
+        test    eax, eax
+        jz      .encontrado
+        add     r13, 24
+        jmp     .reubicacion
+.encontrado:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero...
+        add     rax, rbp                ; ...corrida lo que se corrio el programa
+        jmp     .volver
+.no_hay:
+        xor     eax, eax
+.volver:
+        add     rsp, 8
+        pop     rbp
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_puts      db 'puts', 0
+t_marca     db '[espectro] ', 0
+t_entre     db '[espectro] entre en la aldea y cambie su puts', 10, 0
+original    dq 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+== Nova inyecta al espectro en la aldea (ptrace + dlopen) ==
+Lanzo ./aldea
+  aldea> Aldea: turno 1, todo en orden
+Nova se engancha (PTRACE_ATTACH): la aldea queda congelada por la senal 19
+  estaba adentro de la llamada al sistema 0 (0 = read: esperando el Enter)
+  su libc esta en otro lugar que la mia (ASLR): su dlopen = su libc + la misma distancia
+  escribo "./libinyectado.so" en su pila (PTRACE_POKEDATA)
+Nova le cambia los registros: RIP = dlopen, RDI = la ruta, vuelta a 0
+  la aldea se detuvo al volver a 0 (SIGSEGV): dlopen devolvio una manija, biblioteca cargada
+Nova le devuelve sus registros y la suelta (PTRACE_DETACH)
+  aldea> [espectro] entre en la aldea y cambie su puts
+Nova aprieta Enter
+  aldea> [espectro] Aldea: turno 2, todo en orden
+Nova aprieta Enter
+  aldea> [espectro] Aldea: turno 3, todo en orden
+  aldea> [espectro] Aldea: no hay mas turnos, me voy a dormir
+La aldea termino con el codigo 0
+```
+
+#### Solución
+```asm
+; 33 - Inyeccion (Linux): Nova lanza la aldea, la congela con ptrace y le hace llamar a dlopen
+; para que cargue libinyectado.so, que intercepta su puts. Despues la suelta y la aldea sigue... cambiada.
+; Ensamblar:  fasm2 main.asm main.o       Enlazar:  gcc -no-pie main.o -o main
+; Ejecutar:   ./main          (con ./aldea y ./libinyectado.so armados en la misma carpeta)
+; enlazar: gcc -no-pie
+; usa: aldea
+format ELF64
+
+public main
+extrn printf
+extrn sprintf
+extrn fflush
+extrn fork
+extrn execv
+extrn _exit
+extrn pipe
+extrn dup2
+extrn close
+extrn write
+extrn fdopen
+extrn fopen
+extrn fgets
+extrn fclose
+extrn strstr
+extrn strtoul
+extrn waitpid
+extrn ptrace
+extrn dlsym
+
+PTRACE_POKEDATA = 5                     ; escribir 8 bytes en la memoria del otro
+PTRACE_CONT     = 7                     ; que siga
+PTRACE_GETREGS  = 12                    ; leer todos sus registros
+PTRACE_SETREGS  = 13                    ; cambiarlos
+PTRACE_ATTACH   = 16                    ; engancharse (lo congela con SIGSTOP)
+PTRACE_DETACH   = 17                    ; soltarlo
+RTLD_DEFAULT    = 0
+RTLD_NOW        = 2
+SIGSEGV         = 11
+
+; struct user_regs_struct (sys/user.h): 27 registros de 8 bytes, en este orden
+REG_RAX      = 80
+REG_RSI      = 104
+REG_RDI      = 112
+REG_ORIG_RAX = 120                      ; el numero de llamada al sistema en la que estaba (o -1)
+REG_RIP      = 128
+REG_RSP      = 152
+TAM_REGS     = 27 * 8
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = el PID de la aldea
+        push    r12
+        push    r13                     ; 3 push + la vuelta = 32: alineada
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+
+        ; [1] lanzar la aldea con dos tuberias: una para su teclado y otra para su pantalla (31)
+        lea     rdi, [a_aldea]
+        call    pipe
+        lea     rdi, [de_aldea]
+        call    pipe
+        xor     edi, edi
+        call    fflush
+        call    fork
+        test    eax, eax
+        js      .error
+        jz      .hijo
+        mov     ebx, eax
+        mov     edi, [a_aldea]          ; el padre no lee de la entrada de la aldea...
+        call    close
+        mov     edi, [de_aldea + 4]     ; ...ni escribe en su salida
+        call    close
+        mov     edi, [de_aldea]         ; FILE * para leer de a renglones con fgets
+        lea     rsi, [t_modo_r]
+        call    fdopen
+        mov     [entrada], rax
+
+        call    escuchar                ; "Aldea: turno 1, todo en orden"
+
+        ; [2] la inyeccion
+        call    inyectar
+        test    eax, eax
+        jnz     .error
+        call    escuchar                ; lo que dice el espectro al entrar
+
+        ; [3] la aldea sigue sola: dos Enter, y despues se le cierra el teclado
+        call    apretar_enter
+        call    escuchar
+        call    apretar_enter
+        call    escuchar
+        mov     edi, [a_aldea + 4]
+        call    close
+        call    escuchar
+
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        lea     rdi, [f_termino]
+        movzx   esi, byte [estado + 1]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax
+        jmp     .salir
+.error:
+        lea     rdi, [t_error]
+        xor     eax, eax
+        call    printf
+        mov     eax, 1
+.salir: pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.hijo:                                  ; ---- la aldea: teclado y pantalla = las tuberias ----
+        mov     edi, [a_aldea]
+        xor     esi, esi
+        call    dup2
+        mov     edi, [de_aldea + 4]
+        mov     esi, 1
+        call    dup2
+        mov     edi, [a_aldea]
+        call    close
+        mov     edi, [a_aldea + 4]
+        call    close
+        mov     edi, [de_aldea]
+        call    close
+        mov     edi, [de_aldea + 4]
+        call    close
+        lea     rdi, [t_aldea]
+        lea     rsi, [argumentos]
+        call    execv
+        mov     edi, 127
+        call    _exit
+
+; escuchar: lee un renglon de la aldea y lo muestra
+escuchar:
+        sub     rsp, 8
+        lea     rdi, [renglon]
+        mov     esi, 256
+        mov     rdx, [entrada]
+        call    fgets
+        test    rax, rax
+        jz      .nada
+        lea     rdi, [f_aldea]
+        lea     rsi, [renglon]
+        xor     eax, eax
+        call    printf
+.nada:  add     rsp, 8
+        ret
+
+; apretar_enter: "aprieta Enter" en el teclado de la aldea
+apretar_enter:
+        sub     rsp, 8
+        lea     rdi, [t_enter]
+        xor     eax, eax
+        call    printf
+        mov     edi, [a_aldea + 4]
+        lea     rsi, [t_salto]
+        mov     edx, 1
+        call    write
+        add     rsp, 8
+        ret
+
+; inyectar: RBX = PID de la aldea. Devuelve EAX = 0 si salio bien
+inyectar:
+        push    r12                     ; R12 = la direccion de dlopen en la aldea
+        push    r13                     ; R13 = donde queda la ruta en la pila de la aldea
+        push    r14                     ; la vuelta + 3 push = 32: alineada
+        ; [a] engancharse: la aldea se congela (estaba esperando un Enter, adentro de read)
+        mov     edi, PTRACE_ATTACH
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        test    rax, rax
+        jnz     .fallo
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid                 ; esperar a que se detenga de verdad
+        lea     rdi, [f_congelada]
+        movzx   esi, byte [estado + 1]  ; detenido: la senal que lo detuvo (19 = SIGSTOP)
+        xor     eax, eax
+        call    printf
+
+        ; [b] guardar todos sus registros, para dejarla despues exactamente como estaba
+        mov     edi, PTRACE_GETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [guardados]
+        xor     eax, eax
+        call    ptrace
+        lea     rdi, [f_syscall]
+        mov     rsi, [guardados + REG_ORIG_RAX]
+        xor     eax, eax
+        call    printf
+
+        ; [c] donde esta dlopen EN LA ALDEA: la libc de cada proceso se carga en otro lugar (ASLR),
+        ;     pero adentro de la libc, dlopen esta siempre a la misma distancia del comienzo
+        xor     edi, edi
+        lea     rsi, [t_dlopen]
+        call    dlsym                   ; mi dlopen
+        mov     r12, rax
+        lea     rdi, [ruta_maps]
+        lea     rsi, [t_maps_mio]
+        xor     eax, eax
+        call    sprintf
+        call    base_libc               ; el comienzo de MI libc
+        sub     r12, rax                ; la distancia
+        mov     r13, rax
+        lea     rdi, [ruta_maps]
+        lea     rsi, [f_maps]
+        mov     edx, ebx
+        xor     eax, eax
+        call    sprintf
+        call    base_libc               ; el comienzo de SU libc
+        test    rax, rax
+        jz      .fallo
+        lea     rdi, [t_misma]
+        cmp     rax, r13
+        je      .decir
+        lea     rdi, [t_distinta]
+.decir: add     r12, rax                ; R12 = su dlopen
+        xor     eax, eax
+        call    printf
+
+        ; [d] escribir la ruta de la biblioteca en SU pila, bien lejos de lo que esta usando
+        mov     r13, [guardados + REG_RSP]
+        sub     r13, 1024
+        and     r13, -16
+        xor     r14d, r14d
+.palabra:
+        mov     edi, PTRACE_POKEDATA    ; de a 8 bytes
+        mov     esi, ebx
+        lea     rdx, [r13 + r14]
+        mov     rcx, qword [t_biblioteca + r14]
+        xor     eax, eax
+        call    ptrace
+        add     r14, 8
+        cmp     r14, LARGO_BIBLIOTECA
+        jb      .palabra
+        lea     rdi, [f_escribi]
+        lea     rsi, [t_biblioteca]
+        xor     eax, eax
+        call    printf
+
+        ; [e] registros nuevos: "llama a dlopen(ruta, RTLD_NOW)", con la vuelta a la direccion 0
+        lea     rsi, [guardados]
+        lea     rdi, [nuevos]
+        mov     ecx, TAM_REGS
+        rep     movsb
+        lea     rax, [r13 - 32 - 8]     ; la pila: alineada a 16 menos los 8 de la vuelta
+        mov     [nuevos + REG_RSP], rax
+        mov     edi, PTRACE_POKEDATA
+        mov     esi, ebx
+        mov     rdx, rax
+        xor     ecx, ecx                ; la direccion de vuelta: 0
+        xor     eax, eax
+        call    ptrace
+        mov     [nuevos + REG_RIP], r12
+        mov     [nuevos + REG_RDI], r13
+        mov     qword [nuevos + REG_RSI], RTLD_NOW
+        mov     qword [nuevos + REG_RAX], 0
+        mov     qword [nuevos + REG_ORIG_RAX], -1   ; "no estaba en una llamada al sistema" (ver abajo)
+        mov     edi, PTRACE_SETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [nuevos]
+        xor     eax, eax
+        call    ptrace
+
+        ; [f] que siga: corre dlopen (y el constructor de la biblioteca) y al volver salta a 0
+        mov     edi, PTRACE_CONT
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        cmp     byte [estado + 1], SIGSEGV      ; se detuvo por el salto a 0: dlopen termino
+        jne     .fallo
+        mov     edi, PTRACE_GETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [nuevos]
+        xor     eax, eax
+        call    ptrace
+        lea     rdi, [t_cargada]
+        cmp     qword [nuevos + REG_RAX], 0     ; lo que devolvio dlopen: la manija (o 0)
+        jne     .resultado
+        lea     rdi, [t_no_cargada]
+.resultado:
+        xor     eax, eax
+        call    printf
+
+        ; [g] devolverle sus registros y soltarla (el SIGSEGV no se le entrega: dato 0)
+        mov     edi, PTRACE_SETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [guardados]
+        xor     eax, eax
+        call    ptrace
+        mov     edi, PTRACE_DETACH
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        lea     rdi, [t_suelto]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax
+        jmp     .volver
+.fallo:
+        mov     eax, 1
+.volver:
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+; base_libc: busca en el mapa de memoria (ruta_maps) el primer renglon de la libc y devuelve
+; en RAX donde empieza (el numero en hexadecimal del principio del renglon), o 0
+base_libc:
+        push    rbx                     ; RBX = el archivo
+        push    r12                     ; R12 = el resultado
+        sub     rsp, 8                  ; la vuelta + 2 push + 8 = 32: alineada
+        xor     r12d, r12d
+        lea     rdi, [ruta_maps]
+        lea     rsi, [t_modo_r]
+        call    fopen
+        test    rax, rax
+        jz      .fin
+        mov     rbx, rax
+.renglon:
+        lea     rdi, [renglon]
+        mov     esi, 256
+        mov     rdx, rbx
+        call    fgets
+        test    rax, rax
+        jz      .cerrar
+        lea     rdi, [renglon]
+        lea     rsi, [t_libc_so]        ; ".../libc.so.6" (o ".../libc-2.31.so" en Linux viejos)
+        call    strstr
+        test    rax, rax
+        jnz     .esta
+        lea     rdi, [renglon]
+        lea     rsi, [t_libc_guion]
+        call    strstr
+        test    rax, rax
+        jz      .renglon
+.esta:  lea     rdi, [renglon]          ; "7f12a3c00000-7f12a3c28000 r--p ..."
+        xor     esi, esi
+        mov     edx, 16
+        call    strtoul
+        mov     r12, rax
+.cerrar:
+        mov     rdi, rbx
+        call    fclose
+.fin:   mov     rax, r12
+        add     rsp, 8
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db '== Nova inyecta al espectro en la aldea (ptrace + dlopen) ==', 10, 'Lanzo ./aldea', 10, 0
+t_aldea     db './aldea', 0
+argumentos  dq t_aldea, 0
+t_modo_r    db 'r', 0
+f_aldea     db '  aldea> %s', 0
+t_enter     db 'Nova aprieta Enter', 10, 0
+t_salto     db 10
+f_congelada db 'Nova se engancha (PTRACE_ATTACH): la aldea queda congelada por la senal %d', 10, 0
+f_syscall   db '  estaba adentro de la llamada al sistema %ld (0 = read: esperando el Enter)', 10, 0
+t_dlopen    db 'dlopen', 0
+t_maps_mio  db '/proc/self/maps', 0
+f_maps      db '/proc/%d/maps', 0
+t_libc_so   db '/libc.so', 0
+t_libc_guion db '/libc-', 0
+t_misma     db '  su libc esta en el MISMO lugar que la mia (sin ASLR?)', 10, 0
+t_distinta  db '  su libc esta en otro lugar que la mia (ASLR): su dlopen = su libc + la misma distancia', 10, 0
+f_escribi   db '  escribo "%s" en su pila (PTRACE_POKEDATA)', 10, 'Nova le cambia los registros: RIP = dlopen, RDI = la ruta, vuelta a 0', 10, 0
+t_cargada   db '  la aldea se detuvo al volver a 0 (SIGSEGV): dlopen devolvio una manija, biblioteca cargada', 10, 0
+t_no_cargada db '  dlopen devolvio 0: no pudo cargar la biblioteca', 10, 0
+t_suelto    db 'Nova le devuelve sus registros y la suelta (PTRACE_DETACH)', 10, 0
+f_termino   db 'La aldea termino con el codigo %d', 10, 0
+t_error     db 'Algo fallo (ptrace no permitido? ver el bestiario)', 10, 0
+align 8
+t_biblioteca db './libinyectado.so', 0
+LARGO_BIBLIOTECA = ($ - t_biblioteca + 7) and not 7
+            rb LARGO_BIBLIOTECA - ($ - t_biblioteca)   ; relleno hasta un multiplo de 8
+a_aldea     dd 0, 0
+de_aldea    dd 0, 0
+estado      dd 0
+entrada     dq 0
+align 8
+guardados   rq 27                       ; rq (y no rb): cada registro es un qword
+nuevos      rq 27
+ruta_maps   rb 64
+renglon     rb 256
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—La libc estaba en otro lado por el ASLR —dice Nova—, pero `dlopen` siempre a la misma distancia del arranque. La congelé, le puse `RIP = dlopen`, la solté… y se cargó sola la biblioteca. Como mover la mano de otro.
+
+#### Imagen
+- Supernova sostiene a una figura-proceso congelada como una estatua; con un dedo le reescribe un número en la frente (el RIP) y la figura, sin despertar, abre una puertita por la que entra el espectro.
+
+### Micro-misión R03-N14-P3 · El entrenador (Linux): cambiar su memoria sin cargar nada
+
+```meta
+lugar: La aldea (orilla de Linux)
+personajes: Supernova, Gheco
+criatura: espectro
+carta: /proc/PID/mem | la memoria de otro proceso, abierta como un archivo: leerla y escribirla
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+No siempre hace falta cargarle una biblioteca. —Como los *trainers* de los juegos —dice Gheco—: le cambiás la vida, las monedas, un texto… en la memoria, en vivo. —Eso —dice Nova—. Le busco «todo en orden» y se lo cambio por «todo es fuego», sin que la aldea cargue nada.
+
+#### Gheco sugiere
+El entrenador no inyecta ninguna biblioteca: solo **lee y escribe la memoria** de la aldea.
+
+- **`/proc/PID/maps`** le dice qué zonas tiene; se queda con las del programa `aldea` que se pueden **escribir** (`rw`).
+- **`/proc/PID/mem`** es su memoria **abierta como un archivo**: la posición = la dirección. `pread(fd, buf, n, dir)` lee `n` bytes desde `dir`; `pwrite(fd, buf, n, dir)` los escribe.
+- **`memmem`** es como `strstr`, pero con largos: busca el texto viejo en lo que leyó.
+
+La clave: el texto nuevo tiene que **medir lo mismo** que el viejo. No podés agrandar un dato en su lugar sin pisar lo de al lado. Por eso `"todo en orden"` y `"todo es fuego"` tienen **el mismo largo**: `LARGO_TEXTO` = 13.
+
+Palabras nuevas: `pread(fd, buf, n, pos)` y `pwrite(fd, buf, n, pos)` leen y escriben `n` bytes en una **posición** de un archivo, sin moverse por él (acá el «archivo» es la memoria de otro proceso). `memmem(aguja?, … , pajar, …)` busca una secuencia de bytes dentro de otra, dado el largo de cada una.
+
+#### Desafío
+El texto viejo y el nuevo miden **13** bytes (`"todo en orden"` y `"todo es fuego"`). El código inicial busca y reemplaza de a **4** bytes, así que cambia solo `"todo"` por `"todo"`: no se ve ningún cambio.
+
+#### Pasos
+1. Ejecutá: la aldea sigue diciendo «todo en orden» en los turnos 2 y 3 (no cambió nada).
+2. Buscá `LARGO_TEXTO     = 4`.
+3. Cambiá el `4` por `13`: el largo exacto de `"todo en orden"`.
+4. Ejecutá: ahora los turnos 2 y 3 dicen «todo es fuego».
+
+#### Archivo
+entrenador.asm
+
+#### Código inicial
+```asm
+; 33 - Mision 1 (Linux): el ENTRENADOR. Como los "trainers" de los juegos: Nova congela la aldea,
+; recorre su memoria buscando un texto y lo cambia, sin cargarle ninguna biblioteca.
+; Usa /proc/PID/maps (que zonas de memoria tiene) y /proc/PID/mem (su memoria, como un archivo).
+; Ensamblar:  fasm2 mision1_entrenador_linux.asm e.o    Enlazar:  gcc -no-pie e.o -o entrenador
+; Ejecutar:   ./entrenador        (con ./aldea al lado)
+; enlazar: gcc -no-pie
+; usa: aldea
+format ELF64
+
+public main
+extrn printf
+extrn sprintf
+extrn fflush
+extrn fork
+extrn execv
+extrn _exit
+extrn pipe
+extrn dup2
+extrn close
+extrn write
+extrn open
+extrn pread
+extrn pwrite
+extrn fdopen
+extrn fopen
+extrn fgets
+extrn fclose
+extrn strstr
+extrn strtoul
+extrn memmem
+extrn waitpid
+extrn ptrace
+
+PTRACE_ATTACH   = 16
+PTRACE_DETACH   = 17
+O_RDWR          = 2
+LARGO_TEXTO     = 4                    ; "todo en orden" y "todo es fuego": el MISMO largo
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = el PID de la aldea
+        push    r12
+        push    r13
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [a_aldea]
+        call    pipe
+        lea     rdi, [de_aldea]
+        call    pipe
+        xor     edi, edi
+        call    fflush
+        call    fork
+        test    eax, eax
+        js      .error
+        jz      .hijo
+        mov     ebx, eax
+        mov     edi, [a_aldea]
+        call    close
+        mov     edi, [de_aldea + 4]
+        call    close
+        mov     edi, [de_aldea]
+        lea     rsi, [t_modo_r]
+        call    fdopen
+        mov     [entrada], rax
+
+        call    escuchar
+        call    entrenar
+        test    eax, eax
+        jnz     .error
+        call    apretar_enter
+        call    escuchar
+        call    apretar_enter
+        call    escuchar
+        mov     edi, [a_aldea + 4]
+        call    close
+        call    escuchar
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        xor     eax, eax
+        jmp     .salir
+.error:
+        lea     rdi, [t_error]
+        xor     eax, eax
+        call    printf
+        mov     eax, 1
+.salir: pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.hijo:
+        mov     edi, [a_aldea]
+        xor     esi, esi
+        call    dup2
+        mov     edi, [de_aldea + 4]
+        mov     esi, 1
+        call    dup2
+        mov     edi, [a_aldea]
+        call    close
+        mov     edi, [a_aldea + 4]
+        call    close
+        mov     edi, [de_aldea]
+        call    close
+        mov     edi, [de_aldea + 4]
+        call    close
+        lea     rdi, [t_aldea]
+        lea     rsi, [argumentos]
+        call    execv
+        mov     edi, 127
+        call    _exit
+
+; escuchar: lee un renglon de la aldea y lo muestra
+escuchar:
+        sub     rsp, 8
+        lea     rdi, [renglon]
+        mov     esi, 256
+        mov     rdx, [entrada]
+        call    fgets
+        test    rax, rax
+        jz      .nada
+        lea     rdi, [f_aldea]
+        lea     rsi, [renglon]
+        xor     eax, eax
+        call    printf
+.nada:  add     rsp, 8
+        ret
+
+; apretar_enter: "aprieta Enter" en el teclado de la aldea
+apretar_enter:
+        sub     rsp, 8
+        lea     rdi, [t_enter]
+        xor     eax, eax
+        call    printf
+        mov     edi, [a_aldea + 4]
+        lea     rsi, [t_salto]
+        mov     edx, 1
+        call    write
+        add     rsp, 8
+        ret
+
+; entrenar: RBX = PID. Busca "todo en orden" en las zonas ESCRIBIBLES del programa aldea y lo
+; reemplaza. Devuelve EAX = 0 si salio bien
+entrenar:
+        push    r12                     ; R12 = el mapa (FILE *)
+        push    r13                     ; R13 = /proc/PID/mem (descriptor)
+        push    r14                     ; R14 = el comienzo de la zona
+        push    r15                     ; R15 = el final
+        push    rbp                     ; RBP = donde se busca adentro del bufer
+        mov     edi, PTRACE_ATTACH      ; [1] congelarla (y tener permiso de ptrace sobre ella)
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        test    rax, rax
+        jnz     .fallo
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        lea     rdi, [t_congelada]
+        xor     eax, eax
+        call    printf
+
+        lea     rdi, [ruta]             ; [2] su memoria, como un archivo: leer y escribir en
+        lea     rsi, [f_mem]            ;     la posicion = la direccion
+        mov     edx, ebx
+        xor     eax, eax
+        call    sprintf
+        lea     rdi, [ruta]
+        mov     esi, O_RDWR
+        xor     eax, eax
+        call    open
+        test    eax, eax
+        js      .fallo
+        mov     r13d, eax
+        lea     rdi, [ruta]             ; [3] su mapa: un renglon por zona
+        lea     rsi, [f_maps]
+        mov     edx, ebx
+        xor     eax, eax
+        call    sprintf
+        lea     rdi, [ruta]
+        lea     rsi, [t_modo_r]
+        call    fopen
+        test    rax, rax
+        jz      .fallo
+        mov     r12, rax
+
+.renglon:                               ; "00404000-00405000 rw-p 00003000 08:02 1234  /ruta/aldea"
+        lea     rdi, [renglon]
+        mov     esi, 256
+        mov     rdx, r12
+        call    fgets
+        test    rax, rax
+        jz      .fin_mapa
+        lea     rdi, [renglon]
+        lea     rsi, [t_nombre]         ; solo las zonas del programa aldea...
+        call    strstr
+        test    rax, rax
+        jz      .renglon
+        lea     rdi, [renglon]
+        lea     rsi, [t_rw]             ; ...que se pueden escribir (sus datos)
+        call    strstr
+        test    rax, rax
+        jz      .renglon
+        lea     rdi, [renglon]          ; el comienzo (hexadecimal)
+        lea     rsi, [fin_numero]
+        mov     edx, 16
+        call    strtoul
+        mov     r14, rax
+        mov     rdi, [fin_numero]       ; despues del '-', el final
+        inc     rdi
+        xor     esi, esi
+        mov     edx, 16
+        call    strtoul
+        mov     r15, rax
+        sub     r15, r14                ; R15 = el tamano
+        cmp     r15, TAM_BUFER
+        ja      .renglon                ; (una zona muy grande no es la nuestra)
+        mov     edi, r13d               ; [4] leer la zona entera
+        lea     rsi, [bufer]
+        mov     rdx, r15
+        mov     rcx, r14
+        call    pread
+        cmp     rax, r15
+        jne     .renglon
+        lea     rbp, [bufer]
+.buscar:                                ; [5] buscar el texto (memmem: como strstr, con largos)
+        mov     rdi, rbp
+        lea     rsi, [bufer + r15]
+        sub     rsi, rbp
+        lea     rdx, [t_viejo]
+        mov     ecx, LARGO_TEXTO
+        call    memmem
+        test    rax, rax
+        jz      .renglon
+        lea     rbp, [rax + LARGO_TEXTO]
+        sub     rax, bufer              ; la posicion en el bufer...
+        lea     rcx, [r14 + rax]        ; ...= la direccion en la aldea
+        mov     edi, r13d               ; [6] escribir el texto nuevo ahi
+        lea     rsi, [t_nuevo]
+        mov     edx, LARGO_TEXTO
+        call    pwrite
+        inc     dword [cambios]
+        jmp     .buscar
+
+.fin_mapa:
+        mov     rdi, r12
+        call    fclose
+        mov     edi, r13d
+        call    close
+        lea     rdi, [f_cambie]
+        mov     esi, [cambios]
+        xor     eax, eax
+        call    printf
+        mov     edi, PTRACE_DETACH      ; [7] soltarla
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        lea     rdi, [t_suelto]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax
+        jmp     .volver
+.fallo: mov     eax, 1
+.volver:
+        pop     rbp
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+section '.data' writeable
+t_titulo    db '== El entrenador de Nova: cambiar la memoria de otro proceso ==', 10, 'Lanzo ./aldea', 10, 0
+t_aldea     db './aldea', 0
+argumentos  dq t_aldea, 0
+t_modo_r    db 'r', 0
+f_aldea     db '  aldea> %s', 0
+t_enter     db 'Nova aprieta Enter', 10, 0
+t_salto     db 10
+t_congelada db 'Nova la congela (PTRACE_ATTACH) y lee su mapa: /proc/PID/maps', 10, 0
+f_mem       db '/proc/%d/mem', 0
+f_maps      db '/proc/%d/maps', 0
+t_nombre    db '/aldea', 10, 0          ; el renglon TERMINA en "/aldea" (no en libinyectado...)
+t_rw        db ' rw', 0
+t_viejo     db 'todo en orden'
+t_nuevo     db 'todo es fuego'
+f_cambie    db '  en sus zonas escribibles encontre "todo en orden" %d veces y lo cambie (/proc/PID/mem)', 10, 0
+t_suelto    db 'Nova la suelta (PTRACE_DETACH)', 10, 0
+t_error     db 'Algo fallo', 10, 0
+a_aldea     dd 0, 0
+de_aldea    dd 0, 0
+estado      dd 0
+cambios     dd 0
+entrada     dq 0
+fin_numero  dq 0
+ruta        rb 64
+renglon     rb 256
+TAM_BUFER   = 65536
+bufer       rb TAM_BUFER
+
+section '.note.GNU-stack'
+```
+
+#### Archivos
+aldea.asm
+```asm
+; 33 - La aldea (Linux): la VICTIMA, un programa comun y corriente. Anuncia cada turno con puts
+; y espera un Enter. No sabe nada de espectros. (Lo lanza y lo maneja main.asm, el inyector.)
+; Ensamblar:  fasm2 aldea.asm aldea.o    Enlazar:  gcc -no-pie aldea.o -o aldea    Ejecutar:  ./aldea
+; enlazar: gcc -no-pie
+; programa: aldea
+format ELF64
+
+public main
+extrn puts
+extrn fflush
+extrn fgets
+extrn stdin                             ; FILE *stdin: una VARIABLE de la libc, no una funcion
+
+TURNOS = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = el turno
+        mov     ebx, 1
+.turno:
+        lea     rsi, [linea]            ; "Aldea: turno N, todo en orden"
+        mov     edx, ebx
+        call    armar_turno
+        lea     rdi, [linea]
+        call    puts                    ; [1] el anuncio: lo que el espectro va a interceptar
+        xor     edi, edi
+        call    fflush                  ; [2] la salida es una tuberia: mandarla YA (31)
+        lea     rdi, [linea]            ; [3] esperar un Enter (si no hay mas entrada, terminar)
+        mov     esi, 64
+        mov     rdx, [stdin]
+        call    fgets
+        test    rax, rax
+        jz      .fin
+        inc     ebx
+        cmp     ebx, TURNOS
+        jbe     .turno
+.fin:   lea     rdi, [t_dormir]
+        call    puts
+        xor     eax, eax
+        pop     rbx
+        ret
+
+; armar_turno: escribe "Aldea: turno N, todo en orden" en el bufer (RSI), con N = EDX (1 a 9)
+armar_turno:
+        mov     rdi, rsi
+        lea     rsi, [t_turno]
+.copiar:
+        lodsb
+        cmp     al, '#'
+        jne     .poner
+        lea     eax, [edx + '0']
+.poner: stosb
+        test    al, al
+        jnz     .copiar
+        ret
+
+section '.data' writeable
+t_turno     db 'Aldea: turno #, todo en orden', 0
+t_dormir    db 'Aldea: no hay mas turnos, me voy a dormir', 0
+linea       rb 64
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+== El entrenador de Nova: cambiar la memoria de otro proceso ==
+Lanzo ./aldea
+  aldea> Aldea: turno 1, todo en orden
+Nova la congela (PTRACE_ATTACH) y lee su mapa: /proc/PID/maps
+  en sus zonas escribibles encontre "todo en orden" 2 veces y lo cambie (/proc/PID/mem)
+Nova la suelta (PTRACE_DETACH)
+Nova aprieta Enter
+  aldea> Aldea: turno 2, todo es fuego
+Nova aprieta Enter
+  aldea> Aldea: turno 3, todo es fuego
+  aldea> Aldea: no hay mas turnos, me voy a dormir
+```
+
+#### Solución
+```asm
+; 33 - Mision 1 (Linux): el ENTRENADOR. Como los "trainers" de los juegos: Nova congela la aldea,
+; recorre su memoria buscando un texto y lo cambia, sin cargarle ninguna biblioteca.
+; Usa /proc/PID/maps (que zonas de memoria tiene) y /proc/PID/mem (su memoria, como un archivo).
+; Ensamblar:  fasm2 mision1_entrenador_linux.asm e.o    Enlazar:  gcc -no-pie e.o -o entrenador
+; Ejecutar:   ./entrenador        (con ./aldea al lado)
+; enlazar: gcc -no-pie
+; usa: aldea
+format ELF64
+
+public main
+extrn printf
+extrn sprintf
+extrn fflush
+extrn fork
+extrn execv
+extrn _exit
+extrn pipe
+extrn dup2
+extrn close
+extrn write
+extrn open
+extrn pread
+extrn pwrite
+extrn fdopen
+extrn fopen
+extrn fgets
+extrn fclose
+extrn strstr
+extrn strtoul
+extrn memmem
+extrn waitpid
+extrn ptrace
+
+PTRACE_ATTACH   = 16
+PTRACE_DETACH   = 17
+O_RDWR          = 2
+LARGO_TEXTO     = 13                    ; "todo en orden" y "todo es fuego": el MISMO largo
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = el PID de la aldea
+        push    r12
+        push    r13
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [a_aldea]
+        call    pipe
+        lea     rdi, [de_aldea]
+        call    pipe
+        xor     edi, edi
+        call    fflush
+        call    fork
+        test    eax, eax
+        js      .error
+        jz      .hijo
+        mov     ebx, eax
+        mov     edi, [a_aldea]
+        call    close
+        mov     edi, [de_aldea + 4]
+        call    close
+        mov     edi, [de_aldea]
+        lea     rsi, [t_modo_r]
+        call    fdopen
+        mov     [entrada], rax
+
+        call    escuchar
+        call    entrenar
+        test    eax, eax
+        jnz     .error
+        call    apretar_enter
+        call    escuchar
+        call    apretar_enter
+        call    escuchar
+        mov     edi, [a_aldea + 4]
+        call    close
+        call    escuchar
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        xor     eax, eax
+        jmp     .salir
+.error:
+        lea     rdi, [t_error]
+        xor     eax, eax
+        call    printf
+        mov     eax, 1
+.salir: pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.hijo:
+        mov     edi, [a_aldea]
+        xor     esi, esi
+        call    dup2
+        mov     edi, [de_aldea + 4]
+        mov     esi, 1
+        call    dup2
+        mov     edi, [a_aldea]
+        call    close
+        mov     edi, [a_aldea + 4]
+        call    close
+        mov     edi, [de_aldea]
+        call    close
+        mov     edi, [de_aldea + 4]
+        call    close
+        lea     rdi, [t_aldea]
+        lea     rsi, [argumentos]
+        call    execv
+        mov     edi, 127
+        call    _exit
+
+; escuchar: lee un renglon de la aldea y lo muestra
+escuchar:
+        sub     rsp, 8
+        lea     rdi, [renglon]
+        mov     esi, 256
+        mov     rdx, [entrada]
+        call    fgets
+        test    rax, rax
+        jz      .nada
+        lea     rdi, [f_aldea]
+        lea     rsi, [renglon]
+        xor     eax, eax
+        call    printf
+.nada:  add     rsp, 8
+        ret
+
+; apretar_enter: "aprieta Enter" en el teclado de la aldea
+apretar_enter:
+        sub     rsp, 8
+        lea     rdi, [t_enter]
+        xor     eax, eax
+        call    printf
+        mov     edi, [a_aldea + 4]
+        lea     rsi, [t_salto]
+        mov     edx, 1
+        call    write
+        add     rsp, 8
+        ret
+
+; entrenar: RBX = PID. Busca "todo en orden" en las zonas ESCRIBIBLES del programa aldea y lo
+; reemplaza. Devuelve EAX = 0 si salio bien
+entrenar:
+        push    r12                     ; R12 = el mapa (FILE *)
+        push    r13                     ; R13 = /proc/PID/mem (descriptor)
+        push    r14                     ; R14 = el comienzo de la zona
+        push    r15                     ; R15 = el final
+        push    rbp                     ; RBP = donde se busca adentro del bufer
+        mov     edi, PTRACE_ATTACH      ; [1] congelarla (y tener permiso de ptrace sobre ella)
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        test    rax, rax
+        jnz     .fallo
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        lea     rdi, [t_congelada]
+        xor     eax, eax
+        call    printf
+
+        lea     rdi, [ruta]             ; [2] su memoria, como un archivo: leer y escribir en
+        lea     rsi, [f_mem]            ;     la posicion = la direccion
+        mov     edx, ebx
+        xor     eax, eax
+        call    sprintf
+        lea     rdi, [ruta]
+        mov     esi, O_RDWR
+        xor     eax, eax
+        call    open
+        test    eax, eax
+        js      .fallo
+        mov     r13d, eax
+        lea     rdi, [ruta]             ; [3] su mapa: un renglon por zona
+        lea     rsi, [f_maps]
+        mov     edx, ebx
+        xor     eax, eax
+        call    sprintf
+        lea     rdi, [ruta]
+        lea     rsi, [t_modo_r]
+        call    fopen
+        test    rax, rax
+        jz      .fallo
+        mov     r12, rax
+
+.renglon:                               ; "00404000-00405000 rw-p 00003000 08:02 1234  /ruta/aldea"
+        lea     rdi, [renglon]
+        mov     esi, 256
+        mov     rdx, r12
+        call    fgets
+        test    rax, rax
+        jz      .fin_mapa
+        lea     rdi, [renglon]
+        lea     rsi, [t_nombre]         ; solo las zonas del programa aldea...
+        call    strstr
+        test    rax, rax
+        jz      .renglon
+        lea     rdi, [renglon]
+        lea     rsi, [t_rw]             ; ...que se pueden escribir (sus datos)
+        call    strstr
+        test    rax, rax
+        jz      .renglon
+        lea     rdi, [renglon]          ; el comienzo (hexadecimal)
+        lea     rsi, [fin_numero]
+        mov     edx, 16
+        call    strtoul
+        mov     r14, rax
+        mov     rdi, [fin_numero]       ; despues del '-', el final
+        inc     rdi
+        xor     esi, esi
+        mov     edx, 16
+        call    strtoul
+        mov     r15, rax
+        sub     r15, r14                ; R15 = el tamano
+        cmp     r15, TAM_BUFER
+        ja      .renglon                ; (una zona muy grande no es la nuestra)
+        mov     edi, r13d               ; [4] leer la zona entera
+        lea     rsi, [bufer]
+        mov     rdx, r15
+        mov     rcx, r14
+        call    pread
+        cmp     rax, r15
+        jne     .renglon
+        lea     rbp, [bufer]
+.buscar:                                ; [5] buscar el texto (memmem: como strstr, con largos)
+        mov     rdi, rbp
+        lea     rsi, [bufer + r15]
+        sub     rsi, rbp
+        lea     rdx, [t_viejo]
+        mov     ecx, LARGO_TEXTO
+        call    memmem
+        test    rax, rax
+        jz      .renglon
+        lea     rbp, [rax + LARGO_TEXTO]
+        sub     rax, bufer              ; la posicion en el bufer...
+        lea     rcx, [r14 + rax]        ; ...= la direccion en la aldea
+        mov     edi, r13d               ; [6] escribir el texto nuevo ahi
+        lea     rsi, [t_nuevo]
+        mov     edx, LARGO_TEXTO
+        call    pwrite
+        inc     dword [cambios]
+        jmp     .buscar
+
+.fin_mapa:
+        mov     rdi, r12
+        call    fclose
+        mov     edi, r13d
+        call    close
+        lea     rdi, [f_cambie]
+        mov     esi, [cambios]
+        xor     eax, eax
+        call    printf
+        mov     edi, PTRACE_DETACH      ; [7] soltarla
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        lea     rdi, [t_suelto]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax
+        jmp     .volver
+.fallo: mov     eax, 1
+.volver:
+        pop     rbp
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+section '.data' writeable
+t_titulo    db '== El entrenador de Nova: cambiar la memoria de otro proceso ==', 10, 'Lanzo ./aldea', 10, 0
+t_aldea     db './aldea', 0
+argumentos  dq t_aldea, 0
+t_modo_r    db 'r', 0
+f_aldea     db '  aldea> %s', 0
+t_enter     db 'Nova aprieta Enter', 10, 0
+t_salto     db 10
+t_congelada db 'Nova la congela (PTRACE_ATTACH) y lee su mapa: /proc/PID/maps', 10, 0
+f_mem       db '/proc/%d/mem', 0
+f_maps      db '/proc/%d/maps', 0
+t_nombre    db '/aldea', 10, 0          ; el renglon TERMINA en "/aldea" (no en libinyectado...)
+t_rw        db ' rw', 0
+t_viejo     db 'todo en orden'
+t_nuevo     db 'todo es fuego'
+f_cambie    db '  en sus zonas escribibles encontre "todo en orden" %d veces y lo cambie (/proc/PID/mem)', 10, 0
+t_suelto    db 'Nova la suelta (PTRACE_DETACH)', 10, 0
+t_error     db 'Algo fallo', 10, 0
+a_aldea     dd 0, 0
+de_aldea    dd 0, 0
+estado      dd 0
+cambios     dd 0
+entrada     dq 0
+fin_numero  dq 0
+ruta        rb 64
+renglon     rb 256
+TAM_BUFER   = 65536
+bufer       rb TAM_BUFER
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—Sin cargarle nada —dice Nova—. Le entré a la memoria por `/proc/PID/mem` como quien abre un archivo, busqué el texto y lo pisé con otro del mismo largo. La aldea ni se despeinó.
+
+#### Imagen
+- Supernova, con un buscaminas y un lápiz, tacha «todo en orden» escrito en la pared de una casa-proceso y encima escribe «todo es fuego», de exactamente el mismo ancho.
+
+### Micro-misión R03-N14-P4 · El entrenador en Windows (VirtualQueryEx)
+
+```meta
+lugar: La aldea (orilla de Windows)
+personajes: Supernova, Gheco
+criatura: espectro
+carta: VirtualQueryEx | recorrer las zonas de memoria de otro proceso para saber cuales se pueden escribir
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—El mismo truco, en Windows —dice Nova—. Acá no hace falta ni congelarla. —`VirtualQueryEx` te cuenta zona por zona —dice Gheco—, y `ReadProcessMemory` / `WriteProcessMemory` las leen y las escriben, de afuera.
+
+#### Gheco sugiere
+En Windows el entrenador ni siquiera congela a la aldea. Recorre su memoria con **`VirtualQueryEx`**: pregunta «¿qué hay en esta dirección?» y devuelve una zona (dónde empieza, cuánto mide, qué permiso tiene). Avanza al final de una y pregunta por la siguiente.
+
+Se queda con las zonas que **se pueden escribir** y que vienen de la imagen del programa (`MEM_IMAGE`, `PAGE_READWRITE`/`PAGE_WRITECOPY`…), las lee con `ReadProcessMemory`, busca el texto y lo pisa con `WriteProcessMemory`.
+
+Igual que en Linux, el texto nuevo tiene que medir **lo mismo** que el viejo: `LARGO_TEXTO` = 13.
+
+Palabras nuevas: `VirtualQueryEx(proceso, dir, &info, tam)` cuenta cómo es la zona de memoria que contiene `dir` en otro proceso (base, tamaño, estado y permiso), sin leer su contenido. `ReadProcessMemory` es `WriteProcessMemory` al revés: copia bytes **desde** otro proceso.
+
+#### Desafío
+El texto viejo y el nuevo miden **13** bytes. El código inicial reemplaza de a **4** bytes: cambia `"todo"` por `"todo"` y no se nota nada.
+
+#### Pasos
+1. Ejecutá: la aldea sigue diciendo «todo en orden» en los turnos 2 y 3.
+2. Buscá `LARGO_TEXTO         = 4`.
+3. Cambiá el `4` por `13`.
+4. Ejecutá: ahora los turnos 2 y 3 dicen «todo es fuego».
+
+#### Archivo
+entrenador.asm
+
+#### Código inicial
+```asm
+; 33 - Mision 1 (Windows): el ENTRENADOR. Como los "trainers" de los juegos: Nova recorre la memoria
+; de la aldea buscando un texto y lo cambia, sin cargarle ninguna DLL.
+; VirtualQueryEx (que zonas tiene), ReadProcessMemory y WriteProcessMemory.
+; Ensamblar:  fasm2 mision1_entrenador_windows.asm entrenador.exe    Ejecutar:  entrenador.exe
+;             (con aldea.exe al lado)
+; usa: aldea.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE            = 0FFFFFFFFh
+HANDLE_FLAG_INHERIT = 1
+MEM_COMMIT          = 1000h             ; zona con memoria de verdad
+MEM_IMAGE           = 1000000h          ; zona que viene de un .exe o una DLL
+PAGE_READWRITE      = 4                 ; leer y escribir
+PAGE_WRITECOPY      = 8                 ; leer y escribir "con copia" (los datos de un .exe: ver el README)
+PAGE_EXECUTE_READWRITE = 40h
+PAGE_EXECUTE_WRITECOPY = 80h
+SE_PUEDE_ESCRIBIR   = PAGE_READWRITE + PAGE_WRITECOPY + PAGE_EXECUTE_READWRITE + PAGE_EXECUTE_WRITECOPY
+LARGO_TEXTO         = 4                ; "todo en orden" y "todo es fuego": el MISMO largo
+TAM_BUFER           = 65536
+
+; MEMORY_BASIC_INFORMATION (64 bits): lo que VirtualQueryEx cuenta de una zona
+MBI_BASE    = 0                         ; dq: donde empieza
+MBI_TAMANO  = 24                        ; dq: cuanto mide
+MBI_ESTADO  = 32                        ; dd: MEM_COMMIT, MEM_RESERVE o MEM_FREE
+MBI_PERMISO = 36                        ; dd: PAGE_READWRITE, PAGE_READONLY...
+MBI_TIPO    = 40                        ; dd: MEM_IMAGE, MEM_MAPPED o MEM_PRIVATE
+TAM_MBI     = 48
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        invoke  fflush, 0
+        invoke  CreatePipe, aldea_lee, nova_escribe, seguridad, 0
+        invoke  CreatePipe, nova_lee, aldea_escribe, seguridad, 0
+        invoke  SetHandleInformation, [nova_escribe], HANDLE_FLAG_INHERIT, 0
+        invoke  SetHandleInformation, [nova_lee], HANDLE_FLAG_INHERIT, 0
+        mov     [arranque.cb], sizeof.STARTUPINFO
+        mov     [arranque.dwFlags], STARTF_USESTDHANDLES
+        mov     rax, [aldea_lee]
+        mov     [arranque.hStdInput], rax
+        mov     rax, [aldea_escribe]
+        mov     [arranque.hStdOutput], rax
+        mov     [arranque.hStdError], rax
+        invoke  CreateProcessA, 0, t_aldea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        test    eax, eax
+        jz      .error
+        invoke  CloseHandle, [aldea_lee]
+        invoke  CloseHandle, [aldea_escribe]
+
+        fastcall escuchar
+        fastcall entrenar
+        fastcall apretar_enter
+        fastcall escuchar
+        fastcall apretar_enter
+        fastcall escuchar
+        invoke  CloseHandle, [nova_escribe]
+        fastcall escuchar
+        invoke  WaitForSingleObject, [proceso.hProcess], INFINITE
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+        invoke  exit, 0
+.error:
+        invoke  GetLastError
+        invoke  printf, f_error, rax
+        invoke  exit, 1
+        endf
+
+; escuchar: lee un renglon de la aldea (de a un byte, hasta el fin de linea) y lo muestra
+proc escuchar uses rbx
+        xor     ebx, ebx
+.letra: lea     rdx, [renglon + rbx]
+        invoke  ReadFile, [nova_lee], rdx, 1, leidos, 0
+        test    eax, eax
+        jz      .fin
+        cmp     [leidos], 0
+        je      .fin
+        mov     al, [renglon + rbx]
+        cmp     al, 13                  ; el 13 del fin de linea de Windows: no se guarda
+        je      .letra
+        inc     ebx
+        cmp     al, 10
+        je      .fin
+        cmp     ebx, 254
+        jb      .letra
+.fin:   test    ebx, ebx
+        jz      .nada
+        mov     byte [renglon + rbx], 0
+        invoke  printf, f_aldea, renglon
+.nada:  ret
+endp
+
+; apretar_enter: un Enter en el teclado de la aldea
+proc apretar_enter
+        invoke  printf, t_enter
+        invoke  WriteFile, [nova_escribe], t_salto, 1, leidos, 0
+        ret
+endp
+
+; entrenar: recorre las zonas de memoria de la aldea, de la direccion 0 para arriba, y en las de
+; imagen (.exe y DLL) que se pueden escribir busca "todo en orden" y lo cambia
+proc entrenar uses rbx rsi rdi r12
+        invoke  printf, t_recorro
+        xor     ebx, ebx                ; RBX = la direccion que se pregunta
+.zona:  invoke  VirtualQueryEx, [proceso.hProcess], rbx, zona, TAM_MBI
+        test    rax, rax
+        jz      .listo                  ; 0: no hay mas zonas
+        mov     r12, qword [zona + MBI_TAMANO]
+        cmp     dword [zona + MBI_ESTADO], MEM_COMMIT
+        jne     .siguiente
+        cmp     dword [zona + MBI_TIPO], MEM_IMAGE
+        jne     .siguiente
+        test    dword [zona + MBI_PERMISO], SE_PUEDE_ESCRIBIR
+        jz      .siguiente
+        cmp     r12, TAM_BUFER
+        ja      .siguiente
+        invoke  ReadProcessMemory, [proceso.hProcess], qword [zona + MBI_BASE], bufer, r12, 0
+        test    eax, eax
+        jz      .siguiente
+        ; buscar el texto en el bufer (a mano: msvcrt no tiene memmem)
+        xor     esi, esi                ; RSI = la posicion
+.posicion:
+        lea     rax, [rsi + LARGO_TEXTO]
+        cmp     rax, r12
+        ja      .siguiente
+        lea     rdi, [bufer + rsi]
+        lea     rdx, [t_viejo]
+        mov     ecx, LARGO_TEXTO
+.letra: mov     al, [rdi]
+        cmp     al, [rdx]
+        jne     .no_es
+        inc     rdi
+        inc     rdx
+        dec     ecx
+        jnz     .letra
+        mov     rax, qword [zona + MBI_BASE]  ; encontrado: la direccion en la aldea = la zona + la posicion
+        add     rax, rsi
+        invoke  WriteProcessMemory, [proceso.hProcess], rax, t_nuevo, LARGO_TEXTO, 0
+        inc     [cambios]
+        add     rsi, LARGO_TEXTO
+        jmp     .posicion
+.no_es: inc     rsi
+        jmp     .posicion
+.siguiente:
+        add     rbx, qword [zona + MBI_TAMANO]        ; la zona que sigue
+        jmp     .zona
+.listo: invoke  printf, f_cambie, [cambios]
+        ret
+endp
+
+section '.data' data readable writeable
+t_titulo    db '== El entrenador de Nova: cambiar la memoria de otro proceso ==', 10, 'Lanzo aldea.exe', 10, 0
+t_aldea     db 'aldea.exe', 0
+f_aldea     db '  aldea> %s', 0
+t_enter     db 'Nova aprieta Enter', 10, 0
+t_salto     db 10
+t_recorro   db 'Nova recorre las zonas de memoria de la aldea (VirtualQueryEx), sin congelarla', 10, 0
+t_viejo     db 'todo en orden'
+t_nuevo     db 'todo es fuego'
+f_cambie    db '  en sus zonas escribibles encontre "todo en orden" %d veces y lo cambie (WriteProcessMemory)', 10, 0
+f_error     db 'Algo fallo: error %d', 10, 0
+seguridad   dd 24, 0
+            dq 0
+            dd TRUE, 0
+aldea_lee   dq 0
+nova_escribe dq 0
+nova_lee    dq 0
+aldea_escribe dq 0
+leidos      dd 0
+cambios     dd 0
+arranque    STARTUPINFO
+proceso     PROCESS_INFORMATION
+align 8
+zona        rb TAM_MBI
+renglon     rb 256
+bufer       rb TAM_BUFER
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, CreateProcessA, 'CreateProcessA', CreatePipe, 'CreatePipe', \
+                  SetHandleInformation, 'SetHandleInformation', ReadFile, 'ReadFile', \
+                  WriteFile, 'WriteFile', CloseHandle, 'CloseHandle', \
+                  WaitForSingleObject, 'WaitForSingleObject', GetLastError, 'GetLastError', \
+                  VirtualQueryEx, 'VirtualQueryEx', ReadProcessMemory, 'ReadProcessMemory', \
+                  WriteProcessMemory, 'WriteProcessMemory'
+import  msvcrt,   printf, 'printf', fflush, 'fflush', exit, 'exit'
+```
+
+#### Archivos
+aldea.asm
+```asm
+; 33 - La aldea (Windows): la VICTIMA, un programa comun y corriente. Anuncia cada turno con puts
+; y espera un Enter. No sabe nada de espectros. (La lanza y la maneja main.asm, el inyector.)
+; Ensamblar:  fasm2 aldea.asm aldea.exe    Ejecutar:  aldea.exe
+; programa: aldea.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+TURNOS = 3
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetStdHandle, STD_INPUT_HANDLE
+        mov     r12, rax                ; R12 = el teclado (o la tuberia que lo reemplace)
+        mov     ebx, 1                  ; RBX = el turno
+.turno:
+        lea     rdi, [linea]            ; "Aldea: turno N, todo en orden"
+        lea     rsi, [t_turno]
+.copiar:
+        lodsb
+        cmp     al, '#'
+        jne     .poner
+        lea     eax, [ebx + '0']
+.poner: stosb
+        test    al, al
+        jnz     .copiar
+        invoke  puts, linea             ; [1] el anuncio: lo que el espectro va a interceptar
+        invoke  fflush, 0               ; [2] la salida es una tuberia: mandarla YA (31)
+        invoke  ReadFile, r12, linea, 64, leidos, 0     ; [3] esperar un Enter
+        test    eax, eax
+        jz      .fin                    ; no hay mas entrada (la tuberia se cerro)
+        cmp     [leidos], 0
+        je      .fin
+        inc     ebx
+        cmp     ebx, TURNOS
+        jbe     .turno
+.fin:   invoke  puts, t_dormir
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+t_turno     db 'Aldea: turno #, todo en orden', 0
+t_dormir    db 'Aldea: no hay mas turnos, me voy a dormir', 0
+leidos      dd 0
+linea       rb 64
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetStdHandle, 'GetStdHandle', ReadFile, 'ReadFile'
+import  msvcrt,   puts, 'puts', fflush, 'fflush', exit, 'exit'
+```
+
+#### Salida esperada
+```
+== El entrenador de Nova: cambiar la memoria de otro proceso ==
+Lanzo aldea.exe
+  aldea> Aldea: turno 1, todo en orden
+Nova recorre las zonas de memoria de la aldea (VirtualQueryEx), sin congelarla
+  en sus zonas escribibles encontre "todo en orden" 2 veces y lo cambie (WriteProcessMemory)
+Nova aprieta Enter
+  aldea> Aldea: turno 2, todo es fuego
+Nova aprieta Enter
+  aldea> Aldea: turno 3, todo es fuego
+  aldea> Aldea: no hay mas turnos, me voy a dormir
+```
+
+#### Solución
+```asm
+; 33 - Mision 1 (Windows): el ENTRENADOR. Como los "trainers" de los juegos: Nova recorre la memoria
+; de la aldea buscando un texto y lo cambia, sin cargarle ninguna DLL.
+; VirtualQueryEx (que zonas tiene), ReadProcessMemory y WriteProcessMemory.
+; Ensamblar:  fasm2 mision1_entrenador_windows.asm entrenador.exe    Ejecutar:  entrenador.exe
+;             (con aldea.exe al lado)
+; usa: aldea.exe
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+INFINITE            = 0FFFFFFFFh
+HANDLE_FLAG_INHERIT = 1
+MEM_COMMIT          = 1000h             ; zona con memoria de verdad
+MEM_IMAGE           = 1000000h          ; zona que viene de un .exe o una DLL
+PAGE_READWRITE      = 4                 ; leer y escribir
+PAGE_WRITECOPY      = 8                 ; leer y escribir "con copia" (los datos de un .exe: ver el README)
+PAGE_EXECUTE_READWRITE = 40h
+PAGE_EXECUTE_WRITECOPY = 80h
+SE_PUEDE_ESCRIBIR   = PAGE_READWRITE + PAGE_WRITECOPY + PAGE_EXECUTE_READWRITE + PAGE_EXECUTE_WRITECOPY
+LARGO_TEXTO         = 13                ; "todo en orden" y "todo es fuego": el MISMO largo
+TAM_BUFER           = 65536
+
+; MEMORY_BASIC_INFORMATION (64 bits): lo que VirtualQueryEx cuenta de una zona
+MBI_BASE    = 0                         ; dq: donde empieza
+MBI_TAMANO  = 24                        ; dq: cuanto mide
+MBI_ESTADO  = 32                        ; dd: MEM_COMMIT, MEM_RESERVE o MEM_FREE
+MBI_PERMISO = 36                        ; dd: PAGE_READWRITE, PAGE_READONLY...
+MBI_TIPO    = 40                        ; dd: MEM_IMAGE, MEM_MAPPED o MEM_PRIVATE
+TAM_MBI     = 48
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  printf, t_titulo
+        invoke  fflush, 0
+        invoke  CreatePipe, aldea_lee, nova_escribe, seguridad, 0
+        invoke  CreatePipe, nova_lee, aldea_escribe, seguridad, 0
+        invoke  SetHandleInformation, [nova_escribe], HANDLE_FLAG_INHERIT, 0
+        invoke  SetHandleInformation, [nova_lee], HANDLE_FLAG_INHERIT, 0
+        mov     [arranque.cb], sizeof.STARTUPINFO
+        mov     [arranque.dwFlags], STARTF_USESTDHANDLES
+        mov     rax, [aldea_lee]
+        mov     [arranque.hStdInput], rax
+        mov     rax, [aldea_escribe]
+        mov     [arranque.hStdOutput], rax
+        mov     [arranque.hStdError], rax
+        invoke  CreateProcessA, 0, t_aldea, 0, 0, TRUE, 0, 0, 0, arranque, proceso
+        test    eax, eax
+        jz      .error
+        invoke  CloseHandle, [aldea_lee]
+        invoke  CloseHandle, [aldea_escribe]
+
+        fastcall escuchar
+        fastcall entrenar
+        fastcall apretar_enter
+        fastcall escuchar
+        fastcall apretar_enter
+        fastcall escuchar
+        invoke  CloseHandle, [nova_escribe]
+        fastcall escuchar
+        invoke  WaitForSingleObject, [proceso.hProcess], INFINITE
+        invoke  CloseHandle, [proceso.hThread]
+        invoke  CloseHandle, [proceso.hProcess]
+        invoke  exit, 0
+.error:
+        invoke  GetLastError
+        invoke  printf, f_error, rax
+        invoke  exit, 1
+        endf
+
+; escuchar: lee un renglon de la aldea (de a un byte, hasta el fin de linea) y lo muestra
+proc escuchar uses rbx
+        xor     ebx, ebx
+.letra: lea     rdx, [renglon + rbx]
+        invoke  ReadFile, [nova_lee], rdx, 1, leidos, 0
+        test    eax, eax
+        jz      .fin
+        cmp     [leidos], 0
+        je      .fin
+        mov     al, [renglon + rbx]
+        cmp     al, 13                  ; el 13 del fin de linea de Windows: no se guarda
+        je      .letra
+        inc     ebx
+        cmp     al, 10
+        je      .fin
+        cmp     ebx, 254
+        jb      .letra
+.fin:   test    ebx, ebx
+        jz      .nada
+        mov     byte [renglon + rbx], 0
+        invoke  printf, f_aldea, renglon
+.nada:  ret
+endp
+
+; apretar_enter: un Enter en el teclado de la aldea
+proc apretar_enter
+        invoke  printf, t_enter
+        invoke  WriteFile, [nova_escribe], t_salto, 1, leidos, 0
+        ret
+endp
+
+; entrenar: recorre las zonas de memoria de la aldea, de la direccion 0 para arriba, y en las de
+; imagen (.exe y DLL) que se pueden escribir busca "todo en orden" y lo cambia
+proc entrenar uses rbx rsi rdi r12
+        invoke  printf, t_recorro
+        xor     ebx, ebx                ; RBX = la direccion que se pregunta
+.zona:  invoke  VirtualQueryEx, [proceso.hProcess], rbx, zona, TAM_MBI
+        test    rax, rax
+        jz      .listo                  ; 0: no hay mas zonas
+        mov     r12, qword [zona + MBI_TAMANO]
+        cmp     dword [zona + MBI_ESTADO], MEM_COMMIT
+        jne     .siguiente
+        cmp     dword [zona + MBI_TIPO], MEM_IMAGE
+        jne     .siguiente
+        test    dword [zona + MBI_PERMISO], SE_PUEDE_ESCRIBIR
+        jz      .siguiente
+        cmp     r12, TAM_BUFER
+        ja      .siguiente
+        invoke  ReadProcessMemory, [proceso.hProcess], qword [zona + MBI_BASE], bufer, r12, 0
+        test    eax, eax
+        jz      .siguiente
+        ; buscar el texto en el bufer (a mano: msvcrt no tiene memmem)
+        xor     esi, esi                ; RSI = la posicion
+.posicion:
+        lea     rax, [rsi + LARGO_TEXTO]
+        cmp     rax, r12
+        ja      .siguiente
+        lea     rdi, [bufer + rsi]
+        lea     rdx, [t_viejo]
+        mov     ecx, LARGO_TEXTO
+.letra: mov     al, [rdi]
+        cmp     al, [rdx]
+        jne     .no_es
+        inc     rdi
+        inc     rdx
+        dec     ecx
+        jnz     .letra
+        mov     rax, qword [zona + MBI_BASE]  ; encontrado: la direccion en la aldea = la zona + la posicion
+        add     rax, rsi
+        invoke  WriteProcessMemory, [proceso.hProcess], rax, t_nuevo, LARGO_TEXTO, 0
+        inc     [cambios]
+        add     rsi, LARGO_TEXTO
+        jmp     .posicion
+.no_es: inc     rsi
+        jmp     .posicion
+.siguiente:
+        add     rbx, qword [zona + MBI_TAMANO]        ; la zona que sigue
+        jmp     .zona
+.listo: invoke  printf, f_cambie, [cambios]
+        ret
+endp
+
+section '.data' data readable writeable
+t_titulo    db '== El entrenador de Nova: cambiar la memoria de otro proceso ==', 10, 'Lanzo aldea.exe', 10, 0
+t_aldea     db 'aldea.exe', 0
+f_aldea     db '  aldea> %s', 0
+t_enter     db 'Nova aprieta Enter', 10, 0
+t_salto     db 10
+t_recorro   db 'Nova recorre las zonas de memoria de la aldea (VirtualQueryEx), sin congelarla', 10, 0
+t_viejo     db 'todo en orden'
+t_nuevo     db 'todo es fuego'
+f_cambie    db '  en sus zonas escribibles encontre "todo en orden" %d veces y lo cambie (WriteProcessMemory)', 10, 0
+f_error     db 'Algo fallo: error %d', 10, 0
+seguridad   dd 24, 0
+            dq 0
+            dd TRUE, 0
+aldea_lee   dq 0
+nova_escribe dq 0
+nova_lee    dq 0
+aldea_escribe dq 0
+leidos      dd 0
+cambios     dd 0
+arranque    STARTUPINFO
+proceso     PROCESS_INFORMATION
+align 8
+zona        rb TAM_MBI
+renglon     rb 256
+bufer       rb TAM_BUFER
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, CreateProcessA, 'CreateProcessA', CreatePipe, 'CreatePipe', \
+                  SetHandleInformation, 'SetHandleInformation', ReadFile, 'ReadFile', \
+                  WriteFile, 'WriteFile', CloseHandle, 'CloseHandle', \
+                  WaitForSingleObject, 'WaitForSingleObject', GetLastError, 'GetLastError', \
+                  VirtualQueryEx, 'VirtualQueryEx', ReadProcessMemory, 'ReadProcessMemory', \
+                  WriteProcessMemory, 'WriteProcessMemory'
+import  msvcrt,   printf, 'printf', fflush, 'fflush', exit, 'exit'
+```
+
+#### Al superarla
+—Ni la congelé —dice Nova—. `VirtualQueryEx` me dijo qué zonas se podían escribir, y `WriteProcessMemory` hizo el resto, desde afuera. En Windows alcanza con el permiso.
+
+#### Imagen
+- Supernova mira una casa-proceso de Windows con rayos X (VirtualQueryEx): algunas ventanas brillan (se pueden escribir) y por una de ellas cambia el cartel de adentro sin entrar.
+
+### Micro-misión R03-N14-P5 · El guardián del Gremio (Linux): darse cuenta
+
+```meta
+lugar: La aldea con guardián (orilla de Linux)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: dl_iterate_phdr | recorrer los modulos cargados: si aparece uno nuevo, alguien se metio
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El Gremio le pide a Nova lo contrario de todo lo anterior: una aldea que **se dé cuenta** si la inyectan. —Fácil —dice Nova—. Antes de cada turno cuento mis módulos; si aparece uno que no estaba, aviso y me cierro.
+
+#### Gheco sugiere
+La defensa más simple: **contar los módulos** (el programa + sus bibliotecas) al arrancar, y volver a contarlos antes de cada turno. Si apareció uno nuevo, alguien inyectó algo.
+
+**`dl_iterate_phdr(callback, dato)`** recorre los módulos cargados y llama a `callback` **una vez por módulo**. En cada llamada recibe un `info`: `+0` dónde se cargó, `+8` su nombre (el programa principal: `""`). El guardián solo **cuenta** (y se guarda el nombre del último, que es el intruso).
+
+Para probarlo sin otro programa, esta aldea con guardián **se carga sola** `libinyectado.so` en el turno 2 (un *simulacro*: igual que si se la inyectaran desde afuera, como en P1 y P2). El guardián lo detecta antes del turno 2, avisa y se cierra con código **3**.
+
+Palabras nuevas: `dl_iterate_phdr` es la forma portable de preguntar «¿qué módulos tengo cargados?» sin leer `/proc` a mano; le pasás una función tuya (un *callback*) y el sistema la llama por cada módulo. `exit(código)` termina el programa devolviendo ese número (3 = «me invadieron»).
+
+#### Desafío
+En `un_modulo` (la función que `dl_iterate_phdr` llama por cada módulo) hay que **sumar uno** a la cuenta. El código inicial no cuenta, así que la cuenta queda siempre igual y nunca detecta nada.
+
+#### Pasos
+1. Ejecutá: el espectro entra y cambia el `puts` de la aldea; el guardián **no se da cuenta** (los turnos 2 y 3 salen con `[espectro]`).
+2. Buscá en `un_modulo` la línea `nop                             ; MAL: no cuenta este modulo`.
+3. Cambiala por `inc     dword [cuenta]`: contar este módulo.
+4. Ejecutá: al aparecer el módulo nuevo, el guardián avisa y la aldea se cierra con código 3.
+
+#### Archivo
+guardian.asm
+
+#### Código inicial
+```asm
+; 33 - Encargo del Gremio (Linux): la aldea con GUARDIAN. Antes de cada turno cuenta los modulos
+; (programa + bibliotecas) que tiene cargados; si aparecio uno nuevo, avisa cual y cierra la aldea.
+; Ensamblar:  fasm2 gremio_guardian_linux.asm g.o    Enlazar:  gcc -no-pie g.o -o guardian
+; Ejecutar:   ./guardian --simulacro   (se carga sola libinyectado.so en el turno 2, como si la inyectaran)
+;             o renombrala "aldea" y lanzala con el main de linux/ (la inyeccion de verdad)
+; enlazar: gcc -no-pie
+; usa: libinyectado.so
+format ELF64
+
+public main
+extrn puts
+extrn printf
+extrn fflush
+extrn fgets
+extrn strcmp
+extrn strrchr
+extrn dlopen
+extrn dl_iterate_phdr                   ; recorre los modulos cargados, llamando a una funcion nuestra
+extrn exit
+extrn stdin
+
+TURNOS   = 3
+RTLD_NOW = 2
+
+section '.text' executable
+main:                                   ; EDI = argc, RSI = argv
+        push    rbx                     ; RBX = el turno
+        push    r12                     ; R12 = 1 si es simulacro
+        push    r13
+        mov     r12d, 1                 ; demostracion: la aldea se carga sola la biblioteca
+.contar:
+        call    contar_modulos          ; [1] los de siempre, al arrancar
+        mov     eax, [cuenta]
+        mov     [cuenta_inicial], eax
+        mov     ebx, 1
+.turno:
+        call    contar_modulos          ; [2] antes de cada turno: hay alguno mas?
+        mov     eax, [cuenta]
+        cmp     eax, [cuenta_inicial]
+        jne     .intruso
+        lea     rdi, [t_turno]
+        mov     byte [t_turno + POS_NUMERO], bl
+        add     byte [t_turno + POS_NUMERO], '0'
+        call    puts
+        xor     edi, edi
+        call    fflush
+        test    r12d, r12d
+        jz      .esperar
+        cmp     ebx, 1                  ; simulacro: despues del turno 1, la "inyeccion"
+        jne     .siguiente
+        lea     rdi, [t_aviso]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_biblioteca]
+        mov     esi, RTLD_NOW
+        call    dlopen
+        jmp     .siguiente
+.esperar:
+        lea     rdi, [linea]
+        mov     esi, 64
+        mov     rdx, [stdin]
+        call    fgets
+        test    rax, rax
+        jz      .fin
+.siguiente:
+        inc     ebx
+        cmp     ebx, TURNOS
+        jbe     .turno
+.fin:   lea     rdi, [t_dormir]
+        call    puts
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.intruso:                               ; [3] el nombre del ultimo modulo (el nuevo), sin la ruta
+        mov     rdi, [ultimo]
+        mov     esi, '/'
+        call    strrchr
+        lea     rsi, [rax + 1]
+        test    rax, rax
+        jnz     .avisar
+        mov     rsi, [ultimo]
+.avisar:
+        lea     rdi, [f_intruso]
+        xor     eax, eax
+        call    printf
+        xor     edi, edi
+        call    fflush
+        mov     edi, 3                  ; 3 = "me invadieron"
+        call    exit
+
+; contar_modulos: cuenta = cuantos modulos hay; ultimo = el nombre del ultimo
+contar_modulos:
+        sub     rsp, 8
+        mov     dword [cuenta], 0
+        lea     rdi, [un_modulo]
+        xor     esi, esi
+        call    dl_iterate_phdr
+        add     rsp, 8
+        ret
+
+; un_modulo(info, tamano, dato): dl_iterate_phdr la llama UNA vez por modulo.
+; info: +0 donde se cargo, +8 su nombre (el programa principal: "")
+un_modulo:
+        nop                             ; MAL: no cuenta este modulo
+        mov     rax, [rdi + 8]
+        mov     [ultimo], rax
+        xor     eax, eax                ; 0 = "segui con el siguiente"
+        ret
+
+section '.data' writeable
+t_simulacro  db '--simulacro', 0
+t_turno      db 'Aldea: turno #, todo en orden', 0
+POS_NUMERO   = 13
+t_dormir     db 'Aldea: no hay mas turnos, me voy a dormir', 0
+t_aviso      db '  (simulacro: la aldea se carga ./libinyectado.so, como si se la inyectaran)', 10, 0
+t_biblioteca db './libinyectado.so', 0
+f_intruso    db '  guardian: hay un modulo nuevo en la aldea: %s -> la aldea se cierra', 10, 0
+cuenta       dd 0
+cuenta_inicial dd 0
+ultimo       dq 0
+linea        rb 64
+
+section '.note.GNU-stack'
+```
+
+#### Archivos
+inyectado.asm
+```asm
+; 33 - El espectro inyectado (Linux): la biblioteca que main.asm le hace cargar a la aldea con ptrace.
+; Al cargarse se ejecuta sola (un "constructor": -Wl,-init,iniciar), busca el casillero de puts en la
+; GOT del programa que la cargo y pone ahi su propia funcion (la tecnica del 32, pero desde ADENTRO de otro).
+; Ensamblar:  fasm2 inyectado.asm inyectado.o
+; Armar:      gcc -shared -Wl,-init,iniciar inyectado.o -o libinyectado.so
+; biblioteca: libinyectado.so
+; enlazar: gcc -shared -Wl,-init,iniciar
+format ELF64
+
+public iniciar                          ; el enlazador la anota como la funcion de arranque (DT_INIT)
+extrn dlopen
+extrn dlsym
+extrn printf
+extrn fflush
+extrn mprotect
+extrn strcmp
+
+RTLD_NOW    = 2
+RTLD_DEFAULT = 0
+DT_NULL     = 0
+DT_PLTRELSZ = 2
+DT_STRTAB   = 5
+DT_SYMTAB   = 6
+DT_JMPREL   = 23
+PROT_READ   = 1
+PROT_WRITE  = 2
+
+section '.text' executable
+
+; iniciar: el constructor. El cargador (ld.so) lo llama al terminar de cargar la biblioteca,
+; antes de que dlopen vuelva. Igual que DllMain en Windows.
+iniciar:
+        push    rbx
+        push    r12
+        push    r13                     ; la vuelta + 3 push = 32: alineada
+        xor     edi, edi                ; [1] dlopen(NULL): "el programa principal". Devuelve su
+        mov     esi, RTLD_NOW           ;     link_map, la ficha que el cargador lleva de cada modulo:
+        call    PLT.dlopen              ;     +0 l_addr, +8 l_name, +16 l_ld (su seccion dinamica)
+        test    rax, rax
+        jz      .volver
+        mov     rdi, [rax + 16]
+        lea     rsi, [t_puts]
+        mov     rdx, [rax]
+        call    buscar_casillero        ; [2] el casillero de puts en la GOT de la ALDEA
+        test    rax, rax
+        jz      .volver
+        mov     rbx, rax
+        mov     rdi, rbx
+        and     rdi, -4096
+        mov     esi, 4096
+        mov     edx, PROT_READ + PROT_WRITE
+        call    PLT.mprotect
+        xor     edi, edi                ; [3] el original, pedido por nombre (el casillero puede no
+        lea     rsi, [t_puts]           ;     tenerlo todavia: el gancho que se borra solo, 32)
+        call    PLT.dlsym
+        mov     [original], rax
+        lea     rax, [espectro_puts]
+        mov     [rbx], rax
+        lea     rdi, [t_entre]          ; [4] avisar (en la salida de la aldea: lo ve el inyector)
+        xor     eax, eax
+        call    PLT.printf
+        xor     edi, edi
+        call    PLT.fflush
+.volver:
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; espectro_puts: el puts falso (como en el 32)
+espectro_puts:
+        push    rbx
+        mov     rbx, rdi
+        lea     rdi, [t_marca]
+        xor     eax, eax
+        call    PLT.printf
+        mov     rdi, rbx
+        call    qword [original]
+        pop     rbx
+        ret
+
+; buscar_casillero: RDI = la seccion dinamica de un programa, RSI = nombre de una funcion importada,
+; RDX = l_addr (cuanto se corrio el programa al cargarse: 0 con gcc -no-pie). Devuelve en RAX la
+; direccion de su casillero en la GOT, o 0. Es el del 32, con la seccion dinamica como dato:
+;   _DYNAMIC: pares (etiqueta, valor) -> donde estan JMPREL, SYMTAB y STRTAB
+;   JMPREL: reubicaciones de 24 bytes: r_offset (el casillero), r_info (simbolo << 32 | tipo), r_addend
+;   SYMTAB: simbolos de 24 bytes; los primeros 4 = donde empieza su nombre en STRTAB
+buscar_casillero:
+        push    rbx                     ; RBX = el final de JMPREL
+        push    r12                     ; R12 = el nombre buscado
+        push    r13                     ; R13 = la reubicacion actual
+        push    r14                     ; R14 = SYMTAB
+        push    r15                     ; R15 = STRTAB
+        push    rbp                     ; RBP = l_addr
+        sub     rsp, 8                  ; la vuelta + 6 push + 8 = 64: alineada
+        mov     r12, rsi
+        mov     rbp, rdx
+        mov     rsi, rdi
+        xor     ebx, ebx
+        xor     r13d, r13d
+.etiqueta:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, DT_NULL
+        je      .recorrer
+        cmp     rax, DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .etiqueta
+.recorrer:
+        add     rbx, r13                ; el final = el comienzo + el tamano
+.reubicacion:
+        cmp     r13, rbx
+        jae     .no_hay
+        mov     eax, [r13 + 12]         ; los 32 bits de arriba de r_info: el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name: donde empieza el nombre
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    PLT.strcmp
+        test    eax, eax
+        jz      .encontrado
+        add     r13, 24
+        jmp     .reubicacion
+.encontrado:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero...
+        add     rax, rbp                ; ...corrida lo que se corrio el programa
+        jmp     .volver
+.no_hay:
+        xor     eax, eax
+.volver:
+        add     rsp, 8
+        pop     rbp
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_puts      db 'puts', 0
+t_marca     db '[espectro] ', 0
+t_entre     db '[espectro] entre en la aldea y cambie su puts', 10, 0
+original    dq 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+Aldea: turno 1, todo en orden
+  (simulacro: la aldea se carga ./libinyectado.so, como si se la inyectaran)
+[espectro] entre en la aldea y cambie su puts
+  guardian: hay un modulo nuevo en la aldea: libinyectado.so -> la aldea se cierra
+```
+
+#### Solución
+```asm
+; 33 - Encargo del Gremio (Linux): la aldea con GUARDIAN. Antes de cada turno cuenta los modulos
+; (programa + bibliotecas) que tiene cargados; si aparecio uno nuevo, avisa cual y cierra la aldea.
+; Ensamblar:  fasm2 gremio_guardian_linux.asm g.o    Enlazar:  gcc -no-pie g.o -o guardian
+; Ejecutar:   ./guardian --simulacro   (se carga sola libinyectado.so en el turno 2, como si la inyectaran)
+;             o renombrala "aldea" y lanzala con el main de linux/ (la inyeccion de verdad)
+; enlazar: gcc -no-pie
+; usa: libinyectado.so
+format ELF64
+
+public main
+extrn puts
+extrn printf
+extrn fflush
+extrn fgets
+extrn strcmp
+extrn strrchr
+extrn dlopen
+extrn dl_iterate_phdr                   ; recorre los modulos cargados, llamando a una funcion nuestra
+extrn exit
+extrn stdin
+
+TURNOS   = 3
+RTLD_NOW = 2
+
+section '.text' executable
+main:                                   ; EDI = argc, RSI = argv
+        push    rbx                     ; RBX = el turno
+        push    r12                     ; R12 = 1 si es simulacro
+        push    r13
+        mov     r12d, 1                 ; demostracion: la aldea se carga sola la biblioteca
+.contar:
+        call    contar_modulos          ; [1] los de siempre, al arrancar
+        mov     eax, [cuenta]
+        mov     [cuenta_inicial], eax
+        mov     ebx, 1
+.turno:
+        call    contar_modulos          ; [2] antes de cada turno: hay alguno mas?
+        mov     eax, [cuenta]
+        cmp     eax, [cuenta_inicial]
+        jne     .intruso
+        lea     rdi, [t_turno]
+        mov     byte [t_turno + POS_NUMERO], bl
+        add     byte [t_turno + POS_NUMERO], '0'
+        call    puts
+        xor     edi, edi
+        call    fflush
+        test    r12d, r12d
+        jz      .esperar
+        cmp     ebx, 1                  ; simulacro: despues del turno 1, la "inyeccion"
+        jne     .siguiente
+        lea     rdi, [t_aviso]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_biblioteca]
+        mov     esi, RTLD_NOW
+        call    dlopen
+        jmp     .siguiente
+.esperar:
+        lea     rdi, [linea]
+        mov     esi, 64
+        mov     rdx, [stdin]
+        call    fgets
+        test    rax, rax
+        jz      .fin
+.siguiente:
+        inc     ebx
+        cmp     ebx, TURNOS
+        jbe     .turno
+.fin:   lea     rdi, [t_dormir]
+        call    puts
+        xor     eax, eax
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.intruso:                               ; [3] el nombre del ultimo modulo (el nuevo), sin la ruta
+        mov     rdi, [ultimo]
+        mov     esi, '/'
+        call    strrchr
+        lea     rsi, [rax + 1]
+        test    rax, rax
+        jnz     .avisar
+        mov     rsi, [ultimo]
+.avisar:
+        lea     rdi, [f_intruso]
+        xor     eax, eax
+        call    printf
+        xor     edi, edi
+        call    fflush
+        mov     edi, 3                  ; 3 = "me invadieron"
+        call    exit
+
+; contar_modulos: cuenta = cuantos modulos hay; ultimo = el nombre del ultimo
+contar_modulos:
+        sub     rsp, 8
+        mov     dword [cuenta], 0
+        lea     rdi, [un_modulo]
+        xor     esi, esi
+        call    dl_iterate_phdr
+        add     rsp, 8
+        ret
+
+; un_modulo(info, tamano, dato): dl_iterate_phdr la llama UNA vez por modulo.
+; info: +0 donde se cargo, +8 su nombre (el programa principal: "")
+un_modulo:
+        inc     dword [cuenta]
+        mov     rax, [rdi + 8]
+        mov     [ultimo], rax
+        xor     eax, eax                ; 0 = "segui con el siguiente"
+        ret
+
+section '.data' writeable
+t_simulacro  db '--simulacro', 0
+t_turno      db 'Aldea: turno #, todo en orden', 0
+POS_NUMERO   = 13
+t_dormir     db 'Aldea: no hay mas turnos, me voy a dormir', 0
+t_aviso      db '  (simulacro: la aldea se carga ./libinyectado.so, como si se la inyectaran)', 10, 0
+t_biblioteca db './libinyectado.so', 0
+f_intruso    db '  guardian: hay un modulo nuevo en la aldea: %s -> la aldea se cierra', 10, 0
+cuenta       dd 0
+cuenta_inicial dd 0
+ultimo       dq 0
+linea        rb 64
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—Un módulo que no estaba —dice Nova—. No sé qué hace ni me importa: no lo cargué yo, así que cierro. Así trabajan los antitrampas: no buscan al intruso, buscan **lo que cambió**.
+
+#### Imagen
+- Un vigía de la aldea revisa una lista de módulos con un dedo; al final hay un renglón nuevo, borroso (el espectro). El vigía toca una campana y baja un portón.
+
+### Micro-misión R03-N14-P6 · El guardián en Windows (Toolhelp)
+
+```meta
+lugar: La aldea con guardián (orilla de Windows)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: CreateToolhelp32Snapshot | una foto de los modulos del proceso, para recorrerlos y contarlos
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+—En Windows no hay `dl_iterate_phdr` —dice Sinapsis—, pero hay **Toolhelp**: le sacás una foto a los módulos del proceso y la recorrés. —Mismo plan —dice Nova—: cuento, y si aparece uno de más, cierro.
+
+#### Gheco sugiere
+La misma idea que en Linux, con la herramienta de Windows: **Toolhelp**.
+
+- **`CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0)`** saca una **foto** de los módulos del proceso (el `.exe` + las DLL). El `0` es «este mismo proceso».
+- **`Module32First`** / **`Module32Next`** recorren la foto, un módulo por vez. Cada uno es un `MODULEENTRY32` (como `STARTUPINFO`: hay que poner su tamaño primero). En `+48` está el nombre, sin la ruta.
+
+El guardián cuenta los módulos de la foto al arrancar y antes de cada turno. Para probarlo, esta aldea con guardián **se carga sola** `espectro.dll` en el turno 2 (un simulacro, como si se la inyectaran). Al aparecer el módulo nuevo, avisa y se cierra con código **3**.
+
+Palabras nuevas: una **foto** (*snapshot*) de los módulos es una lista congelada en un instante; `Module32First`/`Module32Next` la recorren como `fgets` recorre un archivo. `lstrcpynA` copia un texto hasta un tope de caracteres (acá, el nombre del módulo).
+
+#### Desafío
+En `contar_modulos` hay que **sumar uno** por cada módulo de la foto. El código inicial no cuenta, así que la cuenta no cambia nunca y el guardián no detecta la inyección.
+
+#### Pasos
+1. Ejecutá: el espectro entra y cambia el `puts`; el guardián no se da cuenta (los turnos 2 y 3 salen con `[espectro]`).
+2. Buscá en `contar_modulos` la línea `nop                             ; MAL: no cuenta este modulo`.
+3. Cambiala por `inc     [cuenta]`.
+4. Ejecutá: al aparecer `espectro.dll` en la foto, el guardián avisa y la aldea se cierra con código 3.
+
+#### Archivo
+guardian.asm
+
+#### Código inicial
+```asm
+; 33 - Encargo del Gremio (Windows): la aldea con GUARDIAN. Antes de cada turno cuenta los modulos
+; (el .exe + las DLL) que tiene cargados; si aparecio uno nuevo, avisa cual y cierra la aldea.
+; Ensamblar:  fasm2 gremio_guardian_windows.asm guardian.exe
+; Ejecutar:   guardian.exe --simulacro   (se carga sola espectro.dll en el turno 2, como si la inyectaran)
+;             o renombrala aldea.exe y lanzala con el main de windows\ (la inyeccion de verdad)
+; usa: espectro.dll
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+TURNOS            = 3
+TH32CS_SNAPMODULE = 8                   ; "una foto de los modulos"
+; MODULEENTRY32 (64 bits, version A): 568 bytes. +0 su tamano, +48 el nombre (sin la ruta)
+TAM_MODULO        = 568
+MOD_NOMBRE        = 48
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        mov     r12d, 1                 ; demostracion: la aldea se carga sola la biblioteca
+        invoke  GetStdHandle, STD_INPUT_HANDLE
+        mov     r13, rax
+        fastcall contar_modulos         ; [1] los de siempre, al arrancar
+        mov     eax, [cuenta]
+        mov     [cuenta_inicial], eax
+        mov     ebx, 1
+.turno:
+        fastcall contar_modulos         ; [2] antes de cada turno: hay alguno mas?
+        mov     eax, [cuenta]
+        cmp     eax, [cuenta_inicial]
+        jne     .intruso
+        mov     byte [t_turno + POS_NUMERO], bl
+        add     byte [t_turno + POS_NUMERO], '0'
+        invoke  puts, t_turno
+        invoke  fflush, 0
+        test    r12d, r12d
+        jz      .esperar
+        cmp     ebx, 1                  ; simulacro: despues del turno 1, la "inyeccion"
+        jne     .siguiente
+        invoke  printf, t_aviso
+        invoke  LoadLibraryA, t_dll
+        jmp     .siguiente
+.esperar:
+        invoke  ReadFile, r13, linea, 64, leidos, 0
+        test    eax, eax
+        jz      .fin
+        cmp     [leidos], 0
+        je      .fin
+.siguiente:
+        inc     ebx
+        cmp     ebx, TURNOS
+        jbe     .turno
+.fin:   invoke  puts, t_dormir
+        invoke  exit, 0
+.intruso:                               ; [3] el ultimo modulo de la foto es el nuevo
+        invoke  printf, f_intruso, ultimo
+        invoke  fflush, 0
+        invoke  exit, 3                 ; 3 = "me invadieron"
+        endf
+
+; contar_modulos: cuenta = cuantos modulos hay; ultimo = el nombre del ultimo
+proc contar_modulos uses rbx
+        mov     [cuenta], 0
+        invoke  CreateToolhelp32Snapshot, TH32CS_SNAPMODULE, 0  ; 0 = este mismo proceso
+        mov     rbx, rax
+        mov     dword [modulo], TAM_MODULO      ; como STARTUPINFO: el tamano primero
+        invoke  Module32First, rbx, modulo
+.otro:  test    eax, eax
+        jz      .listo
+        nop                             ; MAL: no cuenta este modulo
+        invoke  lstrcpynA, ultimo, modulo + MOD_NOMBRE, 256
+        invoke  Module32Next, rbx, modulo
+        jmp     .otro
+.listo: invoke  CloseHandle, rbx
+        ret
+endp
+
+section '.data' data readable writeable
+t_simulacro  db '--simulacro', 0
+t_turno      db 'Aldea: turno #, todo en orden', 0
+POS_NUMERO   = 13
+t_dormir     db 'Aldea: no hay mas turnos, me voy a dormir', 0
+t_aviso      db '  (simulacro: la aldea se carga espectro.dll, como si se la inyectaran)', 10, 0
+t_dll        db 'espectro.dll', 0
+f_intruso    db '  guardian: hay un modulo nuevo en la aldea: %s -> la aldea se cierra', 10, 0
+cuenta       dd 0
+cuenta_inicial dd 0
+leidos       dd 0
+linea        rb 64
+ultimo       rb 256
+align 8
+modulo       rb TAM_MODULO
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetCommandLineA, 'GetCommandLineA', GetStdHandle, 'GetStdHandle', \
+                  ReadFile, 'ReadFile', LoadLibraryA, 'LoadLibraryA', CloseHandle, 'CloseHandle', \
+                  CreateToolhelp32Snapshot, 'CreateToolhelp32Snapshot', \
+                  Module32First, 'Module32First', Module32Next, 'Module32Next', lstrcpynA, 'lstrcpynA'
+import  msvcrt,   puts, 'puts', printf, 'printf', fflush, 'fflush', strstr, 'strstr', exit, 'exit'
+```
+
+#### Archivos
+espectro.asm
+```asm
+; 33 - El espectro inyectado (Windows): la DLL que main.asm le hace cargar a la aldea con
+; CreateRemoteThread + LoadLibraryA. Al cargarse, Windows llama a su DllMain: ahi busca el casillero
+; de puts en la IAT del programa que la cargo y pone su propia funcion (la tecnica del 32, desde adentro).
+; Ensamblar:  fasm2 espectro.asm espectro.dll
+; biblioteca: espectro.dll
+format PE64 DLL
+entry DllMain
+include 'win64a.inc'
+
+PAGE_READWRITE     = 4
+DLL_PROCESS_ATTACH = 1
+
+section '.text' code readable executable
+
+; BOOL DllMain(dll, motivo, reservado): RCX, RDX, R8. Se ejecuta en el hilo que hizo LoadLibraryA:
+; aca, el hilo que el inyector creo ADENTRO de la aldea
+proc DllMain uses r12
+        cmp     edx, DLL_PROCESS_ATTACH ; [1] solo al cargarse
+        jne     .listo
+        invoke  GetModuleHandleA, 0     ; [2] GetModuleHandleA(0) = el .exe del PROCESO: la aldea
+        mov     [base_propia], rax      ;     (no esta DLL)
+        fastcall buscar_casillero, t_msvcrt, t_puts
+        test    rax, rax
+        jz      .listo
+        mov     r12, rax
+        invoke  VirtualProtect, r12, 8, PAGE_READWRITE, permiso_viejo
+        mov     rax, [r12]              ; [3] en Windows la IAT ya esta llena: el original esta ahi
+        mov     [original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  printf, t_entre         ; [4] avisar (en la salida de la aldea: lo ve el inyector)
+        invoke  fflush, 0
+.listo: mov     eax, 1                  ; TRUE: "cargame"
+        ret
+endp
+
+; espectro_puts: el puts falso (como en el 32)
+espectro_puts:
+        push    rbx
+        sub     rsp, 32
+        mov     rbx, rcx
+        lea     rcx, [t_marca]
+        call    [printf]
+        mov     rcx, rbx
+        call    [original]
+        add     rsp, 32
+        pop     rbx
+        ret
+
+; buscar_casillero(dll, funcion): RCX = nombre de la DLL, RDX = nombre de la funcion.
+; Devuelve en RAX la direccion de su casillero en la IAT, o 0. Recorre el propio programa en memoria:
+;   base + [base + 3Ch] = la cabecera PE; PE + 144 = el directorio de importaciones (su RVA)
+;   descriptores de 20 bytes, uno por DLL: +0 nombres (OriginalFirstThunk), +12 nombre de la DLL,
+;   +16 casilleros (FirstThunk). Las dos tablas van en paralelo, de a 8 bytes, hasta un 0.
+proc buscar_casillero uses rbx rsi rdi r12 r13
+        mov     r12, rcx
+        mov     r13, rdx
+        mov     rbx, [base_propia]      ; todas las direcciones de la cabecera son RVA: base + RVA
+        mov     eax, [rbx + 3Ch]        ; e_lfanew: donde empieza la cabecera PE (14)
+        add     rax, rbx
+        mov     eax, [rax + 24 + 112 + 8]   ; cabecera opcional (24) -> directorios (112) -> el 2.o
+        test    eax, eax
+        jz      .no_hay
+        lea     rsi, [rbx + rax]        ; RSI = el primer descriptor
+.dll:   mov     eax, [rsi + 12]
+        test    eax, eax
+        jz      .no_hay                 ; el descriptor vacio marca el final
+        lea     rax, [rbx + rax]
+        invoke  lstrcmpiA, r12, rax     ; los nombres de DLL no distinguen mayusculas
+        test    eax, eax
+        jz      .esta_la_dll
+        add     rsi, 20
+        jmp     .dll
+.esta_la_dll:
+        mov     eax, [rsi]              ; RDI = la tabla de NOMBRES
+        lea     rdi, [rbx + rax]
+        mov     eax, [rsi + 16]         ; RSI = la tabla de CASILLEROS (la IAT)
+        lea     rsi, [rbx + rax]
+.funcion:
+        mov     rax, [rdi]
+        test    rax, rax
+        jz      .no_hay
+        bt      rax, 63                 ; bit 63 = importada por numero, no por nombre
+        jc      .siguiente
+        lea     rax, [rbx + rax + 2]    ; RVA de { pista (2 bytes), nombre }
+        invoke  lstrcmpA, r13, rax
+        test    eax, eax
+        jz      .encontrada
+.siguiente:
+        add     rdi, 8
+        add     rsi, 8
+        jmp     .funcion
+.encontrada:
+        mov     rax, rsi
+        ret
+.no_hay:
+        xor     eax, eax
+        ret
+endp
+
+section '.data' data readable writeable
+t_msvcrt    db 'MSVCRT.DLL', 0
+t_puts      db 'puts', 0
+t_marca     db '[espectro] ', 0
+t_entre     db '[espectro] entre en la aldea y cambie su puts', 10, 0
+base_propia dq 0
+original    dq 0
+permiso_viejo dd 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', VirtualProtect, 'VirtualProtect', \
+                  lstrcmpA, 'lstrcmpA', lstrcmpiA, 'lstrcmpiA'
+import  msvcrt,   printf, 'printf', fflush, 'fflush'
+
+section '.reloc' fixups data readable discardable   ; la DLL puede caer en cualquier lugar (26)
+```
+
+#### Salida esperada
+```
+Aldea: turno 1, todo en orden
+  (simulacro: la aldea se carga espectro.dll, como si se la inyectaran)
+[espectro] entre en la aldea y cambie su puts
+  guardian: hay un modulo nuevo en la aldea: espectro.dll -> la aldea se cierra
+```
+
+#### Solución
+```asm
+; 33 - Encargo del Gremio (Windows): la aldea con GUARDIAN. Antes de cada turno cuenta los modulos
+; (el .exe + las DLL) que tiene cargados; si aparecio uno nuevo, avisa cual y cierra la aldea.
+; Ensamblar:  fasm2 gremio_guardian_windows.asm guardian.exe
+; Ejecutar:   guardian.exe --simulacro   (se carga sola espectro.dll en el turno 2, como si la inyectaran)
+;             o renombrala aldea.exe y lanzala con el main de windows\ (la inyeccion de verdad)
+; usa: espectro.dll
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+TURNOS            = 3
+TH32CS_SNAPMODULE = 8                   ; "una foto de los modulos"
+; MODULEENTRY32 (64 bits, version A): 568 bytes. +0 su tamano, +48 el nombre (sin la ruta)
+TAM_MODULO        = 568
+MOD_NOMBRE        = 48
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        mov     r12d, 1                 ; demostracion: la aldea se carga sola la biblioteca
+        invoke  GetStdHandle, STD_INPUT_HANDLE
+        mov     r13, rax
+        fastcall contar_modulos         ; [1] los de siempre, al arrancar
+        mov     eax, [cuenta]
+        mov     [cuenta_inicial], eax
+        mov     ebx, 1
+.turno:
+        fastcall contar_modulos         ; [2] antes de cada turno: hay alguno mas?
+        mov     eax, [cuenta]
+        cmp     eax, [cuenta_inicial]
+        jne     .intruso
+        mov     byte [t_turno + POS_NUMERO], bl
+        add     byte [t_turno + POS_NUMERO], '0'
+        invoke  puts, t_turno
+        invoke  fflush, 0
+        test    r12d, r12d
+        jz      .esperar
+        cmp     ebx, 1                  ; simulacro: despues del turno 1, la "inyeccion"
+        jne     .siguiente
+        invoke  printf, t_aviso
+        invoke  LoadLibraryA, t_dll
+        jmp     .siguiente
+.esperar:
+        invoke  ReadFile, r13, linea, 64, leidos, 0
+        test    eax, eax
+        jz      .fin
+        cmp     [leidos], 0
+        je      .fin
+.siguiente:
+        inc     ebx
+        cmp     ebx, TURNOS
+        jbe     .turno
+.fin:   invoke  puts, t_dormir
+        invoke  exit, 0
+.intruso:                               ; [3] el ultimo modulo de la foto es el nuevo
+        invoke  printf, f_intruso, ultimo
+        invoke  fflush, 0
+        invoke  exit, 3                 ; 3 = "me invadieron"
+        endf
+
+; contar_modulos: cuenta = cuantos modulos hay; ultimo = el nombre del ultimo
+proc contar_modulos uses rbx
+        mov     [cuenta], 0
+        invoke  CreateToolhelp32Snapshot, TH32CS_SNAPMODULE, 0  ; 0 = este mismo proceso
+        mov     rbx, rax
+        mov     dword [modulo], TAM_MODULO      ; como STARTUPINFO: el tamano primero
+        invoke  Module32First, rbx, modulo
+.otro:  test    eax, eax
+        jz      .listo
+        inc     [cuenta]
+        invoke  lstrcpynA, ultimo, modulo + MOD_NOMBRE, 256
+        invoke  Module32Next, rbx, modulo
+        jmp     .otro
+.listo: invoke  CloseHandle, rbx
+        ret
+endp
+
+section '.data' data readable writeable
+t_simulacro  db '--simulacro', 0
+t_turno      db 'Aldea: turno #, todo en orden', 0
+POS_NUMERO   = 13
+t_dormir     db 'Aldea: no hay mas turnos, me voy a dormir', 0
+t_aviso      db '  (simulacro: la aldea se carga espectro.dll, como si se la inyectaran)', 10, 0
+t_dll        db 'espectro.dll', 0
+f_intruso    db '  guardian: hay un modulo nuevo en la aldea: %s -> la aldea se cierra', 10, 0
+cuenta       dd 0
+cuenta_inicial dd 0
+leidos       dd 0
+linea        rb 64
+ultimo       rb 256
+align 8
+modulo       rb TAM_MODULO
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt,   'MSVCRT.DLL'
+import  kernel32, GetCommandLineA, 'GetCommandLineA', GetStdHandle, 'GetStdHandle', \
+                  ReadFile, 'ReadFile', LoadLibraryA, 'LoadLibraryA', CloseHandle, 'CloseHandle', \
+                  CreateToolhelp32Snapshot, 'CreateToolhelp32Snapshot', \
+                  Module32First, 'Module32First', Module32Next, 'Module32Next', lstrcpynA, 'lstrcpynA'
+import  msvcrt,   puts, 'puts', printf, 'printf', fflush, 'fflush', strstr, 'strstr', exit, 'exit'
+```
+
+#### Al superarla
+—Dos sistemas, misma defensa —dice Nova—: contar lo que tengo cargado y desconfiar de lo nuevo. Linux lo llama `dl_iterate_phdr`; Windows, Toolhelp. El Gremio queda contento.
+
+#### Imagen
+- Supernova sostiene una foto Polaroid con la lista de módulos de la aldea; compara con la anterior y marca con un círculo rojo el renglón nuevo (espectro.dll).
+
+### Micro-misión R03-N14-P7 · La defensa (Linux): que no te enganchen
+
+```meta
+lugar: La aldea blindada (orilla de Linux)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: prctl(PR_SET_DUMPABLE, 0) | el candado: que ni ptrace pueda engancharse a este proceso
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Darse cuenta está bien, pero Nova quiere algo mejor: que al inyector **ni lo dejen entrar**. —Hay un candado —dice Sinapsis—: le pedís al sistema que nadie te pueda enganchar con `ptrace`. Sin enganche no hay inyección (en Linux).
+
+#### Gheco sugiere
+Acá la que cambia es **la aldea**, no el inyector: la aldea se defiende sola.
+
+**`prctl(PR_SET_DUMPABLE, 0)`** le pide al sistema: «a este proceso **no** se le puede hacer un volcado ni engancharse con `ptrace`». Por omisión vale 1 (sí); poniéndolo en 0, cualquier `PTRACE_ATTACH` de otro proceso **falla**. Y la inyección de Linux empieza justamente con `PTRACE_ATTACH`: sin enganche, no hay nada.
+
+`PR_SET_DUMPABLE` es el número **4** (la «opción» de `prctl`). Si le pasás otro número, no estás poniendo ese candado.
+
+> En Windows la defensa equivalente existe (`SetProcessMitigationPolicy`), pero es más áspera y no la probamos acá. La idea es la misma: decirle al sistema quién puede tocarte.
+
+Palabras nuevas: `prctl(opción, valor, …)` es una llanave para pedirle al sistema cosas sobre **uno mismo** (nombre del proceso, candados, permisos). `PR_SET_DUMPABLE` es una de esas opciones: controla si a este proceso lo pueden depurar/inyectar.
+
+#### Desafío
+La aldea tiene que llamar a `prctl` con la opción **`PR_SET_DUMPABLE` (4)** para ponerse el candado. El código inicial pasa `0`, que no es esa opción: la aldea queda abierta y el inyector entra.
+
+#### Pasos
+1. Ejecutá: el inyector se engancha y el espectro entra (los turnos salen con `[espectro]`).
+2. Buscá al arranque de `main`: `mov     edi, 0                  ; MAL: 0 no es PR_SET_DUMPABLE...`.
+3. Cambiá el `0` por `4` (`PR_SET_DUMPABLE`).
+4. Ejecutá: ahora el `PTRACE_ATTACH` del inyector falla y la aldea queda a salvo.
+
+#### Archivo
+aldea.asm
+
+#### Código inicial
+```asm
+; 33 - La aldea con defensa (Linux): igual que la aldea comun, pero al arrancar le pide al sistema
+; que NADIE la pueda enganchar con ptrace: prctl(PR_SET_DUMPABLE, 0). Asi el inyector no entra.
+; Ensamblar:  fasm2 aldea.asm aldea.o    Enlazar:  gcc -no-pie aldea.o -o aldea
+; enlazar: gcc -no-pie
+; programa: aldea
+format ELF64
+
+public main
+extrn puts
+extrn fflush
+extrn fgets
+extrn prctl                             ; para pedirle cosas al sistema sobre uno mismo
+extrn stdin
+
+TURNOS = 3
+PR_SET_DUMPABLE = 4                     ; "se me puede depurar / volcar": 1 = si (lo de siempre), 0 = no
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = el turno
+        mov     edi, 0                  ; MAL: 0 no es PR_SET_DUMPABLE; la aldea queda sin candado
+        xor     esi, esi                ; 0 = que NADIE me enganche (ni para depurar ni para inyectar)
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     r8d, r8d
+        call    prctl
+        mov     ebx, 1
+.turno:
+        lea     rsi, [linea]            ; "Aldea: turno N, todo en orden"
+        mov     edx, ebx
+        call    armar_turno
+        lea     rdi, [linea]
+        call    puts
+        xor     edi, edi
+        call    fflush                  ; la salida es una tuberia: mandarla YA (31)
+        lea     rdi, [linea]            ; esperar un Enter (si no hay mas entrada, terminar)
+        mov     esi, 64
+        mov     rdx, [stdin]
+        call    fgets
+        test    rax, rax
+        jz      .fin
+        inc     ebx
+        cmp     ebx, TURNOS
+        jbe     .turno
+.fin:   lea     rdi, [t_dormir]
+        call    puts
+        xor     eax, eax
+        pop     rbx
+        ret
+
+; armar_turno: escribe "Aldea: turno N, todo en orden" en el bufer (RSI), con N = EDX (1 a 9)
+armar_turno:
+        mov     rdi, rsi
+        lea     rsi, [t_turno]
+.copiar:
+        lodsb
+        cmp     al, '#'
+        jne     .poner
+        lea     eax, [edx + '0']
+.poner: stosb
+        test    al, al
+        jnz     .copiar
+        ret
+
+section '.data' writeable
+t_turno     db 'Aldea: turno #, todo en orden', 0
+t_dormir    db 'Aldea: no hay mas turnos, me voy a dormir', 0
+linea       rb 64
+
+section '.note.GNU-stack'
+```
+
+#### Archivos
+main.asm
+```asm
+; 33 - Inyeccion (Linux): Nova lanza la aldea, la congela con ptrace y le hace llamar a dlopen
+; para que cargue libinyectado.so, que intercepta su puts. Despues la suelta y la aldea sigue... cambiada.
+; Ensamblar:  fasm2 main.asm main.o       Enlazar:  gcc -no-pie main.o -o main
+; Ejecutar:   ./main          (con ./aldea y ./libinyectado.so armados en la misma carpeta)
+; enlazar: gcc -no-pie
+; usa: aldea
+format ELF64
+
+public main
+extrn printf
+extrn sprintf
+extrn fflush
+extrn fork
+extrn execv
+extrn _exit
+extrn pipe
+extrn dup2
+extrn close
+extrn write
+extrn fdopen
+extrn fopen
+extrn fgets
+extrn fclose
+extrn strstr
+extrn strtoul
+extrn waitpid
+extrn ptrace
+extrn dlsym
+
+PTRACE_POKEDATA = 5                     ; escribir 8 bytes en la memoria del otro
+PTRACE_CONT     = 7                     ; que siga
+PTRACE_GETREGS  = 12                    ; leer todos sus registros
+PTRACE_SETREGS  = 13                    ; cambiarlos
+PTRACE_ATTACH   = 16                    ; engancharse (lo congela con SIGSTOP)
+PTRACE_DETACH   = 17                    ; soltarlo
+RTLD_DEFAULT    = 0
+RTLD_NOW        = 2
+SIGSEGV         = 11
+
+; struct user_regs_struct (sys/user.h): 27 registros de 8 bytes, en este orden
+REG_RAX      = 80
+REG_RSI      = 104
+REG_RDI      = 112
+REG_ORIG_RAX = 120                      ; el numero de llamada al sistema en la que estaba (o -1)
+REG_RIP      = 128
+REG_RSP      = 152
+TAM_REGS     = 27 * 8
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = el PID de la aldea
+        push    r12
+        push    r13                     ; 3 push + la vuelta = 32: alineada
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+
+        ; [1] lanzar la aldea con dos tuberias: una para su teclado y otra para su pantalla (31)
+        lea     rdi, [a_aldea]
+        call    pipe
+        lea     rdi, [de_aldea]
+        call    pipe
+        xor     edi, edi
+        call    fflush
+        call    fork
+        test    eax, eax
+        js      .error
+        jz      .hijo
+        mov     ebx, eax
+        mov     edi, [a_aldea]          ; el padre no lee de la entrada de la aldea...
+        call    close
+        mov     edi, [de_aldea + 4]     ; ...ni escribe en su salida
+        call    close
+        mov     edi, [de_aldea]         ; FILE * para leer de a renglones con fgets
+        lea     rsi, [t_modo_r]
+        call    fdopen
+        mov     [entrada], rax
+
+        call    escuchar                ; "Aldea: turno 1, todo en orden"
+
+        ; [2] la inyeccion
+        call    inyectar
+        test    eax, eax
+        jnz     .error
+        call    escuchar                ; lo que dice el espectro al entrar
+
+        ; [3] la aldea sigue sola: dos Enter, y despues se le cierra el teclado
+        call    apretar_enter
+        call    escuchar
+        call    apretar_enter
+        call    escuchar
+        mov     edi, [a_aldea + 4]
+        call    close
+        call    escuchar
+
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        lea     rdi, [f_termino]
+        movzx   esi, byte [estado + 1]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax
+        jmp     .salir
+.error:
+        lea     rdi, [t_error]
+        xor     eax, eax
+        call    printf
+        mov     eax, 1
+.salir: pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+.hijo:                                  ; ---- la aldea: teclado y pantalla = las tuberias ----
+        mov     edi, [a_aldea]
+        xor     esi, esi
+        call    dup2
+        mov     edi, [de_aldea + 4]
+        mov     esi, 1
+        call    dup2
+        mov     edi, [a_aldea]
+        call    close
+        mov     edi, [a_aldea + 4]
+        call    close
+        mov     edi, [de_aldea]
+        call    close
+        mov     edi, [de_aldea + 4]
+        call    close
+        lea     rdi, [t_aldea]
+        lea     rsi, [argumentos]
+        call    execv
+        mov     edi, 127
+        call    _exit
+
+; escuchar: lee un renglon de la aldea y lo muestra
+escuchar:
+        sub     rsp, 8
+        lea     rdi, [renglon]
+        mov     esi, 256
+        mov     rdx, [entrada]
+        call    fgets
+        test    rax, rax
+        jz      .nada
+        lea     rdi, [f_aldea]
+        lea     rsi, [renglon]
+        xor     eax, eax
+        call    printf
+.nada:  add     rsp, 8
+        ret
+
+; apretar_enter: "aprieta Enter" en el teclado de la aldea
+apretar_enter:
+        sub     rsp, 8
+        lea     rdi, [t_enter]
+        xor     eax, eax
+        call    printf
+        mov     edi, [a_aldea + 4]
+        lea     rsi, [t_salto]
+        mov     edx, 1
+        call    write
+        add     rsp, 8
+        ret
+
+; inyectar: RBX = PID de la aldea. Devuelve EAX = 0 si salio bien
+inyectar:
+        push    r12                     ; R12 = la direccion de dlopen en la aldea
+        push    r13                     ; R13 = donde queda la ruta en la pila de la aldea
+        push    r14                     ; la vuelta + 3 push = 32: alineada
+        ; [a] engancharse: la aldea se congela (estaba esperando un Enter, adentro de read)
+        mov     edi, PTRACE_ATTACH
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        test    rax, rax
+        jnz     .fallo
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid                 ; esperar a que se detenga de verdad
+        lea     rdi, [f_congelada]
+        movzx   esi, byte [estado + 1]  ; detenido: la senal que lo detuvo (19 = SIGSTOP)
+        xor     eax, eax
+        call    printf
+
+        ; [b] guardar todos sus registros, para dejarla despues exactamente como estaba
+        mov     edi, PTRACE_GETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [guardados]
+        xor     eax, eax
+        call    ptrace
+        lea     rdi, [f_syscall]
+        mov     rsi, [guardados + REG_ORIG_RAX]
+        xor     eax, eax
+        call    printf
+
+        ; [c] donde esta dlopen EN LA ALDEA: la libc de cada proceso se carga en otro lugar (ASLR),
+        ;     pero adentro de la libc, dlopen esta siempre a la misma distancia del comienzo
+        xor     edi, edi
+        lea     rsi, [t_dlopen]
+        call    dlsym                   ; mi dlopen
+        mov     r12, rax
+        lea     rdi, [ruta_maps]
+        lea     rsi, [t_maps_mio]
+        xor     eax, eax
+        call    sprintf
+        call    base_libc               ; el comienzo de MI libc
+        sub     r12, rax                ; la distancia
+        mov     r13, rax
+        lea     rdi, [ruta_maps]
+        lea     rsi, [f_maps]
+        mov     edx, ebx
+        xor     eax, eax
+        call    sprintf
+        call    base_libc               ; el comienzo de SU libc
+        test    rax, rax
+        jz      .fallo
+        lea     rdi, [t_misma]
+        cmp     rax, r13
+        je      .decir
+        lea     rdi, [t_distinta]
+.decir: add     r12, rax                ; R12 = su dlopen
+        xor     eax, eax
+        call    printf
+
+        ; [d] escribir la ruta de la biblioteca en SU pila, bien lejos de lo que esta usando
+        mov     r13, [guardados + REG_RSP]
+        sub     r13, 1024
+        and     r13, -16
+        xor     r14d, r14d
+.palabra:
+        mov     edi, PTRACE_POKEDATA    ; de a 8 bytes
+        mov     esi, ebx
+        lea     rdx, [r13 + r14]
+        mov     rcx, qword [t_biblioteca + r14]
+        xor     eax, eax
+        call    ptrace
+        add     r14, 8
+        cmp     r14, LARGO_BIBLIOTECA
+        jb      .palabra
+        lea     rdi, [f_escribi]
+        lea     rsi, [t_biblioteca]
+        xor     eax, eax
+        call    printf
+
+        ; [e] registros nuevos: "llama a dlopen(ruta, RTLD_NOW)", con la vuelta a la direccion 0
+        lea     rsi, [guardados]
+        lea     rdi, [nuevos]
+        mov     ecx, TAM_REGS
+        rep     movsb
+        lea     rax, [r13 - 32 - 8]     ; la pila: alineada a 16 menos los 8 de la vuelta
+        mov     [nuevos + REG_RSP], rax
+        mov     edi, PTRACE_POKEDATA
+        mov     esi, ebx
+        mov     rdx, rax
+        xor     ecx, ecx                ; la direccion de vuelta: 0
+        xor     eax, eax
+        call    ptrace
+        mov     [nuevos + REG_RIP], r12
+        mov     [nuevos + REG_RDI], r13
+        mov     qword [nuevos + REG_RSI], RTLD_NOW
+        mov     qword [nuevos + REG_RAX], 0
+        mov     qword [nuevos + REG_ORIG_RAX], -1   ; "no estaba en una llamada al sistema" (ver abajo)
+        mov     edi, PTRACE_SETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [nuevos]
+        xor     eax, eax
+        call    ptrace
+
+        ; [f] que siga: corre dlopen (y el constructor de la biblioteca) y al volver salta a 0
+        mov     edi, PTRACE_CONT
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        mov     edi, ebx
+        lea     rsi, [estado]
+        xor     edx, edx
+        call    waitpid
+        cmp     byte [estado + 1], SIGSEGV      ; se detuvo por el salto a 0: dlopen termino
+        jne     .fallo
+        mov     edi, PTRACE_GETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [nuevos]
+        xor     eax, eax
+        call    ptrace
+        lea     rdi, [t_cargada]
+        cmp     qword [nuevos + REG_RAX], 0     ; lo que devolvio dlopen: la manija (o 0)
+        jne     .resultado
+        lea     rdi, [t_no_cargada]
+.resultado:
+        xor     eax, eax
+        call    printf
+
+        ; [g] devolverle sus registros y soltarla (el SIGSEGV no se le entrega: dato 0)
+        mov     edi, PTRACE_SETREGS
+        mov     esi, ebx
+        xor     edx, edx
+        lea     rcx, [guardados]
+        xor     eax, eax
+        call    ptrace
+        mov     edi, PTRACE_DETACH
+        mov     esi, ebx
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     eax, eax
+        call    ptrace
+        lea     rdi, [t_suelto]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax
+        jmp     .volver
+.fallo:
+        mov     eax, 1
+.volver:
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+; base_libc: busca en el mapa de memoria (ruta_maps) el primer renglon de la libc y devuelve
+; en RAX donde empieza (el numero en hexadecimal del principio del renglon), o 0
+base_libc:
+        push    rbx                     ; RBX = el archivo
+        push    r12                     ; R12 = el resultado
+        sub     rsp, 8                  ; la vuelta + 2 push + 8 = 32: alineada
+        xor     r12d, r12d
+        lea     rdi, [ruta_maps]
+        lea     rsi, [t_modo_r]
+        call    fopen
+        test    rax, rax
+        jz      .fin
+        mov     rbx, rax
+.renglon:
+        lea     rdi, [renglon]
+        mov     esi, 256
+        mov     rdx, rbx
+        call    fgets
+        test    rax, rax
+        jz      .cerrar
+        lea     rdi, [renglon]
+        lea     rsi, [t_libc_so]        ; ".../libc.so.6" (o ".../libc-2.31.so" en Linux viejos)
+        call    strstr
+        test    rax, rax
+        jnz     .esta
+        lea     rdi, [renglon]
+        lea     rsi, [t_libc_guion]
+        call    strstr
+        test    rax, rax
+        jz      .renglon
+.esta:  lea     rdi, [renglon]          ; "7f12a3c00000-7f12a3c28000 r--p ..."
+        xor     esi, esi
+        mov     edx, 16
+        call    strtoul
+        mov     r12, rax
+.cerrar:
+        mov     rdi, rbx
+        call    fclose
+.fin:   mov     rax, r12
+        add     rsp, 8
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db '== Nova inyecta al espectro en la aldea (ptrace + dlopen) ==', 10, 'Lanzo ./aldea', 10, 0
+t_aldea     db './aldea', 0
+argumentos  dq t_aldea, 0
+t_modo_r    db 'r', 0
+f_aldea     db '  aldea> %s', 0
+t_enter     db 'Nova aprieta Enter', 10, 0
+t_salto     db 10
+f_congelada db 'Nova se engancha (PTRACE_ATTACH): la aldea queda congelada por la senal %d', 10, 0
+f_syscall   db '  estaba adentro de la llamada al sistema %ld (0 = read: esperando el Enter)', 10, 0
+t_dlopen    db 'dlopen', 0
+t_maps_mio  db '/proc/self/maps', 0
+f_maps      db '/proc/%d/maps', 0
+t_libc_so   db '/libc.so', 0
+t_libc_guion db '/libc-', 0
+t_misma     db '  su libc esta en el MISMO lugar que la mia (sin ASLR?)', 10, 0
+t_distinta  db '  su libc esta en otro lugar que la mia (ASLR): su dlopen = su libc + la misma distancia', 10, 0
+f_escribi   db '  escribo "%s" en su pila (PTRACE_POKEDATA)', 10, 'Nova le cambia los registros: RIP = dlopen, RDI = la ruta, vuelta a 0', 10, 0
+t_cargada   db '  la aldea se detuvo al volver a 0 (SIGSEGV): dlopen devolvio una manija, biblioteca cargada', 10, 0
+t_no_cargada db '  dlopen devolvio 0: no pudo cargar la biblioteca', 10, 0
+t_suelto    db 'Nova le devuelve sus registros y la suelta (PTRACE_DETACH)', 10, 0
+f_termino   db 'La aldea termino con el codigo %d', 10, 0
+t_error     db 'Algo fallo (ptrace no permitido? ver el bestiario)', 10, 0
+align 8
+t_biblioteca db './libinyectado.so', 0
+LARGO_BIBLIOTECA = ($ - t_biblioteca + 7) and not 7
+            rb LARGO_BIBLIOTECA - ($ - t_biblioteca)   ; relleno hasta un multiplo de 8
+a_aldea     dd 0, 0
+de_aldea    dd 0, 0
+estado      dd 0
+entrada     dq 0
+align 8
+guardados   rq 27                       ; rq (y no rb): cada registro es un qword
+nuevos      rq 27
+ruta_maps   rb 64
+renglon     rb 256
+
+section '.note.GNU-stack'
+```
+
+inyectado.asm
+```asm
+; 33 - El espectro inyectado (Linux): la biblioteca que main.asm le hace cargar a la aldea con ptrace.
+; Al cargarse se ejecuta sola (un "constructor": -Wl,-init,iniciar), busca el casillero de puts en la
+; GOT del programa que la cargo y pone ahi su propia funcion (la tecnica del 32, pero desde ADENTRO de otro).
+; Ensamblar:  fasm2 inyectado.asm inyectado.o
+; Armar:      gcc -shared -Wl,-init,iniciar inyectado.o -o libinyectado.so
+; biblioteca: libinyectado.so
+; enlazar: gcc -shared -Wl,-init,iniciar
+format ELF64
+
+public iniciar                          ; el enlazador la anota como la funcion de arranque (DT_INIT)
+extrn dlopen
+extrn dlsym
+extrn printf
+extrn fflush
+extrn mprotect
+extrn strcmp
+
+RTLD_NOW    = 2
+RTLD_DEFAULT = 0
+DT_NULL     = 0
+DT_PLTRELSZ = 2
+DT_STRTAB   = 5
+DT_SYMTAB   = 6
+DT_JMPREL   = 23
+PROT_READ   = 1
+PROT_WRITE  = 2
+
+section '.text' executable
+
+; iniciar: el constructor. El cargador (ld.so) lo llama al terminar de cargar la biblioteca,
+; antes de que dlopen vuelva. Igual que DllMain en Windows.
+iniciar:
+        push    rbx
+        push    r12
+        push    r13                     ; la vuelta + 3 push = 32: alineada
+        xor     edi, edi                ; [1] dlopen(NULL): "el programa principal". Devuelve su
+        mov     esi, RTLD_NOW           ;     link_map, la ficha que el cargador lleva de cada modulo:
+        call    PLT.dlopen              ;     +0 l_addr, +8 l_name, +16 l_ld (su seccion dinamica)
+        test    rax, rax
+        jz      .volver
+        mov     rdi, [rax + 16]
+        lea     rsi, [t_puts]
+        mov     rdx, [rax]
+        call    buscar_casillero        ; [2] el casillero de puts en la GOT de la ALDEA
+        test    rax, rax
+        jz      .volver
+        mov     rbx, rax
+        mov     rdi, rbx
+        and     rdi, -4096
+        mov     esi, 4096
+        mov     edx, PROT_READ + PROT_WRITE
+        call    PLT.mprotect
+        xor     edi, edi                ; [3] el original, pedido por nombre (el casillero puede no
+        lea     rsi, [t_puts]           ;     tenerlo todavia: el gancho que se borra solo, 32)
+        call    PLT.dlsym
+        mov     [original], rax
+        lea     rax, [espectro_puts]
+        mov     [rbx], rax
+        lea     rdi, [t_entre]          ; [4] avisar (en la salida de la aldea: lo ve el inyector)
+        xor     eax, eax
+        call    PLT.printf
+        xor     edi, edi
+        call    PLT.fflush
+.volver:
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; espectro_puts: el puts falso (como en el 32)
+espectro_puts:
+        push    rbx
+        mov     rbx, rdi
+        lea     rdi, [t_marca]
+        xor     eax, eax
+        call    PLT.printf
+        mov     rdi, rbx
+        call    qword [original]
+        pop     rbx
+        ret
+
+; buscar_casillero: RDI = la seccion dinamica de un programa, RSI = nombre de una funcion importada,
+; RDX = l_addr (cuanto se corrio el programa al cargarse: 0 con gcc -no-pie). Devuelve en RAX la
+; direccion de su casillero en la GOT, o 0. Es el del 32, con la seccion dinamica como dato:
+;   _DYNAMIC: pares (etiqueta, valor) -> donde estan JMPREL, SYMTAB y STRTAB
+;   JMPREL: reubicaciones de 24 bytes: r_offset (el casillero), r_info (simbolo << 32 | tipo), r_addend
+;   SYMTAB: simbolos de 24 bytes; los primeros 4 = donde empieza su nombre en STRTAB
+buscar_casillero:
+        push    rbx                     ; RBX = el final de JMPREL
+        push    r12                     ; R12 = el nombre buscado
+        push    r13                     ; R13 = la reubicacion actual
+        push    r14                     ; R14 = SYMTAB
+        push    r15                     ; R15 = STRTAB
+        push    rbp                     ; RBP = l_addr
+        sub     rsp, 8                  ; la vuelta + 6 push + 8 = 64: alineada
+        mov     r12, rsi
+        mov     rbp, rdx
+        mov     rsi, rdi
+        xor     ebx, ebx
+        xor     r13d, r13d
+.etiqueta:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, DT_NULL
+        je      .recorrer
+        cmp     rax, DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .etiqueta
+.recorrer:
+        add     rbx, r13                ; el final = el comienzo + el tamano
+.reubicacion:
+        cmp     r13, rbx
+        jae     .no_hay
+        mov     eax, [r13 + 12]         ; los 32 bits de arriba de r_info: el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name: donde empieza el nombre
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    PLT.strcmp
+        test    eax, eax
+        jz      .encontrado
+        add     r13, 24
+        jmp     .reubicacion
+.encontrado:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero...
+        add     rax, rbp                ; ...corrida lo que se corrio el programa
+        jmp     .volver
+.no_hay:
+        xor     eax, eax
+.volver:
+        add     rsp, 8
+        pop     rbp
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_puts      db 'puts', 0
+t_marca     db '[espectro] ', 0
+t_entre     db '[espectro] entre en la aldea y cambie su puts', 10, 0
+original    dq 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+== Nova inyecta al espectro en la aldea (ptrace + dlopen) ==
+Lanzo ./aldea
+  aldea> Aldea: turno 1, todo en orden
+Algo fallo (ptrace no permitido? ver el bestiario)
+```
+
+#### Solución
+```asm
+; 33 - La aldea con defensa (Linux): igual que la aldea comun, pero al arrancar le pide al sistema
+; que NADIE la pueda enganchar con ptrace: prctl(PR_SET_DUMPABLE, 0). Asi el inyector no entra.
+; Ensamblar:  fasm2 aldea.asm aldea.o    Enlazar:  gcc -no-pie aldea.o -o aldea
+; enlazar: gcc -no-pie
+; programa: aldea
+format ELF64
+
+public main
+extrn puts
+extrn fflush
+extrn fgets
+extrn prctl                             ; para pedirle cosas al sistema sobre uno mismo
+extrn stdin
+
+TURNOS = 3
+PR_SET_DUMPABLE = 4                     ; "se me puede depurar / volcar": 1 = si (lo de siempre), 0 = no
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = el turno
+        mov     edi, 4                  ; PR_SET_DUMPABLE: el candado contra ptrace
+        xor     esi, esi                ; 0 = que NADIE me enganche (ni para depurar ni para inyectar)
+        xor     edx, edx
+        xor     ecx, ecx
+        xor     r8d, r8d
+        call    prctl
+        mov     ebx, 1
+.turno:
+        lea     rsi, [linea]            ; "Aldea: turno N, todo en orden"
+        mov     edx, ebx
+        call    armar_turno
+        lea     rdi, [linea]
+        call    puts
+        xor     edi, edi
+        call    fflush                  ; la salida es una tuberia: mandarla YA (31)
+        lea     rdi, [linea]            ; esperar un Enter (si no hay mas entrada, terminar)
+        mov     esi, 64
+        mov     rdx, [stdin]
+        call    fgets
+        test    rax, rax
+        jz      .fin
+        inc     ebx
+        cmp     ebx, TURNOS
+        jbe     .turno
+.fin:   lea     rdi, [t_dormir]
+        call    puts
+        xor     eax, eax
+        pop     rbx
+        ret
+
+; armar_turno: escribe "Aldea: turno N, todo en orden" en el bufer (RSI), con N = EDX (1 a 9)
+armar_turno:
+        mov     rdi, rsi
+        lea     rsi, [t_turno]
+.copiar:
+        lodsb
+        cmp     al, '#'
+        jne     .poner
+        lea     eax, [edx + '0']
+.poner: stosb
+        test    al, al
+        jnz     .copiar
+        ret
+
+section '.data' writeable
+t_turno     db 'Aldea: turno #, todo en orden', 0
+t_dormir    db 'Aldea: no hay mas turnos, me voy a dormir', 0
+linea       rb 64
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—Una línea —dice Nova—. La aldea le dijo al sistema «a mí no me enganchan», y el inyector rebotó antes de empezar. La mejor defensa no es darse cuenta: es no dejar entrar.
+
+#### Imagen
+- Una casa-proceso con un candado grande en la puerta; Supernova, afuera, intenta meter su hilo de luz (ptrace) y rebota con un chispazo.
+

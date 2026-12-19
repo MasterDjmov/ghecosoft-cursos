@@ -27,7 +27,7 @@ export class Family {
         if (status !== 'wait' && status !== 'exit') return status;
         let idle = true;
         for (const m of this.members) {
-            if (m === first || m.exitCode !== null) continue;
+            if (m === first || m.exitCode !== null || m.stopped) continue; // congelado por ptrace: no corre solo
             const { cpu } = m;
             const ticks = cpu.ticks;
             const s = m.runSelf(TURN);
@@ -127,10 +127,13 @@ export function fork(proc, frame, mainFrame) {
     return child;
 }
 
+/** El deslizamiento ASLR de un proceso lanzado: distinto del root (0) y acotado para no pisar otras bibliotecas. */
+const execSlide = (pid) => 0x40000 * (((pid - 1234) % 6) + 1);
+
 /** execv(): el mismo proceso (su número, sus descriptores) pasa a correr otro programa. */
 export function exec(proc, image, argv) {
     const keep = { fds: proc.fds, pid: proc.pid, ppid: proc.ppid, kids: proc.kids, family: proc.family, log: proc.log };
-    const next = new proc.constructor(image, { name: argv[0] ?? '', args: argv.slice(1), folder: proc.folder, env: proc.env, lines: proc.lines, terminal: proc.terminal, keyboard: proc.keyboard, now: proc.now, fds: proc.fds });
+    const next = new proc.constructor(image, { name: argv[0] ?? '', args: argv.slice(1), folder: proc.folder, env: proc.env, lines: proc.lines, terminal: proc.terminal, keyboard: proc.keyboard, now: proc.now, fds: proc.fds, aslr: execSlide(proc.pid) });
     for (const k of ['mem', 'cpu', 'c', 'loader', 'elf', 'base', 'brk', 'brkStart', 'heap', 'stackLow', 'thunks', 'callbacks', 'callbackReturn', 'name', 'bits', 'x11']) proc[k] = next[k];
     proc.cpu.system = proc;
     if (proc.loader) proc.loader.proc = proc;

@@ -52,6 +52,22 @@ export class Memory {
         return this.pages.has(Math.floor(addr / PAGE));
     }
 
+    /** La zona contigua de páginas con el mismo permiso (o el hueco libre) donde cae `addr`. Para VirtualQueryEx.
+     *  Devuelve null si `addr` está en un hueco y ya no hay nada mapeado más arriba (el fin de la memoria). */
+    regionAt(addr) {
+        const first = Math.floor(addr / PAGE);
+        if (this.pages.has(first)) {
+            const perm = this.perms.get(first) ?? 0;
+            let n = first;
+            while (this.pages.has(n) && (this.perms.get(n) ?? 0) === perm) n++;
+            return { base: first * PAGE, size: (n - first) * PAGE, mapped: true, perm };
+        }
+        let next;
+        for (const n of this.pages.keys()) if (n > first && (next === undefined || n < next)) next = n;
+        if (next === undefined) return null; // nada más arriba: el fin del espacio de direcciones
+        return { base: first * PAGE, size: (next - first) * PAGE, mapped: false, perm: 0 };
+    }
+
     permAt(addr) {
         return this.perms.get(Math.floor(addr / PAGE)) ?? 0;
     }

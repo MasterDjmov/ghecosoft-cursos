@@ -10,6 +10,51 @@ import { pollX } from './xlib.js';
 
 const hex = (v) => `0x${v.toString(16)}`;
 
+const PTRACE_NAME = { 1: 'PTRACE_PEEKTEXT', 2: 'PTRACE_PEEKDATA', 4: 'PTRACE_POKETEXT', 5: 'PTRACE_POKEDATA', 7: 'PTRACE_CONT', 12: 'PTRACE_GETREGS', 13: 'PTRACE_SETREGS', 16: 'PTRACE_ATTACH', 17: 'PTRACE_DETACH' };
+// struct user_regs_struct (sys/user.h): el índice del registro en la estructura (de a 8 bytes) → cuál es en la CPU (cpu.q[...]).
+const UREGS = [[0, 15], [1, 14], [2, 13], [3, 12], [4, 5], [5, 3], [6, 11], [7, 10], [8, 9], [9, 8], [10, 0], [11, 1], [12, 2], [13, 6], [14, 7], [19, 4]];
+
+/** Copia los 27 registros de un proceso congelado al formato de PTRACE_GETREGS. */
+function regsToStruct(p) {
+    const q = p.cpu.q;
+    const v = new Array(27).fill(0n);
+    for (const [i, r] of UREGS) v[i] = BigInt.asUintN(64, q[r]);
+    v[15] = p.blockedInRead ? 0n : BigInt.asUintN(64, -1n); // orig_rax: 0 = estaba en read; -1 = en ningún syscall
+    v[16] = BigInt(p.cpu.eip); // rip
+    v[17] = 0x33n; // cs
+    v[18] = BigInt(p.cpu.eflags >>> 0); // eflags
+    v[20] = 0x2bn; // ss
+    return v;
+}
+
+/** Vuelve a poner en un proceso los registros de PTRACE_SETREGS (read(i) da el qword i de la estructura). */
+function structToRegs(p, read) {
+    const q = p.cpu.q;
+    for (const [i, r] of UREGS) q[r] = read(i);
+    p.cpu.eip = Number(read(16)); // rip
+    p.cpu.eflags = Number(read(18)); // eflags
+}
+
+/** PTRACE_CONT: el hilo congelado corre (con los registros que le pusimos) hasta que falla al volver a 0
+ *  (SIGSEGV) o termina. Como está trazado, el SIGSEGV no lo mata: se detiene y el que lo traza se entera. */
+function ptraceCont(tracer, target) {
+    target.stopped = false;
+    for (let guard = 0; guard < 400; guard++) {
+        const s = target.runSelf(500_000);
+        if (s === 'fault') {
+            target.stopPending = target.signal ?? 11; // SIGSEGV
+            target.exitCode = null;
+            target.fault = null;
+            target.signal = null;
+            target.stopped = true;
+            break;
+        }
+        if (s === 'exit') { target.stopped = false; break; }
+        if (s !== 'running') { target.stopped = true; target.stopPending = 19; break; } // se bloqueó esperando algo: raro
+    }
+    return tracer.note('ptrace', ['PTRACE_CONT', target.pid], 0);
+}
+
 /** Una función que es una llamada al sistema: si el sistema devuelve un error, queda en errno y la función da -1. */
 const wrap = (s, r, f) => ({ s, r, f(args) {
     const v = f.call(this, ...args);
@@ -64,6 +109,14 @@ export const LINUX = {
     execvp: execWith('execvp'),
     // waitpid(pid, &estado, opciones): -1, cualquier hijo; WNOHANG (1), sin esperar
     waitpid: { s: 'ipi', r: 'i', f([pid, pStatus, options]) {
+        // Evento de ptrace: un hijo trazado que se detuvo (SIGSTOP al engancharse, SIGSEGV al volver a 0).
+        const stopped = (this.family?.members ?? []).find((m) => (pid === -1 || m.pid === pid) && m.traced === this.pid && m.stopPending != null);
+        if (stopped) {
+            const status = (stopped.stopPending << 8) | 0x7f; // WIFSTOPPED: la señal en el segundo byte
+            stopped.stopPending = null;
+            if (pStatus) this.mem.write(pStatus, 4, status);
+            return this.note('waitpid', [pid, pStatus ? `[${hex(status)}]` : 'NULL', options], stopped.pid);
+        }
         const child = reap(this, pid);
         if (child === null) { this.c.setErrno(10); return this.note('waitpid', [pid, pStatus ? hex(pStatus) : 'NULL', options], -1); }
         if (child === 0) {
@@ -72,6 +125,79 @@ export const LINUX = {
         }
         if (pStatus) this.mem.write(pStatus, 4, waitStatus(child));
         return this.note('waitpid', [pid, pStatus ? `[${hex(waitStatus(child))}]` : 'NULL', options], child.pid);
+    } },
+    // ptrace(request, pid, addr, data): engancharse a otro proceso, leer y cambiar su memoria y sus registros.
+    ptrace: { s: 'iirr', r: 'l', f([request, pid, addrB, dataB]) {
+        const target = (this.family?.members ?? []).find((m) => m.pid === pid && m.exitCode === null) ?? null;
+        const label = PTRACE_NAME[request] ?? request;
+        if (!target || target === this) { this.c.setErrno(3); return this.note('ptrace', [label, pid], -1); } // ESRCH
+        const addr = Number(addrB);
+        const data = Number(dataB);
+        switch (request) {
+            case 16: // PTRACE_ATTACH: lo congela (con SIGSTOP). Yama/dumpable: solo si se deja.
+                if (target.dumpable === 0) { this.c.setErrno(1); return this.note('ptrace', [label, pid], -1); } // EPERM
+                target.traced = this.pid;
+                target.stopped = true;
+                target.stopPending = 19; // SIGSTOP
+                return this.note('ptrace', [label, pid], 0);
+            case 17: // PTRACE_DETACH: lo suelta
+                target.traced = null;
+                target.stopped = false;
+                target.stopPending = null;
+                return this.note('ptrace', [label, pid], 0);
+            case 12: { // PTRACE_GETREGS: copiar sus 27 registros a `data`
+                const v = regsToStruct(target);
+                for (let i = 0; i < 27; i++) this.mem.write(data + 8 * i, 8, v[i]);
+                return this.note('ptrace', [label, pid], 0);
+            }
+            case 13: // PTRACE_SETREGS: ponerle los 27 registros de `data`
+                structToRegs(target, (i) => BigInt.asUintN(64, this.mem.read(data + 8 * i, 8)));
+                return this.note('ptrace', [label, pid], 0);
+            case 4: case 5: // PTRACE_POKETEXT / PTRACE_POKEDATA: escribir 8 bytes en su memoria
+                target.mem.load(addr, Array.from({ length: 8 }, (_, k) => Number((BigInt.asUintN(64, dataB) >> BigInt(8 * k)) & 0xffn)));
+                return this.note('ptrace', [label, hex(addr)], 0);
+            case 1: case 2: // PTRACE_PEEKTEXT / PTRACE_PEEKDATA: leer 8 bytes de su memoria
+                return this.note('ptrace', [label, hex(addr)], target.mem.read(addr, 8));
+            case 7: // PTRACE_CONT: que siga
+                return ptraceCont(this, target);
+            default:
+                return this.note('ptrace', [label, pid], 0);
+        }
+    } },
+    // pread/pwrite(fd, buf, cuenta, posición): leen/escriben en una posición sin mover el cursor. En /proc/PID/mem,
+    // la posición es la dirección en el otro proceso (su memoria, como un archivo).
+    pread: { s: 'ippl', r: 'l', f([fd, buf, count, offset]) {
+        const f = this.fds.get(fd);
+        if (!f) { this.c.setErrno(9); return this.note('pread', [fd, hex(buf), count, Number(offset)], -1); }
+        const data = f.procmem ? f.target.mem.bytes(Number(offset), count) : (this.folder.get(f.path) ?? new Uint8Array()).subarray(Number(offset), Number(offset) + count);
+        this.mem.load(buf, data);
+        return this.note('pread', [fd, hex(buf), count, hex(Number(offset))], data.length);
+    } },
+    pwrite: { s: 'ippl', r: 'l', f([fd, buf, count, offset]) {
+        const f = this.fds.get(fd);
+        if (!f) { this.c.setErrno(9); return this.note('pwrite', [fd, hex(buf), count, Number(offset)], -1); }
+        const data = this.mem.bytes(buf, count);
+        if (f.procmem) f.target.mem.load(Number(offset), data); // el cargador ignora permisos
+        else { const old = this.folder.get(f.path) ?? new Uint8Array(); const next = new Uint8Array(Math.max(old.length, Number(offset) + count)); next.set(old); next.set(data, Number(offset)); this.folder.put(f.path, next); }
+        return this.note('pwrite', [fd, hex(buf), count, hex(Number(offset))], count);
+    } },
+    // dl_iterate_phdr(función, dato): llama a la función una vez por módulo cargado (info +0 l_addr, +8 nombre).
+    dl_iterate_phdr: { s: 'pp', r: 'i', * f([cb, data]) {
+        this.note('dl_iterate_phdr', [hex(cb), hex(data)], '');
+        const modules = this.loader?.modules ?? [];
+        const info = this.alloc(64); // struct dl_phdr_info (nos alcanza con dlpi_addr y dlpi_name)
+        for (const m of modules) {
+            this.mem.write(info, 8, BigInt(m.base)); // dlpi_addr
+            this.mem.write(info + 8, 8, BigInt(this.c.text(m === modules[0] ? '' : m.path))); // dlpi_name ("" = el programa)
+            const r = Number(BigInt.asIntN(32, yield { call: cb, args: [info, 64, data] }));
+            if (r !== 0) return r; // la función pidió cortar
+        }
+        return 0;
+    } },
+    // prctl(option, arg2, …): PR_SET_DUMPABLE (4) en 0 hace que nadie pueda engancharse con ptrace.
+    prctl: { s: 'illll', r: 'i', f([option, arg2]) {
+        if (option === 4) this.dumpable = Number(arg2) ? 1 : 0;
+        return this.note('prctl', [option === 4 ? 'PR_SET_DUMPABLE' : option, Number(arg2)], 0);
     } },
     kill: { s: 'ii', r: 'i', f([pid, sig]) {
         const target = pid === this.pid ? this : (this.family?.members ?? []).find((m) => m.pid === pid && m.exitCode === null);

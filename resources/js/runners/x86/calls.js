@@ -62,6 +62,7 @@ export const Native = (Base) => class extends Base {
     /** Corre la función que está en esa dirección. */
     callNative(thunk) {
         if (thunk.name === '(callback)') return this.returned();
+        if (thunk.name === '(remote-return)') { this.remoteResult = this.cpu.q[0]; this.remoteDone = true; throw new Block('remote-done'); }
         if (thunk.name === '_dl_runtime_resolve') return this.loader.resolve();
         const { fn, name, dll } = thunk;
         if (!fn) {
@@ -120,6 +121,54 @@ export const Native = (Base) => class extends Base {
             cpu.q[4] = BigInt(sp);
         }
         cpu.eip = addr;
+    }
+
+    /** La dirección a la que «vuelve» un hilo remoto: una página que no se puede ejecutar, con su marca. */
+    remoteReturn() {
+        if (this._remoteReturn == null) {
+            this._remoteReturn = (this.callbackReturn ?? 0) + 8;
+            this.thunks.set(this._remoteReturn, { dll: '(sistema)', name: '(remote-return)' });
+        }
+        return this._remoteReturn;
+    }
+
+    /**
+     * Corre startAddr(arg) EN ESTE proceso hasta que vuelve, y devuelve RAX (64 bits). Lo usan
+     * CreateRemoteThread (el hilo nuevo de la aldea) y el ptrace que teledirige: el hilo principal está
+     * quieto (bloqueado esperando el Enter), así que se guarda su estado, se corre la llamada en su misma
+     * memoria (el gancho queda puesto) y se le devuelve todo como estaba.
+     */
+    runRemoteCall(startAddr, arg) {
+        const cpu = this.cpu;
+        const saved = cpu.saved();
+        const savedCb = this.callbacks;
+        const savedDone = this.remoteDone;
+        const savedRes = this.remoteResult;
+        this.callbacks = [];
+        const SENT = this.remoteReturn();
+        const reg0 = this.convention.regs[0]; // RCX en Windows, RDI en Linux
+        let sp = Number(cpu.q[4]) - 512; // lejos de lo que el hilo principal tenía en su pila
+        sp -= sp % 16;
+        sp -= 8; // al entrar a la función, RSP tiene que terminar en 8 (la vuelta que apilaría el call)
+        this.mem.write(sp, 8, BigInt(SENT));
+        cpu.q[4] = BigInt(sp);
+        cpu.q[reg0] = BigInt.asUintN(64, BigInt(arg));
+        cpu.eip = startAddr;
+        this.remoteDone = false;
+        this.remoteResult = 0n;
+        for (let guard = 0; !this.remoteDone && guard < 200; guard++) {
+            const s = this.runSelf(500_000);
+            if (this.remoteDone || s === 'exit' || s === 'fault') break;
+            if (s !== 'running') break; // input/window/… no debería pasar al cargar una biblioteca
+        }
+        const result = this.remoteResult;
+        cpu.q.set(saved.q);
+        cpu.eflags = saved.eflags;
+        cpu.eip = saved.eip;
+        this.callbacks = savedCb;
+        this.remoteDone = savedDone;
+        this.remoteResult = savedRes;
+        return result;
     }
 
     /** Volvió la función del programa: sigue la de JavaScript que la había llamado. */

@@ -87,7 +87,8 @@ export class Loader {
     system(name) {
         const lib = SYSTEM[name];
         const proc = this.proc;
-        const { base, names } = lib;
+        const names = lib.names;
+        const base = lib.base + (proc.libcSlide ?? 0); // ASLR: cada proceso la carga en otro lugar (el root, en 0)
         const size = Math.ceil((64 * names.length + 1) / PAGE) * PAGE;
         proc.mem.map(base, PAGE, PERM.R);
         proc.mem.map(base + CODE, size, PERM.R);

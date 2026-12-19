@@ -13,7 +13,7 @@ export const LIBC = new Set([...C_COMMON, ...words(`
     snprintf __printf_chk __sprintf_chk __libc_start_main strdup strnlen strcasecmp strtoll atoll memmem stdin stdout stderr environ
     dlopen dlsym dlclose dlerror dladdr dl_iterate_phdr
     open close read write lseek pread pwrite pipe dup dup2 fdopen fileno isatty getpid getppid fork execv execvp waitpid
-    _exit kill ptrace mprotect mmap munmap sleep usleep poll __errno_location strerror getrandom memfd_create gettid`)]);
+    _exit kill ptrace prctl mprotect mmap munmap sleep usleep poll __errno_location strerror getrandom memfd_create gettid`)]);
 export const MSVCRT = new Set([...C_COMMON, ...words(`
     _snprintf _strdup _stricmp _strnicmp _strlwr _strupr _atoi64 _strtoi64 _exit _cexit __getmainargs __iob_func
     _errno _fileno _isatty _getpid _getch _kbhit _putch _sleep`)]);

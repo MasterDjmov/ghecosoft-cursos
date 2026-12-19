@@ -115,6 +115,8 @@ export class LinuxProcess extends Native(class {}) {
         this.paced = opts.paced ?? false; // el tablero: los relojes van con el de la PC
         this.exitCode = null;
         this.fault = null;
+        this.dumpable = 1; // prctl(PR_SET_DUMPABLE, 0) lo pone en 0: nadie puede hacerle ptrace
+        this.libcSlide = opts.aslr ?? 0; // ASLR: cada proceso carga la libc en otro lugar (el root, en 0)
         this.name = opts.name ?? 'programa';
         this.load(image, [opts.name ?? './programa', ...(opts.args ?? [])]);
     }
@@ -407,17 +409,28 @@ export class LinuxProcess extends Native(class {}) {
     readFd(fd, count) {
         const f = this.fds.get(fd);
         if (!f) return -E.EBADF;
-        if (f.std === 0) {
-            const left = this.stdin.length - this.inPos;
-            if (left === 0 && !this.eof && count > 0) throw new Block();
-            // Un teclado entrega de a un renglón (hasta el Enter incluido), como una terminal de verdad.
-            const nl = this.keyboard ? this.stdin.subarray(this.inPos).indexOf(10) : -1;
-            if (this.keyboard && nl < 0 && !this.eof && count > 0) throw new Block();
-            const data = this.stdin.subarray(this.inPos, this.inPos + Math.min(nl < 0 ? left : nl + 1, count));
-            this.inPos += data.length;
+        if (f.proc) { // /proc/PID/maps: un bufer de solo lectura ya armado
+            const data = f.data.subarray(f.pos, f.pos + count);
+            f.pos += data.length;
             return data;
         }
-        if (f.pipe && f.read) return readPipe(this, f, count);
+        if (f.std === 0) {
+            const left = this.stdin.length - this.inPos;
+            if (left === 0 && !this.eof && count > 0) { this.blockedInRead = true; throw new Block(); }
+            // Un teclado entrega de a un renglón (hasta el Enter incluido), como una terminal de verdad.
+            const nl = this.keyboard ? this.stdin.subarray(this.inPos).indexOf(10) : -1;
+            if (this.keyboard && nl < 0 && !this.eof && count > 0) { this.blockedInRead = true; throw new Block(); }
+            const data = this.stdin.subarray(this.inPos, this.inPos + Math.min(nl < 0 ? left : nl + 1, count));
+            this.inPos += data.length;
+            this.blockedInRead = false;
+            return data;
+        }
+        if (f.pipe && f.read) {
+            this.blockedInRead = true; // si readPipe se bloquea (lanza Block), queda marcado como «adentro de read»
+            const data = readPipe(this, f, count);
+            this.blockedInRead = false;
+            return data;
+        }
         if (!f.file || !f.read) return -E.EBADF;
         const bytes = this.folder.get(f.path) ?? new Uint8Array();
         const data = bytes.subarray(f.pos, f.pos + count);
@@ -472,7 +485,28 @@ export class LinuxProcess extends Native(class {}) {
         return this.note('write', [fd, quote(data), count], this.writeFd(fd, data));
     }
 
+    /** El proceso de la familia con ese número (o este mismo, con 'self'). */
+    procByPid(id) {
+        if (id === 'self' || Number(id) === this.pid) return this;
+        return (this.family?.members ?? [this]).find((m) => m.pid === Number(id)) ?? null;
+    }
+
+    /** /proc/PID/maps o /proc/PID/mem: el mapa de memoria de un proceso, o su memoria como un archivo. */
+    procFile(path, flags) {
+        const m = /^\/proc\/(self|\d+)\/(maps|mem)$/.exec(path);
+        if (!m) return null;
+        const target = this.procByPid(m[1]);
+        if (!target) return -E.ENOENT;
+        let fd = 3;
+        while (this.fds.has(fd)) fd++;
+        if (m[2] === 'maps') this.fds.set(fd, { proc: true, data: new TextEncoder().encode(procMaps(target)), pos: 0, read: true, path });
+        else this.fds.set(fd, { procmem: true, target, read: true, write: (flags & 3) !== 0, path }); // la memoria del otro
+        return fd;
+    }
+
     openPath(path, flags) {
+        const proc = this.procFile(path, flags);
+        if (proc !== null) return proc;
         const acc = flags & 3;
         const exists = this.folder.get(path) !== null;
         if (!exists && !(flags & 0x40)) return -E.ENOENT;
@@ -532,6 +566,35 @@ export class LinuxProcess extends Native(class {}) {
         if (req === 0x5401 && f.std !== undefined && this.terminal) return this.note('ioctl', [fd, 'TCGETS', hexs(arg)], 0);
         return this.note('ioctl', [fd, req === 0x5401 ? 'TCGETS' : hexs(req), hexs(arg)], -E.ENOTTY);
     }
+}
+
+/** El mapa de memoria de un proceso, como lo arma el núcleo en /proc/PID/maps: un renglón por zona
+ *  («comienzo-final permisos offset dispositivo inodo  ruta»), con las direcciones en hexadecimal. */
+function procMaps(proc) {
+    const mem = proc.mem;
+    const modules = proc.loader?.modules ?? [];
+    const pathOf = (m) => (m === modules[0] && !m.path.startsWith('/') ? proc.folder.norm(m.path) : m.path);
+    const label = (addr) => {
+        for (const m of modules) if (addr >= m.base && addr < m.end) return pathOf(m);
+        if (proc.brkStart !== undefined && addr >= proc.brkStart && addr < proc.brk) return '[heap]';
+        if (addr >= proc.stackLow && addr < STACK_TOP[proc.bits]) return '[stack]';
+        return '';
+    };
+    const pages = [...mem.pages.keys()].sort((a, b) => a - b);
+    const lines = [];
+    for (let i = 0; i < pages.length; ) {
+        const start = pages[i];
+        const perm = mem.perms.get(start) ?? 0;
+        const name = label(start * PAGE);
+        let j = i;
+        while (j < pages.length && pages[j] === start + (j - i) && (mem.perms.get(pages[j]) ?? 0) === perm && label(pages[j] * PAGE) === name) j++;
+        const p = (perm & PERM.R ? 'r' : '-') + (perm & PERM.W ? 'w' : '-') + (perm & PERM.X ? 'x' : '-') + 'p';
+        let line = `${(start * PAGE).toString(16)}-${(pages[j - 1] + 1) * PAGE === 0 ? '0' : ((pages[j - 1] + 1) * PAGE).toString(16)} ${p} 00000000 08:02 ${name.startsWith('/') ? 1234 : 0}`;
+        if (name) line += `  ${name}`;
+        lines.push(line);
+        i = j;
+    }
+    return lines.join('\n') + '\n';
 }
 
 export function hexs(v) {

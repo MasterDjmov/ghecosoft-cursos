@@ -81,6 +81,17 @@ preparada es lo que hace C cada vez que llamás a una función».
 - El final de N12 muestra una **sombra con forma de luz** que pasa por la fila sin que el gólem la note, y la luz de atrás sale
   distinta: es el **Espectro Intruso**, del bloque 3.
 
+**Lo que ya quedó contado en R03, bloque 3, sub-bloque 3a — interceptar (N13):**
+
+- El **Espectro Intruso** no camina: está, y después está en otro lado. No cambia el `call`: cambia la **libreta de direcciones**
+  (el casillero de la IAT o la GOT), así el programa llama a quien el Espectro quiera. El salón es una estantería de casilleros
+  numerados, cada uno con un papelito que dice dónde vive una función; cambiar el papelito es poner un gancho.
+- Nova aprende a hacerlo sobre **programas propios** (laboratorio cerrado) y, sobre todo, a **detectarlo**: el **vigía** mira adónde
+  apunta de verdad el casillero y le pregunta al sistema en qué biblioteca vive esa función (así trabajan antivirus y antitrampas).
+- Escenas del nodo: el casillero abierto con su papelito, la estantería que se abre con una llave, el reflejo infinito del Troll
+  (llamarse a sí mismo), la lupa con el hilo rojo del vigía, el silenciador (una alerta que se vuelve humo) y el libro del Gremio
+  que se escribe solo. El Espectro mira desde el fondo, sin cara.
+
 ## El bestiario (con los mensajes reales de fasm)
 
 | Criatura | En ensamblador de 32/64 |
@@ -93,6 +104,7 @@ preparada es lo que hace C cada vez que llamás a una función».
 | Troll | la pila: desbalanceada, desalineada a 16, sin *shadow space* |
 | Liche | las bibliotecas: `undefined reference`, la DLL equivocada, el orden al enlazar |
 | Gólem | las ventanas: la que no responde, la que no se cierra, el programa que queda vivo sin ventana; y la tubería que espera para siempre |
+| Espectro Intruso | los ganchos: el casillero de la IAT/GOT cambiado por otra función sin tocar el `call`; se lo descubre preguntando dónde vive de verdad cada función |
 | Dragón | los jefes de cada región |
 
 ## La moneda

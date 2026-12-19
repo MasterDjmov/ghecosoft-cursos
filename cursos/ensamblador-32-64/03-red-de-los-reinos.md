@@ -18516,3 +18516,3195 @@ Una no brilla. Es una **sombra** con forma de luz. Avanza con la fila, en su lug
 - Un gólem de piedra tibia con musgo en los hombros, ya sin hielo, atiende sonriente detrás de un mostrador de vidrio con una hilera de chispas a cada lado; una fila de luces de colores avanza.
 - El cartel luminoso con «5050»; una lucecita salta de alegría; pedazos de hielo caen como campanas.
 - Entre las luces de la fila, una sombra oscura con forma de luz pasa inadvertida; Supernova y Sinapsis la miran, serias.
+
+## R03-N13 · El Espectro Intruso: cambiar una función por otra (IAT, GOT y `LD_PRELOAD`)
+
+```meta
+tipo: tema
+criatura: espectro
+padre: R03-N12
+precio: 0
+temas: seg.ganchos
+usa: maq.ejecutables, maq.bibliotecas, maq.convenciones, prog.funciones, maq.direcciones
+```
+
+### Crónica
+
+Nova escribe `puts("todo en orden")` y en la pantalla aparece **`[espectro] todo en orden`**.
+
+Revisa el código. El `call` sigue ahí, igual que siempre. Nadie lo tocó.
+
+—No cambió la llamada —dice Sinapsis—. Cambió **la libreta de direcciones**. Tu programa no sabe dónde vive `puts`: lo anota en un casillero cuando arranca, y después llama a lo que diga el casillero. El que escribe en ese casillero decide a quién llamás.
+
+Del fondo del salón, entre estanterías de casilleros numerados, algo sin cara los mira. No camina: está, y después está en otro lado.
+
+—Es el Espectro Intruso —dice Nova—. Vamos a aprender a hacer lo que hace. Y, sobre todo, a **darnos cuenta** cuando nos lo hacen a nosotros.
+
+> **Laboratorio cerrado.** Todo esto se hace **sobre programas propios**. Es lo que usan los depuradores, los perfiladores, los *mods* de los juegos, los antivirus… y también el malware. Saber cómo funciona es saber cómo se detecta. No se usa contra programas ajenos.
+
+### Objetivos
+
+Interceptar una función de biblioteca **dentro del propio proceso** cambiando su casillero en la tabla de importaciones: la **IAT** en Windows y la **GOT** en Linux. Buscar el casillero **por nombre**, llamar a la original desde la falsa, y armar un **vigía** que descubra el gancho preguntando dónde vive la función. En Linux, además, meterse **desde afuera** con `LD_PRELOAD`.
+
+### Antes de empezar
+
+- Las cabeceras MZ/PE y ELF, y qué hace el cargador con la IAT (Windows) y la PLT/GOT (Linux): los nodos de bibliotecas (N01–N07).
+- `call qword [algo]`: llamar a una dirección guardada en memoria.
+- Armar una `.so` en asm (`gcc -shared`).
+
+### Explicación
+
+#### El casillero: por qué se puede
+Cuando tu programa hace `call [puts]` (Windows) o `call puts` (Linux), **no salta a `puts`**: salta a lo que dice un **casillero** de 8 bytes que el cargador llenó con la dirección de `puts` dentro de `msvcrt.dll` o de la libc.
+```
+  tu código                  la tabla de importaciones           la biblioteca
+  call [puts]  ───────────>  casillero de puts: 0x7ff...  ─────>  puts (msvcrt.dll / libc)
+
+  después del gancho:
+  call [puts]  ───────────>  casillero de puts: espectro_puts ─>  espectro_puts (en tu programa)
+                                                                     │ hace lo suyo
+                                                                     └──> call [puts_original] ──> puts
+```
+Para interceptar alcanza con **4 pasos**: encontrar el casillero, pedir permiso para escribir ahí, **guardar** lo que tenía (para llamar a la original y para devolverlo después) y escribir la dirección de la función falsa. El código que llama **no cambia nada**: por eso funciona con cualquier programa.
+
+#### La función falsa
+Recibe **lo mismo** que la original y devuelve **lo mismo**: el programa no nota nada.
+```asm
+espectro_puts:                          ; Windows: el texto llega en RCX (Linux: en RDI)
+        push    rbx
+        mov     rbx, rdi                ; guardar el dato: printf lo pisaria
+        inc     dword [atrapadas]
+        lea     rdi, [t_marca]
+        xor     eax, eax
+        call    printf                  ; lo del espectro: "[espectro] "
+        mov     rdi, rbx
+        call    qword [puts_original]   ; la de verdad, con el MISMO dato
+        pop     rbx
+        ret
+```
+Lo único raro es **cómo** llega el programa hasta ella.
+
+#### Windows: el casillero vive en la IAT
+`GetModuleHandleA(0)` da la base del programa; desde ahí, por las cabeceras PE, se llega al **directorio de importaciones**: un descriptor de 20 bytes por DLL (`+0` tabla de nombres, `+12` nombre de la DLL, `+16` la IAT). Las dos tablas van en paralelo: en la misma posición que el nombre `"puts"` está su casillero. La IAT es **de solo lectura**: `VirtualProtect(dir, 8, PAGE_READWRITE, &viejo)` la hace escribible, y otro `VirtualProtect` la deja como estaba.
+
+#### Linux: el casillero vive en la GOT
+La información está en la **sección dinámica** (`_DYNAMIC`): `DT_JMPREL` apunta a las reubicaciones (una de 24 bytes por función: `+0` = la dirección del casillero, `+12` = el número de símbolo), `DT_SYMTAB` a los símbolos y `DT_STRTAB` a los nombres. El permiso se pide con `mprotect(pagina, 4096, PROT_READ or PROT_WRITE)` (páginas enteras: `and rdi, -4096`).
+
+**El enlace perezoso (Linux).** El casillero **no** se llena al arrancar: la primera vez que llamás a `puts`, un pedacito de la PLT llama al cargador, que busca `puts`, **escribe el casillero** y recién ahí salta. Por eso el programa llama a `puts` **antes** de poner el gancho (si no, el "original" que guardás es el pedacito de la PLT, no `puts`).
+
+#### El vigía: ¿dónde vive esta función?
+La defensa: mirar **adónde apunta** el casillero y preguntarle al sistema **en qué módulo** está esa dirección. En Linux, `dladdr(dir, &info)` → `info.dli_fbase` (la base) y `info.dli_fname` (el nombre). En Windows, `GetModuleHandleExA(FROM_ADDRESS, dir, &modulo)` + `GetModuleFileNameA`. Si `puts` vive en `libc.so.6` / `msvcrt.dll`, limpio. Si vive en **el propio programa** o en **otra biblioteca**, alguien se metió. Así trabajan los antitrampas y los antivirus.
+
+#### Desde afuera: `LD_PRELOAD` (solo Linux)
+`LD_PRELOAD=./libespectro.so ./programa` le pide al cargador que cargue una biblioteca **antes que todas**. Si define una función `puts`, el cargador la encuentra primero. El `puts` del espectro busca la de verdad con `dlsym(RTLD_NEXT, "puts")`: "el siguiente `puts` después de mí". En Windows no hay `LD_PRELOAD`: para meterse desde afuera hay que **inyectar** (el nodo que viene).
+
+### Micro-misión R03-N13-P1 · El casillero en la GOT
+
+```meta
+lugar: El salon de los casilleros (orilla de Linux)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: la GOT | el casillero de 8 bytes que el cargador llena con la direccion de puts
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Nova mira la estantería de casilleros. Cada uno tiene un nombre pintado y, adentro, un papelito con una dirección. —`call puts` no va a `puts` —dice Sinapsis—. Va a **leer este papelito** y salta a lo que diga.
+
+#### Gheco sugiere
+`buscar_casillero` recorre la sección dinámica (`_DYNAMIC`) buscando `DT_JMPREL`: las reubicaciones de la PLT, una de 24 bytes por función importada. En `+0` de cada una está **la dirección del casillero**; en `+12`, el número de símbolo (para sacar el nombre y compararlo).
+
+El valor de `DT_JMPREL` en la tabla dinámica es **23**.
+
+Palabras nuevas: `strcmp` compara dos textos y devuelve 0 si son iguales (lo que usa `buscar_casillero` para encontrar la función por su nombre). `cmove` (*conditional move*) copia un registro **solo si** la comparación anterior dio igual: así se guarda cada etiqueta de la sección dinámica sin un salto.
+
+#### Desafío
+Completá la etiqueta que busca las reubicaciones de la PLT.
+
+#### Pasos
+1. Ejecutá: el programa no encuentra el casillero (busca la etiqueta equivocada).
+2. Buscá `cmp     rax, ___             ; DT_JMPREL` en `buscar_casillero`.
+3. Cambiá `___` por `23`.
+4. Ejecutá: ahora muestra la dirección del casillero de `puts`.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn puts
+extrn strcmp
+extrn _DYNAMIC
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [t_hola]
+        call    puts                    ; usamos puts: asi queda en la tabla de importaciones
+        lea     rdi, [t_puts]
+        call    buscar_casillero
+        test    rax, rax
+        jz      .no
+        lea     rdi, [t_si]
+        xor     eax, eax
+        call    printf
+        jmp     .listo
+.no:
+        lea     rdi, [t_no]
+        xor     eax, eax
+        call    printf
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; buscar_casillero(RDI = nombre): devuelve en RAX la direccion del casillero en la GOT, o 0.
+buscar_casillero:
+        push    r12
+        push    r13
+        push    r14
+        push    r15
+        push    rbx
+        mov     r12, rdi
+        lea     rsi, [_DYNAMIC]
+        xor     ebx, ebx                ; RBX = tamano de JMPREL
+        xor     r13d, r13d              ; R13 = JMPREL
+.etiqueta:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, 0                  ; DT_NULL: fin
+        je      .recorrer
+        cmp     rax, 2                  ; DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, 5                  ; DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, 6                  ; DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, 99                 ; DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .etiqueta
+.recorrer:
+        add     rbx, r13                ; el final = comienzo + tamano
+.reubicacion:
+        cmp     r13, rbx
+        jae     .no_hay
+        mov     eax, [r13 + 12]         ; el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    strcmp
+        test    eax, eax
+        jz      .encontrado
+        add     r13, 24
+        jmp     .reubicacion
+.encontrado:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero
+        jmp     .fin
+.no_hay:
+        xor     eax, eax
+.fin:
+        pop     rbx
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+section '.data' writeable
+t_hola  db 'Nova busca el casillero de puts', 0
+t_puts  db 'puts', 0
+t_si    db 'Encontrado: puts tiene su casillero en la GOT.', 10, 0
+t_no    db 'No lo encuentro: busco la etiqueta equivocada.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+Nova busca el casillero de puts
+Encontrado: puts tiene su casillero en la GOT.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn puts
+extrn strcmp
+extrn _DYNAMIC
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [t_hola]
+        call    puts                    ; usamos puts: asi queda en la tabla de importaciones
+        lea     rdi, [t_puts]
+        call    buscar_casillero
+        test    rax, rax
+        jz      .no
+        lea     rdi, [t_si]
+        xor     eax, eax
+        call    printf
+        jmp     .listo
+.no:
+        lea     rdi, [t_no]
+        xor     eax, eax
+        call    printf
+.listo:
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; buscar_casillero(RDI = nombre): devuelve en RAX la direccion del casillero en la GOT, o 0.
+buscar_casillero:
+        push    r12
+        push    r13
+        push    r14
+        push    r15
+        push    rbx
+        mov     r12, rdi
+        lea     rsi, [_DYNAMIC]
+        xor     ebx, ebx                ; RBX = tamano de JMPREL
+        xor     r13d, r13d              ; R13 = JMPREL
+.etiqueta:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, 0                  ; DT_NULL: fin
+        je      .recorrer
+        cmp     rax, 2                  ; DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, 5                  ; DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, 6                  ; DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, 23                 ; DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .etiqueta
+.recorrer:
+        add     rbx, r13                ; el final = comienzo + tamano
+.reubicacion:
+        cmp     r13, rbx
+        jae     .no_hay
+        mov     eax, [r13 + 12]         ; el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    strcmp
+        test    eax, eax
+        jz      .encontrado
+        add     r13, 24
+        jmp     .reubicacion
+.encontrado:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero
+        jmp     .fin
+.no_hay:
+        xor     eax, eax
+.fin:
+        pop     rbx
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+section '.data' writeable
+t_hola  db 'Nova busca el casillero de puts', 0
+t_puts  db 'puts', 0
+t_si    db 'Encontrado: puts tiene su casillero en la GOT.', 10, 0
+t_no    db 'No lo encuentro: busco la etiqueta equivocada.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—Ahí está —dice Nova, tocando un casillero—. No es `puts`. Es el **papelito** que dice dónde está `puts`. Si cambio el papelito, cambio a quién llama todo el programa.
+
+#### Imagen
+- Supernova frente a una estantería de casilleros numerados; uno, abierto, deja ver un papelito luminoso con una dirección.
+
+### Micro-misión R03-N13-P2 · El gancho
+
+```meta
+lugar: El salon de los casilleros (orilla de Linux)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: mprotect | la GOT puede ser de solo lectura: hay que pedir permiso de escribir
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Nova encontró el casillero. Para escribir adentro, primero tiene que **abrirlo**: la estantería está cerrada con llave.
+
+#### Gheco sugiere
+Antes de escribir en el casillero hay que pedir permiso con `mprotect`, que trabaja con **páginas enteras** de 4096 bytes: `and rdi, -4096` borra los 12 bits de abajo para quedarse en el comienzo de la página.
+
+Los permisos se suman: `PROT_READ or PROT_WRITE` es `1 or 2`.
+
+Palabras nuevas (aparecen en el vigía, que vas a tocar en la próxima): `strrchr` busca la **última** aparición de un carácter en un texto (para quedarse con lo que sigue a la última barra); `strncmp` compara los **primeros N** caracteres de dos textos; `dladdr(dir, &info)` llena una ficha con **de qué biblioteca** es esa dirección.
+
+#### Desafío
+Pedí permiso de lectura **y** escritura para la página del casillero.
+
+#### Pasos
+1. Ejecutá: al escribir el gancho sin permiso, el programa se cae (página de solo lectura).
+2. Buscá `mov     edx, 1                  ; PROT_READ...` antes de `mprotect`.
+3. Cambialo por `mov     edx, 1 or 2             ; PROT_READ or PROT_WRITE`.
+4. Ejecutá: ahora el gancho entra y aparece `[espectro]`.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn puts
+extrn strcmp
+extrn strrchr
+extrn strncmp
+extrn dladdr
+extrn mprotect
+extrn _DYNAMIC
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [main]             ; [0] la base del propio programa: la dice dladdr
+        lea     rsi, [info]
+        call    dladdr
+        mov     rax, [info + 8]
+        mov     [base_propia], rax
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_fase1]          ; [1] sin gancho
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [t_puts]           ; [2] buscar y cambiar el casillero
+        call    buscar_casillero
+        mov     r12, rax
+        mov     rdi, r12                ; pedir permiso: paginas enteras
+        and     rdi, -4096
+        mov     esi, 4096
+        mov     edx, 1                  ; PROT_READ (falta escribir)
+        call    mprotect
+        mov     rax, [r12]              ; guardar el original
+        mov     [puts_original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax              ; EL GANCHO
+        lea     rdi, [t_fase2]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts                    ; este call no cambio... pero el casillero si
+        lea     rdi, [t_sigo]
+        call    puts
+        call    vigilar
+        mov     rax, [puts_original]    ; [3] devolver el casillero
+        mov     [r12], rax
+        lea     rdi, [t_fase3]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [f_atrapadas]
+        mov     esi, [atrapadas]
+        xor     eax, eax
+        call    printf
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; buscar_casillero(RDI = nombre): devuelve en RAX la direccion del casillero en la GOT, o 0.
+buscar_casillero:
+        push    r12
+        push    r13
+        push    r14
+        push    r15
+        push    rbx
+        mov     r12, rdi
+        lea     rsi, [_DYNAMIC]
+        xor     ebx, ebx                ; RBX = tamano de JMPREL
+        xor     r13d, r13d              ; R13 = JMPREL
+.etiqueta:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, 0                  ; DT_NULL: fin
+        je      .recorrer
+        cmp     rax, 2                  ; DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, 5                  ; DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, 6                  ; DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, 23                 ; DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .etiqueta
+.recorrer:
+        add     rbx, r13                ; el final = comienzo + tamano
+.reubicacion:
+        cmp     r13, rbx
+        jae     .no_hay
+        mov     eax, [r13 + 12]         ; el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    strcmp
+        test    eax, eax
+        jz      .encontrado
+        add     r13, 24
+        jmp     .reubicacion
+.encontrado:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero
+        jmp     .fin
+.no_hay:
+        xor     eax, eax
+.fin:
+        pop     rbx
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+; espectro_puts: la falsa. RDI = el texto. Llama a la original con el MISMO dato.
+espectro_puts:
+        push    rbx
+        mov     rbx, rdi
+        inc     dword [atrapadas]
+        lea     rdi, [t_marca]
+        xor     eax, eax
+        call    printf
+        mov     rdi, rbx
+        call    qword [puts_original]   ; NO "call puts": volveria a caer aca
+        pop     rbx
+        ret
+
+; vigilar: mira a quien apunta el casillero de puts y en que biblioteca vive.
+vigilar:
+        push    rbx
+        lea     rdi, [t_puts]
+        call    buscar_casillero
+        mov     rdi, [rax]              ; a donde apunta el casillero
+        lea     rsi, [info]
+        call    dladdr                  ; info.dli_fname / info.dli_fbase
+        mov     rbx, [info + 0]         ; dli_fname: el nombre del archivo
+        mov     rax, [info + 8]         ; dli_fbase: la base
+        cmp     rax, [base_propia]
+        je      .propio
+        mov     rdi, rbx                ; quedarse con lo que sigue a la ultima '/'
+        mov     esi, '/'
+        call    strrchr
+        test    rax, rax
+        jz      .nombre
+        lea     rbx, [rax + 1]
+.nombre:
+        mov     rdi, rbx
+        lea     rsi, [t_libc]
+        mov     edx, 7
+        call    strncmp
+        lea     rdx, [t_limpio]
+        test    eax, eax
+        jz      .anotar
+        lea     rdx, [t_gancho]
+        jmp     .anotar
+.propio:
+        lea     rbx, [t_propio]
+        lea     rdx, [t_gancho]
+.anotar:
+        lea     rdi, [f_vigia]
+        mov     rsi, rbx
+        xor     eax, eax
+        call    printf
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db '== Nova y el Espectro (la GOT) ==', 10, 0
+t_fase1     db 10, '[1] Sin gancho', 10, 0
+t_fase2     db 10, '[2] El espectro cambio el casillero de puts', 10, 0
+t_fase3     db 10, '[3] Nova devuelve el casillero', 10, 0
+t_orden     db 'Nova: todo en orden', 0
+t_sigo      db 'Nova: sigo trabajando', 0
+t_marca     db '[espectro] ', 0
+t_puts      db 'puts', 0
+t_libc      db 'libc.so', 0
+t_propio    db 'el propio programa', 0
+t_limpio    db 'limpio', 0
+t_gancho    db 'GANCHO!', 0
+f_vigia     db '  vigia: puts vive en %s -> %s', 10, 0
+f_atrapadas db 10, 'El espectro atrapo %d llamadas', 10, 0
+puts_original dq 0
+atrapadas   dd 0
+base_propia dq 0
+info:       rq 4
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+== Nova y el Espectro (la GOT) ==
+
+[1] Sin gancho
+Nova: todo en orden
+  vigia: puts vive en libc.so.6 -> limpio
+
+[2] El espectro cambio el casillero de puts
+[espectro] Nova: todo en orden
+[espectro] Nova: sigo trabajando
+  vigia: puts vive en el propio programa -> GANCHO!
+
+[3] Nova devuelve el casillero
+Nova: todo en orden
+  vigia: puts vive en libc.so.6 -> limpio
+
+El espectro atrapo 2 llamadas
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn puts
+extrn strcmp
+extrn strrchr
+extrn strncmp
+extrn dladdr
+extrn mprotect
+extrn _DYNAMIC
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [main]             ; [0] la base del propio programa: la dice dladdr
+        lea     rsi, [info]
+        call    dladdr
+        mov     rax, [info + 8]
+        mov     [base_propia], rax
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_fase1]          ; [1] sin gancho
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [t_puts]           ; [2] buscar y cambiar el casillero
+        call    buscar_casillero
+        mov     r12, rax
+        mov     rdi, r12                ; pedir permiso: paginas enteras
+        and     rdi, -4096
+        mov     esi, 4096
+        mov     edx, 1 or 2             ; PROT_READ or PROT_WRITE
+        call    mprotect
+        mov     rax, [r12]              ; guardar el original
+        mov     [puts_original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax              ; EL GANCHO
+        lea     rdi, [t_fase2]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts                    ; este call no cambio... pero el casillero si
+        lea     rdi, [t_sigo]
+        call    puts
+        call    vigilar
+        mov     rax, [puts_original]    ; [3] devolver el casillero
+        mov     [r12], rax
+        lea     rdi, [t_fase3]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [f_atrapadas]
+        mov     esi, [atrapadas]
+        xor     eax, eax
+        call    printf
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; buscar_casillero(RDI = nombre): devuelve en RAX la direccion del casillero en la GOT, o 0.
+buscar_casillero:
+        push    r12
+        push    r13
+        push    r14
+        push    r15
+        push    rbx
+        mov     r12, rdi
+        lea     rsi, [_DYNAMIC]
+        xor     ebx, ebx                ; RBX = tamano de JMPREL
+        xor     r13d, r13d              ; R13 = JMPREL
+.etiqueta:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, 0                  ; DT_NULL: fin
+        je      .recorrer
+        cmp     rax, 2                  ; DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, 5                  ; DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, 6                  ; DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, 23                 ; DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .etiqueta
+.recorrer:
+        add     rbx, r13                ; el final = comienzo + tamano
+.reubicacion:
+        cmp     r13, rbx
+        jae     .no_hay
+        mov     eax, [r13 + 12]         ; el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    strcmp
+        test    eax, eax
+        jz      .encontrado
+        add     r13, 24
+        jmp     .reubicacion
+.encontrado:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero
+        jmp     .fin
+.no_hay:
+        xor     eax, eax
+.fin:
+        pop     rbx
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+; espectro_puts: la falsa. RDI = el texto. Llama a la original con el MISMO dato.
+espectro_puts:
+        push    rbx
+        mov     rbx, rdi
+        inc     dword [atrapadas]
+        lea     rdi, [t_marca]
+        xor     eax, eax
+        call    printf
+        mov     rdi, rbx
+        call    qword [puts_original]   ; NO "call puts": volveria a caer aca
+        pop     rbx
+        ret
+
+; vigilar: mira a quien apunta el casillero de puts y en que biblioteca vive.
+vigilar:
+        push    rbx
+        lea     rdi, [t_puts]
+        call    buscar_casillero
+        mov     rdi, [rax]              ; a donde apunta el casillero
+        lea     rsi, [info]
+        call    dladdr                  ; info.dli_fname / info.dli_fbase
+        mov     rbx, [info + 0]         ; dli_fname: el nombre del archivo
+        mov     rax, [info + 8]         ; dli_fbase: la base
+        cmp     rax, [base_propia]
+        je      .propio
+        mov     rdi, rbx                ; quedarse con lo que sigue a la ultima '/'
+        mov     esi, '/'
+        call    strrchr
+        test    rax, rax
+        jz      .nombre
+        lea     rbx, [rax + 1]
+.nombre:
+        mov     rdi, rbx
+        lea     rsi, [t_libc]
+        mov     edx, 7
+        call    strncmp
+        lea     rdx, [t_limpio]
+        test    eax, eax
+        jz      .anotar
+        lea     rdx, [t_gancho]
+        jmp     .anotar
+.propio:
+        lea     rbx, [t_propio]
+        lea     rdx, [t_gancho]
+.anotar:
+        lea     rdi, [f_vigia]
+        mov     rsi, rbx
+        xor     eax, eax
+        call    printf
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db '== Nova y el Espectro (la GOT) ==', 10, 0
+t_fase1     db 10, '[1] Sin gancho', 10, 0
+t_fase2     db 10, '[2] El espectro cambio el casillero de puts', 10, 0
+t_fase3     db 10, '[3] Nova devuelve el casillero', 10, 0
+t_orden     db 'Nova: todo en orden', 0
+t_sigo      db 'Nova: sigo trabajando', 0
+t_marca     db '[espectro] ', 0
+t_puts      db 'puts', 0
+t_libc      db 'libc.so', 0
+t_propio    db 'el propio programa', 0
+t_limpio    db 'limpio', 0
+t_gancho    db 'GANCHO!', 0
+f_vigia     db '  vigia: puts vive en %s -> %s', 10, 0
+f_atrapadas db 10, 'El espectro atrapo %d llamadas', 10, 0
+puts_original dq 0
+atrapadas   dd 0
+base_propia dq 0
+info:       rq 4
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—La estantería se abrió —dice Sinapsis—. Escribiste el papelito. Desde ahora, `call puts` te llama a **vos**. Nova mira el `[espectro]` en la pantalla y siente un escalofrío de cobre.
+
+#### Imagen
+- Supernova desliza un papelito nuevo dentro de un casillero abierto; de fondo, el Espectro sin cara la observa.
+
+### Micro-misión R03-N13-P3 · No te llames a vos mismo
+
+```meta
+lugar: El salon de los casilleros (orilla de Linux)
+personajes: Supernova, Gheco
+criatura: espectro
+carta: el Troll | call puts dentro del espectro vuelve al espectro: pila llena
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Gheco toca Ejecutar y la pantalla se llena: `[espectro] [espectro] [espectro]…` sin parar, hasta que el programa revienta. —¿Se trabó? —No —dice Nova—. Se llama a sí mismo.
+
+#### Gheco sugiere
+Adentro de la función falsa, `call puts` pasa **por el mismo casillero**: o sea, otra vez por el espectro, que vuelve a llamar… hasta llenar la pila.
+
+La original se llama **siempre** por el puntero que guardaste: `call qword [puts_original]`.
+
+#### Desafío
+Hacé que el espectro llame a la original, no a sí mismo.
+
+#### Pasos
+1. Ejecutá y mirá la catarata de `[espectro]` hasta el error.
+2. En `espectro_puts`, buscá `call    puts`.
+3. Cambialo por `call    qword [puts_original]`.
+4. Ejecutá: un solo `[espectro]` por línea.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn puts
+extrn strcmp
+extrn strrchr
+extrn strncmp
+extrn dladdr
+extrn mprotect
+extrn _DYNAMIC
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [main]             ; [0] la base del propio programa: la dice dladdr
+        lea     rsi, [info]
+        call    dladdr
+        mov     rax, [info + 8]
+        mov     [base_propia], rax
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_fase1]          ; [1] sin gancho
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [t_puts]           ; [2] buscar y cambiar el casillero
+        call    buscar_casillero
+        mov     r12, rax
+        mov     rdi, r12                ; pedir permiso: paginas enteras
+        and     rdi, -4096
+        mov     esi, 4096
+        mov     edx, 1 or 2             ; PROT_READ or PROT_WRITE
+        call    mprotect
+        mov     rax, [r12]              ; guardar el original
+        mov     [puts_original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax              ; EL GANCHO
+        lea     rdi, [t_fase2]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts                    ; este call no cambio... pero el casillero si
+        lea     rdi, [t_sigo]
+        call    puts
+        call    vigilar
+        mov     rax, [puts_original]    ; [3] devolver el casillero
+        mov     [r12], rax
+        lea     rdi, [t_fase3]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [f_atrapadas]
+        mov     esi, [atrapadas]
+        xor     eax, eax
+        call    printf
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; buscar_casillero(RDI = nombre): devuelve en RAX la direccion del casillero en la GOT, o 0.
+buscar_casillero:
+        push    r12
+        push    r13
+        push    r14
+        push    r15
+        push    rbx
+        mov     r12, rdi
+        lea     rsi, [_DYNAMIC]
+        xor     ebx, ebx                ; RBX = tamano de JMPREL
+        xor     r13d, r13d              ; R13 = JMPREL
+.etiqueta:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, 0                  ; DT_NULL: fin
+        je      .recorrer
+        cmp     rax, 2                  ; DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, 5                  ; DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, 6                  ; DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, 23                 ; DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .etiqueta
+.recorrer:
+        add     rbx, r13                ; el final = comienzo + tamano
+.reubicacion:
+        cmp     r13, rbx
+        jae     .no_hay
+        mov     eax, [r13 + 12]         ; el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    strcmp
+        test    eax, eax
+        jz      .encontrado
+        add     r13, 24
+        jmp     .reubicacion
+.encontrado:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero
+        jmp     .fin
+.no_hay:
+        xor     eax, eax
+.fin:
+        pop     rbx
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+; espectro_puts: la falsa. RDI = el texto. Llama a la original con el MISMO dato.
+espectro_puts:
+        push    rbx
+        mov     rbx, rdi
+        inc     dword [atrapadas]
+        lea     rdi, [t_marca]
+        xor     eax, eax
+        call    printf
+        mov     rdi, rbx
+        call    puts                    ; MAL: vuelve a caer en el espectro
+        pop     rbx
+        ret
+
+; vigilar: mira a quien apunta el casillero de puts y en que biblioteca vive.
+vigilar:
+        push    rbx
+        lea     rdi, [t_puts]
+        call    buscar_casillero
+        mov     rdi, [rax]              ; a donde apunta el casillero
+        lea     rsi, [info]
+        call    dladdr                  ; info.dli_fname / info.dli_fbase
+        mov     rbx, [info + 0]         ; dli_fname: el nombre del archivo
+        mov     rax, [info + 8]         ; dli_fbase: la base
+        cmp     rax, [base_propia]
+        je      .propio
+        mov     rdi, rbx                ; quedarse con lo que sigue a la ultima '/'
+        mov     esi, '/'
+        call    strrchr
+        test    rax, rax
+        jz      .nombre
+        lea     rbx, [rax + 1]
+.nombre:
+        mov     rdi, rbx
+        lea     rsi, [t_libc]
+        mov     edx, 7
+        call    strncmp
+        lea     rdx, [t_limpio]
+        test    eax, eax
+        jz      .anotar
+        lea     rdx, [t_gancho]
+        jmp     .anotar
+.propio:
+        lea     rbx, [t_propio]
+        lea     rdx, [t_gancho]
+.anotar:
+        lea     rdi, [f_vigia]
+        mov     rsi, rbx
+        xor     eax, eax
+        call    printf
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db '== Nova y el Espectro (la GOT) ==', 10, 0
+t_fase1     db 10, '[1] Sin gancho', 10, 0
+t_fase2     db 10, '[2] El espectro cambio el casillero de puts', 10, 0
+t_fase3     db 10, '[3] Nova devuelve el casillero', 10, 0
+t_orden     db 'Nova: todo en orden', 0
+t_sigo      db 'Nova: sigo trabajando', 0
+t_marca     db '[espectro] ', 0
+t_puts      db 'puts', 0
+t_libc      db 'libc.so', 0
+t_propio    db 'el propio programa', 0
+t_limpio    db 'limpio', 0
+t_gancho    db 'GANCHO!', 0
+f_vigia     db '  vigia: puts vive en %s -> %s', 10, 0
+f_atrapadas db 10, 'El espectro atrapo %d llamadas', 10, 0
+puts_original dq 0
+atrapadas   dd 0
+base_propia dq 0
+info:       rq 4
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+== Nova y el Espectro (la GOT) ==
+
+[1] Sin gancho
+Nova: todo en orden
+  vigia: puts vive en libc.so.6 -> limpio
+
+[2] El espectro cambio el casillero de puts
+[espectro] Nova: todo en orden
+[espectro] Nova: sigo trabajando
+  vigia: puts vive en el propio programa -> GANCHO!
+
+[3] Nova devuelve el casillero
+Nova: todo en orden
+  vigia: puts vive en libc.so.6 -> limpio
+
+El espectro atrapo 2 llamadas
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn puts
+extrn strcmp
+extrn strrchr
+extrn strncmp
+extrn dladdr
+extrn mprotect
+extrn _DYNAMIC
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [main]             ; [0] la base del propio programa: la dice dladdr
+        lea     rsi, [info]
+        call    dladdr
+        mov     rax, [info + 8]
+        mov     [base_propia], rax
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_fase1]          ; [1] sin gancho
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [t_puts]           ; [2] buscar y cambiar el casillero
+        call    buscar_casillero
+        mov     r12, rax
+        mov     rdi, r12                ; pedir permiso: paginas enteras
+        and     rdi, -4096
+        mov     esi, 4096
+        mov     edx, 1 or 2             ; PROT_READ or PROT_WRITE
+        call    mprotect
+        mov     rax, [r12]              ; guardar el original
+        mov     [puts_original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax              ; EL GANCHO
+        lea     rdi, [t_fase2]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts                    ; este call no cambio... pero el casillero si
+        lea     rdi, [t_sigo]
+        call    puts
+        call    vigilar
+        mov     rax, [puts_original]    ; [3] devolver el casillero
+        mov     [r12], rax
+        lea     rdi, [t_fase3]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [f_atrapadas]
+        mov     esi, [atrapadas]
+        xor     eax, eax
+        call    printf
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; buscar_casillero(RDI = nombre): devuelve en RAX la direccion del casillero en la GOT, o 0.
+buscar_casillero:
+        push    r12
+        push    r13
+        push    r14
+        push    r15
+        push    rbx
+        mov     r12, rdi
+        lea     rsi, [_DYNAMIC]
+        xor     ebx, ebx                ; RBX = tamano de JMPREL
+        xor     r13d, r13d              ; R13 = JMPREL
+.etiqueta:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, 0                  ; DT_NULL: fin
+        je      .recorrer
+        cmp     rax, 2                  ; DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, 5                  ; DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, 6                  ; DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, 23                 ; DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .etiqueta
+.recorrer:
+        add     rbx, r13                ; el final = comienzo + tamano
+.reubicacion:
+        cmp     r13, rbx
+        jae     .no_hay
+        mov     eax, [r13 + 12]         ; el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    strcmp
+        test    eax, eax
+        jz      .encontrado
+        add     r13, 24
+        jmp     .reubicacion
+.encontrado:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero
+        jmp     .fin
+.no_hay:
+        xor     eax, eax
+.fin:
+        pop     rbx
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+; espectro_puts: la falsa. RDI = el texto. Llama a la original con el MISMO dato.
+espectro_puts:
+        push    rbx
+        mov     rbx, rdi
+        inc     dword [atrapadas]
+        lea     rdi, [t_marca]
+        xor     eax, eax
+        call    printf
+        mov     rdi, rbx
+        call    qword [puts_original]   ; la original, por el puntero guardado
+        pop     rbx
+        ret
+
+; vigilar: mira a quien apunta el casillero de puts y en que biblioteca vive.
+vigilar:
+        push    rbx
+        lea     rdi, [t_puts]
+        call    buscar_casillero
+        mov     rdi, [rax]              ; a donde apunta el casillero
+        lea     rsi, [info]
+        call    dladdr                  ; info.dli_fname / info.dli_fbase
+        mov     rbx, [info + 0]         ; dli_fname: el nombre del archivo
+        mov     rax, [info + 8]         ; dli_fbase: la base
+        cmp     rax, [base_propia]
+        je      .propio
+        mov     rdi, rbx                ; quedarse con lo que sigue a la ultima '/'
+        mov     esi, '/'
+        call    strrchr
+        test    rax, rax
+        jz      .nombre
+        lea     rbx, [rax + 1]
+.nombre:
+        mov     rdi, rbx
+        lea     rsi, [t_libc]
+        mov     edx, 7
+        call    strncmp
+        lea     rdx, [t_limpio]
+        test    eax, eax
+        jz      .anotar
+        lea     rdx, [t_gancho]
+        jmp     .anotar
+.propio:
+        lea     rbx, [t_propio]
+        lea     rdx, [t_gancho]
+.anotar:
+        lea     rdi, [f_vigia]
+        mov     rsi, rbx
+        xor     eax, eax
+        call    printf
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db '== Nova y el Espectro (la GOT) ==', 10, 0
+t_fase1     db 10, '[1] Sin gancho', 10, 0
+t_fase2     db 10, '[2] El espectro cambio el casillero de puts', 10, 0
+t_fase3     db 10, '[3] Nova devuelve el casillero', 10, 0
+t_orden     db 'Nova: todo en orden', 0
+t_sigo      db 'Nova: sigo trabajando', 0
+t_marca     db '[espectro] ', 0
+t_puts      db 'puts', 0
+t_libc      db 'libc.so', 0
+t_propio    db 'el propio programa', 0
+t_limpio    db 'limpio', 0
+t_gancho    db 'GANCHO!', 0
+f_vigia     db '  vigia: puts vive en %s -> %s', 10, 0
+f_atrapadas db 10, 'El espectro atrapo %d llamadas', 10, 0
+puts_original dq 0
+atrapadas   dd 0
+base_propia dq 0
+info:       rq 4
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—El Troll de la pila —dice Nova—. El mismo de siempre, con otra ropa. Gheco respira. La pantalla, por fin, dice las cosas una sola vez.
+
+#### Imagen
+- El Espectro reflejado en un espejo que refleja otro espejo, infinitos espectros; Supernova corta el reflejo con un gesto.
+
+### Micro-misión R03-N13-P4 · El vigía
+
+```meta
+lugar: El salon de los casilleros (orilla de Linux)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: dladdr | a que biblioteca pertenece una direccion: info.dli_fbase
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Nova ya sabe poner el gancho. Ahora quiere lo contrario: una alarma que lo descubra. —Si sé **dónde vive** `puts` de verdad —dice—, sé si alguien lo cambió.
+
+#### Gheco sugiere
+El vigía mira adónde apunta el casillero y le pregunta al sistema con `dladdr(dir, &info)`. Llena una ficha `Dl_info`: en `+0` el nombre del archivo (`dli_fname`) y en `+8` la **base** del módulo (`dli_fbase`).
+
+Si esa base es la del propio programa, el gancho está puesto. Si es la de `libc.so.6`, limpio.
+
+#### Desafío
+Hacé que el vigía compare la base que devuelve `dladdr` con la del programa.
+
+#### Pasos
+1. Ejecutá: el vigía dice "limpio" aunque el gancho esté puesto (no compara bien).
+2. Buscá `mov     rax, [info + 8]         ; dli_fbase` en `vigilar`.
+3. Debajo, `cmp     rax, [base_propia]` y `je      .propio`: asegurate de que estén.
+4. El `___` en `cmp     rax, [___]` va con `base_propia`.
+5. Ejecutá: en la fase [2] el vigía grita GANCHO!
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn puts
+extrn strcmp
+extrn strrchr
+extrn strncmp
+extrn dladdr
+extrn mprotect
+extrn _DYNAMIC
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [main]             ; [0] la base del propio programa: la dice dladdr
+        lea     rsi, [info]
+        call    dladdr
+        mov     rax, [info + 8]
+        mov     [base_propia], rax
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_fase1]          ; [1] sin gancho
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [t_puts]           ; [2] buscar y cambiar el casillero
+        call    buscar_casillero
+        mov     r12, rax
+        mov     rdi, r12                ; pedir permiso: paginas enteras
+        and     rdi, -4096
+        mov     esi, 4096
+        mov     edx, 1 or 2             ; PROT_READ or PROT_WRITE
+        call    mprotect
+        mov     rax, [r12]              ; guardar el original
+        mov     [puts_original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax              ; EL GANCHO
+        lea     rdi, [t_fase2]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts                    ; este call no cambio... pero el casillero si
+        lea     rdi, [t_sigo]
+        call    puts
+        call    vigilar
+        mov     rax, [puts_original]    ; [3] devolver el casillero
+        mov     [r12], rax
+        lea     rdi, [t_fase3]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [f_atrapadas]
+        mov     esi, [atrapadas]
+        xor     eax, eax
+        call    printf
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; buscar_casillero(RDI = nombre): devuelve en RAX la direccion del casillero en la GOT, o 0.
+buscar_casillero:
+        push    r12
+        push    r13
+        push    r14
+        push    r15
+        push    rbx
+        mov     r12, rdi
+        lea     rsi, [_DYNAMIC]
+        xor     ebx, ebx                ; RBX = tamano de JMPREL
+        xor     r13d, r13d              ; R13 = JMPREL
+.etiqueta:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, 0                  ; DT_NULL: fin
+        je      .recorrer
+        cmp     rax, 2                  ; DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, 5                  ; DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, 6                  ; DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, 23                 ; DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .etiqueta
+.recorrer:
+        add     rbx, r13                ; el final = comienzo + tamano
+.reubicacion:
+        cmp     r13, rbx
+        jae     .no_hay
+        mov     eax, [r13 + 12]         ; el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    strcmp
+        test    eax, eax
+        jz      .encontrado
+        add     r13, 24
+        jmp     .reubicacion
+.encontrado:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero
+        jmp     .fin
+.no_hay:
+        xor     eax, eax
+.fin:
+        pop     rbx
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+; espectro_puts: la falsa. RDI = el texto. Llama a la original con el MISMO dato.
+espectro_puts:
+        push    rbx
+        mov     rbx, rdi
+        inc     dword [atrapadas]
+        lea     rdi, [t_marca]
+        xor     eax, eax
+        call    printf
+        mov     rdi, rbx
+        call    qword [puts_original]   ; NO "call puts": volveria a caer aca
+        pop     rbx
+        ret
+
+; vigilar: mira a quien apunta el casillero de puts y en que biblioteca vive.
+vigilar:
+        push    rbx
+        lea     rdi, [t_puts]
+        call    buscar_casillero
+        mov     rdi, [rax]              ; a donde apunta el casillero
+        lea     rsi, [info]
+        call    dladdr                  ; info.dli_fname / info.dli_fbase
+        mov     rbx, [info + 0]         ; dli_fname: el nombre del archivo
+        mov     rax, [info + 8]         ; dli_fbase: la base
+        cmp     rax, [rax]               ; MAL: se compara con sigo mismo
+        je      .propio
+        mov     rdi, rbx                ; quedarse con lo que sigue a la ultima '/'
+        mov     esi, '/'
+        call    strrchr
+        test    rax, rax
+        jz      .nombre
+        lea     rbx, [rax + 1]
+.nombre:
+        mov     rdi, rbx
+        lea     rsi, [t_libc]
+        mov     edx, 7
+        call    strncmp
+        lea     rdx, [t_limpio]
+        test    eax, eax
+        jz      .anotar
+        lea     rdx, [t_gancho]
+        jmp     .anotar
+.propio:
+        lea     rbx, [t_propio]
+        lea     rdx, [t_gancho]
+.anotar:
+        lea     rdi, [f_vigia]
+        mov     rsi, rbx
+        xor     eax, eax
+        call    printf
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db '== Nova y el Espectro (la GOT) ==', 10, 0
+t_fase1     db 10, '[1] Sin gancho', 10, 0
+t_fase2     db 10, '[2] El espectro cambio el casillero de puts', 10, 0
+t_fase3     db 10, '[3] Nova devuelve el casillero', 10, 0
+t_orden     db 'Nova: todo en orden', 0
+t_sigo      db 'Nova: sigo trabajando', 0
+t_marca     db '[espectro] ', 0
+t_puts      db 'puts', 0
+t_libc      db 'libc.so', 0
+t_propio    db 'el propio programa', 0
+t_limpio    db 'limpio', 0
+t_gancho    db 'GANCHO!', 0
+f_vigia     db '  vigia: puts vive en %s -> %s', 10, 0
+f_atrapadas db 10, 'El espectro atrapo %d llamadas', 10, 0
+puts_original dq 0
+atrapadas   dd 0
+base_propia dq 0
+info:       rq 4
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+== Nova y el Espectro (la GOT) ==
+
+[1] Sin gancho
+Nova: todo en orden
+  vigia: puts vive en libc.so.6 -> limpio
+
+[2] El espectro cambio el casillero de puts
+[espectro] Nova: todo en orden
+[espectro] Nova: sigo trabajando
+  vigia: puts vive en el propio programa -> GANCHO!
+
+[3] Nova devuelve el casillero
+Nova: todo en orden
+  vigia: puts vive en libc.so.6 -> limpio
+
+El espectro atrapo 2 llamadas
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn puts
+extrn strcmp
+extrn strrchr
+extrn strncmp
+extrn dladdr
+extrn mprotect
+extrn _DYNAMIC
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [main]             ; [0] la base del propio programa: la dice dladdr
+        lea     rsi, [info]
+        call    dladdr
+        mov     rax, [info + 8]
+        mov     [base_propia], rax
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_fase1]          ; [1] sin gancho
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [t_puts]           ; [2] buscar y cambiar el casillero
+        call    buscar_casillero
+        mov     r12, rax
+        mov     rdi, r12                ; pedir permiso: paginas enteras
+        and     rdi, -4096
+        mov     esi, 4096
+        mov     edx, 1 or 2             ; PROT_READ or PROT_WRITE
+        call    mprotect
+        mov     rax, [r12]              ; guardar el original
+        mov     [puts_original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax              ; EL GANCHO
+        lea     rdi, [t_fase2]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts                    ; este call no cambio... pero el casillero si
+        lea     rdi, [t_sigo]
+        call    puts
+        call    vigilar
+        mov     rax, [puts_original]    ; [3] devolver el casillero
+        mov     [r12], rax
+        lea     rdi, [t_fase3]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_orden]
+        call    puts
+        call    vigilar
+        lea     rdi, [f_atrapadas]
+        mov     esi, [atrapadas]
+        xor     eax, eax
+        call    printf
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; buscar_casillero(RDI = nombre): devuelve en RAX la direccion del casillero en la GOT, o 0.
+buscar_casillero:
+        push    r12
+        push    r13
+        push    r14
+        push    r15
+        push    rbx
+        mov     r12, rdi
+        lea     rsi, [_DYNAMIC]
+        xor     ebx, ebx                ; RBX = tamano de JMPREL
+        xor     r13d, r13d              ; R13 = JMPREL
+.etiqueta:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, 0                  ; DT_NULL: fin
+        je      .recorrer
+        cmp     rax, 2                  ; DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, 5                  ; DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, 6                  ; DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, 23                 ; DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .etiqueta
+.recorrer:
+        add     rbx, r13                ; el final = comienzo + tamano
+.reubicacion:
+        cmp     r13, rbx
+        jae     .no_hay
+        mov     eax, [r13 + 12]         ; el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    strcmp
+        test    eax, eax
+        jz      .encontrado
+        add     r13, 24
+        jmp     .reubicacion
+.encontrado:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero
+        jmp     .fin
+.no_hay:
+        xor     eax, eax
+.fin:
+        pop     rbx
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+; espectro_puts: la falsa. RDI = el texto. Llama a la original con el MISMO dato.
+espectro_puts:
+        push    rbx
+        mov     rbx, rdi
+        inc     dword [atrapadas]
+        lea     rdi, [t_marca]
+        xor     eax, eax
+        call    printf
+        mov     rdi, rbx
+        call    qword [puts_original]   ; NO "call puts": volveria a caer aca
+        pop     rbx
+        ret
+
+; vigilar: mira a quien apunta el casillero de puts y en que biblioteca vive.
+vigilar:
+        push    rbx
+        lea     rdi, [t_puts]
+        call    buscar_casillero
+        mov     rdi, [rax]              ; a donde apunta el casillero
+        lea     rsi, [info]
+        call    dladdr                  ; info.dli_fname / info.dli_fbase
+        mov     rbx, [info + 0]         ; dli_fname: el nombre del archivo
+        mov     rax, [info + 8]         ; dli_fbase: la base
+        cmp     rax, [base_propia]       ; ¿vive en el propio programa?
+        je      .propio
+        mov     rdi, rbx                ; quedarse con lo que sigue a la ultima '/'
+        mov     esi, '/'
+        call    strrchr
+        test    rax, rax
+        jz      .nombre
+        lea     rbx, [rax + 1]
+.nombre:
+        mov     rdi, rbx
+        lea     rsi, [t_libc]
+        mov     edx, 7
+        call    strncmp
+        lea     rdx, [t_limpio]
+        test    eax, eax
+        jz      .anotar
+        lea     rdx, [t_gancho]
+        jmp     .anotar
+.propio:
+        lea     rbx, [t_propio]
+        lea     rdx, [t_gancho]
+.anotar:
+        lea     rdi, [f_vigia]
+        mov     rsi, rbx
+        xor     eax, eax
+        call    printf
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db '== Nova y el Espectro (la GOT) ==', 10, 0
+t_fase1     db 10, '[1] Sin gancho', 10, 0
+t_fase2     db 10, '[2] El espectro cambio el casillero de puts', 10, 0
+t_fase3     db 10, '[3] Nova devuelve el casillero', 10, 0
+t_orden     db 'Nova: todo en orden', 0
+t_sigo      db 'Nova: sigo trabajando', 0
+t_marca     db '[espectro] ', 0
+t_puts      db 'puts', 0
+t_libc      db 'libc.so', 0
+t_propio    db 'el propio programa', 0
+t_limpio    db 'limpio', 0
+t_gancho    db 'GANCHO!', 0
+f_vigia     db '  vigia: puts vive en %s -> %s', 10, 0
+f_atrapadas db 10, 'El espectro atrapo %d llamadas', 10, 0
+puts_original dq 0
+atrapadas   dd 0
+base_propia dq 0
+info:       rq 4
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—Así trabajan los antivirus —dice Sinapsis—, en mucho más grande. No buscan al ladrón: miran si las llaves siguen en su lugar.
+
+#### Imagen
+- Supernova con una lupa de luz sobre un casillero; la lupa muestra un hilo rojo que sale del casillero y vuelve al propio programa.
+
+### Micro-misión R03-N13-P5 · La IAT de Windows
+
+```meta
+lugar: El salon de los casilleros (orilla de Windows)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: VirtualProtect | la IAT es de solo lectura: hay que abrirla y despues cerrarla
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+La misma idea, otra orilla. En Windows la libreta se llama **IAT** y el cargador la llena **entera** al arrancar (nada de perezoso). Pero la deja **cerrada con llave**.
+
+#### Gheco sugiere
+`buscar_casillero` recorre el directorio de importaciones del PE: compara el nombre de cada DLL con `lstrcmpiA` (sin mayúsculas) y el de cada función con `lstrcmpA`. Para escribir en el casillero, `VirtualProtect(dir, 8, PAGE_READWRITE, &viejo)` lo abre; `PAGE_READWRITE` vale **4**. Después, otro `VirtualProtect` con el permiso viejo lo cierra.
+
+Palabra nueva: `_strlwr` pasa un texto a **minúsculas** (cada Windows escribe la ruta a su manera, así que el vigía la empareja antes de comparar).
+
+#### Desafío
+Abrí el casillero con el permiso correcto.
+
+#### Pasos
+1. Ejecutá: sin abrir, el gancho no entra.
+2. Buscá `invoke  VirtualProtect, r12, 8, 0, permiso_viejo` (la primera).
+3. Cambiá el `0` por `4` (`PAGE_READWRITE`).
+4. Ejecutá: aparece `[espectro]`.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [base_propia], rax
+        invoke  printf, t_titulo
+        invoke  printf, t_fase1
+        invoke  puts, t_orden
+        fastcall vigilar
+        fastcall buscar_casillero, t_msvcrt, t_puts
+        mov     r12, rax
+        invoke  VirtualProtect, r12, 8, 0, permiso_viejo      ; PAGE_NOACCESS: no abre
+        mov     rax, [r12]
+        mov     [puts_original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  printf, t_fase2
+        invoke  puts, t_orden
+        invoke  puts, t_sigo
+        fastcall vigilar
+        invoke  VirtualProtect, r12, 8, 4, permiso_viejo
+        mov     rax, [puts_original]
+        mov     [r12], rax
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  printf, t_fase3
+        invoke  puts, t_orden
+        fastcall vigilar
+        invoke  printf, f_atrapadas, [atrapadas]
+
+        invoke  exit, 0
+        endf
+
+; buscar_casillero(RCX = DLL, RDX = funcion): RAX = la direccion del casillero en la IAT, o 0.
+proc buscar_casillero uses rbx rsi rdi r12 r13
+        mov     r12, rcx
+        mov     r13, rdx
+        mov     rbx, [base_propia]
+        mov     eax, [rbx + 3Ch]        ; e_lfanew
+        add     rax, rbx
+        mov     eax, [rax + 24 + 112 + 8]   ; el directorio de importaciones (RVA)
+        test    eax, eax
+        jz      .no_hay
+        lea     rsi, [rbx + rax]
+.dll:   mov     eax, [rsi + 12]
+        test    eax, eax
+        jz      .no_hay
+        lea     rax, [rbx + rax]
+        invoke  lstrcmpiA, r12, rax
+        test    eax, eax
+        jz      .esta_la_dll
+        add     rsi, 20
+        jmp     .dll
+.esta_la_dll:
+        mov     eax, [rsi]
+        lea     rdi, [rbx + rax]        ; tabla de nombres
+        mov     eax, [rsi + 16]
+        lea     rsi, [rbx + rax]        ; tabla de casilleros (la IAT)
+.funcion:
+        mov     rax, [rdi]
+        test    rax, rax
+        jz      .no_hay
+        bt      rax, 63                 ; importada por numero: sin nombre
+        jc      .siguiente
+        lea     rax, [rbx + rax + 2]
+        invoke  lstrcmpA, r13, rax
+        test    eax, eax
+        jz      .encontrada
+.siguiente:
+        add     rdi, 8
+        add     rsi, 8
+        jmp     .funcion
+.encontrada:
+        mov     rax, rsi
+        ret
+.no_hay:
+        xor     eax, eax
+        ret
+endp
+
+; espectro_puts: la falsa de Windows. RCX = el texto.
+espectro_puts:
+        push    rbx
+        sub     rsp, 32                 ; +sombra de 32: alineada
+        mov     rbx, rcx
+        inc     dword [atrapadas]
+        lea     rcx, [t_marca]
+        call    [printf]
+        mov     rcx, rbx
+        call    [puts_original]
+        add     rsp, 32
+        pop     rbx
+        ret
+
+; vigilar: ¿en que modulo vive el puts al que apunta el casillero?
+proc vigilar uses rbx
+        invoke  GetModuleHandleExA, 4 + 2, [puts], modulo   ; FROM_ADDRESS + UNCHANGED_REFCOUNT
+        mov     rax, [modulo]
+        cmp     rax, [base_propia]
+        je      .propio
+        invoke  GetModuleFileNameA, [modulo], ruta, 260
+        invoke  _strlwr, ruta
+        invoke  strrchr, ruta, 5Ch      ; la ultima '\' (5Ch, no comillas)
+        lea     rbx, [rax + 1]
+        test    rax, rax
+        jnz     .comparar
+        lea     rbx, [ruta]
+.comparar:
+        invoke  lstrcmpA, rbx, t_msvcrt_min
+        lea     rdx, [t_limpio]
+        test    eax, eax
+        jz      .anotar
+        lea     rdx, [t_gancho]
+        jmp     .anotar
+.propio:
+        lea     rbx, [t_propio]
+        lea     rdx, [t_gancho]
+.anotar:
+        mov     r8, rdx
+        invoke  printf, f_vigia, rbx, r8
+        ret
+endp
+
+section '.data' data readable writeable
+t_titulo    db '== Nova y el Espectro (la IAT) ==', 10, 0
+t_fase1     db 10, '[1] Sin gancho', 10, 0
+t_fase2     db 10, '[2] El espectro cambio el casillero de puts', 10, 0
+t_fase3     db 10, '[3] Nova devuelve el casillero', 10, 0
+t_orden     db 'Nova: todo en orden', 0
+t_sigo      db 'Nova: sigo trabajando', 0
+t_marca     db '[espectro] ', 0
+t_msvcrt    db 'MSVCRT.DLL', 0
+t_msvcrt_min db 'msvcrt.dll', 0
+t_puts      db 'puts', 0
+t_propio    db 'el propio programa', 0
+t_limpio    db 'limpio', 0
+t_gancho    db 'GANCHO!', 0
+f_vigia     db '  vigia: puts vive en %s -> %s', 10, 0
+f_atrapadas db 10, 'El espectro atrapo %d llamadas', 10, 0
+base_propia dq 0
+puts_original dq 0
+modulo      dq 0
+atrapadas   dd 0
+permiso_viejo dd 0
+ruta        rb 260
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', \
+                GetModuleHandleExA, 'GetModuleHandleExA', \
+                GetModuleFileNameA, 'GetModuleFileNameA', \
+                VirtualProtect, 'VirtualProtect', \
+                lstrcmpA, 'lstrcmpA', \
+                lstrcmpiA, 'lstrcmpiA'
+import  msvcrt, puts, 'puts', \
+                printf, 'printf', \
+                strrchr, 'strrchr', \
+                _strlwr, '_strlwr', \
+                exit, 'exit'
+```
+
+#### Salida esperada
+```
+== Nova y el Espectro (la IAT) ==
+
+[1] Sin gancho
+Nova: todo en orden
+  vigia: puts vive en msvcrt.dll -> limpio
+
+[2] El espectro cambio el casillero de puts
+[espectro] Nova: todo en orden
+[espectro] Nova: sigo trabajando
+  vigia: puts vive en el propio programa -> GANCHO!
+
+[3] Nova devuelve el casillero
+Nova: todo en orden
+  vigia: puts vive en msvcrt.dll -> limpio
+
+El espectro atrapo 2 llamadas
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [base_propia], rax
+        invoke  printf, t_titulo
+        invoke  printf, t_fase1
+        invoke  puts, t_orden
+        fastcall vigilar
+        fastcall buscar_casillero, t_msvcrt, t_puts
+        mov     r12, rax
+        invoke  VirtualProtect, r12, 8, 4, permiso_viejo      ; PAGE_READWRITE = 4
+        mov     rax, [r12]
+        mov     [puts_original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  printf, t_fase2
+        invoke  puts, t_orden
+        invoke  puts, t_sigo
+        fastcall vigilar
+        invoke  VirtualProtect, r12, 8, 4, permiso_viejo
+        mov     rax, [puts_original]
+        mov     [r12], rax
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  printf, t_fase3
+        invoke  puts, t_orden
+        fastcall vigilar
+        invoke  printf, f_atrapadas, [atrapadas]
+
+        invoke  exit, 0
+        endf
+
+; buscar_casillero(RCX = DLL, RDX = funcion): RAX = la direccion del casillero en la IAT, o 0.
+proc buscar_casillero uses rbx rsi rdi r12 r13
+        mov     r12, rcx
+        mov     r13, rdx
+        mov     rbx, [base_propia]
+        mov     eax, [rbx + 3Ch]        ; e_lfanew
+        add     rax, rbx
+        mov     eax, [rax + 24 + 112 + 8]   ; el directorio de importaciones (RVA)
+        test    eax, eax
+        jz      .no_hay
+        lea     rsi, [rbx + rax]
+.dll:   mov     eax, [rsi + 12]
+        test    eax, eax
+        jz      .no_hay
+        lea     rax, [rbx + rax]
+        invoke  lstrcmpiA, r12, rax
+        test    eax, eax
+        jz      .esta_la_dll
+        add     rsi, 20
+        jmp     .dll
+.esta_la_dll:
+        mov     eax, [rsi]
+        lea     rdi, [rbx + rax]        ; tabla de nombres
+        mov     eax, [rsi + 16]
+        lea     rsi, [rbx + rax]        ; tabla de casilleros (la IAT)
+.funcion:
+        mov     rax, [rdi]
+        test    rax, rax
+        jz      .no_hay
+        bt      rax, 63                 ; importada por numero: sin nombre
+        jc      .siguiente
+        lea     rax, [rbx + rax + 2]
+        invoke  lstrcmpA, r13, rax
+        test    eax, eax
+        jz      .encontrada
+.siguiente:
+        add     rdi, 8
+        add     rsi, 8
+        jmp     .funcion
+.encontrada:
+        mov     rax, rsi
+        ret
+.no_hay:
+        xor     eax, eax
+        ret
+endp
+
+; espectro_puts: la falsa de Windows. RCX = el texto.
+espectro_puts:
+        push    rbx
+        sub     rsp, 32                 ; +sombra de 32: alineada
+        mov     rbx, rcx
+        inc     dword [atrapadas]
+        lea     rcx, [t_marca]
+        call    [printf]
+        mov     rcx, rbx
+        call    [puts_original]
+        add     rsp, 32
+        pop     rbx
+        ret
+
+; vigilar: ¿en que modulo vive el puts al que apunta el casillero?
+proc vigilar uses rbx
+        invoke  GetModuleHandleExA, 4 + 2, [puts], modulo   ; FROM_ADDRESS + UNCHANGED_REFCOUNT
+        mov     rax, [modulo]
+        cmp     rax, [base_propia]
+        je      .propio
+        invoke  GetModuleFileNameA, [modulo], ruta, 260
+        invoke  _strlwr, ruta
+        invoke  strrchr, ruta, 5Ch      ; la ultima '\' (5Ch, no comillas)
+        lea     rbx, [rax + 1]
+        test    rax, rax
+        jnz     .comparar
+        lea     rbx, [ruta]
+.comparar:
+        invoke  lstrcmpA, rbx, t_msvcrt_min
+        lea     rdx, [t_limpio]
+        test    eax, eax
+        jz      .anotar
+        lea     rdx, [t_gancho]
+        jmp     .anotar
+.propio:
+        lea     rbx, [t_propio]
+        lea     rdx, [t_gancho]
+.anotar:
+        mov     r8, rdx
+        invoke  printf, f_vigia, rbx, r8
+        ret
+endp
+
+section '.data' data readable writeable
+t_titulo    db '== Nova y el Espectro (la IAT) ==', 10, 0
+t_fase1     db 10, '[1] Sin gancho', 10, 0
+t_fase2     db 10, '[2] El espectro cambio el casillero de puts', 10, 0
+t_fase3     db 10, '[3] Nova devuelve el casillero', 10, 0
+t_orden     db 'Nova: todo en orden', 0
+t_sigo      db 'Nova: sigo trabajando', 0
+t_marca     db '[espectro] ', 0
+t_msvcrt    db 'MSVCRT.DLL', 0
+t_msvcrt_min db 'msvcrt.dll', 0
+t_puts      db 'puts', 0
+t_propio    db 'el propio programa', 0
+t_limpio    db 'limpio', 0
+t_gancho    db 'GANCHO!', 0
+f_vigia     db '  vigia: puts vive en %s -> %s', 10, 0
+f_atrapadas db 10, 'El espectro atrapo %d llamadas', 10, 0
+base_propia dq 0
+puts_original dq 0
+modulo      dq 0
+atrapadas   dd 0
+permiso_viejo dd 0
+ruta        rb 260
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', \
+                GetModuleHandleExA, 'GetModuleHandleExA', \
+                GetModuleFileNameA, 'GetModuleFileNameA', \
+                VirtualProtect, 'VirtualProtect', \
+                lstrcmpA, 'lstrcmpA', \
+                lstrcmpiA, 'lstrcmpiA'
+import  msvcrt, puts, 'puts', \
+                printf, 'printf', \
+                strrchr, 'strrchr', \
+                _strlwr, '_strlwr', \
+                exit, 'exit'
+```
+
+#### Al superarla
+—En Windows el cargador es más prolijo —dice Sinapsis—: llena todo de una y cierra con llave. Pero una llave que abre, abre para cualquiera.
+
+#### Imagen
+- Supernova con una llave de luz frente a una fila de casilleros con candado; uno, abierto, brilla.
+
+### Micro-misión R03-N13-P6 · El vigía de Windows
+
+```meta
+lugar: El salon de los casilleros (orilla de Windows)
+personajes: Supernova, Gheco
+criatura: espectro
+carta: GetModuleHandleExA | FROM_ADDRESS: decile una direccion, te dice el modulo
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El vigía de Windows pregunta distinto, pero busca lo mismo: ¿de qué módulo es esta dirección?
+
+#### Gheco sugiere
+`GetModuleHandleExA(flags, dir, &modulo)` con el *flag* **FROM_ADDRESS (4)** dice "lo que te paso es una dirección, no un nombre". Se le suma **UNCHANGED_REFCOUNT (2)** para que no cuente la consulta como un uso (si no, habría que hacer `FreeLibrary`). Total: `4 + 2`.
+
+Después, `GetModuleFileNameA` da la ruta, y comparamos el nombre con `msvcrt.dll`.
+
+#### Desafío
+Pasale a `GetModuleHandleExA` los dos *flags* que necesita.
+
+#### Pasos
+1. Ejecutá: el vigía falla (le falta decir que le pasás una dirección).
+2. Buscá `invoke  GetModuleHandleExA, 2, [puts], modulo`.
+3. Cambiá el `2` por `4 + 2` (FROM_ADDRESS + UNCHANGED_REFCOUNT).
+4. Ejecutá: en la fase [2], GANCHO!
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [base_propia], rax
+        invoke  printf, t_titulo
+        invoke  printf, t_fase1
+        invoke  puts, t_orden
+        fastcall vigilar
+        fastcall buscar_casillero, t_msvcrt, t_puts
+        mov     r12, rax
+        invoke  VirtualProtect, r12, 8, 4, permiso_viejo      ; PAGE_READWRITE = 4
+        mov     rax, [r12]
+        mov     [puts_original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  printf, t_fase2
+        invoke  puts, t_orden
+        invoke  puts, t_sigo
+        fastcall vigilar
+        invoke  VirtualProtect, r12, 8, 4, permiso_viejo
+        mov     rax, [puts_original]
+        mov     [r12], rax
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  printf, t_fase3
+        invoke  puts, t_orden
+        fastcall vigilar
+        invoke  printf, f_atrapadas, [atrapadas]
+
+        invoke  exit, 0
+        endf
+
+; buscar_casillero(RCX = DLL, RDX = funcion): RAX = la direccion del casillero en la IAT, o 0.
+proc buscar_casillero uses rbx rsi rdi r12 r13
+        mov     r12, rcx
+        mov     r13, rdx
+        mov     rbx, [base_propia]
+        mov     eax, [rbx + 3Ch]        ; e_lfanew
+        add     rax, rbx
+        mov     eax, [rax + 24 + 112 + 8]   ; el directorio de importaciones (RVA)
+        test    eax, eax
+        jz      .no_hay
+        lea     rsi, [rbx + rax]
+.dll:   mov     eax, [rsi + 12]
+        test    eax, eax
+        jz      .no_hay
+        lea     rax, [rbx + rax]
+        invoke  lstrcmpiA, r12, rax
+        test    eax, eax
+        jz      .esta_la_dll
+        add     rsi, 20
+        jmp     .dll
+.esta_la_dll:
+        mov     eax, [rsi]
+        lea     rdi, [rbx + rax]        ; tabla de nombres
+        mov     eax, [rsi + 16]
+        lea     rsi, [rbx + rax]        ; tabla de casilleros (la IAT)
+.funcion:
+        mov     rax, [rdi]
+        test    rax, rax
+        jz      .no_hay
+        bt      rax, 63                 ; importada por numero: sin nombre
+        jc      .siguiente
+        lea     rax, [rbx + rax + 2]
+        invoke  lstrcmpA, r13, rax
+        test    eax, eax
+        jz      .encontrada
+.siguiente:
+        add     rdi, 8
+        add     rsi, 8
+        jmp     .funcion
+.encontrada:
+        mov     rax, rsi
+        ret
+.no_hay:
+        xor     eax, eax
+        ret
+endp
+
+; espectro_puts: la falsa de Windows. RCX = el texto.
+espectro_puts:
+        push    rbx
+        sub     rsp, 32                 ; +sombra de 32: alineada
+        mov     rbx, rcx
+        inc     dword [atrapadas]
+        lea     rcx, [t_marca]
+        call    [printf]
+        mov     rcx, rbx
+        call    [puts_original]
+        add     rsp, 32
+        pop     rbx
+        ret
+
+; vigilar: ¿en que modulo vive el puts al que apunta el casillero?
+proc vigilar uses rbx
+        invoke  GetModuleHandleExA, 2, [puts], modulo   ; FROM_ADDRESS + UNCHANGED_REFCOUNT
+        mov     rax, [modulo]
+        cmp     rax, [base_propia]
+        je      .propio
+        invoke  GetModuleFileNameA, [modulo], ruta, 260
+        invoke  _strlwr, ruta
+        invoke  strrchr, ruta, 5Ch      ; la ultima '\' (5Ch, no comillas)
+        lea     rbx, [rax + 1]
+        test    rax, rax
+        jnz     .comparar
+        lea     rbx, [ruta]
+.comparar:
+        invoke  lstrcmpA, rbx, t_msvcrt_min
+        lea     rdx, [t_limpio]
+        test    eax, eax
+        jz      .anotar
+        lea     rdx, [t_gancho]
+        jmp     .anotar
+.propio:
+        lea     rbx, [t_propio]
+        lea     rdx, [t_gancho]
+.anotar:
+        mov     r8, rdx
+        invoke  printf, f_vigia, rbx, r8
+        ret
+endp
+
+section '.data' data readable writeable
+t_titulo    db '== Nova y el Espectro (la IAT) ==', 10, 0
+t_fase1     db 10, '[1] Sin gancho', 10, 0
+t_fase2     db 10, '[2] El espectro cambio el casillero de puts', 10, 0
+t_fase3     db 10, '[3] Nova devuelve el casillero', 10, 0
+t_orden     db 'Nova: todo en orden', 0
+t_sigo      db 'Nova: sigo trabajando', 0
+t_marca     db '[espectro] ', 0
+t_msvcrt    db 'MSVCRT.DLL', 0
+t_msvcrt_min db 'msvcrt.dll', 0
+t_puts      db 'puts', 0
+t_propio    db 'el propio programa', 0
+t_limpio    db 'limpio', 0
+t_gancho    db 'GANCHO!', 0
+f_vigia     db '  vigia: puts vive en %s -> %s', 10, 0
+f_atrapadas db 10, 'El espectro atrapo %d llamadas', 10, 0
+base_propia dq 0
+puts_original dq 0
+modulo      dq 0
+atrapadas   dd 0
+permiso_viejo dd 0
+ruta        rb 260
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', \
+                GetModuleHandleExA, 'GetModuleHandleExA', \
+                GetModuleFileNameA, 'GetModuleFileNameA', \
+                VirtualProtect, 'VirtualProtect', \
+                lstrcmpA, 'lstrcmpA', \
+                lstrcmpiA, 'lstrcmpiA'
+import  msvcrt, puts, 'puts', \
+                printf, 'printf', \
+                strrchr, 'strrchr', \
+                _strlwr, '_strlwr', \
+                exit, 'exit'
+```
+
+#### Salida esperada
+```
+== Nova y el Espectro (la IAT) ==
+
+[1] Sin gancho
+Nova: todo en orden
+  vigia: puts vive en msvcrt.dll -> limpio
+
+[2] El espectro cambio el casillero de puts
+[espectro] Nova: todo en orden
+[espectro] Nova: sigo trabajando
+  vigia: puts vive en el propio programa -> GANCHO!
+
+[3] Nova devuelve el casillero
+Nova: todo en orden
+  vigia: puts vive en msvcrt.dll -> limpio
+
+El espectro atrapo 2 llamadas
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [base_propia], rax
+        invoke  printf, t_titulo
+        invoke  printf, t_fase1
+        invoke  puts, t_orden
+        fastcall vigilar
+        fastcall buscar_casillero, t_msvcrt, t_puts
+        mov     r12, rax
+        invoke  VirtualProtect, r12, 8, 4, permiso_viejo      ; PAGE_READWRITE = 4
+        mov     rax, [r12]
+        mov     [puts_original], rax
+        lea     rax, [espectro_puts]
+        mov     [r12], rax
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  printf, t_fase2
+        invoke  puts, t_orden
+        invoke  puts, t_sigo
+        fastcall vigilar
+        invoke  VirtualProtect, r12, 8, 4, permiso_viejo
+        mov     rax, [puts_original]
+        mov     [r12], rax
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  printf, t_fase3
+        invoke  puts, t_orden
+        fastcall vigilar
+        invoke  printf, f_atrapadas, [atrapadas]
+
+        invoke  exit, 0
+        endf
+
+; buscar_casillero(RCX = DLL, RDX = funcion): RAX = la direccion del casillero en la IAT, o 0.
+proc buscar_casillero uses rbx rsi rdi r12 r13
+        mov     r12, rcx
+        mov     r13, rdx
+        mov     rbx, [base_propia]
+        mov     eax, [rbx + 3Ch]        ; e_lfanew
+        add     rax, rbx
+        mov     eax, [rax + 24 + 112 + 8]   ; el directorio de importaciones (RVA)
+        test    eax, eax
+        jz      .no_hay
+        lea     rsi, [rbx + rax]
+.dll:   mov     eax, [rsi + 12]
+        test    eax, eax
+        jz      .no_hay
+        lea     rax, [rbx + rax]
+        invoke  lstrcmpiA, r12, rax
+        test    eax, eax
+        jz      .esta_la_dll
+        add     rsi, 20
+        jmp     .dll
+.esta_la_dll:
+        mov     eax, [rsi]
+        lea     rdi, [rbx + rax]        ; tabla de nombres
+        mov     eax, [rsi + 16]
+        lea     rsi, [rbx + rax]        ; tabla de casilleros (la IAT)
+.funcion:
+        mov     rax, [rdi]
+        test    rax, rax
+        jz      .no_hay
+        bt      rax, 63                 ; importada por numero: sin nombre
+        jc      .siguiente
+        lea     rax, [rbx + rax + 2]
+        invoke  lstrcmpA, r13, rax
+        test    eax, eax
+        jz      .encontrada
+.siguiente:
+        add     rdi, 8
+        add     rsi, 8
+        jmp     .funcion
+.encontrada:
+        mov     rax, rsi
+        ret
+.no_hay:
+        xor     eax, eax
+        ret
+endp
+
+; espectro_puts: la falsa de Windows. RCX = el texto.
+espectro_puts:
+        push    rbx
+        sub     rsp, 32                 ; +sombra de 32: alineada
+        mov     rbx, rcx
+        inc     dword [atrapadas]
+        lea     rcx, [t_marca]
+        call    [printf]
+        mov     rcx, rbx
+        call    [puts_original]
+        add     rsp, 32
+        pop     rbx
+        ret
+
+; vigilar: ¿en que modulo vive el puts al que apunta el casillero?
+proc vigilar uses rbx
+        invoke  GetModuleHandleExA, 4 + 2, [puts], modulo   ; FROM_ADDRESS + UNCHANGED_REFCOUNT
+        mov     rax, [modulo]
+        cmp     rax, [base_propia]
+        je      .propio
+        invoke  GetModuleFileNameA, [modulo], ruta, 260
+        invoke  _strlwr, ruta
+        invoke  strrchr, ruta, 5Ch      ; la ultima '\' (5Ch, no comillas)
+        lea     rbx, [rax + 1]
+        test    rax, rax
+        jnz     .comparar
+        lea     rbx, [ruta]
+.comparar:
+        invoke  lstrcmpA, rbx, t_msvcrt_min
+        lea     rdx, [t_limpio]
+        test    eax, eax
+        jz      .anotar
+        lea     rdx, [t_gancho]
+        jmp     .anotar
+.propio:
+        lea     rbx, [t_propio]
+        lea     rdx, [t_gancho]
+.anotar:
+        mov     r8, rdx
+        invoke  printf, f_vigia, rbx, r8
+        ret
+endp
+
+section '.data' data readable writeable
+t_titulo    db '== Nova y el Espectro (la IAT) ==', 10, 0
+t_fase1     db 10, '[1] Sin gancho', 10, 0
+t_fase2     db 10, '[2] El espectro cambio el casillero de puts', 10, 0
+t_fase3     db 10, '[3] Nova devuelve el casillero', 10, 0
+t_orden     db 'Nova: todo en orden', 0
+t_sigo      db 'Nova: sigo trabajando', 0
+t_marca     db '[espectro] ', 0
+t_msvcrt    db 'MSVCRT.DLL', 0
+t_msvcrt_min db 'msvcrt.dll', 0
+t_puts      db 'puts', 0
+t_propio    db 'el propio programa', 0
+t_limpio    db 'limpio', 0
+t_gancho    db 'GANCHO!', 0
+f_vigia     db '  vigia: puts vive en %s -> %s', 10, 0
+f_atrapadas db 10, 'El espectro atrapo %d llamadas', 10, 0
+base_propia dq 0
+puts_original dq 0
+modulo      dq 0
+atrapadas   dd 0
+permiso_viejo dd 0
+ruta        rb 260
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', \
+                GetModuleHandleExA, 'GetModuleHandleExA', \
+                GetModuleFileNameA, 'GetModuleFileNameA', \
+                VirtualProtect, 'VirtualProtect', \
+                lstrcmpA, 'lstrcmpA', \
+                lstrcmpiA, 'lstrcmpiA'
+import  msvcrt, puts, 'puts', \
+                printf, 'printf', \
+                strrchr, 'strrchr', \
+                _strlwr, '_strlwr', \
+                exit, 'exit'
+```
+
+#### Al superarla
+—Mismo laburo, otra herramienta —dice Gheco—. ¿Por qué no es igual en los dos lados? —Porque los hicieron personas distintas —dice Nova—, con el mismo problema.
+
+#### Imagen
+- Supernova sostiene dos lupas, una con una runa de Linux y otra de Windows; las dos apuntan al mismo hilo rojo.
+
+### Micro-misión R03-N13-P7 · El silenciador
+
+```meta
+lugar: El salon de los casilleros (orilla de Windows)
+personajes: Supernova, Gheco
+criatura: espectro
+carta: interceptar MessageBoxA | en vez de abrir la ventana, la escribe y dice que apretaron Aceptar
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Un programa molesto abre una ventanita tras otra: "¿Seguro?", "¿Seguro?", "¿Seguro?". —Lo voy a hacer callar —dice Nova— sin tocarlo.
+
+#### Gheco sugiere
+El casillero de `MessageBoxA` vive en `USER32.DLL`. La falsa recibe los 4 datos (`RCX` = ventana, `RDX` = texto, `R8` = título, `R9` = botones), en vez de abrir la ventana **escribe** el título y el texto en la consola, y devuelve **IDOK (1)**: el programa "cree" que apretaron Aceptar.
+
+El gancho se pone igual que antes: buscar el casillero, `VirtualProtect`, escribir la falsa.
+
+#### Desafío
+Hacé que la falsa devuelva IDOK, para que el programa siga sin esperar a nadie.
+
+#### Pasos
+1. Ejecutá: el mensaje sale en la consola, pero el programa dice que devolvió 0 (como "Cancelar").
+2. En `falso_mbox`, buscá `mov     eax, 1                  ; IDOK`.
+3. Si estuviera en `0`, el programa creería que cancelaron. Dejalo en `1`.
+4. Ejecutá: devuelve 1 (Aceptar).
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [base_propia], rax
+        invoke  printf, t_titulo
+        fastcall buscar_casillero, t_user32, t_mbox
+        mov     r12, rax
+        invoke  VirtualProtect, r12, 8, 4, permiso_viejo
+        lea     rax, [falso_mbox]
+        mov     [r12], rax              ; el gancho sobre MessageBoxA
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  MessageBoxA, 0, t_aviso, t_cuidado, 0
+        invoke  printf, f_devolvio, rax
+
+        invoke  exit, 0
+        endf
+
+proc buscar_casillero uses rbx rsi rdi r12 r13
+        mov     r12, rcx
+        mov     r13, rdx
+        mov     rbx, [base_propia]
+        mov     eax, [rbx + 3Ch]
+        add     rax, rbx
+        mov     eax, [rax + 24 + 112 + 8]
+        lea     rsi, [rbx + rax]
+.dll:   mov     eax, [rsi + 12]
+        test    eax, eax
+        jz      .no_hay
+        lea     rax, [rbx + rax]
+        invoke  lstrcmpiA, r12, rax
+        test    eax, eax
+        jz      .esta
+        add     rsi, 20
+        jmp     .dll
+.esta:  mov     eax, [rsi]
+        lea     rdi, [rbx + rax]
+        mov     eax, [rsi + 16]
+        lea     rsi, [rbx + rax]
+.fn:    mov     rax, [rdi]
+        test    rax, rax
+        jz      .no_hay
+        bt      rax, 63
+        jc      .sig
+        lea     rax, [rbx + rax + 2]
+        invoke  lstrcmpA, r13, rax
+        test    eax, eax
+        jz      .ok
+.sig:   add     rdi, 8
+        add     rsi, 8
+        jmp     .fn
+.ok:    mov     rax, rsi
+        ret
+.no_hay: xor    eax, eax
+        ret
+endp
+
+; falso_MessageBoxA(RCX = ventana, RDX = texto, R8 = titulo, R9 = botones): lo escribe y devuelve IDOK (1).
+falso_mbox:
+        push    rbx
+        sub     rsp, 32
+        mov     rbx, r8                 ; el titulo
+        mov     r8, rdx                 ; el texto
+        mov     rdx, rbx
+        lea     rcx, [f_mbox]
+        call    [printf]
+        mov     eax, 0                  ; MAL: IDCANCEL, como si cancelaran
+        add     rsp, 32
+        pop     rbx
+        ret
+
+section '.data' data readable writeable
+t_titulo    db '== El silenciador: MessageBoxA en la consola ==', 10, 0
+t_user32    db 'USER32.DLL', 0
+t_mbox      db 'MessageBoxA', 0
+t_aviso     db 'Se va a formatear el disco. Seguro?', 0
+t_cuidado   db 'Cuidado', 0
+f_mbox      db '  [silenciado] caja "%s": %s', 10, 0
+f_devolvio  db 'El programa cree que apretaron Aceptar (devolvio %d).', 10, 0
+base_propia dq 0
+permiso_viejo dd 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', \
+                VirtualProtect, 'VirtualProtect', \
+                lstrcmpA, 'lstrcmpA', \
+                lstrcmpiA, 'lstrcmpiA'
+import  user32, MessageBoxA, 'MessageBoxA'
+import  msvcrt, printf, 'printf', \
+                exit, 'exit'
+```
+
+#### Salida esperada
+```
+== El silenciador: MessageBoxA en la consola ==
+  [silenciado] caja "Cuidado": Se va a formatear el disco. Seguro?
+El programa cree que apretaron Aceptar (devolvio 1).
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  GetModuleHandleA, 0
+        mov     [base_propia], rax
+        invoke  printf, t_titulo
+        fastcall buscar_casillero, t_user32, t_mbox
+        mov     r12, rax
+        invoke  VirtualProtect, r12, 8, 4, permiso_viejo
+        lea     rax, [falso_mbox]
+        mov     [r12], rax              ; el gancho sobre MessageBoxA
+        invoke  VirtualProtect, r12, 8, [permiso_viejo], permiso_viejo
+        invoke  MessageBoxA, 0, t_aviso, t_cuidado, 0
+        invoke  printf, f_devolvio, rax
+
+        invoke  exit, 0
+        endf
+
+proc buscar_casillero uses rbx rsi rdi r12 r13
+        mov     r12, rcx
+        mov     r13, rdx
+        mov     rbx, [base_propia]
+        mov     eax, [rbx + 3Ch]
+        add     rax, rbx
+        mov     eax, [rax + 24 + 112 + 8]
+        lea     rsi, [rbx + rax]
+.dll:   mov     eax, [rsi + 12]
+        test    eax, eax
+        jz      .no_hay
+        lea     rax, [rbx + rax]
+        invoke  lstrcmpiA, r12, rax
+        test    eax, eax
+        jz      .esta
+        add     rsi, 20
+        jmp     .dll
+.esta:  mov     eax, [rsi]
+        lea     rdi, [rbx + rax]
+        mov     eax, [rsi + 16]
+        lea     rsi, [rbx + rax]
+.fn:    mov     rax, [rdi]
+        test    rax, rax
+        jz      .no_hay
+        bt      rax, 63
+        jc      .sig
+        lea     rax, [rbx + rax + 2]
+        invoke  lstrcmpA, r13, rax
+        test    eax, eax
+        jz      .ok
+.sig:   add     rdi, 8
+        add     rsi, 8
+        jmp     .fn
+.ok:    mov     rax, rsi
+        ret
+.no_hay: xor    eax, eax
+        ret
+endp
+
+; falso_MessageBoxA(RCX = ventana, RDX = texto, R8 = titulo, R9 = botones): lo escribe y devuelve IDOK (1).
+falso_mbox:
+        push    rbx
+        sub     rsp, 32
+        mov     rbx, r8                 ; el titulo
+        mov     r8, rdx                 ; el texto
+        mov     rdx, rbx
+        lea     rcx, [f_mbox]
+        call    [printf]
+        mov     eax, 1                  ; IDOK: "la persona apreto Aceptar"
+        add     rsp, 32
+        pop     rbx
+        ret
+
+section '.data' data readable writeable
+t_titulo    db '== El silenciador: MessageBoxA en la consola ==', 10, 0
+t_user32    db 'USER32.DLL', 0
+t_mbox      db 'MessageBoxA', 0
+t_aviso     db 'Se va a formatear el disco. Seguro?', 0
+t_cuidado   db 'Cuidado', 0
+f_mbox      db '  [silenciado] caja "%s": %s', 10, 0
+f_devolvio  db 'El programa cree que apretaron Aceptar (devolvio %d).', 10, 0
+base_propia dq 0
+permiso_viejo dd 0
+
+section '.idata' import data readable
+library kernel32, 'KERNEL32.DLL', \
+        user32, 'USER32.DLL', \
+        msvcrt, 'MSVCRT.DLL'
+import  kernel32, GetModuleHandleA, 'GetModuleHandleA', \
+                VirtualProtect, 'VirtualProtect', \
+                lstrcmpA, 'lstrcmpA', \
+                lstrcmpiA, 'lstrcmpiA'
+import  user32, MessageBoxA, 'MessageBoxA'
+import  msvcrt, printf, 'printf', \
+                exit, 'exit'
+```
+
+#### Al superarla
+—La ventanita nunca apareció —dice Gheco— y el programa quedó re contento. —Igual que un botón de "Aceptar todo" —dice Nova—. Útil… y peligroso.
+
+#### Imagen
+- Una ventana de alerta se desvanece en humo cian; su texto reaparece ordenado en una consola. Supernova con un dedo sobre los labios.
+
+### Micro-misión R03-N13-P8 · El Encargo del Gremio: el registro
+
+```meta
+lugar: El salon de los casilleros (orilla de Linux)
+personajes: Supernova, Sinapsis
+criatura: espectro
+carta: RTLD_DEFAULT | el enlace perezoso: pedir la original por nombre, no por el casillero
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+El Gremio quiere saber **qué archivos abre** un programa, sin cambiarle el código. —Un gancho sobre `fopen` que anote cada pedido —dice Nova—. Fácil. —Fácil con una trampa —dice Sinapsis.
+
+#### Gheco sugiere
+En Linux el casillero se llena **perezoso**: si guardás como "original" lo que tiene el casillero de `fopen` **antes** de que el programa la haya llamado, estás guardando el pedacito de la PLT que llama al cargador. La primera apertura anda; después el cargador **pisa tu gancho** y no anotás más.
+
+El arreglo: pedir la original **por nombre**, con `dlsym(RTLD_DEFAULT, "fopen")`. `RTLD_DEFAULT` vale **0**.
+
+Palabras nuevas de archivos: `fputs(texto, archivo)` escribe un texto en un archivo abierto; `fgets(buffer, tamaño, archivo)` lee una línea; `fclose(archivo)` lo cierra. Son las de C de siempre: acá lo importante es que **todas** pasan por el casillero de `fopen`, y por eso el registro las ve.
+
+#### Desafío
+Pedí la `fopen` original por nombre, no leyéndola del casillero.
+
+#### Pasos
+1. El programa de prueba abre `mapa.txt`, `tesoro.txt` (que no existe) y otra vez `mapa.txt`.
+2. Ejecutá: con `mov rdi, [r12]` (leer el casillero perezoso) el programa falla o anota de menos.
+3. Cambiá esa línea por `xor     edi, edi` (RTLD_DEFAULT): pedir la original **por nombre**.
+4. Ejecutá: las 3 aperturas quedan anotadas.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fopen
+extrn fputs
+extrn fgets
+extrn fclose
+extrn strcmp
+extrn dlsym
+extrn mprotect
+extrn _DYNAMIC
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_mapa]           ; dejar mapa.txt listo (en tu compu ya existe)
+        lea     rsi, [t_w]
+        call    fopen
+        mov     rbx, rax
+        lea     rdi, [t_contenido]
+        mov     rsi, rbx
+        call    fputs
+        mov     rdi, rbx
+        call    fclose
+        mov     rdi, [r12]              ; MAL: el casillero perezoso (ver el bestiario)
+        lea     rsi, [t_fopen]
+        call    dlsym
+        mov     [fopen_original], rax
+        lea     rdi, [t_fopen]
+        call    buscar_slot
+        mov     r12, rax
+        mov     rdi, r12
+        and     rdi, -4096
+        mov     esi, 4096
+        mov     edx, 1 or 2
+        call    mprotect
+        lea     rax, [registro_fopen]
+        mov     [r12], rax
+        lea     rdi, [t_mapa]
+        call    abrir_y_leer
+        lea     rdi, [t_tesoro]
+        call    abrir_y_leer
+        lea     rdi, [t_mapa]
+        call    abrir_y_leer
+        mov     rax, [fopen_original]
+        mov     [r12], rax
+        lea     rdi, [f_total]
+        mov     esi, [anotados]
+        xor     eax, eax
+        call    printf
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; buscar_slot(RDI = nombre): devuelve en RAX la direccion del casillero en la GOT, o 0.
+buscar_slot:
+        push    r12
+        push    r13
+        push    r14
+        push    r15
+        push    rbx
+        mov     r12, rdi
+        lea     rsi, [_DYNAMIC]
+        xor     ebx, ebx                ; RBX = tamano de JMPREL
+        xor     r13d, r13d              ; R13 = JMPREL
+.et:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, 0                  ; DT_NULL: fin
+        je      .rec
+        cmp     rax, 2                  ; DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, 5                  ; DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, 6                  ; DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, 23                 ; DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .et
+.rec:
+        add     rbx, r13                ; el final = comienzo + tamano
+.reu:
+        cmp     r13, rbx
+        jae     .nh
+        mov     eax, [r13 + 12]         ; el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    strcmp
+        test    eax, eax
+        jz      .enc
+        add     r13, 24
+        jmp     .reu
+.enc:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero
+        jmp     .f2
+.nh:
+        xor     eax, eax
+.f2:
+        pop     rbx
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+; registro_fopen(RDI = nombre, RSI = modo): llama a la original y anota.
+registro_fopen:
+        push    rbx
+        push    r12
+        push    r13                     ; +ret = 32: alineada
+        mov     rbx, rdi
+        mov     r12, rsi
+        call    qword [fopen_original]
+        mov     r13, rax
+        inc     dword [anotados]
+        lea     rcx, [t_abierto]
+        test    r13, r13
+        jnz     .an
+        lea     rcx, [t_null]
+.an:    lea     rdi, [f_reg]
+        mov     rsi, rbx                ; el nombre
+        mov     rdx, rcx                ; "abierto" o "NULL"
+        xor     eax, eax
+        call    printf
+        mov     rax, r13                ; devolver lo mismo que la original
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; abrir_y_leer(RDI = nombre): fopen, fgets, fclose (lo de cualquier programa).
+abrir_y_leer:
+        push    rbx                     ; RBX = el archivo (FILE *)
+        push    r12                     ; R12 = el nombre (se guarda: printf lo pisaria)
+        sub     rsp, 8                  ; 2 push + la vuelta = 24: hay que alinear
+        mov     r12, rdi
+        lea     rdi, [f_abro]
+        mov     rsi, r12
+        xor     eax, eax
+        call    printf
+        mov     rdi, r12
+        lea     rsi, [t_modo]
+        call    fopen
+        test    rax, rax
+        jz      .no
+        mov     rbx, rax
+        lea     rdi, [linea]
+        mov     esi, 128
+        mov     rdx, rbx
+        call    fgets
+        lea     rdi, [f_linea]
+        lea     rsi, [linea]
+        xor     eax, eax
+        call    printf
+        mov     rdi, rbx
+        call    fclose
+        add     rsp, 8
+        pop     r12
+        pop     rbx
+        ret
+.no:    lea     rdi, [t_nohay]
+        xor     eax, eax
+        call    printf
+        add     rsp, 8
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db '== El registro del Gremio: cada fopen, anotado ==', 10, 10, 0
+t_fopen     db 'fopen', 0
+t_mapa      db 'mapa.txt', 0
+t_tesoro    db 'tesoro.txt', 0
+t_modo      db 'r', 0
+t_w         db 'w', 0
+t_contenido db 'Mapa del Gremio: el tesoro esta bajo el tercer roble', 0
+t_abierto   db 'abierto', 0
+t_null      db 'NULL', 0
+f_abro      db 'Programa: abro %s', 10, 0
+f_linea     db 'Programa: la primera linea es: %s', 10, 10, 0
+t_nohay     db 'Programa: no lo pude abrir', 10, 10, 0
+f_reg       db '  [registro] fopen("%s", "r") -> %s', 10, 0
+f_total     db 'El registro anoto %d aperturas', 10, 0
+fopen_original dq 0
+anotados    dd 0
+base_propia dq 0
+info        rq 4
+linea       rb 128
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+== El registro del Gremio: cada fopen, anotado ==
+
+Programa: abro mapa.txt
+  [registro] fopen("mapa.txt", "r") -> abierto
+Programa: la primera linea es: Mapa del Gremio: el tesoro esta bajo el tercer roble
+
+Programa: abro tesoro.txt
+  [registro] fopen("tesoro.txt", "r") -> NULL
+Programa: no lo pude abrir
+
+Programa: abro mapa.txt
+  [registro] fopen("mapa.txt", "r") -> abierto
+Programa: la primera linea es: Mapa del Gremio: el tesoro esta bajo el tercer roble
+
+El registro anoto 3 aperturas
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fopen
+extrn fputs
+extrn fgets
+extrn fclose
+extrn strcmp
+extrn dlsym
+extrn mprotect
+extrn _DYNAMIC
+
+section '.text' executable
+main:
+        push    rbx
+        push    r12
+        push    r13
+        lea     rdi, [t_titulo]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [t_mapa]           ; dejar mapa.txt listo (en tu compu ya existe)
+        lea     rsi, [t_w]
+        call    fopen
+        mov     rbx, rax
+        lea     rdi, [t_contenido]
+        mov     rsi, rbx
+        call    fputs
+        mov     rdi, rbx
+        call    fclose
+        xor     edi, edi                ; RTLD_DEFAULT: la fopen de verdad, por nombre
+        lea     rsi, [t_fopen]
+        call    dlsym
+        mov     [fopen_original], rax
+        lea     rdi, [t_fopen]
+        call    buscar_slot
+        mov     r12, rax
+        mov     rdi, r12
+        and     rdi, -4096
+        mov     esi, 4096
+        mov     edx, 1 or 2
+        call    mprotect
+        lea     rax, [registro_fopen]
+        mov     [r12], rax
+        lea     rdi, [t_mapa]
+        call    abrir_y_leer
+        lea     rdi, [t_tesoro]
+        call    abrir_y_leer
+        lea     rdi, [t_mapa]
+        call    abrir_y_leer
+        mov     rax, [fopen_original]
+        mov     [r12], rax
+        lea     rdi, [f_total]
+        mov     esi, [anotados]
+        xor     eax, eax
+        call    printf
+
+        xor     eax, eax                ; return 0
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; buscar_slot(RDI = nombre): devuelve en RAX la direccion del casillero en la GOT, o 0.
+buscar_slot:
+        push    r12
+        push    r13
+        push    r14
+        push    r15
+        push    rbx
+        mov     r12, rdi
+        lea     rsi, [_DYNAMIC]
+        xor     ebx, ebx                ; RBX = tamano de JMPREL
+        xor     r13d, r13d              ; R13 = JMPREL
+.et:
+        mov     rax, [rsi]
+        mov     rdx, [rsi + 8]
+        cmp     rax, 0                  ; DT_NULL: fin
+        je      .rec
+        cmp     rax, 2                  ; DT_PLTRELSZ
+        cmove   rbx, rdx
+        cmp     rax, 5                  ; DT_STRTAB
+        cmove   r15, rdx
+        cmp     rax, 6                  ; DT_SYMTAB
+        cmove   r14, rdx
+        cmp     rax, 23                 ; DT_JMPREL
+        cmove   r13, rdx
+        add     rsi, 16
+        jmp     .et
+.rec:
+        add     rbx, r13                ; el final = comienzo + tamano
+.reu:
+        cmp     r13, rbx
+        jae     .nh
+        mov     eax, [r13 + 12]         ; el numero de simbolo
+        imul    rax, rax, 24
+        mov     eax, [r14 + rax]        ; st_name
+        lea     rsi, [r15 + rax]
+        mov     rdi, r12
+        call    strcmp
+        test    eax, eax
+        jz      .enc
+        add     r13, 24
+        jmp     .reu
+.enc:
+        mov     rax, [r13]              ; r_offset: la direccion del casillero
+        jmp     .f2
+.nh:
+        xor     eax, eax
+.f2:
+        pop     rbx
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        ret
+
+; registro_fopen(RDI = nombre, RSI = modo): llama a la original y anota.
+registro_fopen:
+        push    rbx
+        push    r12
+        push    r13                     ; +ret = 32: alineada
+        mov     rbx, rdi
+        mov     r12, rsi
+        call    qword [fopen_original]
+        mov     r13, rax
+        inc     dword [anotados]
+        lea     rcx, [t_abierto]
+        test    r13, r13
+        jnz     .an
+        lea     rcx, [t_null]
+.an:    lea     rdi, [f_reg]
+        mov     rsi, rbx                ; el nombre
+        mov     rdx, rcx                ; "abierto" o "NULL"
+        xor     eax, eax
+        call    printf
+        mov     rax, r13                ; devolver lo mismo que la original
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; abrir_y_leer(RDI = nombre): fopen, fgets, fclose (lo de cualquier programa).
+abrir_y_leer:
+        push    rbx                     ; RBX = el archivo (FILE *)
+        push    r12                     ; R12 = el nombre (se guarda: printf lo pisaria)
+        sub     rsp, 8                  ; 2 push + la vuelta = 24: hay que alinear
+        mov     r12, rdi
+        lea     rdi, [f_abro]
+        mov     rsi, r12
+        xor     eax, eax
+        call    printf
+        mov     rdi, r12
+        lea     rsi, [t_modo]
+        call    fopen
+        test    rax, rax
+        jz      .no
+        mov     rbx, rax
+        lea     rdi, [linea]
+        mov     esi, 128
+        mov     rdx, rbx
+        call    fgets
+        lea     rdi, [f_linea]
+        lea     rsi, [linea]
+        xor     eax, eax
+        call    printf
+        mov     rdi, rbx
+        call    fclose
+        add     rsp, 8
+        pop     r12
+        pop     rbx
+        ret
+.no:    lea     rdi, [t_nohay]
+        xor     eax, eax
+        call    printf
+        add     rsp, 8
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_titulo    db '== El registro del Gremio: cada fopen, anotado ==', 10, 10, 0
+t_fopen     db 'fopen', 0
+t_mapa      db 'mapa.txt', 0
+t_tesoro    db 'tesoro.txt', 0
+t_modo      db 'r', 0
+t_w         db 'w', 0
+t_contenido db 'Mapa del Gremio: el tesoro esta bajo el tercer roble', 0
+t_abierto   db 'abierto', 0
+t_null      db 'NULL', 0
+f_abro      db 'Programa: abro %s', 10, 0
+f_linea     db 'Programa: la primera linea es: %s', 10, 10, 0
+t_nohay     db 'Programa: no lo pude abrir', 10, 10, 0
+f_reg       db '  [registro] fopen("%s", "r") -> %s', 10, 0
+f_total     db 'El registro anoto %d aperturas', 10, 0
+fopen_original dq 0
+anotados    dd 0
+base_propia dq 0
+info        rq 4
+linea       rb 128
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—Tres aperturas, tres renglones —dice Nova—. Si lo hubiera sacado del casillero, el cargador me borraba el gancho y ni me enteraba. El Fantasma del bestiario.
+
+#### Imagen
+- Supernova con un libro de registro donde se escriben solas tres líneas; al lado, un casillero con un hilo que se desvanece (el gancho perezoso).

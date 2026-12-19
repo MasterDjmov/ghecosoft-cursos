@@ -42,7 +42,7 @@ estructuras, N05 System V, N06 las macros de 64 bits, N07 unir las dos convencio
 el jefe, el Ogro de la Pila Desalineada). Todas las soluciones se armaron con el fasm2 real y se corrieron en la PC
 (Windows, con Wine). El curso queda en 27 nodos y 198 micro-misiones, y `app:simulate-course` lo termina con los 5
 alumnos.
-**Fase 6 en marcha, en tres bloques: el 1 (las bibliotecas) y el 2 (ventanas y procesos) están hechos y a probar (2026-12-18).** Bloque 1: Nuestro fasm arma
+**Fase 6 en marcha, en tres bloques: el 1 (las bibliotecas), el 2 (ventanas y procesos) y el sub-bloque 3a de los ganchos (interceptar) están hechos y a probar (2026-12-18).** Bloque 1: Nuestro fasm arma
 objetos (ELF64 y COFF) y DLL; un enlazador propio hace de `gcc`, `gcc -shared` y mingw; y los dos sistemas de mentira
 cargan bibliotecas de verdad: la PLT y la GOT, la IAT, el `rpath`, `dlopen` y `dlsym`, `LoadLibraryA` y `GetProcAddress`,
 `DllMain` y la biblioteca de C (la libc y MSVCRT). El tablero suma la pestaña **Bibliotecas** (qué se cargó y qué hay en
@@ -61,7 +61,20 @@ Entrada (`clic 120 40`, `clic Saludar`, `escribir Nova`, `tecla Enter`, `esperar
 que queda vivo sin ventana, el límite de 10.000 pinceles, el abrazo mortal de una tubería. El contenido: N08 la primera ventana,
 N09 formularios, N10 dibujar, N11 procesos y N12 el jefe, el Gólem Congelado de las Ventanas (5 nodos y 41 micro-misiones; el
 curso queda en 39 nodos y 295). Cada solución se armó también con fasm2 y gcc y se corrió en ventanas de verdad (X y Wine), con
-un programa que hace lo que dice la Entrada. Sigue el bloque 3 (ganchos, el Espectro Intruso y el Panel de Nova).
+un programa que hace lo que dice la Entrada.
+**Bloque 3 · los ganchos (el Espectro Intruso), sub-bloque 3a — interceptar (2026-12-18):** interceptar una función de biblioteca
+**en el propio proceso** cambiando su casillero en la IAT (Windows) o la GOT (Linux), buscado **por nombre** recorriendo las cabeceras
+PE / la sección dinámica `_DYNAMIC`; llamar a la original por el puntero guardado; un **vigía** que descubre el gancho preguntando
+dónde vive la función; y `LD_PRELOAD` (en la teoría; el emulador no lo drillea como micro-misión porque no hay un comando de «correr
+con preload»). En el emulador se sumaron las APIs que faltaban, todas sobre la infraestructura que ya existía (IAT/GOT reales en
+memoria, rangos de módulos, `dlsym` con `RTLD_NEXT`/`RTLD_DEFAULT`): Windows `GetModuleHandleExA` (FROM_ADDRESS), `GetModuleFileNameA`,
+`VirtualProtect`, `lstrcmpiA`; Linux `dladdr`, `mprotect`; y `Memory.protect` (reemplaza permisos de páginas, para `VirtualProtect`/`mprotect`).
+El nodo N13 (`seg.ganchos`; criatura `beast.espectro`) tiene 8 micro-misiones: el casillero en la GOT, el gancho (`mprotect`), «no te
+llames a vos mismo» (el Troll), el vigía (`dladdr`), la IAT y el vigía de Windows, el silenciador (interceptar `MessageBoxA`) y el
+Encargo del Gremio (registro de `fopen`, con la trampa del enlace perezoso y `dlsym(RTLD_DEFAULT)`). El curso queda en **40 nodos y 303
+micro-misiones**. Los seis ejemplos del material de `32-Interceptar` corren en el emulador (el único que no, `gremio_registro_linux.asm`,
+es una desalineación de pila del propio material que la PC tolera con AL=0; la micro-misión del curso está alineada). Siguen la inyección
+(3b: `CreateRemoteThread`, `ptrace`, `/proc/PID/maps`…) y el Panel de Nova (3c).
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,

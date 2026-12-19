@@ -49,6 +49,13 @@ alcance: compartido
 - maq.ejecutables · Formatos de ejecutable · ELF y PE por dentro: cabeceras, segmentos y secciones, la tabla de importaciones
 - maq.bibliotecas · Bibliotecas y enlace · objetos y enlazador, el cargador, la PLT y la GOT, la tabla de importaciones, una .so o una DLL propia, cargar una biblioteca con el programa andando
 
+## seg · Seguridad de bajo nivel
+alcance: compartido
+
+- seg.ganchos · Interceptar funciones (hooking) · cambiar el casillero de la IAT/GOT por una función propia, LD_PRELOAD, llamar a la original, y detectar el gancho (cómo trabajan antivirus y antitrampas)
+- seg.inyeccion · Inyección en otro proceso · leer y escribir la memoria de otro proceso (VirtualAllocEx/WriteProcessMemory, ptrace), listar sus módulos, lanzar un hilo remoto, y detectarlo
+- seg.binarios · Analizar un binario ajeno · recorrer las secciones de un ejecutable, buscar textos, resolver un cifrado simple por fuerza bruta
+
 ## col · Colecciones
 alcance: lenguaje
 

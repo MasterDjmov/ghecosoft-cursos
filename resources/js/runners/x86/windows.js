@@ -240,7 +240,7 @@ export class WindowsProcess extends Native(class {}) {
         const base = DLLS[this.bits][dll];
         if (!base) return null;
         this.mem.map(base, 0x10000, PERM.R);
-        const m = { name: dll.toUpperCase(), dll, base, end: base + 0x10000, system: true };
+        const m = { name: dll.toUpperCase(), dll, base, end: base + 0x10000, system: true, path: `C:\\Windows\\System32\\${dll.toUpperCase()}` };
         this.systemDlls.set(dll, m);
         if (dll === 'msvcrt.dll') {
             this.mem.map(base + 0x10000, 2 * PAGE, PERM.R | PERM.W);
@@ -261,6 +261,11 @@ export class WindowsProcess extends Native(class {}) {
 
     moduleByHandle(h) {
         return [...this.modules, ...this.systemDlls.values()].find((m) => m.base === h) ?? null;
+    }
+
+    /** ¿A qué módulo (el programa o una DLL) pertenece una dirección? Para GetModuleHandleExA(FROM_ADDRESS). */
+    moduleAt(addr) {
+        return [...this.modules, ...this.systemDlls.values()].find((m) => addr >= m.base && addr < m.end) ?? null;
     }
 
     moduleByName(name) {
@@ -575,6 +580,17 @@ function hexs(v) {
     return '0x' + (v < 0 ? v >>> 0 : v).toString(16).toUpperCase();
 }
 
+// Las constantes PAGE_* de VirtualProtect ↔ los permisos de la memoria (R/W/X).
+const PAGE_PERM = { 1: 0, 2: PERM.R, 4: PERM.R | PERM.W, 8: PERM.R | PERM.W, 0x10: PERM.X, 0x20: PERM.R | PERM.X, 0x40: PERM.R | PERM.W | PERM.X, 0x80: PERM.R | PERM.W | PERM.X };
+const PAGE_NAMES = { 1: 'PAGE_NOACCESS', 2: 'PAGE_READONLY', 4: 'PAGE_READWRITE', 8: 'PAGE_WRITECOPY', 0x10: 'PAGE_EXECUTE', 0x20: 'PAGE_EXECUTE_READ', 0x40: 'PAGE_EXECUTE_READWRITE', 0x80: 'PAGE_EXECUTE_WRITECOPY' };
+function pageName(prot) {
+    return PAGE_NAMES[prot] ?? hexs(prot);
+}
+function permToPage(perm) {
+    if (perm & PERM.X) return perm & PERM.W ? 0x40 : perm & PERM.R ? 0x20 : 0x10;
+    return perm & PERM.W ? 4 : perm & PERM.R ? 2 : 1;
+}
+
 function hexByte(n) {
     return '0x' + n.toString(16);
 }
@@ -803,6 +819,25 @@ const FUNCTIONS = {
         if (!m) return this.fail('GetModuleHandleA', [this.str(p)], 126);
         return this.note('GetModuleHandleA', [this.str(p)], hexs(m.base)) && m.base;
     } },
+    // GetModuleHandleExA(flags, dir-o-nombre, &modulo): con FROM_ADDRESS (4), ¿en qué módulo vive esa dirección?
+    GetModuleHandleExA: { n: 3, s: 'dpp', f([flags, p, pOut]) {
+        const m = flags & 4 ? this.moduleAt(p) : p ? this.moduleByName(this.mem.cstring(p)) : this.modules[0];
+        const arg = flags & 4 ? hexs(p) : this.str(p);
+        if (!m) { if (pOut) this.poke(pOut, 0); return this.fail('GetModuleHandleExA', [hexs(flags), arg, hexs(pOut)], 126); }
+        if (pOut) this.poke(pOut, m.base);
+        return this.note('GetModuleHandleExA', [hexs(flags), arg, hexs(pOut)], `TRUE (${m.name})`) && 1;
+    } },
+    // GetModuleFileNameA(modulo, buffer, tamaño): la ruta del .exe (modulo 0) o de una DLL.
+    GetModuleFileNameA: { n: 3, s: 'hpd', f([h, buf, size]) {
+        const m = h ? this.moduleByHandle(h) : this.modules[0];
+        if (!m) return this.fail('GetModuleFileNameA', [hexs(h), hexs(buf), size], 126);
+        const path = m.path ?? m.name;
+        const bytes = new TextEncoder().encode(path);
+        const n = Math.max(0, Math.min(bytes.length, size - 1));
+        for (let i = 0; i < n; i++) this.mem.write8(buf + i, bytes[i]);
+        if (size > 0) this.mem.write8(buf + n, 0);
+        return this.note('GetModuleFileNameA', [h ? `${hexs(h)} (${m.name})` : 'NULL', JSON.stringify(path), size], n) && n;
+    } },
     // ── KERNEL32: las bibliotecas mientras el programa corre ──
     LoadLibraryA: { n: 1, s: 'p', r: 'p', * f([p]) {
         const name = this.mem.cstring(p);
@@ -887,6 +922,12 @@ const FUNCTIONS = {
     VirtualFree: { n: 3, s: 'ppd', f([p, size, type]) {
         return this.note('VirtualFree', [hexs(p), size, hexs(type)], 'TRUE') && 1;
     } },
+    // VirtualProtect(dir, bytes, prot, &viejo): cambia los permisos de una zona y anota los que tenía.
+    VirtualProtect: { n: 4, s: 'ppdp', f([addr, size, prot, pOld]) {
+        const before = this.mem.protect(addr, size, PAGE_PERM[prot] ?? PERM.R);
+        if (pOld) this.mem.write(pOld, 4, permToPage(before)); // el permiso anterior es un DWORD (4 bytes)
+        return this.note('VirtualProtect', [hexs(addr), size, pageName(prot), pOld ? hexs(pOld) : 'NULL'], 'TRUE') && 1;
+    } },
     // ── KERNEL32: los archivos (en la carpeta de mentira) ──
     CreateFileA: { n: 7, s: 'pddpddh', r: 'h', f([pName, access, share, sec, disp]) {
         let path;
@@ -966,6 +1007,13 @@ const FUNCTIONS = {
         const y = this.mem.cstring(b, 1 << 20);
         const r = x < y ? -1 : x > y ? 1 : 0;
         this.note('lstrcmpA', [this.str(a), this.str(b)], r);
+        return r;
+    } },
+    lstrcmpiA: { n: 2, f([a, b]) {
+        const x = this.mem.cstring(a, 1 << 20).toLowerCase();
+        const y = this.mem.cstring(b, 1 << 20).toLowerCase();
+        const r = x < y ? -1 : x > y ? 1 : 0;
+        this.note('lstrcmpiA', [this.str(a), this.str(b)], r);
         return r;
     } },
     // ── USER32 (las ventanas, en user32.js) ──

@@ -2,6 +2,7 @@
 // corre (dlopen, dlsym) y las que envuelven una llamada al sistema.
 
 import { Exit } from './calls.js';
+import { PERM } from './memory.js';
 import { C, ERRNO } from './libc.js';
 import { openLibrary } from './dynamic.js';
 import { exec, finishProcess, fork, newPipe, reap, waitStatus, wait } from './processes.js';
@@ -152,6 +153,23 @@ export const LINUX = {
         if (!found) L.error = `${who.path}: undefined symbol: ${name}`;
         this.note('dlsym', [label, JSON.stringify(name)], found ? `${hex(found.at)} (${found.module.name})` : 0);
         return found?.at ?? 0;
+    } },
+    // dladdr(dir, &info): ¿a qué biblioteca pertenece esa dirección? Llena Dl_info { dli_fname, dli_fbase, dli_sname, dli_saddr }.
+    dladdr: { s: 'pp', r: 'i', f([addr, info]) {
+        const m = this.loader.at(addr);
+        if (!m) return this.note('dladdr', [hex(addr), hex(info)], 0);
+        this.mem.write(info, 8, BigInt(this.c.text(m.path))); // dli_fname: la ruta de la biblioteca
+        this.mem.write(info + 8, 8, BigInt(m.base)); // dli_fbase: dónde está cargada
+        this.mem.write(info + 16, 8, 0n); // dli_sname: el nombre del símbolo más cercano (no lo usa el curso)
+        this.mem.write(info + 24, 8, 0n); // dli_saddr
+        return this.note('dladdr', [hex(addr), hex(info)], `${m.name}`) && 1;
+    } },
+    // mprotect(pagina, bytes, prot): cambia los permisos de una zona de memoria (páginas enteras).
+    mprotect: { s: 'pui', r: 'i', f([addr, len, prot]) {
+        const perm = (prot & 1 ? PERM.R : 0) | (prot & 2 ? PERM.W : 0) | (prot & 4 ? PERM.X : 0);
+        this.mem.protect(addr, len, perm);
+        const names = [prot & 1 ? 'READ' : '', prot & 2 ? 'WRITE' : '', prot & 4 ? 'EXEC' : ''].filter(Boolean).map((p) => `PROT_${p}`).join('|') || 'PROT_NONE';
+        return this.note('mprotect', [hex(addr), len, names], 0);
     } },
     dlclose: { s: 'p', r: 'i', f([h]) { return this.note('dlclose', [hex(h)], 0); } },
     dlerror: { s: '', r: 'p', f() {

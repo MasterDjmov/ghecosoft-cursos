@@ -35,6 +35,19 @@ export class Memory {
         }
     }
 
+    /** Reemplaza los permisos de las páginas que cubren [addr, addr + size) (mprotect / VirtualProtect);
+     *  devuelve los permisos que tenía la primera página, para poder volver a ponerlos. */
+    protect(addr, size, perm) {
+        const first = Math.floor(addr / PAGE);
+        const last = Math.floor((addr + Math.max(size, 1) - 1) / PAGE);
+        const before = this.perms.get(first) ?? 0;
+        for (let n = first; n <= last; n++) {
+            if (!this.pages.has(n)) this.pages.set(n, new Uint8Array(PAGE));
+            this.perms.set(n, perm);
+        }
+        return before;
+    }
+
     isMapped(addr) {
         return this.pages.has(Math.floor(addr / PAGE));
     }

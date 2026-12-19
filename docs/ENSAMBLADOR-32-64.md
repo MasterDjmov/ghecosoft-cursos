@@ -41,7 +41,17 @@ micro-misiones (N01 el modo largo, N02 Windows y la sombra, N03 las partes de lo
 estructuras, N05 System V, N06 las macros de 64 bits, N07 unir las dos convenciones, N08 el grimorio de 64 bits y N09
 el jefe, el Ogro de la Pila Desalineada). Todas las soluciones se armaron con el fasm2 real y se corrieron en la PC
 (Windows, con Wine). El curso queda en 27 nodos y 198 micro-misiones, y `app:simulate-course` lo termina con los 5
-alumnos. Sigue la fase 6: las bibliotecas, las ventanas y los ganchos (R03).
+alumnos.
+**Fase 6 en marcha, en tres bloques: el bloque 1 (las bibliotecas) está hecho y a probar (2026-12-18).** Nuestro fasm arma
+objetos (ELF64 y COFF) y DLL; un enlazador propio hace de `gcc`, `gcc -shared` y mingw; y los dos sistemas de mentira
+cargan bibliotecas de verdad: la PLT y la GOT, la IAT, el `rpath`, `dlopen` y `dlsym`, `LoadLibraryA` y `GetProcAddress`,
+`DllMain` y la biblioteca de C (la libc y MSVCRT). El tablero suma la pestaña **Bibliotecas** (qué se cargó y qué hay en
+cada casillero) y muestra los otros archivos del proyecto. R03 · La Red de los Reinos
+([03-red-de-los-reinos.md](../cursos/ensamblador-32-64/03-red-de-los-reinos.md)) tiene 7 nodos y 56 micro-misiones: N01 la
+libc, N02 MSVCRT, N03 asm y C, N04 cargar con el programa andando, N05 tu propia biblioteca, N06 desde C++, Python y C# (con
+la guía para la compu) y N07 el jefe, el Liche de las Importaciones. Todas las soluciones se armaron también con fasm2, gcc
+y mingw y se corrieron en la PC (las de Windows, con Wine). Los `.c` de las micro-misiones llegan compilados en
+`runners/x86/c-objetos.js` (`scripts/asm3264/armar-c.mjs`). Siguen el bloque 2 (ventanas y procesos) y el 3 (ganchos).
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,
@@ -216,6 +226,7 @@ acá».
 | Orco | salirse de la memoria | *segmentation fault*, *access violation* |
 | Ogro | la lógica | las banderas o la convención mal usadas |
 | Troll | la pila | desbalanceada, desalineada o sin *shadow space* |
+| Liche | las bibliotecas: un nombre que nadie ofrece | *undefined reference*, «no se encontró el punto de entrada» |
 | Dragón | el jefe de cada región | — |
 
 Cuando el docente responda § 8, la historia va a [historias/ensamblador-32-64.md](historias/) con sus

@@ -54,6 +54,7 @@ Todo se hace acá mismo, en el **tablero de Nova**: escribís el programa, lo ej
 | beast.ogre | ogro | ogros | m | Nace de los errores de lógica: el programa corre y da otra cosa. | El ogro no hace ruido: la CPU obedece perfecto… la orden equivocada. Se esconde en las banderas mal leídas y en el signo que nadie miró. | curso |
 | beast.troll | troll | trolls | m | Nace de la pila mal manejada: desbalanceada, desalineada o pisada. | El troll vive en la pila: un push de más y la función vuelve a cualquier lado. | curso |
 | beast.dragon | dragón | dragones | m | Guardián de los jefes: un programa grande hecho de piezas chicas. | Un dragón no se vence de un golpe. Se lo divide en partes, se vence cada una y recién entonces cae. | curso |
+| beast.lich | Liche de las Importaciones | Liches de las Importaciones | m | Nace de los nombres que un programa pide y nadie ofrece: la biblioteca que falta, la DLL equivocada, el orden al enlazar. | Fue el bibliotecario de la Red de los Reinos. Perdió el catálogo y se quedó juntando, en miles de cajoncitos, los nombres que nadie reclama: «undefined reference». | curso |
 
 ## R00-N01 · Clase 0 · La Forja
 

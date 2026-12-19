@@ -58,6 +58,18 @@ preparada es lo que hace C cada vez que llamás a una función».
   taberna (N02-P4 y N08-P8). Al vencerlo, queda **derecho** por primera vez y se va en paz: no vuelve como enemigo.
 - El final de N09 deja a la vista el **libro gigante** que llega volando, la primera biblioteca de R03.
 
+**Lo que ya quedó contado en R03, bloque 1 (N01–N07):**
+
+- El libro de la libc vive en un hombro de Nova, «como un halcón», y el suyo (`libnova`, de tapa cian), en el otro. En la
+  Red de los Reinos tiene un estante con su placa: NOVA.
+- **El Liche de las Importaciones** se anuncia de a poco: una voz y una mano de guante gris en el depósito (N04), la etiqueta
+  que desaparece (N05-P7) y el cajón de fichas vacío (N06-P6). Fue el **bibliotecario**: perdió el catálogo y guardaba los
+  nombres que nadie reclama. No se lo destruye: Nova le arma un catálogo y vuelve a atender el mostrador.
+- Tres visitantes sin nombre piden el libro de Nova: un escriba de C++, una maga de Python y un caballero de C#. Son
+  personajes de paso, distintos de los héroes de esos cursos.
+- El final de N07 muestra la **ventana** gigante de marco helado con alguien de piedra y hielo del otro lado: es el **Gólem
+  Congelado de las Ventanas**, del bloque 2.
+
 ## El bestiario (con los mensajes reales de fasm)
 
 | Criatura | En ensamblador de 32/64 |
@@ -68,6 +80,7 @@ preparada es lo que hace C cada vez que llamás a una función».
 | Orco | salirse de la memoria: *segmentation fault* en Linux, *access violation* en Windows |
 | Ogro | la lógica: banderas mal leídas, con o sin signo, la convención de llamada mal respetada |
 | Troll | la pila: desbalanceada, desalineada a 16, sin *shadow space* |
+| Liche | las bibliotecas: `undefined reference`, la DLL equivocada, el orden al enlazar |
 | Dragón | los jefes de cada región |
 
 ## La moneda

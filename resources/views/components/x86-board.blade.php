@@ -137,8 +137,23 @@
         <div x-show="asmPanel === 'input'" x-cloak>
             <textarea x-model="stdin" rows="3" spellcheck="false" aria-label="Entrada"
                 class="w-full rounded-md border border-outline bg-surface-lowest p-2 font-mono text-sm text-ink focus:ring-2 focus:ring-accent focus:outline-none"></textarea>
-            <p class="text-xs text-ink-muted">Lo que el programa va a leer del teclado (con read en Linux, ReadFile en Windows): una línea por renglón. Si se acaba, Nova te lo pide.</p>
+            <p class="text-xs text-ink-muted">Lo que el programa va a leer del teclado (con read en Linux, ReadFile en Windows): una línea por renglón. Si se acaba, Nova te lo pide. Si el programa abre una ventana, acá va lo que hace la persona, un renglón por cosa: <code>clic 120 64</code>, <code>clic Saludar</code>, <code>escribir Nova</code>, <code>tecla Enter</code>, <code>esperar 500</code>, <code>cerrar</code>.</p>
         </div>
+
+        {{-- Las ventanas del programa (D139, fase 6): se usan con el mouse y el teclado, y se cierran con la ✕ --}}
+        <template x-for="w in asmWindows" :key="w.id">
+            <div class="mt-3 flex justify-center" data-test="x86-window">
+                <div class="max-w-full overflow-hidden rounded-md border border-slate-400/60 shadow-2xl">
+                    <div class="flex items-center justify-between gap-3 bg-white px-3 py-1 text-xs text-slate-900">
+                        <span class="truncate" x-text="w.title || '(sin título)'"></span>
+                        <button type="button" x-on:click="asmCloseWindow(w.id)" x-bind:disabled="asmMode === 'done'" class="rounded px-2 py-0.5 text-slate-600 hover:bg-red-600 hover:text-white" aria-label="Cerrar la ventana del programa" data-test="x86-window-close">✕</button>
+                    </div>
+                    <canvas tabindex="0" class="block h-auto max-w-full touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-cyan-300" x-bind:data-window="w.id" x-bind:width="w.width" x-bind:height="w.height"
+                        role="img" x-bind:aria-label="`La ventana del programa: ${w.title}`"
+                        x-on:pointerup="$el.focus(); asmMouse('click', $event, w.id)" x-on:pointermove="asmMouse('move', $event, w.id)" x-on:contextmenu.prevent x-on:keydown="asmType($event, w.id)"></canvas>
+                </div>
+            </div>
+        </template>
 
         {{-- Windows: la MessageBox que espera un botón (el programa sigue con el que toques) --}}
         <div x-show="asmMode === 'waiting' && asmWaiting === 'dialog' && asm?.dialog" x-cloak class="mt-3 flex justify-center" data-test="x86-dialog">

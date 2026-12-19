@@ -85,7 +85,7 @@ try {
 
     await go('/herramientas/la-forja');
     await until(`window.Alpine && ${BOARD}`);
-    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 9);
+    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 11);
 
     // 1. Hola: ejecutar de un tirón.
     await click('x86-run');
@@ -298,6 +298,53 @@ buf rb 16
     await sleep(200);
     check('la pestaña Bibliotecas muestra la libc y printf', await js(`(${BOARD}).querySelector("[data-test=x86-libraries]").innerText`), /00400000[\s\S]*libc\.so\.6[\s\S]*printf/);
     await shot('13-bibliotecas');
+
+    // 14. Las ventanas (fase 6): un botón y el fondo de una ventana de Windows, la ✕, y los puntos que dibuja Xlib.
+    const WINDOW = `(${BOARD}).querySelector('[data-test=x86-window] canvas')`;
+    const touch = (x, y) => js(`(() => { const c = ${WINDOW}; const b = c.getBoundingClientRect(); const at = { bubbles: true, clientX: b.left + (${x} + 0.5) * b.width / c.width, clientY: b.top + (${y} + 0.5) * b.height / c.height, button: 0 }; c.dispatchEvent(new PointerEvent('pointerup', at)); })()`);
+    const consoleSays = (text) => until(`Alpine.$data(${BOARD}).asm.consoleHtml.includes(${JSON.stringify(text)})`, 5000);
+    await js('document.querySelector("[data-test=x86-example-mensajes]").click()');
+    await sleep(400);
+    await click('x86-run');
+    await until(`!!${WINDOW}`);
+    await sleep(300);
+    check('la ventana tiene su título', await js(`(${BOARD}).querySelector('[data-test=x86-window]').textContent`), /Supernova/);
+    check('el botón está dibujado', await js(`[...${WINDOW}.getContext('2d').getImageData(105, 66, 1, 1).data]`), [225, 225, 225, 255]);
+    await touch(150, 75);
+    await consoleSays('Encendido: 1');
+    await touch(20, 20);
+    await consoleSays('Clic en (20, 20)');
+    check('el clic en el botón y en el fondo llegan a WndProc', await data('d.running'), true);
+    await shot('14-ventana-windows');
+    await click('x86-window-close');
+    await idle();
+    check('con la ✕ termina', await data('d.output'), 'Encendido: 1\nClic en (20, 20)\nLa ventana se cerro.\n');
+    check('y la ventana desaparece', await js(`!!${WINDOW}`), false);
+
+    await click('x86-step');
+    await until(`Alpine.$data(${BOARD}).asmMode === "stepping"`);
+    for (let i = 0; i < 400 && !(await data('d.status')).includes('duerme'); i++) await click((await data('d.asm?.canStepOver')) ? 'x86-step-over' : 'x86-step').then(() => sleep(15));
+    check('paso a paso: GetMessageA duerme y lo dice', await data('d.status'), /duerme hasta que llegue un mensaje/);
+    await touch(20, 20);
+    await click('x86-step');
+    await sleep(200);
+    check('y sigue con el clic', await data('(d.asm?.log ?? []).map((l) => l.text).join(" | ")'), /WM_LBUTTONDOWN/);
+    await click('x86-stop');
+
+    await js('document.querySelector("[data-test=x86-example-estrellas]").click()');
+    await sleep(400);
+    await click('x86-run');
+    await until(`!!${WINDOW}`);
+    await sleep(300);
+    await touch(50, 40);
+    await touch(200, 100);
+    await sleep(400);
+    check('Xlib dibuja donde fue el clic', await js(`[...${WINDOW}.getContext('2d').getImageData(202, 102, 1, 1).data]`), [103, 232, 249, 255]);
+    await shot('14-ventana-linux');
+    await click('x86-window-close');
+    await idle();
+    check('Xlib: la ✕ avisa y el programa termina solo', await data('d.output'), 'Estrellas: 2\n');
+
     if (process.env.NODE_URL) { // el nodo R03-N05 (/cursos/ensamblador-32-64/nodos/N)
         await go(process.env.NODE_URL);
         await until(`window.Alpine && ${BOARD}`);
@@ -315,7 +362,7 @@ buf rb 16
         check(`${step.slice(0, 10)}: el programa carga su biblioteca`, (await data('d.output')).trim(), block(step, 'Salida esperada').trim());
         await click('x86-tab-libraries');
         await js(`(${BOARD}).scrollIntoView({ block: 'start' })`);
-        await shot('14-nodo-proyecto');
+        await shot('15-nodo-proyecto');
     }
 } catch (error) {
     fails++;

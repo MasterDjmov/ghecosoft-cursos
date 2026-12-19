@@ -22,6 +22,8 @@ namespace App\Support;
  *   byte [letra] = 'A'  → «byte [letra] = 41h»
  *   código = 7          → «código = 7»
  *
+ *   punto 120 64 = 1F6FEBh → el color RRGGBB de un punto de la ventana (fase 6)
+ *
  * En 64 bits (D139, fase 5): RAX a R15 con 16 cifras, sus partes (R8D, R8W, R8B, SIL…) y «qword [total] = 5».
  */
 class AsmState
@@ -90,6 +92,10 @@ class AsmState
         $value = self::parseValue(trim($m[3]));
         if ($value === null) {
             return null;
+        }
+        // «punto 120 64 = 1F6FEBh» (D139, fase 6): el color (RRGGBB) de un punto de la ventana, como quedó al cerrarse.
+        if (preg_match('/^punto\s+(\d+)[\s,]+(\d+)$/', $lower, $dot)) {
+            return 'punto '.(int) $dot[1].' '.(int) $dot[2].' = '.self::hex($value, 24);
         }
         if (in_array($lower, self::X86_REG64, true)) {
             return strtoupper($name).' = '.self::hex($value, 64);
@@ -185,6 +191,7 @@ class AsmState
         $masked = $value & match ($bits) {
             8 => 0xFF,
             16 => 0xFFFF,
+            24 => 0xFFFFFF,
             32 => 0xFFFFFFFF,
             default => -1,
         };

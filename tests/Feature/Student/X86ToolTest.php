@@ -34,7 +34,10 @@ test('el staff entra a La Forja aunque no haya curso de x86, con el tablero de N
         ->assertSee('data-test="x86-board"', false)
         ->assertSee('data-test="x86-example-pila"', false)
         ->assertSee('data-test="x86-example-windows"', false)
-        ->assertSee('data-test="x86-example-ventana"', false);
+        ->assertSee('data-test="x86-example-ventana"', false)
+        ->assertSee('data-test="x86-example-mensajes"', false)
+        ->assertSee('data-test="x86-example-estrellas"', false)
+        ->assertSee('data-test="x86-window"', false);
 });
 
 test('un alumno sin abono de x86 no entra ni lo ve en el menú', function () {

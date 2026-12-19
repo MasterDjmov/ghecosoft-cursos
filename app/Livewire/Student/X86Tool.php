@@ -308,6 +308,230 @@ class X86Tool extends Component
                 section '.note.GNU-stack'
                 ASM,
         ],
+        'mensajes' => [
+            'title' => 'Ventana y botón (Windows)',
+            'about' => 'Una ventana con su cola de mensajes: se abre acá abajo y se usa de verdad. Tocá el botón, hacé clic en el fondo y cerrala con la ✕. En Paso a paso se ve qué mensaje saca GetMessageA de la cola.',
+            'code' => <<<'ASM'
+                ; Una ventana de verdad, con su boton. La ventana no manda: escucha. Windows le deja los mensajes en una cola
+                ; y el bucle los saca de a uno; WndProc contesta cada uno.
+                format PE64 console 5.0
+                entry inicio
+                include 'win64a.inc'
+
+                BOTON = 1                               ; el numero del control
+
+                section '.text' code readable executable
+                inicio:
+                        sub     rsp, 8
+                        invoke  GetModuleHandleA, 0
+                        mov     [clase.hInstance], rax
+                        invoke  RegisterClassExA, clase ; el molde: dice quien atiende los mensajes
+                        invoke  CreateWindowExA, 0, nombre, titulo, WS_OVERLAPPEDWINDOW + WS_VISIBLE, \
+                                100, 100, 340, 200, 0, 0, [clase.hInstance], 0
+                .bucle:
+                        invoke  GetMessageA, mensaje, 0, 0, 0   ; duerme hasta que llegue uno
+                        test    eax, eax
+                        jz      .fin                    ; 0: WM_QUIT
+                        invoke  TranslateMessage, mensaje
+                        invoke  DispatchMessageA, mensaje       ; se lo lleva a WndProc
+                        jmp     .bucle
+                .fin:
+                        invoke  printf, t_fin
+                        invoke  exit, 0
+
+                proc WndProc uses rbx rsi rdi, hwnd, umsg, wparam, lparam
+                        mov     [hwnd], rcx             ; los cuatro datos, a su lugar en la sombra
+                        mov     [umsg], rdx
+                        mov     [wparam], r8
+                        mov     [lparam], r9
+                        cmp     edx, WM_CREATE
+                        je      .crear
+                        cmp     edx, WM_COMMAND
+                        je      .aviso
+                        cmp     edx, WM_LBUTTONDOWN
+                        je      .clic
+                        cmp     edx, WM_DESTROY
+                        je      .destruir
+                .lo_demas:
+                        invoke  DefWindowProcA, [hwnd], [umsg], [wparam], [lparam]
+                        ret
+                .crear:
+                        invoke  CreateWindowExA, 0, t_button, t_tocar, WS_CHILD + WS_VISIBLE, \
+                                100, 60, 120, 32, [hwnd], BOTON, [clase.hInstance], 0
+                        xor     eax, eax
+                        ret
+                .aviso:
+                        inc     [veces]
+                        invoke  printf, f_boton, [veces]
+                        xor     eax, eax
+                        ret
+                .clic:
+                        movsx   r10d, word [lparam]     ; x: los 16 bits de abajo
+                        movsx   r11d, word [lparam + 2] ; y: los 16 de arriba
+                        invoke  printf, f_clic, r10, r11
+                        xor     eax, eax
+                        ret
+                .destruir:
+                        invoke  PostQuitMessage, 0      ; sin esto, el programa queda vivo y sin ventana
+                        xor     eax, eax
+                        ret
+                endp
+
+                section '.data' data readable writeable
+                clase    WNDCLASSEX sizeof.WNDCLASSEX, 0, WndProc, 0, 0, 0, 0, 0, COLOR_BTNFACE + 1, 0, nombre, 0
+                mensaje  MSG
+                veces    dq 0
+                nombre   db 'NovaVentana', 0
+                titulo   db 'Supernova', 0
+                t_button db 'BUTTON', 0
+                t_tocar  db 'Encender', 0
+                f_boton  db 'Encendido: %lld', 13, 10, 0
+                f_clic   db 'Clic en (%d, %d)', 13, 10, 0
+                t_fin    db 'La ventana se cerro.', 13, 10, 0
+
+                section '.idata' import data readable
+                library kernel32, 'KERNEL32.DLL', \
+                        user32, 'USER32.DLL', \
+                        msvcrt, 'MSVCRT.DLL'
+                include 'api/kernel32.inc'
+                include 'api/user32.inc'
+                import  msvcrt, printf, 'printf', exit, 'exit'
+                ASM,
+        ],
+        'estrellas' => [
+            'title' => 'Ventana y dibujo (Linux)',
+            'about' => 'La misma idea con Xlib: cada clic en la ventana dibuja una estrella. X solo manda los eventos que se le piden.',
+            'code' => <<<'ASM'
+                ; enlazar: gcc -no-pie %o -lX11 -o %e
+                ; En Linux la ventana la dibuja otro programa, el servidor X. Este le pide una y dibuja una estrella por cada clic.
+                ; En la compu hace falta: sudo apt install libx11-dev
+                format ELF64
+
+                public main
+                extrn XOpenDisplay
+                extrn XDefaultRootWindow
+                extrn XCreateSimpleWindow
+                extrn XStoreName
+                extrn XSelectInput
+                extrn XInternAtom
+                extrn XSetWMProtocols
+                extrn XMapWindow
+                extrn XCreateGC
+                extrn XSetForeground
+                extrn XFillRectangle
+                extrn XNextEvent
+                extrn XCloseDisplay
+                extrn printf
+
+                ButtonPress     = 4
+                ClientMessage   = 33
+                ButtonPressMask = 4
+
+                section '.text' executable
+                main:
+                        push    rbx                     ; RBX: la conexion con X
+                        push    r12                     ; R12: la ventana
+                        push    r13                     ; R13: el lapiz (GC). 3 push: alineada
+                        xor     edi, edi
+                        call    XOpenDisplay
+                        test    rax, rax
+                        jz      .salir
+                        mov     rbx, rax
+
+                        mov     rdi, rbx
+                        call    XDefaultRootWindow
+                        sub     rsp, 8                  ; 3 datos en la pila: 8 de relleno antes
+                        push    0x101830                ; 9no: el fondo, en RRGGBB
+                        push    0                       ; 8vo: el color del borde
+                        push    0                       ; 7mo: el ancho del borde
+                        mov     rdi, rbx
+                        mov     rsi, rax
+                        xor     edx, edx
+                        xor     ecx, ecx
+                        mov     r8d, 320
+                        mov     r9d, 180
+                        call    XCreateSimpleWindow
+                        add     rsp, 32
+                        mov     r12, rax
+
+                        mov     rdi, rbx
+                        mov     rsi, r12
+                        lea     rdx, [titulo]
+                        call    XStoreName
+                        mov     rdi, rbx
+                        mov     rsi, r12
+                        mov     edx, ButtonPressMask    ; X no manda nada que no se pida
+                        call    XSelectInput
+                        mov     rdi, rbx
+                        lea     rsi, [t_cerrar]
+                        xor     edx, edx
+                        call    XInternAtom
+                        mov     [cerrar], rax
+                        mov     rdi, rbx
+                        mov     rsi, r12
+                        lea     rdx, [cerrar]
+                        mov     ecx, 1
+                        call    XSetWMProtocols         ; que la X de la ventana avise
+                        mov     rdi, rbx
+                        mov     rsi, r12
+                        call    XMapWindow
+                        mov     rdi, rbx
+                        mov     rsi, r12
+                        xor     edx, edx
+                        xor     ecx, ecx
+                        call    XCreateGC
+                        mov     r13, rax
+                        mov     rdi, rbx
+                        mov     rsi, r13
+                        mov     edx, 0x67E8F9
+                        call    XSetForeground
+
+                .bucle:
+                        mov     rdi, rbx
+                        lea     rsi, [evento]
+                        call    XNextEvent
+                        cmp     dword [evento], ClientMessage
+                        je      .terminar
+                        cmp     dword [evento], ButtonPress
+                        jne     .bucle
+                        mov     rdi, rbx
+                        mov     rsi, r12
+                        mov     rdx, r13
+                        mov     ecx, dword [evento + 64]        ; x del clic
+                        mov     r8d, dword [evento + 68]        ; y
+                        mov     r9d, 6
+                        sub     rsp, 8
+                        push    6                       ; 7mo dato: el alto
+                        call    XFillRectangle
+                        add     rsp, 16
+                        inc     dword [estrellas]
+                        jmp     .bucle
+
+                .terminar:
+                        mov     rdi, rbx
+                        call    XCloseDisplay
+                        lea     rdi, [formato]
+                        mov     esi, [estrellas]
+                        xor     eax, eax
+                        call    printf
+                .salir:
+                        xor     eax, eax
+                        pop     r13
+                        pop     r12
+                        pop     rbx
+                        ret
+
+                section '.data' writeable
+                cerrar    dq 0
+                evento    rb 192
+                estrellas dd 0
+                titulo    db 'Un cielo para Nova', 0
+                t_cerrar  db 'WM_DELETE_WINDOW', 0
+                formato   db 'Estrellas: %d', 10, 0
+
+                section '.note.GNU-stack'
+                ASM,
+        ],
     ];
 
     public static function allowed(?User $user): bool

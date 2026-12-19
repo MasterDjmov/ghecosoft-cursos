@@ -160,6 +160,8 @@ function check(p, image, name, built = new Map()) {
     const code = proc.exitCode === null ? null : proc.exitCode & 0xff; // como lo ve la consola (wine, $?)
     const problems = [];
     if (status === 'running') problems.push('no terminó (bucle eterno)');
+    if (status === 'window') problems.push('se quedó esperando un mensaje de ventana');
+    if (status === 'deadlock') problems.push(`abrazo mortal: ${JSON.stringify(proc.waitingFor)}`);
     if (status === 'input') problems.push('se quedó esperando entrada');
     if (status === 'dialog') problems.push('se quedó esperando una MessageBox');
     if (status === 'fault') problems.push(`falla ${proc.fault.signal} (${proc.fault.kind}${proc.fault.detail ? ': ' + proc.fault.detail : ''}) en 0x${proc.fault.addr?.toString(16)}`);

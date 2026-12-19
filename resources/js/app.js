@@ -277,6 +277,8 @@ document.addEventListener('alpine:init', () => {
         asmWaiting: null,
         asmKey: '',
         asmEnd: null,
+        // Las ventanas del programa (D139, fase 6): { id, title, width, height }; la hoja se dibuja en su <canvas>.
+        asmWindows: [],
         asmPanel: 'registers',
         // Los controles flotantes: aparecen cuando la barra de botones del tablero quedó más abajo de lo que se ve
         // (con 100 líneas de código, para tracear sin bajar y volver a subir).
@@ -848,6 +850,7 @@ document.addEventListener('alpine:init', () => {
             this.output = null;
             this.asmEnd = null;
             this.asmWaiting = null;
+            this.asmWindows = [];
             const problem = session.start();
             if (problem) {
                 this.asmError = problem;
@@ -867,8 +870,52 @@ document.addEventListener('alpine:init', () => {
         asmRefresh(mark = false) {
             const session = asmSessions.get(this.asmId);
             if (!session?.machine) return;
+            this.asmPaint(session);
             this.asm = session.view();
             if (mark) this.editor?.markLine(this.asm.line);
+        },
+
+        /** D139, fase 6: las ventanas del programa, cada una en su <canvas> (solo se redibuja lo que cambió). */
+        asmPaint(session) {
+            if (!session?.openWindows) return;
+            const open = session.openWindows();
+            const key = (list) => list.map((w) => [w.id, w.title, w.width, w.height].join()).join('|');
+            const changed = key(open) !== key(this.asmWindows);
+            if (changed) this.asmWindows = open.map(({ id, title, width, height }) => ({ id, title, width, height }));
+            const paint = () => open.forEach(({ id, surface }) => {
+                const canvas = this.$root.querySelector(`canvas[data-window="${id}"]`);
+                if (!canvas || canvas.surface === surface && canvas.version === surface.version && !changed) return;
+                canvas.surface = surface;
+                canvas.version = surface.version;
+                const image = new ImageData(surface.width, surface.height);
+                const px = new Uint32Array(image.data.buffer);
+                surface.px.forEach((c, k) => (px[k] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | (c >> 16)));
+                canvas.getContext('2d').putImageData(image, 0, 0);
+            });
+            if (changed) this.$nextTick(paint);
+            else paint();
+        },
+
+        /** Lo que se hace con el mouse o el teclado en una ventana del programa. */
+        asmMouse(type, event, id) {
+            const canvas = event.currentTarget;
+            const box = canvas.getBoundingClientRect();
+            const x = Math.floor(((event.clientX - box.left) * canvas.width) / box.width);
+            const y = Math.floor(((event.clientY - box.top) * canvas.height) / box.height);
+            asmSessions.get(this.asmId)?.act({ type, window: id, x, y, right: event.button === 2, buttons: event.buttons });
+        },
+
+        asmType(event, id) {
+            if (event.ctrlKey || event.altKey || event.metaKey) return;
+            const vk = { Enter: 13, Escape: 27, Backspace: 8, Tab: 9, Delete: 46, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35 }[event.key];
+            if (!vk && event.key.length !== 1) return;
+            if (vk === 9 && event.shiftKey) return; // Mayús + Tab sale de la ventana, para quien no usa el mouse
+            event.preventDefault();
+            asmSessions.get(this.asmId)?.act({ ...(vk ? { type: 'key', vk } : { type: 'char', ch: event.key }), window: id });
+        },
+
+        asmCloseWindow(id) {
+            asmSessions.get(this.asmId)?.act({ type: 'close', window: id });
         },
 
         async asmRun() {
@@ -880,7 +927,20 @@ document.addEventListener('alpine:init', () => {
             this.asmMode = 'running';
             this.status = `${this.asmWho} está trabajando…`;
             this.editor?.markLine(null);
-            const result = await session.runToEnd(() => this.asmRefresh());
+            let seen = 0;
+            let later = null;
+            const result = await session.runToEnd((sleeping) => {
+                if (sleeping && this.asmWindows.length) this.status = 'La ventana está abierta: usala acá abajo y cerrala con la ✕';
+                // Con una ventana que se mueve, lo demás del tablero se actualiza unas pocas veces por segundo.
+                clearTimeout(later);
+                if (sleeping && performance.now() - seen < 250) {
+                    later = setTimeout(() => this.running && this.asmRefresh(), 250);
+                    return this.asmPaint(session);
+                }
+                seen = performance.now();
+                this.asmRefresh();
+            });
+            clearTimeout(later);
             this.running = false;
             this.asmAfter(session, result, false);
         },
@@ -913,6 +973,11 @@ document.addEventListener('alpine:init', () => {
                 this.$nextTick(() => this.$refs.asmKey?.focus());
                 return;
             }
+            if (result === 'sleep') {
+                this.asmMode = 'stepping';
+                this.status = 'El programa duerme hasta que llegue un mensaje: hacé algo en la ventana y tocá «Una orden más»';
+                return;
+            }
             if (result === 'ok') {
                 this.asmMode = 'stepping';
                 return;
@@ -933,7 +998,7 @@ document.addEventListener('alpine:init', () => {
             this.editor?.markLine(null);
             const output = session.result();
             this.output = output || '(sin salida)';
-            const end = loop ? `${this.asmWho} se quedó dando vueltas: el programa no terminó (¿un bucle sin salida?)` : session.endMessage();
+            const end = loop && session.loopMessage ? session.loopMessage() : loop ? `${this.asmWho} se quedó dando vueltas: el programa no terminó (¿un bucle sin salida?)` : session.endMessage();
             this.asmEnd = end;
             this.error = Boolean(end);
             const code = this.asm?.exitCode;
@@ -1018,6 +1083,7 @@ document.addEventListener('alpine:init', () => {
             if (this.running) return session?.stop();
             asmSessions.delete(this.asmId);
             this.asm = null;
+            this.asmWindows = [];
             this.asmMode = 'idle';
             this.asmWaiting = null;
             this.status = '';

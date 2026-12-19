@@ -8,6 +8,9 @@ import { REG32, REG16, REG8, FLAG_BITS } from './cpu.js';
 import { REG64 } from './cpu64.js';
 import { INCLUDES } from './includes.js';
 import { sampleFiles } from './muestras.js';
+import { buildProject } from './project.js';
+import { LinkError } from './linker.js';
+import { objectFor } from './c-objetos.js';
 
 export { assemble, AsmError, LinuxProcess, WindowsProcess, Folder };
 
@@ -22,6 +25,7 @@ const CREATURES = {
     sizes: 'goblin', 'no-size': 'goblin', 'invalid-size': 'goblin', value: 'goblin', 'invalid-address': 'goblin',
     undefined: 'skeleton', redefined: 'skeleton', 'invalid-name': 'skeleton',
     range: 'orc', value64: 'goblin', only32: 'slime', push32: 'goblin', jump64: 'goblin', movsxd: 'goblin', 'high-rex': 'slime', reg64: 'goblin', passes: 'ogre', 'not-comparable': 'ogre', format: 'slime',
+    'struct-args': 'goblin', 'struct-long': 'goblin', pe: 'slime',
 };
 
 const SPANISH = {
@@ -51,25 +55,64 @@ const SPANISH = {
     range: 'El salto queda demasiado lejos para un salto corto (llega a 127 bytes)',
     passes: 'fasm no logra acomodar el programa (dos etiquetas que dependen una de otra)',
     format: 'Ese formato todavía no corre en el tablero',
+    'struct-args': 'Esa estructura tiene menos campos que los datos que le diste',
+    'struct-long': 'Ese texto no entra en el campo de la estructura',
 };
 
+// Lo que dice gcc al enlazar (D139, fase 6), en criollo: casi siempre, el Liche de las Importaciones.
+const LINK = {
+    undefined: (i) => (i.lost
+        ? `El Liche de las Importaciones: «${i.symbol}» está en ${i.lost}, pero gcc mira los archivos en orden y esa biblioteca pasó antes que el objeto que la necesita. Las -l van al final.`
+        : `El Liche de las Importaciones: tu programa pide «${i.symbol}» y nadie lo ofrece. ¿Está bien escrito? Si es tuyo, ¿le falta su «public» en el otro archivo? Si es de una biblioteca, ¿falta enlazarla con -l?`),
+    multiple: (i) => `Dos archivos ofrecen «${i.symbol}» (${i.other} y ${i.file}): el enlazador no sabe cuál usar.`,
+    'no-main': (i) => `Falta «main»: ${i.windows ? 'el arranque de mingw' : 'el arranque de la libc'} la busca para empezar. ¿Está la etiqueta main: y su «public main»?`,
+    'not-pic': (i) => (i.shared
+        ? `Una biblioteca se carga en cualquier dirección, y ${i.symbol ? `el uso de «${i.symbol}»` : 'ese dato'} quedó clavado en una fija. Con lea registro, [dato] sale relativo a RIP${i.kind === 'pc32' ? '; y una función de afuera se llama por la PLT: call PLT nombre, o directo desde un programa' : ' (mov registro, dato no sirve acá)'}.`
+        : `gcc arma por defecto un programa que se puede cargar en cualquier lado (PIE) y ${i.symbol ? `«${i.symbol}»` : 'un dato'} quedó con una dirección fija: agregá -no-pie al enlazar.`),
+    truncated: () => 'La distancia no entra en 32 bits: los archivos quedaron demasiado lejos uno de otro.',
+    'object-kind': (i) => `${i.file} es un objeto de ${i.kind === 'elf' ? 'Linux (ELF)' : 'Windows (COFF)'} y lo estás enlazando para el otro sistema: en Linux va format ELF64; en Windows, format MS64 COFF.`,
+    'object-format': () => 'El enlazador no reconoce ese archivo como un objeto.',
+    reloc: () => 'El enlazador no sabe resolver esa referencia.',
+    tool: (i) => `«${i.tool}» no es un enlazador que esté en el tablero: en Linux, gcc; en Windows, x86_64-w64-mingw32-gcc.`,
+    'no-file': (i) => `gcc no encuentra ${i.file}: ¿está bien escrito el nombre? Mirá los archivos del proyecto.`,
+    'no-lib': (i) => `gcc no encuentra la biblioteca -l${i.lib}: busca lib${i.lib}.so. ¿Está escrito el -L. (buscá también en esta carpeta)?`,
+    'not-object': () => 'El renglón «; enlazar:» pide un objeto, y este format arma un programa entero: sacá «executable» (format ELF64, o format MS64 COFF en Windows) o sacá el renglón.',
+    'only-object': (i) => `Esto es un objeto: una pieza que todavía no se puede ejecutar. Arriba de todo va el renglón que lo enlaza: ${i.coff ? '; enlazar: x86_64-w64-mingw32-gcc' : '; enlazar: gcc -no-pie'}`,
+    'only-library': () => 'Esto es una biblioteca: sola no arranca, hace falta un programa que la use.',
+};
+const LINK_CREATURE = { undefined: 'lich', multiple: 'skeleton', 'no-main': 'lich', 'not-pic': 'goblin', 'no-lib': 'lich', 'no-file': 'lich' };
+
+/** «; enlazar: …» en otro renglón del archivo, para marcarlo cuando el error es del comando. */
+const linkLine = (text) => 1 + (text ?? '').split('\n').findIndex((l) => /^;\s*enlazar:/.test(l)) || null;
+
+function describeLink(e, main, text) {
+    const loc = e.info?.loc ?? null;
+    const here = !e.project || e.project === main;
+    const line = here ? (loc ? (loc.file === main ? loc.line : null) : linkLine(text)) : null;
+    const say = LINK[e.code];
+    return { line, message: say ? say(e.info ?? {}) : e.message, raw: loc?.text ?? '', real: /^(not-object|only|tool)/.test(e.code) ? '' : e.message, tool: /^(no-|not-o|only|tool)/.test(e.code) && e.code !== 'no-main' ? 'gcc' : 'ld', creature: LINK_CREATURE[e.code] ?? 'slime', code: e.code, file: here ? null : e.project };
+}
+
 /** El error del ensamblador explicado, con la criatura y el mensaje real de fasm. */
-export function describeError(e) {
+export function describeError(e, main = 'main.asm', text = '') {
+    if (e instanceof LinkError) return describeLink(e, main, text);
     if (!(e instanceof AsmError)) return { line: null, message: String(e.message ?? e), raw: '', real: '', creature: 'ogre' };
     const loc = e.loc ?? {};
-    const inMain = !loc.file || loc.file === 'main.asm';
+    const inMain = !loc.file || loc.file === main;
     const line = inMain ? loc.line : null;
     const raw = loc.text ?? '';
     if (raw.includes('___')) return { line, message: 'Todavía hay un ___ para completar en esta línea.', raw, real: '', creature: 'slime', code: e.code };
     let message = SPANISH[e.code] ?? e.message;
     if (e.code === 'undefined' && e.detail?.symbol) message = `«${e.detail.symbol}» no está definido (¿error de tipeo? ¿falta declararlo?)`;
+    if (e.code === 'undefined' && e.detail?.symbol && /^\s*format\s+(ELF64|MS64\s+COFF)\s*(;.*)?$/im.test(text)) message = `«${e.detail.symbol}» no está definido. Si está en una biblioteca o en otro archivo, le falta su extrn (extrn ${e.detail.symbol}); si es tuyo, ¿hay un error de tipeo?`;
     if (e.code === 'undefined' && /^frame\?/.test(e.detail?.symbol ?? '')) {
         // fasm no sabe que falta cerrar: se queja del tamaño que la macro iba a calcular en el endf.
         return { line, message: 'Este «frame» quedó abierto: falta su «endf», donde fasm calcula cuánto lugar reservar', raw, real: "Error: symbol ':size' is undefined or out of scope.", creature: 'slime', code: 'missing-end', file: inMain ? null : loc.file };
     }
-    if (e.code === 'format' && e.detail?.why === 'dll') message = 'Las DLL propias llegan en la región de las Bibliotecas: por ahora, el tablero arma programas (.exe)';
-    if (e.code === 'format' && e.detail?.why === 'object') message = 'Los archivos objeto (para enlazar con otro programa) se arman en la compu: el tablero corre ejecutables';
-    if (e.code === 'pe' && e.detail?.why === 'pe-later') message = 'Esa sección (recursos o reubicaciones) llega en la región de las Bibliotecas';
+    if (e.code === 'format' && e.detail?.why === 'dll32') message = 'Las DLL del tablero son de 64 bits: format PE64 GUI 5.0 DLL';
+    if (e.code === 'pe' && e.detail?.why === 'object-attr') message = `En un objeto, «${e.detail.word}» no va en la section: se puede leer siempre, y solo se dice executable, writeable o align`;
+    if (e.code === 'pe' && e.detail?.why === 'pe-later') message = 'Esa sección (los recursos de un .exe) no se arma en el tablero: probala en la compu';
+    if (e.detail?.why === 'not-object') message = `«${e.detail.word}» es de los archivos objeto: hace falta format ELF64 (sin executable) en Linux o format MS64 COFF en Windows`;
     if (e.code === 'illegal' && e.detail?.why === 'use16') message = 'El tablero corre código de 32 y de 64 bits: poné use32 o use64 (o un format: ELF executable, ELF64 executable, PE o PE64) antes de las órdenes';
     return { line, message, raw, real: `Error: ${e.message}`, creature: CREATURES[e.code] ?? 'slime', code: e.code, file: inMain ? null : loc.file };
 }
@@ -80,9 +123,20 @@ export function includeFile(path) {
     return INCLUDES[p] ?? null;
 }
 
-/** Ensambla el programa del alumno (main.asm) con los includes del curso. */
-export function build(code) {
-    return assemble(code, { name: 'main.asm', files: includeFile });
+/**
+ * Lo que trae la micro-misión (D139, fase 6): el estado esperado solo o, si el proyecto tiene varios archivos, el JSON
+ * de App\Support\X86Project: { state, files: { 'saludar.c': … }, main: 'funciones.asm' }.
+ */
+export function missionOf(checks) {
+    const text = String(checks ?? '');
+    if (!text.trimStart().startsWith('{')) return { state: text, files: {}, main: 'main.asm' };
+    const m = JSON.parse(text);
+    return { state: m.state ?? '', files: m.files ?? {}, main: m.main ?? 'main.asm' };
+}
+
+/** Arma el programa del alumno con los includes del curso y los otros archivos del proyecto (si hay). */
+export function build(code, { files = {}, main = 'main.asm' } = {}) {
+    return buildProject(code, { name: main, files, include: (f) => includeFile(f) ?? files[f] ?? null, cObject: (f, windows) => (f in files ? objectFor(files[f], windows) : null) });
 }
 
 const isWindows = (program) => /^pe/.test(program?.format ?? '');
@@ -93,24 +147,34 @@ const isWindows = (program) => /^pe/.test(program?.format ?? '');
  */
 export function createProcess(program, opts = {}) {
     const windows = isWindows(program);
+    if (program.dll) throw new Error('only-dll');
     // La entrada es lo que se escribiría con el teclado: el último renglón también termina con su Enter.
     if (typeof opts.stdin === 'string' && opts.stdin !== '' && !opts.stdin.endsWith('\n')) opts = { ...opts, stdin: `${opts.stdin}\n` };
-    opts = { keyboard: true, ...opts };
-    // La carpeta del programa: él mismo (como en la compu, se puede abrir y leer) y las muestras del Visor.
+    opts = { keyboard: true, lines: true, ...opts };
+    // La carpeta del programa: él mismo (como en la compu, se puede abrir y leer), lo que se armó al lado (bibliotecas y
+    // programas auxiliares) y las muestras del Visor.
     const files = { [windows ? 'main.exe' : 'main']: program.image.slice(), ...sampleFiles() };
+    for (const [name, b] of program.built ?? []) files[name] = b.image;
     const proc = windows
         ? new WindowsProcess(program.image, { name: 'main.exe', folder: new Folder(files, '/C/Users/Nova'), ...opts })
         : new LinuxProcess(program.image, { name: './main', folder: new Folder(files), ...opts });
     const fin = program.symbols.find((s) => s.name === 'fin');
-    if (fin) proc.snapAt = fin.addr;
+    if (fin) proc.snapAt = fin.addr + (proc.base ?? 0);
     return proc;
 }
+
+const LOAD_ERRORS = new Set(['exec-format', 'dll-missing', 'entry-missing', 'lib-missing', 'symbol-lookup', 'dll-format', 'dll-fixed', 'only-dll']);
 
 /** Por qué el sistema no quiso cargar el programa. */
 export function loadMessage(e, program) {
     const os = isWindows(program) ? 'Windows' : 'Linux';
     if (e.message === 'exec-format') return `${os} no acepta el ejecutable: ${e.detail}.`;
-    if (e.message === 'dll-missing') return `El programa necesita ${e.detail}, que el Windows de mentira todavía no tiene (por ahora: KERNEL32.DLL y USER32.DLL). En la compu, Windows diría que no encuentra esa DLL.`;
+    if (e.message === 'dll-missing') return `El Liche de las Importaciones: el programa necesita ${e.detail} y no está ni en su carpeta ni entre las de Windows. ¿Está bien escrito el nombre? (En la compu: «La ejecución de código no puede continuar porque no se encontró ${e.detail}».)`;
+    if (e.message === 'lib-missing') return `El Liche de las Importaciones: ld-linux no encontró ${e.lib ?? 'una biblioteca'} antes de arrancar. ¿Falta el -Wl,-rpath,'$ORIGIN' (buscá al lado del programa)? (En la compu: «error while loading shared libraries: ${e.detail}».)`;
+    if (e.message === 'symbol-lookup') return `El Liche de las Importaciones: la biblioteca está, pero no ofrece «${e.symbol}». (En la compu: «${e.detail}».)`;
+    if (e.message === 'dll-format') return `${e.detail} no es una DLL de ${program?.bits ?? 64} bits que Windows acepte (error 193).`;
+    if (e.message === 'dll-fixed') return `Windows no pudo poner ${e.detail} en su lugar preferido, y sin la sección .reloc no sabe qué direcciones corregir. Agregala: section '.reloc' fixups data readable discardable.`;
+    if (e.message === 'only-dll') return 'Esto es una DLL: sola no arranca, hace falta un programa que la cargue.';
     if (e.message === 'entry-missing') return `Windows no encuentra la función ${e.detail}: ¿está bien escrito el nombre entre comillas en el import? (En la compu: «No se encontró el punto de entrada del procedimiento».)`;
     return String(e.message);
 }
@@ -127,10 +191,12 @@ export function faultMessage(fault) {
         case 'write-ro': return `El Orco de la memoria: se escribió en una zona de solo lectura${at} (¿en el segmento de código?). Linux corta el programa: «Segmentation fault».`;
         case 'exec': case 'exec-nx': return `El Orco de la memoria: el programa saltó a una dirección que no es código${at}. ¿Un ret con la pila desbalanceada? «Segmentation fault».`;
         case 'divide': return 'El Ogro de la división: dividiste por cero. Linux corta el programa: «Floating point exception».';
-        case 'overflow': return `El Ogro de la división: el cociente no entra en el registro (${long ? 'RDX:RAX dividido da más de 64 bits; ¿te faltó poner RDX en 0 o usar cqo?' : 'EDX:EAX dividido da más de 32 bits; ¿te faltó poner EDX en 0 o usar cdq?'}). «Floating point exception».`;
+        case 'overflow': return `El Ogro de la división: el cociente no entra en el registro (${long ? '¿te faltó poner RDX en 0 o usar cqo (EDX y cdq, si dividís por un dato de 32 bits)?' : 'EDX:EAX dividido da más de 32 bits; ¿te faltó poner EDX en 0 o usar cdq?'}). «Floating point exception».`;
         case 'privileged': return 'Esa orden es del anillo 0 (el sistema): un programa común no la puede usar. ¿O el programa siguió de largo después de su última orden, sin un exit, y la CPU se puso a leer los datos como si fueran órdenes? «Segmentation fault».';
         case 'interrupt': return `Esa interrupción no existe en Linux (${fault.detail}): ${long ? 'en 64 bits se le habla al sistema con syscall' : 'en 32 bits se le habla al sistema con int 0x80'}. «Segmentation fault».`;
         case 'illegal': return `La CPU no entiende esos bytes como una orden${fault.detail ? ` (${fault.detail})` : ''}. ¿El programa siguió de largo después de su última orden, sin un exit? «Illegal instruction».`;
+        case 'misaligned': return `El Ogro de la Pila Desalineada: llamaste a ${fault.detail} con RSP en ${hex(fault.addr + 8)}, que no es múltiplo de 16. Al entrar a una función, RSP está corrido 8 (la vuelta que apiló el call): un push rbp, o sub rsp, 8, la alinea. En la compu a veces anda igual y a veces, «Segmentation fault».`;
+        case 'api': return `La función ${fault.detail} existe, pero no está en el Linux de mentira. Probala en la compu, o avisale al profe.`;
         case 'trap': return 'Punto de parada (int3): sin un depurador, Linux corta el programa con «Trace/breakpoint trap».';
     }
     return fault.message;
@@ -144,12 +210,13 @@ function windowsFault(fault, at, long) {
         case 'write-ro': return `El Orco de la memoria: se escribió en una zona de solo lectura${at} (¿en la sección de código o en la .idata?). ${av}`;
         case 'exec': case 'exec-nx': return `El Orco de la memoria: el programa saltó a una dirección que no es código${at}. ${long ? '¿Un ret con la pila desbalanceada (lo que se resta a RSP, se suma antes de volver)?' : '¿Un ret con la pila desbalanceada (stdcall saca los argumentos solo)?'} ${av}`;
         case 'divide': return 'El Ogro de la división: dividiste por cero. Windows corta el programa: «Integer divide by zero» (C0000094h).';
-        case 'overflow': return `El Ogro de la división: el cociente no entra en el registro (${long ? '¿te faltó poner RDX en 0 o usar cqo?' : '¿te faltó poner EDX en 0 o usar cdq?'}). Windows corta el programa: «Integer overflow» (C0000095h).`;
+        case 'overflow': return `El Ogro de la división: el cociente no entra en el registro (${long ? '¿te faltó poner RDX en 0 o usar cqo (EDX y cdq, si dividís por un dato de 32 bits)?' : '¿te faltó poner EDX en 0 o usar cdq?'}). Windows corta el programa: «Integer overflow» (C0000095h).`;
         case 'privileged': return 'Esa orden es del anillo 0 (el sistema): un programa común no la puede usar. «Privileged instruction» (C0000096h).';
         case 'interrupt': return `En Windows no se le habla al sistema con interrupciones (${fault.detail}): se llama a una función de KERNEL32 con invoke. ${av}`;
         case 'illegal': return `La CPU no entiende esos bytes como una orden${fault.detail ? ` (${fault.detail})` : ''}: «Illegal instruction» (C000001Dh).`;
         case 'trap': return 'Punto de parada (int3): sin un depurador, Windows corta el programa con «Breakpoint» (80000003h).';
         case 'misaligned': return `El Ogro de la Pila Desalineada: llamaste a ${fault.detail} con RSP en ${hex(fault.addr + 8)}, que no es múltiplo de 16, y en 64 bits Windows lo exige en cada call. A la entrada RSP está corrido 8 (la vuelta que apiló el call): restá 8 más (sub rsp, 40: 32 de sombra + 8). ${av}`;
+        case 'dll-init': return `La DllMain de ${fault.detail} devolvió 0 («no me pude preparar») y Windows cancela la carga. Si está todo bien, DllMain termina con mov eax, 1.`;
         case 'syscall': return 'En Windows no se usa syscall a mano: los números de servicio cambian de una versión a otra. Se llama a una función de KERNEL32 (que adentro hace el syscall que corresponde).';
         case 'api': return `La función ${fault.detail} existe en Windows, pero todavía no está en el Windows de mentira. Probala en la compu, o avisale al profe.`;
     }
@@ -166,17 +233,20 @@ export const hex = (v, digits = 8) => (typeof v === 'bigint' ? BigInt.asUintN(64
  */
 export function runX86(code, { stdin = '', checks = '', limit = LIMIT, timeout = 5000 } = {}) {
     const t0 = Date.now();
+    const mission = missionOf(checks);
+    checks = mission.state;
     let program;
     try {
-        program = build(code);
+        program = build(code, mission);
     } catch (e) {
-        const d = describeError(e);
-        return { output: '', error: `${d.line ? `Línea ${d.line}: ` : ''}${d.message}${d.real ? `\n(${d.real})` : ''}`, ms: Date.now() - t0, line: d.line, creature: d.creature };
+        const d = describeError(e, mission.main, code);
+        return { output: '', error: `${d.file ? `En ${d.file}: ` : ''}${d.line ? `Línea ${d.line}: ` : ''}${d.message}${d.real ? `\n(${d.real})` : ''}`, ms: Date.now() - t0, line: d.line, creature: d.creature };
     }
     let proc;
     try {
         proc = createProcess(program, { stdin, eof: true });
     } catch (e) {
+        if (!LOAD_ERRORS.has(e.message)) throw e;
         return { output: '', error: loadMessage(e, program), ms: Date.now() - t0 };
     }
     let status = 'running';
@@ -288,7 +358,7 @@ export function stateReport(proc, checks, program) {
     // Con «fin:», los registros y las banderas de ese momento (la memoria, como quedó al final).
     const cpu = proc.snapshot ? snapshotCpu(proc) : proc.cpu;
     const lines = [];
-    const symbols = new Map((program?.symbols ?? []).map((s) => [s.name, s.addr]));
+    const symbols = new Map((program?.symbols ?? []).map((s) => [s.name, s.addr + (proc.base ?? 0)]));
     for (const raw of checks.split('\n')) {
         const p = parseStateLine(raw);
         if (!p) continue;

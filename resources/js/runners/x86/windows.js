@@ -324,7 +324,9 @@ export class WindowsProcess extends Native(class {}) {
         return Number(r & 0xffffffffn) !== 0;
     }
 
-    resolveImports({ pe, base }) {
+    resolveImports(m) {
+        const { pe, base } = m;
+        const imports = (m.imports = []); // para el tablero: cada casillero de la IAT
         const dir = pe.dirs[1];
         if (!dir || !dir.rva) return;
         const rd = (addr) => this.mem.read(addr, 4);
@@ -345,6 +347,7 @@ export class WindowsProcess extends Native(class {}) {
                 const at = entry & HIGH && !dll.system ? dll.ordinals[Number(entry & 0xffffn) - dll.ordinalBase] : this.procAddress(dll, fn);
                 if (!at) throw Object.assign(new Error('entry-missing'), { detail: `${fn} (${name.toUpperCase()})` });
                 this.poke(base + iat + w * k, at);
+                imports.push({ name: fn, dll: name, addr: base + iat + w * k });
             }
         }
     }

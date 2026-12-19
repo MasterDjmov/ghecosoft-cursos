@@ -4,6 +4,7 @@ use App\Enums\Language;
 use App\Models\Course;
 use App\Services\CourseImporter;
 use App\Support\AsmState;
+use App\Support\X86Project;
 
 /*
  * Ensamblador 32/64 (D139): como el 8086, se comprueba solo, pero el «Estado esperado» tiene registros de 32 bits,
@@ -50,4 +51,25 @@ test('el curso de ensamblador 32/64 se importa con su estado en el formato del n
         // Los bloques ```asm del curso son de x86, no del 8086.
         ->and($step->language)->toBeNull()
         ->and($step->runLanguage($course))->toBe(Language::X86);
+
+    // Fase 6: una micro-misión con varios archivos lleva en `checks` los otros y el nombre del que escribe el alumno.
+    $step = $course->nodes()->where('code', 'R03-N05')->firstOrFail()->steps()->where('code', 'R03-N05-P1')->firstOrFail();
+    $mission = json_decode($step->checks, true);
+    expect($mission['main'])->toBe('nova.asm')
+        ->and(array_keys($mission['files']))->toBe(['main.asm'])
+        ->and($mission['files']['main.asm'])->toContain('call    nova_sumar')
+        ->and(X86Project::state($step->checks))->toBe('');
+});
+
+test('los archivos de una micro-misión de ensamblador 32/64 se leen y se revisan', function () {
+    $files = "saludar.c\n```c\nint main(void) { return 0; }\n```\n\nnova.asm\n```asm\nformat ELF64\n```";
+
+    expect(X86Project::files($files))->toBe(['saludar.c' => 'int main(void) { return 0; }', 'nova.asm' => 'format ELF64'])
+        ->and(X86Project::encode(['checks' => 'RAX = 1']))->toBe('RAX = 1')
+        ->and(X86Project::encode([]))->toBeNull()
+        ->and(X86Project::problems(['files' => $files]))->toBe([])
+        ->and(X86Project::problems(['files' => $files, 'main' => 'nova.asm']))->toHaveCount(1)
+        ->and(X86Project::problems(['files' => 'sin bloque']))->toHaveCount(1)
+        ->and(X86Project::problems(['main' => 'nova.c']))->toHaveCount(1)
+        ->and(X86Project::state(X86Project::encode(['checks' => 'RAX = 1', 'files' => $files])))->toBe('RAX = 1');
 });

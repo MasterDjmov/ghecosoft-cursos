@@ -47,6 +47,7 @@ alcance: compartido
 - maq.modo-protegido · Memoria plana y protección · 32 y 64 bits, segmentos con permisos (leer, escribir, ejecutar), los anillos de protección
 - maq.convenciones · Convenciones de llamada · cdecl, stdcall y las de 64 bits: dónde van los datos, quién limpia la pila, qué registros se cuidan
 - maq.ejecutables · Formatos de ejecutable · ELF y PE por dentro: cabeceras, segmentos y secciones, la tabla de importaciones
+- maq.bibliotecas · Bibliotecas y enlace · objetos y enlazador, el cargador, la PLT y la GOT, la tabla de importaciones, una .so o una DLL propia, cargar una biblioteca con el programa andando
 
 ## col · Colecciones
 alcance: lenguaje

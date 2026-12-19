@@ -229,6 +229,11 @@ export class LinuxProcess extends Native(class {}) {
             cpu.ticks--;
             return e.kind;
         }
+        if (e.message === 'symbol-lookup') {
+            this.writeFd(2, new TextEncoder().encode(`${this.name}: ${e.detail}\n`));
+            this.exitCode = 127;
+            return 'exit';
+        }
         if (e instanceof Fault) {
             this.fault = e;
             e.bits = this.bits;

@@ -3,7 +3,7 @@
 // por tandas sin trabar la página, avanza de a una orden, salta una rutina entera, espera el teclado y arma lo
 // que se ve: registros, banderas, consola, memoria, pila y la bitácora de llamadas al sistema.
 
-import { build, describeError, faultMessage, stateReport, hex, readQword, LIMIT, MAX_OUTPUT, createProcess, loadMessage } from './index.js';
+import { build, describeError, missionOf, faultMessage, stateReport, hex, readQword, LIMIT, MAX_OUTPUT, createProcess, loadMessage } from './index.js';
 import { REG32 } from './cpu.js';
 import { REG64 } from './cpu64.js';
 
@@ -38,7 +38,10 @@ export class X86Session {
     constructor(code, { stdin = '', checks = '' } = {}) {
         this.code = code;
         this.stdin = stdin;
-        this.checks = checks;
+        const mission = missionOf(checks);
+        this.checks = mission.state;
+        this.files = mission.files; // los otros archivos del proyecto (D139, fase 6)
+        this.main = mission.main; // y cómo se llama el que se escribe en el editor
         this.proc = null;
         this.error = null;
         this.stopped = false;
@@ -54,9 +57,9 @@ export class X86Session {
     /** Ensambla y carga. Devuelve null si anduvo, o el error explicado. */
     start() {
         try {
-            this.program = build(this.code);
+            this.program = build(this.code, this);
         } catch (e) {
-            this.error = describeError(e);
+            this.error = describeError(e, this.main, this.code);
             return this.error;
         }
         try {
@@ -69,10 +72,47 @@ export class X86Session {
         this.long = this.proc.bits === 64;
         this.names = this.long ? REG64 : REG32;
         this.width = this.long ? 8 : 4; // los bytes de un registro, de una dirección y de cada casillero de la pila
-        this.lines = this.program.lineMap.map((e) => ({ ...e, addr: Number(e.addr) })).sort((a, b) => a.addr - b.addr);
-        this.labels = [...this.program.symbols].sort((a, b) => a.addr - b.addr);
-        this.dataNames = new Map(this.program.symbols.filter((s) => s.size).map((s) => [s.addr, s]));
+        this.loaded = -1;
+        this.locate();
+        this.toMain();
         return null;
+    }
+
+    /** Lo que está cargado: el programa y las bibliotecas armadas acá, cada una en su dirección. */
+    modules() {
+        const own = this.windows ? this.proc.modules : (this.proc.loader?.modules.filter((m) => !m.system) ?? [{ name: this.proc.name, base: 0 }]);
+        return own.map((m, k) => ({ ...m, program: k === 0 ? this.program : this.program.built?.get([...(this.program.built?.keys() ?? [])].find((n) => n.toLowerCase() === m.name.toLowerCase())) }));
+    }
+
+    /** Dónde quedó cada renglón y cada etiqueta (de nuevo, si se cargó otra biblioteca). */
+    locate() {
+        const list = this.modules();
+        if (list.length === this.loaded) return;
+        this.loaded = list.length;
+        this.lines = [];
+        this.labels = [];
+        this.parts = [];
+        for (const m of list) {
+            if (!m.program) continue;
+            // Un .exe o una DLL de fasm traen las direcciones de su lugar preferido; un .so o un PIE, desde cero.
+            const delta = m.pe ? m.base - m.pe.base : m.base - (m.elf && m.elf.type === 2 ? m.base : 0);
+            this.parts.push({ ...m, delta });
+            for (const e of m.program.lineMap) this.lines.push({ ...e, addr: Number(e.addr) + delta });
+            for (const x of m.program.symbols) this.labels.push({ ...x, addr: x.addr + delta, program: m.program });
+        }
+        this.lines.sort((a, b) => a.addr - b.addr);
+        this.labels.sort((a, b) => a.addr - b.addr);
+        this.dataNames = new Map(this.labels.filter((x) => x.size).map((x) => [x.addr, x]));
+    }
+
+    /** Lo que corre antes de main (el arranque de la libc, los DllMain) no es del alumno: el paso a paso empieza en main. */
+    toMain() {
+        if (!this.program.main) return;
+        const main = this.program.main + this.parts[0].delta;
+        for (let n = 0; n < 20_000 && this.proc.cpu.eip !== main && !this.inMain(this.entryAt(this.proc.cpu.eip)); n++) {
+            this.status = this.proc.run(1);
+            if (this.status !== 'running') return;
+        }
     }
 
     /** El contador de órdenes (para «Listo en N órdenes»). */
@@ -91,7 +131,7 @@ export class X86Session {
         this.status = 'running';
     }
 
-    /** Una dirección de KERNEL32 o USER32 (donde el programa le pide algo a Windows). */
+    /** Una función de una biblioteca del sistema (KERNEL32, USER32, la libc…): vive afuera del programa. */
     apiAt(addr) {
         return this.proc.thunks?.get(addr) ?? null;
     }
@@ -113,7 +153,7 @@ export class X86Session {
     /** La etiqueta más cercana antes de una dirección: «imprimir_cadena», «inicio+12». */
     placeName(addr) {
         const api = this.apiAt(addr);
-        if (api) return `${api.dll.replace('.dll', '').toUpperCase()}.${api.name}`;
+        if (api) return apiName(api);
         let best = null;
         for (const s of this.labels) {
             if (s.addr <= addr && !s.size) best = s;
@@ -124,12 +164,12 @@ export class X86Session {
     }
 
     inMain(e) {
-        return e && e.file === 'main.asm';
+        return e && e.file === this.main;
     }
 
     currentLine() {
         const e = this.entryAt(this.proc?.cpu.eip);
-        return this.inMain(e) ? (e.inner && e.innerFile === 'main.asm' ? e.inner : e.line) : null;
+        return this.inMain(e) ? (e.inner && e.innerFile === this.main ? e.inner : e.line) : null;
     }
 
     /** Si la próxima orden es un call, su dirección de vuelta (para «Saltar la rutina»). */
@@ -193,6 +233,7 @@ export class X86Session {
             this.explain = null;
             return 'input';
         }
+        this.locate();
         this.describe(entry, before, writes, false, api);
         return this.status === 'running' ? 'ok' : 'halt';
     }
@@ -216,6 +257,7 @@ export class X86Session {
             if (n > LIMIT) return 'loop';
         }
         if (this.status === 'input' || this.status === 'dialog') return 'input';
+        this.locate();
         this.describe(entry, before, new Map(), true);
         return this.status === 'running' ? 'ok' : 'halt';
     }
@@ -253,7 +295,7 @@ export class X86Session {
         const calls = this.proc.log.slice(before.log).map((l) => logText(l));
         const printed = this.proc.output.length > before.out;
         let flow = null;
-        const text = entry?.text ?? (api ? `(Windows: ${api.name})` : '');
+        const text = entry?.text ?? (api ? `(${this.windows ? 'Windows' : libName(api.dll)}: ${api.name})` : this.stubText(before.eip));
         const mnem = (/^\s*(?:[\w.?@]+:\s*)?([a-z]+)/i.exec(text)?.[1] ?? '').toLowerCase();
         const fell = before.eip + (entry?.size ?? 0);
         if (this.long && mnem === 'syscall' && !over) {
@@ -267,7 +309,9 @@ export class X86Session {
                 const [cond, fl] = CONDITIONS[ccIndex];
                 why = ` (mira ${cond}: ${fl.map((f) => `${f.toUpperCase()} = ${before.flags[f]}`).join(', ')})`;
             }
-            if (api && this.long) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}) con la convención de 64 bits: los datos en RCX, RDX, R8 y R9, la respuesta en RAX; lo que había en RCX, RDX y R8 a R11 se perdió` };
+            if (api && !this.windows) flow = this.libraryFlow(api, before);
+            else if (api?.name === '(callback)') flow = this.libraryFlow(api, before);
+            else if (api && this.long) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}) con la convención de 64 bits: los datos en RCX, RDX, R8 y R9, la respuesta en RAX; lo que había en RCX, RDX y R8 a R11 se perdió` };
             else if (api) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}): Windows sacó los argumentos de la pila (stdcall), dejó la respuesta en EAX y volvió acá abajo` };
             else if (mnem === 'invoke' || mnem === 'stdcall' || mnem === 'ccall' || mnem === 'cinvoke' || mnem === 'fastcall') {
                 const target = this.proc.mem.peek(cpu.eip) === null ? null : cpu.eip;
@@ -276,13 +320,14 @@ export class X86Session {
             else if (mnem.startsWith('ret')) flow = { jumped: true, text: `volvió a ${this.placeName(cpu.eip)} (sacó la dirección de la pila)` };
             else if (cc || mnem === 'jmp' || mnem.startsWith('loop')) flow = { jumped, text: jumped ? `saltó a ${this.placeName(cpu.eip)}${why}` : `no saltó: sigue abajo${why}` };
         }
+        if (!flow && !entry && !over) flow = { jumped: true, text: `pasó a ${this.placeName(cpu.eip)}` };
         let bytes = '';
         try {
             if (entry) bytes = [...this.proc.mem.bytes(entry.addr, entry.size)].map((b) => hex(b, 2)).join(' ');
         } catch {
             bytes = '';
         }
-        const library = entry && !this.inMain(entry) ? entry.file.replace(/^(\.\.\/)+/, '') : null;
+        const library = entry && !this.inMain(entry) ? entry.file.replace(/^(\.\.\/)+/, '') : !entry && !api ? 'lo que agregó el enlazador' : null;
         this.explain = {
             text: over ? `${text}  (la rutina entera)` : text,
             library,
@@ -295,11 +340,28 @@ export class X86Session {
             bytes,
             address: entry ? hex(entry.addr) : null,
         };
-        this.pulse = { console: printed, memory: writeList.length > 0, stack: cpu.sp !== before.sp, system: calls.length > 0 };
+        this.pulse = { console: printed, memory: writeList.length > 0, stack: cpu.sp !== before.sp, system: calls.length > 0, libraries: api?.name === '_dl_runtime_resolve' };
         if (entry) {
             this.trail.push({ n: (this.trail.at(-1)?.n ?? 0) + 1, line: this.inMain(entry) ? entry.line : null, text, where: library ? `${library}: ${this.placeName(entry.addr)}` : null, jump: flow?.jumped ? this.placeName(cpu.eip) : null });
             if (this.trail.length > 40) this.trail.shift();
         }
+    }
+
+    /** Qué hizo una función de la libc (o ld-linux), en criollo. */
+    libraryFlow(api, before) {
+        const at = this.placeName(this.proc.cpu.eip);
+        if (api.name === '(callback)') return { jumped: true, text: `tu función terminó y la respuesta en RAX le llegó a la biblioteca; sigue en ${at}` };
+        if (api.name === '_dl_runtime_resolve') return { jumped: true, text: `ld-linux buscó la función por su nombre y anotó su dirección en la GOT: la próxima vez, la PLT salta derecho a ${at}` };
+        if (this.proc.callbacks.length && this.entryAt(this.proc.cpu.eip) && this.proc.cpu.sp < before.sp) return { jumped: true, text: `${api.name} llamó a una función tuya: ${at}` };
+        return { jumped: false, text: `corrió ${api.name}, de ${libName(api.dll)}, con la convención System V: los datos en RDI, RSI, RDX, RCX, R8 y R9, la respuesta en RAX; lo que había en RCX, RDX, RSI, RDI y R8 a R11 se perdió` };
+    }
+
+    /** Las órdenes que no escribió nadie del proyecto: los saltos de la PLT y el arranque. */
+    stubText(addr) {
+        const place = this.placeName(addr);
+        const plt = /^(.+)@plt(\+\d+)?$/.exec(place);
+        if (plt) return plt[2] === '+6' || plt[2] === '+11' ? `(la PLT de ${plt[1]}: todavía no se buscó, va a pedirla)` : `(la PLT: jmp al casillero de ${plt[1]} en la GOT)`;
+        return place.startsWith('_start') ? '(el arranque que agregó gcc)' : '(la PLT: a buscar el nombre con ld-linux)';
     }
 
     nameOf(addr) {
@@ -314,6 +376,7 @@ export class X86Session {
 
     async runToEnd(onTick = () => {}) {
         const limit = LIMIT;
+        if (this.status === 'exit' || this.status === 'fault') return 'halt';
         while (!this.stopped) {
             const start = this.proc.cpu.ticks;
             this.status = this.proc.run(100_000);
@@ -393,7 +456,7 @@ export class X86Session {
             eflags: hex(cpu.eflags),
             aligned: cpu.sp % 16 === 0,
             line: this.currentLine(),
-            where: api ? `${api.dll.toUpperCase()} · ${api.name}` : entry && !this.inMain(entry) ? `${entry.file.replace(/^(\.\.\/)+/, '')} · ${this.placeName(cpu.eip)}` : null,
+            where: api ? `${this.windows ? api.dll.toUpperCase() : libName(api.dll)} · ${api.name}` : !entry && this.status !== 'exit' ? this.placeName(cpu.eip) : entry && !this.inMain(entry) ? `${entry.file.replace(/^(\.\.\/)+/, '')} · ${this.placeName(cpu.eip)}` : null,
             next: entry?.text ?? null,
             canStepOver: this.status !== 'exit' && this.status !== 'fault' && this.nextCall() !== null,
             consoleHtml: this.consoleHtml(),
@@ -408,6 +471,7 @@ export class X86Session {
             exitHex: this.windows && this.proc.exitCode > 0xffff ? `${hex(this.proc.exitCode)}h` : null,
             ended: this.status === 'exit' || this.status === 'fault',
             os: this.windows ? 'windows' : 'linux',
+            libraries: this.libraries(),
             dialog: this.proc.dialog ?? null,
             dialogs: this.proc.dialogs ?? [],
         };
@@ -439,7 +503,7 @@ export class X86Session {
     /** Las variables del programa: cada segmento de datos, renglones de 16 bytes con los nombres. */
     memory(rows = 8) {
         const mem = this.proc.mem;
-        const segs = this.program.segments.filter((s) => s.flags & 2);
+        const segs = this.parts.flatMap((m, k) => m.program.segments.filter((s) => s.flags & 2).map((s) => ({ ...s, vaddr: s.vaddr + m.delta, of: k ? m.name : null })));
         const out = [];
         for (const s of segs) {
             const vars = this.labels.filter((l) => l.size && l.addr >= s.vaddr && l.addr < s.vaddr + s.size);
@@ -457,7 +521,7 @@ export class X86Session {
                 }
                 lines.push({ addr: hex(a), cells, ascii });
             }
-            out.push({ name: s.name ? `sección ${s.name} en ${hex(s.vaddr)}` : `segmento de datos en ${hex(s.vaddr)}`, lines, vars: vars.map((v) => ({ name: v.name, addr: hex(v.addr), size: v.size, value: this.varValue(v) })) });
+            out.push({ name: `${s.name ? `sección ${s.name}` : 'segmento de datos'}${s.of ? ` de ${s.of}` : ''} en ${hex(s.vaddr)}`, lines, vars: vars.map((v) => ({ name: v.name, addr: hex(v.addr), size: v.size, value: this.varValue(v) })) });
         }
         return out;
     }
@@ -475,6 +539,27 @@ export class X86Session {
         } catch {
             return '?';
         }
+    }
+
+    /** Las bibliotecas cargadas y los casilleros (la GOT o la IAT) por donde el programa llega a cada función. */
+    libraries() {
+        const system = this.windows ? [...this.proc.systemDlls.values()] : (this.proc.loader?.modules.filter((m) => m.system) ?? []);
+        if (!system.length) return null;
+        const w = this.width;
+        const slots = this.parts.flatMap((m, k) => {
+            const list = this.windows ? this.proc.modules[k]?.imports ?? [] : (m.program.got ?? []).map((g) => ({ ...g, addr: g.addr + m.delta }));
+            return list.map((g) => {
+                const v = Number(this.proc.mem.read(g.addr, w));
+                // El casillero de la GOT, mientras nadie llamó, apunta de vuelta a la PLT del propio programa.
+                const pending = !this.windows && v >= m.base && v < m.end;
+                return { name: g.name, of: k ? m.name : null, addr: hex(g.addr), value: hex(v), pending, to: pending ? null : this.placeName(v), changed: this.changed.mem.has(g.addr) };
+            });
+        });
+        return {
+            table: this.windows ? 'IAT' : 'GOT',
+            modules: [...this.parts.map((m, k) => ({ name: m.name, at: hex(m.base || Math.min(...m.program.segments.map((x) => x.vaddr)) & ~0xffff), kind: k ? 'tuya' : 'el programa' })), ...system.map((m) => ({ name: m.name, at: hex(m.base), kind: this.windows ? 'de Windows' : 'del sistema' }))],
+            slots,
+        };
     }
 
     /** La pila: desde ESP hacia arriba, de a 4 bytes (8 en 64 bits), con lo que parece una dirección de vuelta. */
@@ -501,6 +586,9 @@ export class X86Session {
         return out;
     }
 }
+
+const libName = (dll) => (/^libc\.so/.test(dll) ? 'la libc' : /^ld-linux/.test(dll) ? 'ld-linux' : dll);
+const apiName = (api) => (/\.dll$/i.test(api.dll) ? `${api.dll.replace(/\.dll$/i, '').toUpperCase()}.${api.name}` : `${api.name} (${libName(api.dll)})`);
 
 /** El valor leído con signo, solo si es negativo. */
 function signedText(v) {

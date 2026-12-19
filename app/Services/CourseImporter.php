@@ -31,6 +31,7 @@ use App\Support\Glossary;
 use App\Support\JsMission;
 use App\Support\PracticeReferences;
 use App\Support\TopicCatalog;
+use App\Support\X86Project;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -191,6 +192,12 @@ class CourseImporter
                     }
                 } elseif (blank($step['fields']['expected_output'] ?? null)) {
                     $this->report->error("{$step['where']}: la micro-misión {$step['code']} no tiene «Salida esperada»: sin ella no se puede comprobar sola.");
+                }
+                // Ensamblador 32/64 (D139, fase 6): los otros archivos del proyecto.
+                if ($x86) {
+                    foreach (X86Project::problems($step['fields']) as $problem) {
+                        $this->report->error("{$step['where']}: la micro-misión {$step['code']} {$problem}.");
+                    }
                 }
                 // JavaScript (D115): los eventos y lo guardado al empezar, en renglones que la caja entienda.
                 if (in_array($courseLanguage, [Language::JavaScript, Language::TypeScript, Language::React, Language::Node], true)) {
@@ -611,6 +618,9 @@ class CourseImporter
             // Ensamblador (D110): la salida esperada lleva debajo el informe del estado, como lo arma el navegador.
             if ($this->course->language->isAssembler() && filled($fields['checks'] ?? null)) {
                 $fields['expected_output'] = AsmState::expected($fields['expected_output'] ?? null, (string) $fields['checks'], $this->course->language === Language::X86);
+            }
+            if ($this->course->language === Language::X86) {
+                $fields['checks'] = X86Project::encode($fields);
             }
             if ($this->course->language === Language::Git) {
                 $fields['expected_output'] = GitState::expected((string) ($fields['checks'] ?? ''));

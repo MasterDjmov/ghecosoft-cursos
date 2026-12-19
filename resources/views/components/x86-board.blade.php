@@ -4,7 +4,7 @@
 @php
     $btn = 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-40';
     $tab = '-mb-px border-b-2 px-2.5 py-2 text-xs font-medium whitespace-nowrap transition';
-    $tabs = ['registers' => 'Registros · banderas', 'screen' => 'Consola', 'memory' => 'Memoria', 'stack' => 'Pila', 'system' => 'Sistema', 'flow' => 'Camino'];
+    $tabs = ['registers' => 'Registros · banderas', 'screen' => 'Consola', 'memory' => 'Memoria', 'stack' => 'Pila', 'system' => 'Sistema', 'libraries' => 'Bibliotecas', 'flow' => 'Camino'];
 @endphp
 <div {{ $attributes->class('@container flex flex-col bg-[#04070f]') }} data-test="x86-board">
     <div class="flex flex-wrap items-center gap-1.5 border-b border-outline/60 px-2 py-1.5"
@@ -65,7 +65,7 @@
         <div x-show="asmDockOpen" x-cloak class="flex min-h-0 flex-1 flex-col">
             <div class="flex items-center gap-1 overflow-x-auto border-b border-outline/60 [scrollbar-width:none]" role="tablist">
                 @foreach ($tabs as $key => $label)
-                    <button type="button" role="tab" x-on:click="asmDockPanel = '{{ $key }}'" x-bind:aria-selected="asmDockPanel === '{{ $key }}'" class="{{ $tab }}"
+                    <button type="button" role="tab" @if ($key === 'libraries') x-show="asm?.libraries" x-cloak @endif x-on:click="asmDockPanel = '{{ $key }}'" x-bind:aria-selected="asmDockPanel === '{{ $key }}'" class="{{ $tab }}"
                         x-bind:class="asmDockPanel === '{{ $key }}' ? 'border-cyan-300 text-ink' : 'border-transparent text-ink-muted hover:text-ink'">{{ \Illuminate\Support\Str::before($label, ' ·') }}</button>
                 @endforeach
             </div>
@@ -85,24 +85,32 @@
     </div>
     </template>
 
-    {{-- El error de fasm, con su criatura, el mensaje en criollo y el real --}}
+    {{-- Los otros archivos del proyecto (D139, fase 6): la biblioteca, el programa que la usa o un .c. Se leen, no se cambian. --}}
+    <template x-for="(source, file) in asmFiles" :key="file">
+        <details class="border-b border-outline/60 px-3 py-2 text-xs" data-test="x86-file">
+            <summary class="cursor-pointer font-mono text-ink"><span x-text="file"></span> <span class="font-sans text-ink-muted" x-text="file.endsWith('.c') ? '· en C, ya compilado: leelo para saber qué te pide' : '· otro archivo del proyecto'"></span></summary>
+            <pre class="mt-2 max-h-72 overflow-auto rounded bg-surface-lowest p-2 font-mono text-ink" x-text="source"></pre>
+        </details>
+    </template>
+
+    {{-- El error de fasm (o de gcc, al enlazar), con su criatura, el mensaje en criollo y el real --}}
     <div x-show="asmError" x-cloak class="flex items-start gap-3 border-b border-danger/30 bg-danger/10 px-3 py-2.5 text-sm" data-test="x86-error">
         <flux:icon name="bug-ant" class="mt-0.5 size-5 shrink-0 text-danger" />
         <div class="min-w-0">
             <p class="font-medium text-danger">
-                <span x-text="{ slime: 'Un slime', goblin: 'Un goblin', skeleton: 'Un esqueleto', orc: 'Un orco', ogre: 'Un ogro', troll: 'Un troll' }[asmError?.creature] ?? 'Un slime'"></span>
+                <span x-text="{ slime: 'Un slime', goblin: 'Un goblin', skeleton: 'Un esqueleto', orc: 'Un orco', ogre: 'Un ogro', troll: 'Un troll', lich: 'El Liche de las Importaciones' }[asmError?.creature] ?? 'Un slime'"></span>
                 <span x-show="asmError?.line" x-text="`en la línea ${asmError?.line}`"></span>
                 <span x-show="asmError?.file" x-text="`en ${asmError?.file}`"></span>
             </p>
             <p class="text-ink" x-text="asmError?.message"></p>
             <p class="mt-1 font-mono text-[11px] text-ink-muted" x-show="asmError?.raw" x-text="asmError?.raw"></p>
-            <p class="mt-0.5 font-mono text-[11px] text-ink-muted" x-show="asmError?.real" x-text="`fasm: ${asmError?.real}`"></p>
+            <p class="mt-0.5 font-mono text-[11px] text-ink-muted" x-show="asmError?.real" x-text="`${asmError?.tool ?? 'fasm'}: ${asmError?.real}`"></p>
         </div>
     </div>
 
     <div class="flex items-center gap-1 overflow-x-auto border-b border-outline/60 px-2 [scrollbar-width:none]" role="tablist">
         @foreach ($tabs as $key => $label)
-            <button type="button" role="tab" x-on:click="asmPanel = '{{ $key }}'" x-bind:aria-selected="asmPanel === '{{ $key }}'" class="{{ $tab }}"
+            <button type="button" role="tab" @if ($key === 'libraries') x-show="asm?.libraries" x-cloak @endif x-on:click="asmPanel = '{{ $key }}'" x-bind:aria-selected="asmPanel === '{{ $key }}'" class="{{ $tab }}"
                 x-bind:class="asmPanel === '{{ $key }}' ? 'border-cyan-300 text-ink' : 'border-transparent text-ink-muted hover:text-ink'" data-test="x86-tab-{{ $key }}">
                 <span class="relative">{{ $label }}
                     <span class="absolute -end-2 -top-1 flex size-2" x-show="asm?.pulse?.['{{ $key }}'] && asmPanel !== '{{ $key }}'" x-cloak>

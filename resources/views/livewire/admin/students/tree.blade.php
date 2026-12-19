@@ -114,8 +114,9 @@
                                 </div>
                                 <div class="flex min-w-0 flex-col gap-1">
                                     <p class="text-xs font-medium text-ink">Lo esperado <span class="font-normal text-ink-muted">(contra esto se compara)</span></p>
-                                    @if (filled($failDetail['checks']))
-                                        <pre class="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg border border-outline bg-surface-lowest p-3 font-mono text-xs text-ink">{{ $failDetail['checks'] }}</pre>
+                                    @php($failChecks = $failDetail['language'] === 'x86' ? \App\Support\X86Project::state($failDetail['checks']) : $failDetail['checks'])
+                                    @if (filled($failChecks))
+                                        <pre class="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg border border-outline bg-surface-lowest p-3 font-mono text-xs text-ink">{{ $failChecks }}</pre>
                                     @endif
                                     <pre class="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg border border-success/40 bg-surface-lowest p-3 font-mono text-xs text-success" data-test="fail-expected">{{ $failDetail['expected'] !== '' ? $failDetail['expected'] : '—' }}</pre>
                                 </div>

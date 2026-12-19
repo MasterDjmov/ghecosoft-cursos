@@ -271,6 +271,43 @@ class X86Tool extends Component
                 include 'api/kernel32.inc'
                 ASM,
         ],
+        'printf' => [
+            'title' => 'Bibliotecas: printf',
+            'about' => 'Un objeto que termina gcc: pide printf a la biblioteca de C con extrn. En Paso a paso se ve la primera llamada (pasa por la PLT y el cargador la busca) y la segunda, directa. Mirá la pestaña Bibliotecas.',
+            'code' => <<<'ASM'
+                ; enlazar: gcc -no-pie
+                ; En la compu (Linux): fasm2 main.asm main.o   y   gcc -no-pie main.o -o main
+                format ELF64
+
+                public main
+                extrn printf
+                extrn strlen
+
+                section '.text' executable
+                main:
+                        push    rbx                     ; RBX se devuelve; y la pila queda alineada a 16
+
+                        lea     rdi, [palabra]
+                        call    strlen                  ; RAX = cuantas letras
+                        mov     rbx, rax
+
+                        lea     rdi, [formato]          ; 1er dato: el formato
+                        lea     rsi, [palabra]          ; 2do: %s
+                        mov     rdx, rbx                ; 3ro: %ld
+                        xor     eax, eax                ; ningun numero con coma
+                        call    printf
+
+                        xor     eax, eax                ; return 0
+                        pop     rbx
+                        ret
+
+                section '.data' writeable
+                palabra db 'Constelacion', 0
+                formato db '%s tiene %ld letras', 10, 0
+
+                section '.note.GNU-stack'
+                ASM,
+        ],
     ];
 
     public static function allowed(?User $user): bool

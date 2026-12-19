@@ -127,7 +127,7 @@
 
 {{-- La bitácora del sistema: cada pedido que cruzó al anillo 0, como lo muestra strace --}}
 <div x-show="asm && {{ $p }} === 'system'" x-cloak data-test="{{ $t }}x86-system" x-effect="if ({{ $p }} === 'system') asmLogSeen()">
-    <p class="mb-2 text-xs text-ink-muted" x-show="asm?.os !== 'windows'">Cada vez que el programa le pide algo al sistema (<span x-text="asm?.bits === 64 ? 'syscall' : 'int 0x80'"></span>), queda anotado acá: qué pidió y qué le contestó. Es lo que muestra <code>strace</code> en Linux.</p>
+    <p class="mb-2 text-xs text-ink-muted" x-show="asm?.os !== 'windows'">Cada vez que el programa le pide algo al sistema (<span x-text="asm?.bits === 64 ? 'syscall' : 'int 0x80'"></span>)<span x-show="asm?.libraries"> o a una biblioteca</span>, queda anotado acá: qué pidió y qué le contestó. Es lo que muestra <code>strace</code> en Linux<span x-show="asm?.libraries"> (y <code>ltrace</code>, con las bibliotecas)</span>.</p>
     <p class="mb-2 text-xs text-ink-muted" x-show="asm?.os === 'windows'" x-cloak>Cada vez que el programa le pide algo a Windows (una función de KERNEL32.DLL o USER32.DLL, con invoke), queda anotado acá: qué pidió y qué le contestó. Con FALSE, el número del error es el que da GetLastError.</p>
     <ol class="flex flex-col gap-0.5 font-mono text-[11px]">
         <template x-for="(l, i) in asm?.log ?? []" :key="i">
@@ -135,6 +135,32 @@
         </template>
     </ol>
     <p class="text-xs text-ink-muted" x-show="asm && ! (asm.log ?? []).length">Todavía no le pidió nada al sistema.</p>
+</div>
+
+{{-- Las bibliotecas (D139, fase 6): quién está cargado y dónde, y los casilleros por donde el programa llega a cada función --}}
+<div x-show="asm?.libraries && {{ $p }} === 'libraries'" x-cloak class="flex flex-col gap-3" data-test="{{ $t }}x86-libraries">
+    <div>
+        <p class="mb-1 text-xs text-ink-muted">Lo que está en la memoria: el programa y sus bibliotecas, cada una en su dirección.</p>
+        <ul class="flex flex-col gap-0.5 font-mono text-[11px]">
+            <template x-for="m in asm?.libraries?.modules ?? []" :key="m.name">
+                <li class="flex gap-3"><span class="min-w-28 text-ink-muted" x-text="m.at"></span><span class="text-ink" x-text="m.name"></span><span class="font-sans text-ink-muted" x-text="m.kind"></span></li>
+            </template>
+        </ul>
+    </div>
+    <div x-show="(asm?.libraries?.slots ?? []).length">
+        <p class="mb-1 text-xs text-ink-muted" x-show="asm?.libraries?.table === 'GOT'">La GOT: un casillero por función de afuera. La primera vez que se llama, ld-linux busca el nombre y anota acá la dirección; después se salta derecho.</p>
+        <p class="mb-1 text-xs text-ink-muted" x-show="asm?.libraries?.table === 'IAT'">La IAT (tabla de importaciones): un casillero por función de afuera. Windows los completa todos antes de que arranque el programa.</p>
+        <ul class="flex flex-col gap-0.5 font-mono text-[11px]">
+            <template x-for="s in asm?.libraries?.slots ?? []" :key="s.addr">
+                <li class="flex flex-wrap gap-x-3 rounded px-1" x-bind:class="s.changed && 'bg-yellow-400/20'">
+                    <span class="min-w-28 text-ink-muted" x-text="s.addr"></span>
+                    <span class="text-secondary-bright" x-text="s.name + (s.of ? ` (en ${s.of})` : '')"></span>
+                    <span class="text-ink" x-text="'= ' + s.value"></span>
+                    <span class="font-sans" x-bind:class="s.pending ? 'text-warning' : 'text-success'" x-text="s.pending ? 'todavía no se buscó' : '→ ' + s.to"></span>
+                </li>
+            </template>
+        </ul>
+    </div>
 </div>
 
 {{-- El camino: las últimas órdenes del paso a paso --}}

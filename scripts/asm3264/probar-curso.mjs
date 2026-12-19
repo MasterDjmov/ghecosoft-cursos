@@ -4,6 +4,7 @@
 //   node scripts/asm3264/probar-curso.mjs cursos/ensamblador-32-64 [filtro]
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { objectFor } from '../../resources/js/runners/x86/c-objetos.js';
 import { runX86 as runAsm, normalizeStateLine, STATE_HEADER } from '../../resources/js/runners/x86/index.js';
 
 const dir = process.argv[2] ?? 'cursos/ensamblador-32-64';
@@ -21,6 +22,13 @@ function expectedOf(salida, estado) {
     return out && state ? `${out}\n${state}` : out + state;
 }
 
+/** «nombre.asm» y su bloque, uno detrás del otro (los «#### Archivos» y los ejemplos de varios archivos). */
+const filesOf = (text) => Object.fromEntries([...(text ?? '').matchAll(/^`?([\w.-]+\.(?:asm|inc|c|h|txt))`?\s*\n```\w*\n([\s\S]*?)\n```/gm)].map((m) => [m[1], m[2]]));
+/** El proyecto como lo recibe el tablero (App\Support\X86Project). */
+const project = (state, files, main) => (Object.keys(files).length || main ? JSON.stringify({ state, files, main: main || undefined }) : state);
+/** Un .c que no está compilado para el tablero: falta correr armar-c.mjs. */
+const missingC = (files) => Object.keys(files).filter((f) => f.endsWith('.c') && !objectFor(files[f], false));
+
 let ok = 0;
 let bad = 0;
 const fail = (where, msg) => { bad++; console.log(`✗ ${where}: ${msg}`); };
@@ -36,7 +44,12 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.md')).sort()) {
         const get = (title) => sections.find((s) => s.startsWith(`### ${title}`));
         const example = get('Código de ejemplo');
         if (example && (!filter || nodeId.includes(filter))) {
-            const r = runAsm(block(example.split('\n').slice(1).join('\n')), { stdin: block(get('Entrada de ejemplo')?.split('\n').slice(1).join('\n') ?? '') });
+            const body = example.split('\n').slice(1).join('\n');
+            const files = filesOf(body);
+            const [first, ...rest] = Object.keys(files);
+            const checks = rest.length ? project('', Object.fromEntries(rest.map((f) => [f, files[f]])), first) : '';
+            if (missingC(files).length) { fail(`${nodeId} ejemplo`, `falta compilar ${missingC(files)} (armar-c.mjs)`); continue; }
+            const r = runAsm(rest.length ? files[first] : block(body), { checks, stdin: block(get('Entrada de ejemplo')?.split('\n').slice(1).join('\n') ?? '') });
             const want = clean(block(get('Salida esperada')?.split('\n').slice(1).join('\n')));
             if (r.error) fail(`${nodeId} ejemplo`, r.error);
             else if (clean(r.output) !== want) fail(`${nodeId} ejemplo`, `obtuvo ${JSON.stringify(clean(r.output))}, esperaba ${JSON.stringify(want)}`);
@@ -51,12 +64,15 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.md')).sort()) {
             const stdin = parts.Entrada ? block(parts.Entrada) : '';
             if (!expected) { fail(id, 'no tiene salida ni estado esperado'); continue; }
             if (!parts['Solución']) { fail(id, 'no tiene Solución'); continue; }
-            const r = runAsm(block(parts['Solución']), { stdin, checks: estado });
+            const files = filesOf(parts.Archivos);
+            if (missingC(files).length) { fail(id, `falta compilar ${missingC(files)} (armar-c.mjs)`); continue; }
+            const checks = project(estado, files, parts.Archivo?.trim());
+            const r = runAsm(block(parts['Solución']), { stdin, checks });
             if (r.error) fail(id, `la solución falla: ${r.error}`);
             else if (clean(r.output) !== expected) fail(id, `la solución da ${JSON.stringify(clean(r.output))}, se esperaba ${JSON.stringify(expected)}`);
             else ok++;
             if (parts['Código inicial']) {
-                const start = runAsm(block(parts['Código inicial']), { stdin, checks: estado });
+                const start = runAsm(block(parts['Código inicial']), { stdin, checks });
                 if (!start.error && clean(start.output) === expected) fail(id, 'el código inicial ya la resuelve');
             }
         }

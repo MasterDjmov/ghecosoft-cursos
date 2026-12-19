@@ -85,7 +85,7 @@ try {
 
     await go('/herramientas/la-forja');
     await until(`window.Alpine && ${BOARD}`);
-    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 8);
+    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 9);
 
     // 1. Hola: ejecutar de un tirón.
     await click('x86-run');
@@ -286,6 +286,37 @@ buf rb 16
     await idle();
     const last = p5.split('#### Salida esperada')[1].split('```')[1].trim().split('\n').at(-1);
     check('«Se terminó la entrada» termina el programa', (await data('d.output')).trim().endsWith(last), true);
+
+    // 13. Las bibliotecas (fase 6): printf de la libc, la pestaña Bibliotecas, y una micro-misión de dos archivos (R03-N05-P1).
+    check('sin bibliotecas no está la pestaña', await js(`(${BOARD}).querySelector("[data-test=x86-tab-libraries]").offsetParent !== null`), false);
+    await js('document.querySelector("[data-test=x86-example-printf]").click()');
+    await sleep(400);
+    await click('x86-run');
+    await idle();
+    check('printf de la libc', await data('d.output'), 'Constelacion tiene 12 letras\n');
+    await click('x86-tab-libraries');
+    await sleep(200);
+    check('la pestaña Bibliotecas muestra la libc y printf', await js(`(${BOARD}).querySelector("[data-test=x86-libraries]").innerText`), /00400000[\s\S]*libc\.so\.6[\s\S]*printf/);
+    await shot('13-bibliotecas');
+    if (process.env.NODE_URL) { // el nodo R03-N05 (/cursos/ensamblador-32-64/nodos/N)
+        await go(process.env.NODE_URL);
+        await until(`window.Alpine && ${BOARD}`);
+        check('la micro-misión muestra el otro archivo del proyecto', await js(`(${BOARD}).querySelector("[data-test=x86-file]").textContent`), /\w+\.asm[\s\S]*format/);
+        // La que esté pendiente (las ya resueltas se pliegan): se la reconoce por su código inicial.
+        const reinos = fs.readFileSync(new URL('../../cursos/ensamblador-32-64/03-red-de-los-reinos.md', import.meta.url), 'utf8');
+        const block = (step, title) => step.split(`#### ${title}\n`)[1].split(/```\w*\n/)[1].split('\n```')[0];
+        const now = (await data('d.code')).trim();
+        const step = reinos.split('### Micro-misión ').slice(1).find((s) => block(s, 'Código inicial').trim() === now);
+        check('la micro-misión abierta está en el .md', !!step, true);
+        await setCode(block(step, 'Solución'));
+        await sleep(300);
+        await click('x86-run');
+        await idle();
+        check(`${step.slice(0, 10)}: el programa carga su biblioteca`, (await data('d.output')).trim(), block(step, 'Salida esperada').trim());
+        await click('x86-tab-libraries');
+        await js(`(${BOARD}).scrollIntoView({ block: 'start' })`);
+        await shot('14-nodo-proyecto');
+    }
 } catch (error) {
     fails++;
     console.log(`✗ ${error.message}`);

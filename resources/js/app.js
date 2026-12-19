@@ -301,6 +301,8 @@ document.addEventListener('alpine:init', () => {
         asmNear: false,
         asmDockOpen: false,
         asmDockPanel: 'registers',
+        // Ensamblador 32/64 (D139, fase 6): los otros archivos del proyecto (una biblioteca, un .c), para leerlos.
+        asmFiles: config.language === 'x86' && /^\s*\{/.test(config.checks ?? '') ? (JSON.parse(config.checks).files ?? {}) : {},
         // D110: la palanca y el interruptor que se tocaron (para verlos de cerca) y la vista técnica de la orden.
         asmReg: null,
         asmFlag: null,
@@ -851,8 +853,8 @@ document.addEventListener('alpine:init', () => {
                 this.asmError = problem;
                 this.asm = null;
                 this.error = true;
-                this.output = `Línea ${problem.line ?? '?'}: ${problem.message}\n(${problem.raw})`;
-                this.status = config.language === 'x86' ? 'fasm no entendió una orden' : 'El Gólem no entendió una orden';
+                this.output = `${problem.file ? `En ${problem.file}: ` : problem.line ? `Línea ${problem.line}: ` : ''}${problem.message}${problem.raw ? `\n(${problem.raw})` : ''}`;
+                this.status = config.language === 'x86' ? (problem.tool ? 'gcc no pudo armar el programa' : problem.code ? 'fasm no entendió una orden' : 'El programa no llegó a arrancar') : 'El Gólem no entendió una orden';
                 this.asmMode = 'idle';
                 this.editor?.markLine(problem.line);
                 return null;

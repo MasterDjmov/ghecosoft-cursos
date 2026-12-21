@@ -77,6 +77,7 @@ class XServer {
     }
 
     act(e) {
+        if (e.type === 'up') return; // la tecla ya se soltó: acá apretar y soltar van juntos
         const win = e.window ? this.win(e.window) : this.desktop.order.filter((w) => w.visible).at(-1);
         if (!win) return;
         if (e.type === 'close') {

@@ -7,6 +7,7 @@ import { C, ERRNO } from './libc.js';
 import { openLibrary } from './dynamic.js';
 import { exec, finishProcess, fork, newPipe, reap, waitStatus, wait } from './processes.js';
 import { pollX } from './xlib.js';
+import { desktopOf } from './desktop.js';
 
 const hex = (v) => `0x${v.toString(16)}`;
 
@@ -88,7 +89,8 @@ const execWith = (name) => ({ s: 'pp', r: 'i', f([pPath, pArgv]) {
 
 /** Dormir: los hijos aprovechan para correr; con ventanas, pasa el reloj del escritorio. */
 function rest(proc, ms) {
-    if (proc.x11) return proc.x11.desktop.pause(ms);
+    const desktop = desktopOf(proc);
+    if (desktop) return desktop.pause(ms);
     proc.slept = (proc.slept ?? 0) + ms;
     return undefined;
 }

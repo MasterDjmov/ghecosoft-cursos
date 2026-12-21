@@ -34,6 +34,7 @@ Pedido del docente (2026-12-18): tener presentes las contradicciones entre curso
 | Bruno seguía con 12 años en Node, y Tati con 11 | 15 y 14, con hoja propia; se rehicieron sus 5 escenas |
 | Bruno con 9 años en un ejemplo de TypeScript; Lima con 27 en uno de C++ | Renzo; 16 |
 | Tres Hidras (las Mil Runas en Python, del Coro en C#, Vectorial en Ensamblador 32/64) | son criaturas distintas: la de Python crece con los errores, la de C# canta y es de tubos de órgano, la Vectorial es de cristal azul, tiene 16 cabezas (después 32) y no canta |
+| Dos dragones de estrellas (el de las Constelaciones Rotas en TypeScript, Supernova en Ensamblador 32/64) | son distintos: el de TypeScript es un autómata de vidrio y bronce con alas de constelaciones; el Supernova es una nebulosa rosa y azul con brasas, sin líneas |
 | Dos Chispa | se deja: el lince de React aparece una sola vez |
 
 **Alcance de la revisión:** se cruzaron por búsqueda los nombres, las edades, los maestros y el tiempo del Vidriero en los cursos y las fichas. No es una lectura completa de todas las historias, ni se revisaron las imágenes.

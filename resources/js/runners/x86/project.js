@@ -8,7 +8,7 @@
 
 import { assemble, AsmError } from './assembler.js';
 import { LinkError, linkElf, linkPe } from './linker.js';
-import { GDI32, MSVCRT, SYSTEM_LIBS } from './libs.js';
+import { GDI32, MSVCRT, SDL2_NAMES, SYSTEM_LIBS } from './libs.js';
 import { API } from './windows-api.js';
 
 const apiNames = (dll) => new Set(API[dll].imports.map((p) => (Array.isArray(p) ? p[1] : p)));
@@ -86,7 +86,7 @@ export function link(command, own, { cObject, built, name }) {
     if (!placed) items.push({ object: own });
     if (windows) {
         const own2 = [...built].filter(([n, b]) => b.library && /\.dll$/i.test(n)).map(([n, b]) => [n, exportsOf(b)]);
-        const dlls = [...own2, ...MINGW_DLLS, ...(/-lgdi32/.test(command) ? [['GDI32.dll', GDI32]] : [])].map(([n, set]) => ({ name: n, has: (x) => set.has(x) }));
+        const dlls = [...own2, ...MINGW_DLLS, ...(/-lgdi32/.test(command) ? [['GDI32.dll', GDI32]] : []), ...(/-lSDL2/.test(command) ? [['SDL2.dll', SDL2_NAMES]] : [])].map(([n, set]) => ({ name: n, has: (x) => set.has(x) }));
         return linkPe({ objects: items.filter((i) => i.object).map((i) => i.object), dlls });
     }
     return linkElf({ items, libc: SYSTEM_LIBS.c, mode, rpath, init });

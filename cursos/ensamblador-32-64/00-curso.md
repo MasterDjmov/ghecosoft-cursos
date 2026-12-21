@@ -33,7 +33,7 @@ Todo se hace acá mismo, en el **tablero de Nova**: escribís el programa, lo ej
 - Anatomía de un ejecutable: ELF y PE por dentro, leídos desde el propio programa
 - Supernova (64 bits): los registros nuevos, las dos convenciones de llamada de 64 bits y la pila alineada
 - La Red de los Reinos: bibliotecas, asm con C, tu propia DLL, ventanas, procesos, interceptar, inyectar en un proceso propio y leer un binario ajeno
-- Los Poderes de la Estrella: CPUID, SSE y AVX2 (16 y 32 datos por orden), medir con el contador de la CPU, números con coma y la física de un juego
+- Los Poderes de la Estrella: CPUID, SSE y AVX2 (16 y 32 datos por orden), medir con el contador de la CPU, números con coma, y un juego entero con SDL2: ventana, teclado, choques y récord
 - El Despertar: arrancar una PC sin sistema operativo (modo real, protegido y largo, UEFI y el pendrive)
 
 # DICCIONARIO

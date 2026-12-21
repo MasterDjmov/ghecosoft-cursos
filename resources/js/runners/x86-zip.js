@@ -40,6 +40,9 @@ function plan(files, mainName, base, windows) {
     return { steps, mainOut };
 }
 
+/** ¿Usa SDL2? En Linux se enlaza con -lSDL2; en Windows se pide SDL2.DLL. */
+const usesSdl2 = (files) => Object.values(files).some((text) => /-lSDL2\b|SDL2\.DLL/i.test(text));
+
 const FASMG_LINUX = './fasm2/fasmg';
 const FASMG_WIN = 'fasm2\\fasmg.exe';
 
@@ -74,6 +77,14 @@ function armarSh({ steps, mainOut }) {
         lines.push(
             `if ! command -v ${tool} >/dev/null 2>&1; then`,
             `    echo "Falta ${tool} (el compilador de C). En el curso de C está cómo instalarlo; en Ubuntu/Debian: sudo apt install gcc"`,
+            '    esperar; exit 1',
+            'fi',
+        );
+    }
+    if (steps.some((s) => /-lSDL2\b/.test(s.link ?? ''))) {
+        lines.push(
+            'if ! command -v sdl2-config >/dev/null 2>&1; then',
+            '    echo "Falta SDL2 (la biblioteca de los juegos). En Ubuntu/Debian: sudo apt install libsdl2-dev"',
             '    esperar; exit 1',
             'fi',
         );
@@ -152,11 +163,17 @@ export async function buildX86Zip({ files, main = 'main.asm', title, os, kitUrl 
     const kit = readZip(await response.arrayBuffer());
 
     const windows = os === 'windows';
+    const sdl2 = usesSdl2(files);
+    if (sdl2 && windows) {
+        const dll = await fetch(`${kitUrl}/sdl2-windows.zip`);
+        if (!dll.ok) throw new Error('No se pudo bajar SDL2.dll. Probá de nuevo en un rato.');
+        kit.push(...readZip(await dll.arrayBuffer()));
+    }
     const folder = safeName(title || main);
     const build = plan(files, main, folder, windows);
     // La carpeta «muestras/» del tablero (los archivos que abre el Visor), solo si el programa la usa.
     const samples = Object.values(files).some((source) => /muestras[/\\]/.test(source)) ? Object.entries(sampleFiles()) : [];
-    const leeme = buildLeeme({ files, main, folder, windows, build, samples: samples.length > 0 });
+    const leeme = buildLeeme({ files, main, folder, windows, build, samples: samples.length > 0, sdl2 });
     const text = (value) => (windows ? crlf(value) : value);
 
     const added = await Promise.all([
@@ -171,7 +188,7 @@ export async function buildX86Zip({ files, main = 'main.asm', title, os, kitUrl 
     return { blob: writeZip([...added, ...kitEntries]), fileName: `${folder}-${os}.zip` };
 }
 
-function buildLeeme({ files, main, folder, windows, build, samples }) {
+function buildLeeme({ files, main, folder, windows, build, samples, sdl2 }) {
     const others = Object.keys(files).filter((n) => n !== main);
     const needsGcc = build.steps.some((s) => s.link);
     return [
@@ -187,6 +204,7 @@ function buildLeeme({ files, main, folder, windows, build, samples }) {
         '- fasm2/: fasmg y el paquete de macros fasm2.inc, así no tenés que bajar nada (licencia en fasm2/license.txt).',
         '- grimorio/ y plataforma/: las rutinas y la capa del curso (lo que incluís con include \'grimorio/…\').',
         ...(samples ? ['- muestras/: los archivos que tu programa abre para leerlos (los mismos del tablero).'] : []),
+        ...(sdl2 && windows ? ['- SDL2.dll: la biblioteca de los juegos (libsdl.org). Tiene que quedar siempre al lado del .exe; si le pasás el juego a alguien, van los dos juntos.'] : []),
         `- ${windows ? 'Armar.bat' : 'armar.sh'}: arma el programa y lo ejecuta.`,
         '',
         'Cómo se arma',
@@ -212,6 +230,9 @@ function buildLeeme({ files, main, folder, windows, build, samples }) {
                       : '- Linux: sudo apt install gcc',
                   '',
               ]
+            : []),
+        ...(sdl2 && !windows
+            ? ['Hace falta SDL2 (la biblioteca de los juegos)', '- Ubuntu, Debian y Mint: sudo apt install libsdl2-dev', '- Fedora: sudo dnf install SDL2-devel', '- Para comprobar: sdl2-config --version', '']
             : []),
         'Importante: un programa «format ELF…» es de Linux y uno «format PE…» es de Windows.',
         'Si bajaste el de la computadora equivocada, el programa se arma pero no abre: bajá el del otro sistema.',

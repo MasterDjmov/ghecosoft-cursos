@@ -135,7 +135,7 @@ const execSlide = (pid) => 0x40000 * (((pid - 1234) % 6) + 1);
 export function exec(proc, image, argv) {
     const keep = { fds: proc.fds, pid: proc.pid, ppid: proc.ppid, kids: proc.kids, family: proc.family, log: proc.log };
     const next = new proc.constructor(image, { name: argv[0] ?? '', args: argv.slice(1), folder: proc.folder, env: proc.env, lines: proc.lines, terminal: proc.terminal, keyboard: proc.keyboard, now: proc.now, fds: proc.fds, aslr: execSlide(proc.pid) });
-    for (const k of ['mem', 'cpu', 'c', 'loader', 'elf', 'base', 'brk', 'brkStart', 'heap', 'stackLow', 'thunks', 'callbacks', 'callbackReturn', 'name', 'bits', 'x11']) proc[k] = next[k];
+    for (const k of ['mem', 'cpu', 'c', 'loader', 'elf', 'base', 'brk', 'brkStart', 'heap', 'stackLow', 'thunks', 'callbacks', 'callbackReturn', 'name', 'bits', 'x11', 'sdl']) proc[k] = next[k];
     proc.cpu.system = proc;
     if (proc.loader) proc.loader.proc = proc;
     if (proc.c) proc.c.proc = proc;

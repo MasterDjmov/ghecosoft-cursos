@@ -432,6 +432,10 @@ export const C = {
         let k = 2;
         return this.note('sscanf', [str(this, text), str(this, fmt), '…'], scan(this, fmt, textSource(raw(this, text)), (kind) => arg(k++, kind)));
     } },
+    fscanf: { s: 'pp', r: 'i', f([f, fmt], arg) {
+        let k = 2;
+        return this.note('fscanf', [hex(f), str(this, fmt), '…'], scan(this, fmt, fileSource(this.c, this.c.file(f)), (kind) => arg(k++, kind)));
+    } },
     getchar: { s: '', r: 'i', f() { return this.note('getchar', [], this.c.next(this.c.file(this.c.stdin))); } },
     fgetc: { s: 'p', r: 'i', f([f]) { return this.c.next(this.c.file(f)); } },
     fgets: { s: 'pip', r: 'p', f([dst, size, ptr]) {

@@ -531,6 +531,243 @@ class X86Tool extends Component
 
                 section '.note.GNU-stack'
                 ASM,
+        ],        'juego' => [
+            'title' => 'Un juego con SDL2',
+            'about' => 'Junta las gemas: movete con las flechas del teclado (en el celular, con las de abajo de la ventana). SDL2 es la biblioteca de los juegos; el mismo código anda en la compu.',
+            'code' => <<<'ASM'
+                ; enlazar: gcc -no-pie %o -lSDL2 -o %e
+                format ELF64
+
+                public main
+                extrn printf
+                extrn sprintf
+                extrn SDL_Init
+                extrn SDL_CreateWindow
+                extrn SDL_CreateRenderer
+                extrn SDL_SetRenderDrawColor
+                extrn SDL_RenderClear
+                extrn SDL_RenderFillRect
+                extrn SDL_RenderPresent
+                extrn SDL_PollEvent
+                extrn SDL_Delay
+                extrn SDL_Quit
+                extrn SDL_GetKeyboardState
+                extrn SDL_SetWindowTitle
+
+                SDL_INIT_VIDEO = 20h
+                CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+                SDL_QUIT       = 100h                   ; el evento de la X
+                ANCHO = 320
+                ALTO  = 240
+                JUG   = 16                              ; el lado de Nova
+                GEMA  = 12                              ; el lado de una gema
+                PASO  = 4
+                GEMAS = 3
+
+                section '.text' executable
+                main:
+                        push    rbx                     ; RBX = la ventana
+                        push    r12                     ; R12 = el renderer
+                        push    r13                     ; R13, R14 y R15: libres para vos
+                        push    r14
+                        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+                        mov     edi, SDL_INIT_VIDEO
+                        call    SDL_Init
+                        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+                        mov     esi, CENTRADA
+                        mov     edx, CENTRADA
+                        mov     ecx, ANCHO
+                        mov     r8d, ALTO
+                        xor     r9d, r9d
+                        call    SDL_CreateWindow
+                        mov     rbx, rax
+                        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+                        mov     esi, -1
+                        xor     edx, edx
+                        call    SDL_CreateRenderer
+                        mov     r12, rax
+
+                .bucle:
+                .eventos:                               ; -- vaciar la cola de eventos --
+                        lea     rdi, [evento]
+                        call    SDL_PollEvent
+                        test    eax, eax
+                        jz      .sin_eventos            ; 0 = no queda ninguno
+                        cmp     dword [evento], SDL_QUIT
+                        je      .terminar               ; tocaron la X
+                        jmp     .eventos
+                .sin_eventos:
+                        call    mover
+                        call    chocar
+                        call    dibujar
+                        mov     edi, 16
+                        call    SDL_Delay
+                        cmp     dword [juntadas], GEMAS
+                        jb      .bucle
+                        lea     rdi, [t_ganaste]
+                        xor     eax, eax
+                        call    printf
+                .terminar:
+                        lea     rdi, [f_final]
+                        mov     esi, [juntadas]
+                        xor     eax, eax
+                        call    printf
+                        call    SDL_Quit                ; cierra la ventana y devuelve todo
+                        xor     eax, eax                ; return 0
+                        pop     r15
+                        pop     r14
+                        pop     r13
+                        pop     r12
+                        pop     rbx
+                        ret
+
+                ; mover: las cuatro flechas y los bordes
+                mover:
+                        sub     rsp, 8
+                        xor     edi, edi
+                        call    SDL_GetKeyboardState
+                        cmp     byte [rax + 79], 0      ; derecha
+                        je      .no_der
+                        add     dword [nova], PASO
+                .no_der:
+                        cmp     byte [rax + 80], 0      ; izquierda
+                        je      .no_izq
+                        sub     dword [nova], PASO
+                .no_izq:
+                        cmp     byte [rax + 81], 0      ; abajo
+                        je      .no_aba
+                        add     dword [nova + 4], PASO
+                .no_aba:
+                        cmp     byte [rax + 82], 0      ; arriba
+                        je      .no_arr
+                        sub     dword [nova + 4], PASO
+                .no_arr:
+                        lea     rdi, [nova]
+                        mov     esi, ANCHO - JUG
+                        call    limitar
+                        lea     rdi, [nova + 4]
+                        mov     esi, ALTO - JUG
+                        call    limitar
+                        add     rsp, 8
+                        ret
+
+                limitar:                                ; deja [RDI] entre 0 y ESI
+                        mov     eax, [rdi]
+                        xor     ecx, ecx
+                        test    eax, eax
+                        cmovs   eax, ecx                ; menos de 0: queda en 0
+                        cmp     eax, esi
+                        cmovg   eax, esi                ; se paso: queda en el tope
+                        mov     [rdi], eax
+                        ret
+
+                ; chocar: junta cada gema viva que Nova este tocando
+                chocar:
+                        push    r13                     ; un push: alineada
+                        lea     r13, [gemas]            ; R13 = la gema que toca
+                .gema:
+                        cmp     dword [r13 + 8], 0      ; ¿esta viva?
+                        je      .otra
+                        mov     eax, [nova]             ; dx = centro de Nova - centro de la gema
+                        sub     eax, [r13]
+                        add     eax, (JUG - GEMA) / 2
+                        cvtsi2ss xmm0, eax
+                        mulss   xmm0, xmm0
+                        mov     eax, [nova + 4]         ; dy, igual
+                        sub     eax, [r13 + 4]
+                        add     eax, (JUG - GEMA) / 2
+                        cvtsi2ss xmm1, eax
+                        mulss   xmm1, xmm1
+                        addss   xmm0, xmm1              ; la distancia al cuadrado
+                        comiss  xmm0, [radio2]
+                        jae     .otra                   ; lejos
+                        mov     dword [r13 + 8], 0      ; juntada
+                        inc     dword [juntadas]
+                        lea     rdi, [f_junte]
+                        mov     esi, [juntadas]
+                        xor     eax, eax
+                        call    printf
+                        lea     rdi, [texto]            ; el puntaje, al titulo
+                        lea     rsi, [f_titulo]
+                        mov     edx, [juntadas]
+                        xor     eax, eax
+                        call    sprintf
+                        mov     rdi, rbx
+                        lea     rsi, [texto]
+                        call    SDL_SetWindowTitle
+                .otra:
+                        add     r13, 12
+                        lea     rax, [gemas + 12 * GEMAS]
+                        cmp     r13, rax                ; ¿era la ultima?
+                        jb      .gema
+                        pop     r13
+                        ret
+
+                ; dibujar: el fondo, las gemas vivas y Nova, en ese orden
+                dibujar:
+                        push    r13
+                        mov     rdi, r12                ; el fondo
+                        mov     esi, 18
+                        mov     edx, 18
+                        mov     ecx, 30
+                        mov     r8d, 255
+                        call    SDL_SetRenderDrawColor
+                        mov     rdi, r12
+                        call    SDL_RenderClear
+                        mov     rdi, r12                ; las gemas
+                        mov     esi, 60
+                        mov     edx, 220
+                        mov     ecx, 120
+                        mov     r8d, 255
+                        call    SDL_SetRenderDrawColor
+                        lea     r13, [gemas]
+                .gema:
+                        cmp     dword [r13 + 8], 0
+                        je      .otra
+                        mov     rax, [r13]              ; x e y, los 8 bytes juntos
+                        mov     [rect], rax
+                        mov     rdi, r12
+                        lea     rsi, [rect]
+                        call    SDL_RenderFillRect
+                .otra:
+                        add     r13, 12
+                        lea     rax, [gemas + 12 * GEMAS]
+                        cmp     r13, rax
+                        jb      .gema
+                        mov     rdi, r12                ; Nova
+                        mov     esi, 240
+                        mov     edx, 220
+                        mov     ecx, 40
+                        mov     r8d, 255
+                        call    SDL_SetRenderDrawColor
+                        mov     rdi, r12
+                        lea     rsi, [nova]
+                        call    SDL_RenderFillRect
+                        mov     rdi, r12
+                        call    SDL_RenderPresent
+                        pop     r13
+                        ret
+
+                section '.data' writeable
+                nova        dd 20, 30, JUG, JUG
+                ;                x,   y, viva
+                gemas       dd 260,  40, 1
+                            dd 296, 200, 1
+                            dd  40, 214, 1
+                rect        dq 0                        ; x e y: se copian de la gema
+                            dd GEMA, GEMA               ; ancho y alto: siempre los mismos
+                juntadas    dd 0
+                radio2      dd 196.0                    ; 14 x 14
+                evento      rb 64
+                texto       rb 64
+                t_ventana   db 'Junta las gemas - 0', 0
+                f_titulo    db 'Junta las gemas - %d', 0
+                f_junte     db 'Una gema! Van %d', 10, 0
+                t_ganaste   db 'Las juntaste todas!', 10, 0
+                f_final     db 'Fin del juego: %d gemas', 10, 0
+
+                section '.note.GNU-stack'
+                ASM,
         ],
     ];
 

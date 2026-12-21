@@ -931,7 +931,10 @@ document.addEventListener('alpine:init', () => {
             const open = session.openWindows();
             const key = (list) => list.map((w) => [w.id, w.title, w.width, w.height].join()).join('|');
             const changed = key(open) !== key(this.asmWindows);
-            if (changed) this.asmWindows = open.map(({ id, title, width, height }) => ({ id, title, width, height }));
+            const fresh = open.find((w) => w.game && ! this.asmWindows.some((o) => o.id === w.id));
+            if (changed) this.asmWindows = open.map(({ id, title, width, height, game }) => ({ id, title, width, height, game }));
+            // Un juego arranca con el teclado listo: sin esto, las flechas moverían la página.
+            if (fresh) this.$nextTick(() => this.$root.querySelector(`canvas[data-window="${fresh.id}"]`)?.focus());
             const paint = () => open.forEach(({ id, surface }) => {
                 const canvas = this.$root.querySelector(`canvas[data-window="${id}"]`);
                 if (!canvas || canvas.surface === surface && canvas.version === surface.version && !changed) return;
@@ -956,12 +959,18 @@ document.addEventListener('alpine:init', () => {
         },
 
         asmType(event, id) {
-            if (event.ctrlKey || event.altKey || event.metaKey) return;
+            const up = event.type === 'keyup'; // un juego de SDL2 necesita saber cuándo se suelta
+            if (! up && (event.ctrlKey || event.altKey || event.metaKey)) return;
             const vk = { Enter: 13, Escape: 27, Backspace: 8, Tab: 9, Delete: 46, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35 }[event.key];
             if (!vk && event.key.length !== 1) return;
             if (vk === 9 && event.shiftKey) return; // Mayús + Tab sale de la ventana, para quien no usa el mouse
             event.preventDefault();
-            asmSessions.get(this.asmId)?.act({ ...(vk ? { type: 'key', vk } : { type: 'char', ch: event.key }), window: id });
+            asmSessions.get(this.asmId)?.act({ ...(up ? { type: 'up' } : { type: vk ? 'key' : 'char', hold: true }), ...(vk ? { vk } : { ch: event.key }), window: id });
+        },
+
+        /** Las flechas de la pantalla, para jugar en el celular; sin tecla, se sueltan todas (la ventana perdió el foco). */
+        asmHold(id, vk = null, down = false) {
+            asmSessions.get(this.asmId)?.act({ type: down ? 'key' : 'up', ...(vk ? { vk } : {}), ...(down ? { hold: true } : {}), window: id });
         },
 
         asmCloseWindow(id) {
@@ -979,10 +988,20 @@ document.addEventListener('alpine:init', () => {
             this.editor?.markLine(null);
             let seen = 0;
             let later = null;
+            let written = null;
             const result = await session.runToEnd((sleeping) => {
                 if (sleeping && this.asmWindows.length) this.status = 'La ventana está abierta: usala acá abajo y cerrala con la ✕';
                 // Con una ventana que se mueve, lo demás del tablero se actualiza unas pocas veces por segundo.
                 clearTimeout(later);
+                // Un juego muestra 60 cuadros por segundo: redibujar los registros y la memoria lo frenaba a 20. Mientras
+                // corre se actualiza solo la consola; el resto, al parar o al terminar.
+                if (session.gaming && this.asmWindows.length && this.asm) {
+                    if (session.proc.output.length !== written) {
+                        written = session.proc.output.length;
+                        this.asm.consoleHtml = session.consoleHtml();
+                    }
+                    return this.asmPaint(session);
+                }
                 if (sleeping && performance.now() - seen < 250) {
                     later = setTimeout(() => this.running && this.asmRefresh(), 250);
                     return this.asmPaint(session);

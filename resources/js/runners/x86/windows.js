@@ -16,16 +16,18 @@ import { Folder } from './linux.js';
 import { API } from './windows-api.js';
 import { Block, Exit, Native } from './calls.js';
 import { C, CRuntime, format } from './libc.js';
-import { GDI32, MSVCRT } from './libs.js';
+import { GDI32, MSVCRT, SDL2_NAMES } from './libs.js';
 import { finishProcess, newPipe, readPipe, spawn, splitCommand, wait, writePipe } from './processes.js';
 import { GDI32 as UI_GDI32, USER32 } from './user32.js';
+import { SDL2 } from './sdl2.js';
+import { desktopOf } from './desktop.js';
 
 const STACK_TOP = { 32: 0x001a0000, 64: 0x00150000 }; // como en Windows: la pila del hilo principal, abajo de todo
 const STACK_PAGES = 256;
 const HEAP_BASE = 0x10000000;
 const DLLS = {
-    32: { 'kernel32.dll': 0x76000000, 'user32.dll': 0x77000000, 'msvcrt.dll': 0x75000000, 'gdi32.dll': 0x75800000 },
-    64: { 'kernel32.dll': 0x7ffd58a00000, 'user32.dll': 0x7ffd59c00000, 'msvcrt.dll': 0x7ffd59700000, 'gdi32.dll': 0x7ffd58e00000 }, // en 64 bits, las DLL viven lejísimos
+    32: { 'kernel32.dll': 0x76000000, 'user32.dll': 0x77000000, 'msvcrt.dll': 0x75000000, 'gdi32.dll': 0x75800000, 'sdl2.dll': 0x6c740000 },
+    64: { 'kernel32.dll': 0x7ffd58a00000, 'user32.dll': 0x7ffd59c00000, 'msvcrt.dll': 0x7ffd59700000, 'gdi32.dll': 0x7ffd58e00000, 'sdl2.dll': 0x7ffd3c000000 }, // en 64 bits, las DLL viven lejísimos
 };
 const RETURN_OFFSET = 0xff0; // a dónde vuelve «ret» desde la entrada: termina el proceso con EAX
 const CALLBACK_OFFSET = 0xfe0; // y a dónde vuelve una función del programa que llamó Windows (un WndProc, un DllMain)
@@ -35,7 +37,7 @@ const EXTRA = {
     'kernel32.dll': ['GetTickCount64', 'VirtualAllocEx', 'VirtualFreeEx', 'VirtualProtectEx', 'VirtualQueryEx', 'CreateRemoteThread', 'CreateToolhelp32Snapshot', 'Module32First', 'Module32Next', 'Process32First', 'Process32Next', 'GetModuleHandleExA', 'GetCurrentProcessId', 'GetCurrentThreadId', 'IsWow64Process', 'SetDllDirectoryA', 'GetConsoleWindow', 'lstrcmpiA', 'lstrcpynA'],
     'user32.dll': [],
 };
-const DLL_NAMES = { 'msvcrt.dll': MSVCRT, 'gdi32.dll': GDI32 };
+const DLL_NAMES = { 'msvcrt.dll': MSVCRT, 'gdi32.dll': GDI32, 'sdl2.dll': SDL2_NAMES };
 for (const dll of ['kernel32', 'user32']) DLL_NAMES[`${dll}.dll`] = new Set([...API[dll].imports.map((p) => (Array.isArray(p) ? p[1] : p)), ...EXTRA[`${dll}.dll`]]);
 // En el orden de la tabla de exportaciones (alfabético): el lugar de cada función.
 const DLL_ORDER = Object.fromEntries(Object.entries(DLL_NAMES).map(([dll, set]) => [dll, new Map([...set].sort().map((n, k) => [n, k]))]));
@@ -838,11 +840,11 @@ const FUNCTIONS = {
         return 0;
     } },
     GetTickCount: { n: 0, leaf: true, f() {
-        const t = Math.floor((this.now ?? Date.now()) - this.boot + this.cpu.ticks / 100_000 + (this.ui && !this.paced ? this.ui.desktop.clock : 0)) >>> 0;
+        const t = Math.floor((this.now ?? Date.now()) - this.boot + this.cpu.ticks / 100_000 + (!this.paced ? desktopOf(this)?.clock ?? 0 : 0)) >>> 0;
         return this.note('GetTickCount', [], t) && t;
     } },
     Sleep: { n: 1, s: 'd', f([ms]) {
-        this.ui?.desktop.pause(ms);
+        desktopOf(this)?.pause(ms);
         this.note('Sleep', [ms], '');
         return 0;
     } },
@@ -1121,6 +1123,8 @@ const FUNCTIONS = {
     // ── USER32 (las ventanas, en user32.js) ──
     ...USER32,
     ...UI_GDI32,
+    // ── SDL2 (sdl2.js) ──
+    ...SDL2,
     MessageBoxA: { n: 4, s: 'pppd', f([hwnd, pText, pTitle, type]) {
         const text = pText ? this.mem.cstring(pText, 4096) : '';
         const title = pTitle ? this.mem.cstring(pTitle, 256) : 'Error';

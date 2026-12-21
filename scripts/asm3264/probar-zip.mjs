@@ -32,6 +32,8 @@ const MISSIONS = [
     { id: 'R02-N02-P1', os: 'windows' }, // PE64 consola (wine)
     { id: 'R03-N05-P6', os: 'windows' }, // una DLL propia y su programa
     { id: 'R03-N11-P5', os: 'windows' }, // un programa auxiliar
+    { id: 'R04-N07-P3', os: 'linux' }, // con SDL2 (-lSDL2)
+    { id: 'R04-N07-P8', os: 'windows' }, // con SDL2.dll, que viene en el .zip
 ];
 
 // --- Sacar de los .md la Solución, los archivos, el principal y la salida esperada de cada micro-misión. ---
@@ -164,9 +166,9 @@ async function build(b) {
         const bat = fs.readFileSync(path.join(root, 'Armar.bat'), 'utf8');
         check(`${b.name}: Armar.bat tiene fin de línea de Windows`, bat.includes('\r\n') && !/[^\r]\n/.test(bat));
         if (!wine) return console.log('  (sin wine: no se arma ni corre para Windows)');
-        result = await run('timeout', ['40', 'wine', 'cmd', '/c', 'Armar.bat'], { cwd: root, env: { ...process.env, WINEDEBUG: '-all' } });
+        result = await run('timeout', ['40', 'wine', 'cmd', '/c', 'Armar.bat'], { cwd: root, env: { ...process.env, WINEDEBUG: '-all', SDL_VIDEODRIVER: 'dummy' } });
     } else {
-        result = await run('timeout', ['30', './armar.sh'], { cwd: root, env: { ...process.env, NOVA_EN_TERMINAL: '1' } });
+        result = await run('timeout', ['30', './armar.sh'], { cwd: root, env: { ...process.env, NOVA_EN_TERMINAL: '1', SDL_VIDEODRIVER: 'dummy' } });
     }
     const out = clean(result.stdout.replace(/\r/g, '').replace(/^[\s\S]*?Ejecutando [^\n]*\n/, '')
         .replace(/\n*(El programa terminó con|Apretá Enter para|Press any key|Presione una tecla|Pulse cualquier tecla|Press Enter)[\s\S]*$/, ''));

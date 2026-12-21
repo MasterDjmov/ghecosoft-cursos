@@ -103,6 +103,7 @@ export class WinUi {
     }
 
     act(e) {
+        if (e.type === 'up') return; // la tecla ya se soltó: acá apretar y soltar van juntos
         let root = e.window ? this.win(e.window) : this.active();
         if (!root) return;
         if (e.type === 'close') return void this.post(root, WM.SYSCOMMAND, 0xf060n);

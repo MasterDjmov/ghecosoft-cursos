@@ -159,9 +159,14 @@ export class X86Session {
         this.wake?.();
     }
 
+    /** Si el programa es un juego de SDL2. */
+    get gaming() {
+        return !!this.proc?.sdl;
+    }
+
     /** Las ventanas que se ven, con su hoja. */
     openWindows() {
-        return (this.desktop?.visible() ?? []).map((w) => ({ id: w.id, title: w.text ?? w.title ?? '', width: w.surface.width, height: w.surface.height, surface: w.surface }));
+        return (this.desktop?.visible() ?? []).map((w) => ({ id: w.id, title: w.text ?? w.title ?? '', width: w.surface.width, height: w.surface.height, surface: w.surface, game: this.gaming }));
     }
 
     /** Se quedó esperando un mensaje que no puede llegar: no hay ninguna ventana a la vista ni nada pendiente. */
@@ -484,6 +489,7 @@ export class X86Session {
     async runToEnd(onTick = () => {}) {
         if (this.over) return 'halt';
         let from = this.proc.cpu.ticks; // desde la última vez que se durmió: un juego puede correr horas
+        let frames = 0; // y uno sin SDL_Delay no se duerme nunca, pero muestra cuadros
         while (!this.stopped) {
             const start = this.proc.cpu.ticks;
             this.sync();
@@ -495,6 +501,10 @@ export class X86Session {
                 continue;
             }
             if (this.status !== 'running') break;
+            if ((this.proc.sdl?.frames ?? 0) !== frames) {
+                frames = this.proc.sdl.frames;
+                from = this.proc.cpu.ticks;
+            }
             if (this.proc.cpu.ticks - from > LIMIT || this.proc.output.length > MAX_OUTPUT) return 'loop';
             onTick();
             await new Promise((r) => setTimeout(r, 0));

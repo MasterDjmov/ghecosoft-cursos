@@ -1,5 +1,5 @@
 // El escritorio de mentira (D139, fase 6): las ventanas, el reloj y lo que hace la persona (clics, teclas, cerrar). Lo
-// comparten el Windows (user32.js) y el servidor X del Linux (xlib.js).
+// comparten el Windows (user32.js), el servidor X del Linux (xlib.js) y SDL2 (sdl2.js).
 //
 // El reloj es propio: en una comprobación, cuando el programa se queda esperando, se adelanta hasta lo próximo que tiene
 // que pasar (un temporizador, el clic que sigue) sin esperar de verdad. En el tablero (`paced`) va con el reloj de la PC:
@@ -7,7 +7,7 @@
 //
 // Lo que hace la persona puede venir escrito en la Entrada, un renglón por cosa:
 //   clic 120 64 · clic Saludar (el control o la ventana con ese texto) · clic derecho 120 64 · escribir Nova · tecla Enter
-//   esperar 500 · tamaño 640 300 · cerrar
+//   mantener derecha 500 (apretada 500 ms; dos a la vez: «mantener derecha+abajo 500») · esperar 500 · tamaño 640 300 · cerrar
 
 import { Block } from './calls.js';
 
@@ -18,6 +18,16 @@ export const KEYS = {
     inicio: 36, fin: 35, f1: 112, f2: 113, f3: 114, f4: 115, f5: 116,
 };
 
+const vkOf = (name) => { const k = name.toLowerCase(); return KEYS[k] ?? (/^[a-z0-9]$/.test(k) ? k.toUpperCase().charCodeAt(0) : null); };
+
+/** Una tecla mantenida: se aprieta, a los 500 ms empieza a repetirse sola (como en la compu, cada 33) y al final se suelta. */
+function holding({ vks, ms }) {
+    const out = vks.map((vk, k) => ({ type: 'key', vk, hold: true, after: k ? 0 : GAP }));
+    let t = 0;
+    for (let at = 500; at < ms; at += 33) { out.push({ type: 'key', vk: vks.at(-1), hold: true, after: at - t }); t = at; }
+    return [...out, ...vks.map((vk, k) => ({ type: 'up', vk, after: k ? 0 : ms - t }))];
+}
+
 /** «clic 120 64» → { type: 'click', x, y }. null si no se entiende. */
 export function parseEvent(line) {
     const t = line.trim();
@@ -26,9 +36,12 @@ export function parseEvent(line) {
     if ((m = /^(?:clic|click)(?:\s+en)?\s+(.+)$/i.exec(t))) return { type: 'click', text: m[1] };
     if ((m = /^escribir\s(.+)$/i.exec(t))) return { type: 'type', text: m[1] };
     if ((m = /^tecla\s+(.+)$/i.exec(t))) {
-        const k = m[1].toLowerCase();
-        const vk = KEYS[k] ?? (/^[a-z0-9]$/i.test(k) ? k.toUpperCase().charCodeAt(0) : null);
+        const vk = vkOf(m[1]);
         return vk === null ? null : { type: 'key', vk };
+    }
+    if ((m = /^mantener\s+(\S+)\s+(\d+)$/i.exec(t))) {
+        const vks = m[1].split('+').map(vkOf);
+        return vks.includes(null) ? null : { type: 'hold', vks, ms: Number(m[2]) };
     }
     if ((m = /^esperar\s+(\d+)$/i.exec(t))) return { type: 'wait', ms: Number(m[1]) };
     if ((m = /^tama[ñn]o\s+(\d+)[\s,x]+(\d+)$/i.exec(t))) return { type: 'size', width: Number(m[1]), height: Number(m[2]) };
@@ -36,8 +49,8 @@ export function parseEvent(line) {
     return null;
 }
 
-/** El escritorio de un programa con ventanas (o null): el de Windows o el del servidor X. */
-export const desktopOf = (proc) => proc.ui?.desktop ?? proc.x11?.desktop ?? null;
+/** El escritorio de un programa con ventanas (o null): el de SDL2, el de Windows o el del servidor X. */
+export const desktopOf = (proc) => proc.sdl?.desktop ?? proc.ui?.desktop ?? proc.x11?.desktop ?? null;
 
 export class Desktop {
     /** @param proc  el proceso; @param handler  quien convierte lo que hace la persona en mensajes o eventos: act(event) */
@@ -61,12 +74,13 @@ export class Desktop {
         const text = new TextDecoder().decode(this.proc.stdin.subarray(this.proc.inPos));
         this.script = text.split(/\r?\n/).filter((l) => l.trim()).map(parseEvent).filter(Boolean);
         // «escribir Nova» son varias teclas.
-        this.script = this.script.flatMap((e) => (e.type === 'type' ? [...e.text].map((ch) => ({ type: 'char', ch })) : [e]));
+        this.script = this.script.flatMap((e) => (e.type === 'type' ? [...e.text].map((ch) => ({ type: 'char', ch })) : e.type === 'hold' ? holding(e) : [e]));
         if (this.script.length) this.proc.inPos = this.proc.stdin.length;
         this.next = this.script.length ? this.clock + this.delay(this.script[0]) : null;
     }
 
     delay(e) {
+        if (e.after !== undefined) return e.after;
         return e.type === 'wait' ? e.ms : e.type === 'char' ? 30 : GAP;
     }
 
@@ -107,6 +121,14 @@ export class Desktop {
         }
         this.clock = until;
         return due !== null && due <= this.clock;
+    }
+
+    /** Un juego no se duerme esperando un mensaje: si la persona ya no hace nada, a los seis segundos cierra la ventana. */
+    tire() {
+        if (this.paced || this.due() !== null || !this.visible().length || this.clock - this.quiet <= 6_000) return;
+        this.quiet = this.clock;
+        if (++this.closings > 3) throw new Block('window');
+        this.handler.act({ type: 'close' });
     }
 
     /** Dormir un rato fijo (Sleep): en una comprobación, el reloj salta; en el tablero, pasa de verdad. */

@@ -2,6 +2,8 @@
 # Arma el kit de fasm2 que va adentro del .zip «Para la compu» del curso de Ensamblador 32/64 (D139, fase 9):
 #   public/toolchains/x86-kit/linux.zip    → fasm2/fasmg (el ELF x64), fasm2/include, fasm2/license.txt, grimorio/, plataforma/
 #   public/toolchains/x86-kit/windows.zip  → fasm2/fasmg.exe (la consola), fasm2/include, fasm2/license.txt, grimorio/, plataforma/
+#   public/toolchains/x86-kit/sdl2-windows.zip → SDL2.dll de 64 bits y su README, de la página oficial (licencia zlib): solo se
+#                                              suma si el programa usa SDL2 (R04, «Junta las gemas»)
 # El navegador baja uno de los dos y le suma el .asm del alumno (y sus archivos), los lanzadores y el LEEME
 # (resources/js/runners/x86-zip.js). fasm2 = fasmg + el paquete de includes fasm2.inc, de Tomasz Grysztar (licencia BSD,
 # license.txt se incluye). El grimorio y la capa de plataforma son los mismos que arma el emulador (armar-includes.mjs),
@@ -44,8 +46,18 @@ build_os() { # $1 = linux|windows, $2 = binario (fasmg.x64|fasmg.exe), $3 = nomb
 build_os linux  fasmg.x64 fasmg
 build_os windows fasmg.exe fasmg.exe
 
+# SDL2 para Windows: el .zip oficial, comprobado con su sha256.
+SDL2=2.32.10
+SDL2_SHA=6cf9706eefd0a4a06dc764007934d428afaf029fabdd408a9e646048c91e18fb
+curl -fsSL -o "$WORK/sdl2.zip" "https://github.com/libsdl-org/SDL/releases/download/release-$SDL2/SDL2-$SDL2-win32-x64.zip"
+echo "$SDL2_SHA  $WORK/sdl2.zip" | sha256sum -c --quiet || { echo "El .zip de SDL2 no es el esperado." >&2; exit 1; }
+mkdir -p "$WORK/sdl2"
+unzip -q "$WORK/sdl2.zip" SDL2.dll README-SDL.txt -d "$WORK/sdl2"
+stamp "$WORK/sdl2"
+pack "$WORK/sdl2" "$OUT/sdl2-windows.zip"
+
 RAW="$("$FASM2/fasmg.x64" 2>&1 || true)"
 VER="$(printf '%s\n' "$RAW" | grep -oiE 'version [^[:space:]]+' | head -1 | awk '{print $2}')"
 [[ -n "$VER" ]] || VER='?'
-printf '{"fasmg":"%s","includes":"fasm2"}\n' "$VER" > "$OUT/versions.json"
+printf '{"fasmg":"%s","includes":"fasm2","sdl2":"%s"}\n' "$VER" "$SDL2" > "$OUT/versions.json"
 ls -la "$OUT"

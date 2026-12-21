@@ -251,6 +251,10 @@ export function frozenMessage(proc) {
     const windows = proc.os === 'windows';
     const loop = windows ? 'GetMessageA' : 'XNextEvent';
     const open = desktop?.order ?? [];
+    if (proc.sdl) {
+        if (proc.sdl.deaf) return 'El Gólem Congelado de las Ventanas: el juego dibuja y dibuja, pero nunca llama a SDL_PollEvent, así que no se entera de las teclas ni de la X. ¿Falta vaciar la cola de eventos al empezar cada cuadro?';
+        return 'El Gólem Congelado de las Ventanas: la persona tocó la X tres veces y el juego sigue. ¿El bucle compara el tipo del evento con SDL_QUIT (100h) y sale?';
+    }
     if (!open.length && proc.ui?.refused) return 'El Gólem Congelado de las Ventanas: la ventana ni siquiera nació. La WndProc contestó 0 a WM_NCCREATE, uno de los primeros mensajes, y eso es «no la crees». ¿Los mensajes que no atendés van a DefWindowProcA?';
     if (!open.length) return `El Gólem Congelado de las Ventanas: ya no queda ninguna ventana y ${loop} sigue esperando, así que el programa no termina nunca. ${windows ? '¿Falta PostQuitMessage cuando llega WM_DESTROY?' : '¿Falta salir del bucle cuando se destruye la ventana?'}`;
     if (!open.some((w) => w.visible)) return `El Gólem Congelado de las Ventanas: la ventana existe, pero nunca se mostró, y ${loop} espera mensajes que nadie puede mandar. ${windows ? '¿Falta WS_VISIBLE en el estilo, o ShowWindow?' : '¿Falta XMapWindow?'}`;
@@ -269,6 +273,7 @@ export function deadlockMessage(proc) {
 export function loopMessage(proc) {
     const open = desktopOf(proc)?.visible().length;
     if (proc.ui?.lost) return 'El Gólem Congelado de las Ventanas: la ventana ya no existe y GetMessageA contesta -1 (error) una y otra vez. El bucle solo reconoce el 0. Si el 2.º dato es esa ventana, poné 0: «los mensajes de todas».';
+    if (open && proc.sdl) return 'El Gólem Congelado de las Ventanas: el juego trabaja sin mostrar ni esperar nada, y la ventana «no responde». ¿Hay un bucle sin salida? ¿Falta SDL_Delay al final de cada cuadro?';
     if (open) return `El Gólem Congelado de las Ventanas: el programa trabaja sin volver al bucle de mensajes y la ventana «no responde». ¿Hay un bucle largo, o sin salida, adentro de ${proc.os === 'windows' ? 'la WndProc' : 'la respuesta a un evento'}?`;
     return 'Nova se quedó dando vueltas: el programa no terminó (¿un bucle sin salida?)';
 }

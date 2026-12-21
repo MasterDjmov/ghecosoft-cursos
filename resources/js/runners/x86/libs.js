@@ -5,7 +5,7 @@ const words = (t) => t.trim().split(/\s+/);
 
 // La biblioteca de C, igual en los dos sistemas.
 const C_COMMON = words(`
-    printf sprintf scanf sscanf puts putchar getchar fopen fclose fgets fputs fputc fgetc fprintf fflush fread fwrite
+    printf sprintf scanf sscanf puts putchar getchar fopen fclose fgets fputs fputc fgetc fprintf fscanf fflush fread fwrite
     remove rename feof perror exit abort malloc calloc realloc free strlen strcpy strncpy strcat strncat strcmp strncmp strchr strrchr
     strstr strcspn strspn strtok memcpy memmove memset memcmp atoi atol strtol strtoul toupper tolower isdigit isalpha
     isspace isupper islower isalnum abs labs qsort bsearch rand srand time clock getenv system`);
@@ -27,10 +27,19 @@ export const GDI32 = new Set(words(`
     GetStockObject CreateSolidBrush CreatePen SelectObject DeleteObject SetBkMode SetBkColor SetTextColor TextOutA
     MoveToEx LineTo Rectangle Ellipse SetPixel GetPixel Polygon`));
 
+// SDL2, igual en los dos sistemas (sdl2.js).
+export const SDL2_NAMES = new Set(words(`
+    SDL_SetMainReady SDL_Init SDL_Quit SDL_GetError SDL_ClearError SDL_CreateWindow SDL_DestroyWindow SDL_ShowWindow
+    SDL_HideWindow SDL_SetWindowTitle SDL_GetWindowTitle SDL_GetWindowSize SDL_CreateRenderer SDL_DestroyRenderer SDL_SetRenderDrawColor
+    SDL_RenderClear SDL_RenderFillRect SDL_RenderDrawRect SDL_RenderDrawLine SDL_RenderDrawPoint SDL_RenderPresent
+    SDL_PollEvent SDL_WaitEvent SDL_PumpEvents SDL_GetKeyboardState SDL_GetMouseState SDL_Delay SDL_GetTicks
+    SDL_GetTicks64 SDL_HasIntersection`));
+
 /** -lX11, -lm, -ldl…: las bibliotecas del sistema que conoce el enlazador. */
 export const SYSTEM_LIBS = {
     c: { name: 'c', soname: 'libc.so.6', has: (n) => LIBC.has(n) },
     X11: { name: 'X11', soname: 'libX11.so.6', has: (n) => X11.has(n) },
+    SDL2: { name: 'SDL2', soname: 'libSDL2-2.0.so.0', has: (n) => SDL2_NAMES.has(n) },
     dl: { name: 'dl', soname: 'libdl.so.2', has: () => false },
     m: { name: 'm', soname: 'libm.so.6', has: () => false },
 };

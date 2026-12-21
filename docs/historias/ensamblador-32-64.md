@@ -106,6 +106,18 @@ preparada es lo que hace C cada vez que llamás a una función».
 - El final de N05: una **gema** con un punto rosa neón trae la voz de **Kira**, que la invita a hacer un juego entero en **Ciudad Arcadia**.
   Detrás de la ciudad, algo enorme abre un ojo: es el **Dragón Supernova**, del bloque 2.
 
+**Lo que ya quedó contado en R04, bloque 2 (N06–N09):**
+
+- Kira y Nova **ya se conocían** del 8086: es un reencuentro («Creciste. Yo también»). Kira es la de Videojuegos, con el brazal-mando.
+- Lugares de Ciudad Arcadia: la plaza con la pantalla gigante, el galpón de las cintas (el bucle), la avenida de las máquinas, la terraza,
+  el techo de la montaña rusa y el salón de los récords. A **Arcadia** solo se la nombra.
+- **El Dragón Supernova** no pelea. Fue una estrella, explotó, y se junta de a pedacitos; le faltan tres, que son las gemas de la plaza. Es
+  de **nebulosa rosa y azul con brasas blancas**, sin líneas de constelación (ese es el de TypeScript). Es tan grande que no sabe por dónde
+  empezar: se empieza por un pedacito. Al final se enrosca alrededor de la ciudad como un gato.
+- La gema de Nova queda con dos puntos: uno rosa y uno blanco.
+- El final de N09: el guantelete apunta hacia abajo, a una escalera oscura. «Un lugar donde no hay nadie. Ni Linux, ni Windows»: es **R05 · El
+  Despertar** (el arranque).
+
 ## El bestiario (con los mensajes reales de fasm)
 
 | Criatura | En ensamblador de 32/64 |

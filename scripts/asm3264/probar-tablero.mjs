@@ -85,7 +85,7 @@ try {
 
     await go('/herramientas/la-forja');
     await until(`window.Alpine && ${BOARD}`);
-    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 11);
+    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 12);
 
     // 1. Hola: ejecutar de un tirón.
     await click('x86-run');
@@ -343,6 +343,7 @@ inicio:
     await sleep(300);
     check('la ventana tiene su título', await js(`(${BOARD}).querySelector('[data-test=x86-window]').textContent`), /Supernova/);
     check('el botón está dibujado', await js(`[...${WINDOW}.getContext('2d').getImageData(105, 66, 1, 1).data]`), [225, 225, 225, 255]);
+    await js('scrollTo(0, 0)'); // con la ventana fuera de la vista, tomar el foco no tiene que correr el clic
     await touch(150, 75);
     await consoleSays('Encendido: 1');
     await touch(20, 20);
@@ -377,6 +378,41 @@ inicio:
     await click('x86-window-close');
     await idle();
     check('Xlib: la ✕ avisa y el programa termina solo', await data('d.output'), 'Estrellas: 2\n');
+
+    // 14b. Un juego con SDL2 (fase 7): la ventana toma el teclado, la flecha se mantiene y se suelta, y la persona de la
+    // Entrada lo juega entero en tiempo de verdad.
+    await js('document.querySelector("[data-test=x86-example-juego]").click()');
+    await sleep(400);
+    await click('x86-run');
+    await until(`!!${WINDOW}`);
+    await sleep(300);
+    check('la ventana del juego toma el teclado', await js(`document.activeElement === ${WINDOW}`));
+    const pressed = (type, key) => js(`${WINDOW}.dispatchEvent(new KeyboardEvent('${type}', { key: '${key}', bubbles: true, cancelable: true }))`);
+    const novaX = () => js(`(() => { const c = ${WINDOW}; const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y += 8) { const k = 4 * (y * c.width + x); if (px[k] === 240 && px[k + 1] === 220 && px[k + 2] === 40) return x; } return -1; })()`);
+    let x0 = await novaX();
+    for (let i = 0; i < 30 && x0 < 0; i++, x0 = await novaX()) await sleep(100); // el primer cuadro
+    await pressed('keydown', 'ArrowRight');
+    await sleep(400);
+    await pressed('keyup', 'ArrowRight');
+    await sleep(200);
+    const x1 = await novaX();
+    await sleep(300);
+    check(`con la flecha apretada, Nova corre (de ${x0} a ${x1})`, x0 === 20 && x1 > x0 + 30);
+    check('y al soltarla, se queda quieta', await novaX(), x1);
+    await shot('14b-juego');
+    await click('x86-window-close');
+    await idle();
+    check('SDL2: la ✕ manda SDL_QUIT', await data('d.output'), 'Fin del juego: 0 gemas\n');
+    await js(`Alpine.$data(${BOARD}).stdin = 'mantener derecha 1700\nmantener abajo 1100\nmantener izquierda 1700'.replaceAll('\\n', String.fromCharCode(10))`.replace(/\n/g, '\\n'));
+    await click('x86-run');
+    await idle();
+    check('la persona de la Entrada gana el juego', await data('d.output'), /Van 3\nLas juntaste todas!\nFin del juego: 3 gemas/);
+    await js(`Alpine.$data(${BOARD}).stdin = ''`);
+    await click('x86-step');
+    await until(`Alpine.$data(${BOARD}).asmMode === "stepping"`);
+    for (let i = 0; i < 400 && !(await data('d.status')).includes('duerme'); i++) await click((await data('d.asm?.canStepOver')) ? 'x86-step-over' : 'x86-step').then(() => sleep(15));
+    check('paso a paso: llega a SDL_Delay', await data('d.status'), /duerme/);
+    await click('x86-stop');
 
     if (process.env.NODE_URL) { // el nodo R03-N05 (/cursos/ensamblador-32-64/nodos/N)
         await go(process.env.NODE_URL);

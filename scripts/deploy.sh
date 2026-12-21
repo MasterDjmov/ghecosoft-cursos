@@ -48,8 +48,8 @@ if [[ ! -f public/toolchains/sdl3-kit/windows.zip ]]; then
     echo "Falta public/toolchains/sdl3-kit (el SDL3 de «Para la compu» de los juegos). Corré scripts/build-sdl3-kit.sh antes de subir." >&2
     exit 1
 fi
-if [[ ! -f public/toolchains/x86-kit/windows.zip || ! -f public/toolchains/x86-kit/linux.zip ]]; then
-    echo "Falta public/toolchains/x86-kit (el fasm2 de «Para la compu» de Ensamblador 32/64). Corré scripts/build-x86-kit.sh antes de subir." >&2
+if [[ ! -f public/toolchains/x86-kit/windows.zip || ! -f public/toolchains/x86-kit/linux.zip || ! -f public/toolchains/x86-kit/sdl2-windows.zip ]]; then
+    echo "Falta public/toolchains/x86-kit (el fasm2 y el SDL2 de «Para la compu» de Ensamblador 32/64). Corré scripts/build-x86-kit.sh antes de subir." >&2
     exit 1
 fi
 if [[ ! -d public/toolchains/csharp ]]; then

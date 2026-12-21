@@ -7,7 +7,8 @@ import { parseElf, hexs } from './linux.js';
 import { C } from './libc.js';
 import { LINUX } from './linuxlib.js';
 import { XLIB } from './xlib.js';
-import { LIBC, X11 } from './libs.js';
+import { SDL2 } from './sdl2.js';
+import { LIBC, SDL2_NAMES, X11 } from './libs.js';
 import { LIBC_DATA } from './linker.js';
 
 const LD = 0x7ffff7fc3000; // ld-linux: acá están el «buscar» de la PLT y la vuelta de las funciones del programa
@@ -15,6 +16,7 @@ const MAPS = LD + 0x3a000; // sus datos: una ficha por biblioteca (lo que devuel
 const SYSTEM = {
     'libc.so.6': { base: 0x7ffff7c00000, names: [...LIBC].sort(), path: '/lib/x86_64-linux-gnu/libc.so.6' },
     'libX11.so.6': { base: 0x7ffff7a00000, names: [...X11].sort(), path: '/lib/x86_64-linux-gnu/libX11.so.6' },
+    'libSDL2-2.0.so.0': { base: 0x7ffff7400000, names: [...SDL2_NAMES].sort(), path: '/lib/x86_64-linux-gnu/libSDL2-2.0.so.0' },
     'libdl.so.2': { base: 0x7ffff79f0000, names: [], path: '/lib/x86_64-linux-gnu/libdl.so.2' },
     'libm.so.6': { base: 0x7ffff7800000, names: [], path: '/lib/x86_64-linux-gnu/libm.so.6' },
 };
@@ -97,7 +99,7 @@ export class Loader {
             if (n in LIBC_DATA) return;
             const at = base + CODE + 64 * k;
             m.exports.set(n, at);
-            proc.thunks.set(at, { dll: name, name: n, fn: name === 'libX11.so.6' ? XLIB[n] : (LINUX[n] ?? C[n]) });
+            proc.thunks.set(at, { dll: name, name: n, fn: name === 'libX11.so.6' ? XLIB[n] : name === 'libSDL2-2.0.so.0' ? SDL2[n] : (LINUX[n] ?? C[n]) });
         });
         m.find = (n) => m.exports.get(n) ?? 0;
         if (name === 'libc.so.6') {

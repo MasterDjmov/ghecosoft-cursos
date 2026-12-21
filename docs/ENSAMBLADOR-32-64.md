@@ -134,7 +134,27 @@ Controles: material 36 a 39, 14/14 byte a byte; 4000 órdenes contra el procesad
 bien y 0 mal. Las 41 soluciones y los 5 ejemplos se corrieron también en la PC (Linux y Wine): dan lo mismo, salvo los 7 que muestran el
 nombre de la CPU o el reloj. **El curso queda en 48 nodos y 362 micro-misiones.** Faltan las imágenes de R04.
 
-**Bloque 2 — SDL2 y «Junta las gemas» (material 40 y 41), con su OK.** Un SDL2 de mentira en el tablero, Kira y el Dragón Supernova.
+**Bloque 2 — SDL2 y «Junta las gemas» (2026-12-21), hecho y a probar.** Material 40 y 41. Cuatro nodos y 31 micro-misiones:
+
+| Nodo | Qué | Micro-misiones |
+|---|---|---|
+| N06 · Ciudad Arcadia | arrancar SDL2, la ventana, el *renderer*, la hoja escondida, `SDL_GetError`, la pila, Windows; el bloque de Requisitos | 7 |
+| N07 · El bucle de juego | la cola de eventos, limpiar, rebotar, una rutina para los dos ejes, varias fichas, cuadros por segundo | 8 |
+| N08 · El teclado | el evento y el estado, diagonal, límites, la repetición, el título como puntaje | 8 |
+| N09 · Jefe: el Dragón Supernova | la tabla de gemas, el choque, el orden del dibujo, ganar, la chispa, el récord y el juego entero | 8 |
+
+El motor: `runners/x86/sdl2.js`, uno solo para Linux (`-lSDL2`) y Windows (`SDL2.DLL`), sobre el escritorio que ya usaban Win32 y Xlib. Trae
+la ventana, los rectángulos, las líneas, los eventos, el teclado, el mouse y el reloj; no trae sonido, imágenes ni texto. En la Entrada se
+puede escribir `mantener derecha 500` (o `derecha+abajo`), que también repite la tecla como un teclado de verdad. En el tablero, la
+ventana de un juego toma el teclado al abrirse, y en el celular aparecen cuatro flechas para mantener apretadas. La Forja tiene el juego
+de ejemplo. **Para la compu**: el `.zip` de Windows trae la `SDL2.dll` oficial (2.32.10, comprobada con su sha256) si el programa la usa; el
+de Linux avisa si falta `libsdl2-dev`.
+
+Controles: el material de la parte 4, 18/18; los 29 programas de Linux (micro-misiones y ejemplos) corridos con el SDL 2.30 de la PC, con
+una persona de mentira enganchada para las teclas, 29/29 iguales, puntos de color incluidos. Los 5 de Windows, con la
+`SDL2.dll` oficial en Wine y la misma persona, 5/5. Falta jugarlo en una PC con Windows. **R04 completo: el curso queda en 52 nodos y 393 micro-misiones.** Faltan las imágenes.
+
+El README del 40 (FullCursos) dice que el scancode está en el byte 48 del evento: es el **16** (medido con `offsetof`). El curso usa 16.
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,
@@ -257,7 +277,7 @@ borrar otro disco por error y cómo probarlo antes en QEMU). Se cierra con «Con
 | 4 ✓ | Clase 0 y R01 en `cursos/ensamblador-32-64/` | `probar-curso` + `app:simulate-course` |
 | 5 ✓ | La CPU de 64 bits, las dos convenciones con sus fallas reales; R02 | la parte 2 del material (byte a byte), `probar-codificador`, `probar-cpu64`, `probar-curso` + `app:simulate-course` |
 | 6 | Las bibliotecas, las ventanas y los ganchos de mentira (interceptar, inyectar en un proceso propio dentro del emulador, leer un binario); R03 | la parte 3 |
-| 7 (bloque 1 ✓) | Bloque 1: CPUID, SSE, AVX2 y números con coma. Bloque 2: el SDL de mentira y el juego; R04 | la parte 4 |
+| 7 ✓ | Bloque 1: CPUID, SSE, AVX2 y números con coma. Bloque 2: el SDL de mentira y el juego; R04 | la parte 4 |
 | 8 | El arranque (modo real con el 8086, modo protegido y modo largo); R05 | la parte 5 (ya escrita en FullCursos: 42 a 49) |
 | 9 ✓ | «Para la compu» (el `.zip` con fasm2) | Linux y Wine, como `probar-zip` de Videojuegos |
 | 10 | **Imágenes, con cuota de Stitch:** hojas de Nova de Cobre, Supernova y la mentora; jefes, escenas, mapa, ítems, aspectos con marco y medallón (D137), afiche | la revisión del docente |

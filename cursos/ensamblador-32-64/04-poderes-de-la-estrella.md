@@ -6306,3 +6306,8677 @@ Del otro lado de la cúpula, muy lejos, se enciende una ciudad de luces. Y detr�
 #### Imagen
 - La palma de Supernova con una gema abierta como una flor y un holograma rosa neón con un joystick y una firma; al fondo, la silueta encendida de Ciudad Arcadia y, detrás, un gran ojo de dragón entre las estrellas.
 - Coma y las demás cabezas de la Hidra se asoman a mirar.
+
+## R04-N06 · Ciudad Arcadia: una ventana para jugar (SDL2)
+
+```meta
+tipo: tema
+criatura: ogre
+padre: R04-N05
+precio: 0
+temas: graf.sdl
+usa: maq.bibliotecas, maq.convenciones, maq.pila, gui.dibujo
+```
+
+### Crónica
+
+El puente que sale del Observatorio está hecho de letras de neón. Del otro lado hay calles, máquinas que titilan, una montaña rusa. **Ciudad Arcadia.**
+
+Una chica espera sentada en la baranda. Pelo negro corto, un mechón cian, y un mando de juego sujeto al brazo.
+
+Nova la conoce. La vio mil veces desde adentro del Gólem, cuando ella era apenas una chispa y esa chica bajaba de las Forjas a contestarle por el ojo.
+
+—¡**Kira**!
+
+—Creciste —dice Kira, y se baja de un salto—. Yo también. Vi rebotar tu gema. Eso ya es medio juego.
+
+—¿Y el otro medio? —pregunta Nova.
+
+Kira señala una pantalla enorme, apagada, en el medio de la plaza. —Que **se vea**.
+
+Detrás de la ciudad, en el cielo, algo enorme cambia de posición y se vuelve a dormir. Kira ni se da vuelta. —Después te lo presento.
+
+### Objetivos
+
+Abrir la ventana de un juego con **SDL2** desde asm, pintarla, enterarse de qué falló y cerrarla bien. En Linux y en Windows.
+
+### Antes de empezar
+
+- Llamar funciones de una biblioteca, con `extrn` en Linux y con `import` en Windows.
+- Las dos convenciones: qué registro lleva cada dato en cada sistema.
+- La pila alineada a 16 antes de cada `call`.
+
+### Explicación
+
+#### Qué es SDL2
+Ya abriste ventanas a mano: con `CreateWindowExA` en Windows y con Xlib en Linux. Eran dos programas distintos para hacer lo mismo.
+
+**SDL2** (*Simple DirectMedia Layer*) es una biblioteca gratis, escrita en C, que hace ese trabajo por vos. Da la ventana, el dibujo, el teclado, el mouse y el sonido, y las funciones **se llaman igual en todos los sistemas**. La usan muchísimos juegos, chicos y enormes.
+
+Para nosotros son funciones de C, como `printf`. Se llaman igual que cualquier otra.
+
+#### Los cinco pasos
+```
+SDL_Init            1. arrancar SDL
+SDL_CreateWindow    2. la ventana
+SDL_CreateRenderer  3. con qué se dibuja
+   (dibujar)        4. pintar y mostrar
+SDL_Quit            5. cerrar y devolver todo
+```
+
+#### El renderer
+El ***renderer*** (de *render*, «dibujar») es quien dibuja en la ventana. Todas las funciones de dibujo lo piden como primer dato. Es lo mismo que el **DC** de Windows o el **GC** de Xlib, pero trabaja con la placa de video, así que es muy rápido.
+
+#### La hoja escondida
+Lo que se dibuja **no aparece** enseguida en la ventana. Va a una hoja escondida. Cuando el dibujo está completo, `SDL_RenderPresent` la muestra entera, de una vez. Así nadie ve un dibujo a medio hacer. Esta idea se llama **doble búfer**: dos hojas, una a la vista y otra en la que se trabaja.
+
+#### Qué registro lleva cada dato
+`SDL_CreateWindow` recibe **seis** datos: título, x, y, ancho, alto y opciones.
+
+| | 1.º | 2.º | 3.º | 4.º | 5.º | 6.º |
+|---|---|---|---|---|---|---|
+| Linux | `RDI` | `RSI` | `RDX` | `RCX` | `R8` | `R9` |
+| Windows | `RCX` | `RDX` | `R8` | `R9` | en la pila | en la pila |
+
+En Windows usamos `invoke`, que acomoda todo solo, también lo de la pila.
+
+#### Requisitos: SDL2 en tu compu
+En el tablero no hace falta nada: trae un SDL2 de mentira que responde como el de verdad. Para correr los programas en tu compu, **sí** hay que instalarlo.
+
+**Linux (Ubuntu, Debian, Mint):**
+```bash
+sudo apt install gcc libsdl2-dev
+sdl2-config --version      # tiene que contestar 2.algo
+```
+Se arma así:
+```bash
+fasm2 main.asm main.o
+gcc -no-pie main.o -lSDL2 -o main
+./main
+```
+`-lSDL2` le dice a `gcc` que enlace con esa biblioteca.
+
+**Windows:** hace falta un solo archivo, `SDL2.dll`.
+1. Entrá a la página oficial: https://github.com/libsdl-org/SDL/releases y buscá una versión que empiece con **2** (la 3 es otra biblioteca).
+2. Bajá `SDL2-2.x.x-win32-x64.zip`. Es la de **64 bits**, como tus programas.
+3. Descomprimila y copiá `SDL2.dll` **en la misma carpeta** que tu `.exe`.
+```
+fasm2 main.asm main.exe
+main.exe
+```
+Con el botón **Para la compu** del tablero, el `.zip` de Windows ya trae la `SDL2.dll`.
+
+### Código de ejemplo
+
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderPresent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+        mov     rdi, r12                ; rosa neon: rojo, verde, azul, opacidad
+        mov     esi, 255
+        mov     edx, 45
+        mov     ecx, 149
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear         ; pintar toda la hoja
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; y mostrarla
+        mov     edi, 1500               ; un segundo y medio
+        call    SDL_Delay
+
+        lea     rdi, [t_fin]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_ventana   db 'Ciudad Arcadia', 0
+t_fin       db 'La pantalla se encendio.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+### Salida esperada
+
+```
+La pantalla se encendio.
+```
+
+### ¿Para qué sirve?
+
+Este esqueleto es el comienzo de casi todos los juegos hechos con SDL2, en cualquier lenguaje. En C se escribe con las mismas funciones, en el mismo orden.
+
+**¿Y el curso de Videojuegos?** Ahí se usa **SDL3**, la versión siguiente, y en C. Es la misma idea con algunos nombres cambiados. Si querés hacer juegos largos, es el lugar; acá venimos a ver qué pasa **por debajo**.
+
+**En el tablero:** la ventana aparece abajo del código. Podés tocarla con el mouse, usar el teclado y cerrarla con la ✕. La pestaña **Sistema** anota cada llamada a SDL y qué contestó.
+
+### Errores habituales
+
+**Ogro: la pila desalineada.** El programa se cae **adentro** de SDL, en una función que no escribiste. SDL usa órdenes `XMM` alineadas, y además carga otras bibliotecas. Si una biblioteca grande se cae sin motivo a la vista, contá los `push`.
+
+**Troll: dibujar y no mostrar.** Sin `SDL_RenderPresent`, la ventana queda negra. El dibujo existe, pero en la hoja escondida.
+
+**Goblin: `err` y `ok` como nombres.** `err` es una orden de fasm2, y no puede ser una etiqueta: *symbol 'err' is undefined or out of scope*. Usá `t_err`, o `t_error`.
+
+**Ogro: olvidarse de `SDL_Quit`.** SDL toma la placa de video y el teclado. Lo que se abrió, se cierra.
+
+### Prueba del sello
+
+- ¿Qué te da SDL2 que antes hacías a mano?
+- ¿Qué es el *renderer*?
+- ¿Por qué lo dibujado no se ve hasta `SDL_RenderPresent`?
+- ¿Dónde van el 5.º y el 6.º dato en Windows?
+
+### Micro-misión R04-N06-P1 · Insertá una ficha
+
+```meta
+lugar: La plaza de Ciudad Arcadia
+personajes: Supernova, Kira
+carta: SDL_Init(20h) | arranca SDL con la parte de video; 0 = salió bien
+recompensa: xp 20, oro 20
+```
+
+#### Escena
+Al pie de la pantalla gigante hay una ranura con una luz apagada. —Primero se enciende la máquina —dice Kira—. Todo lo demás viene después.
+
+#### Gheco sugiere
+**SDL2** es una biblioteca para hacer juegos: da la ventana, el dibujo y el teclado. Se la despierta con **`SDL_Init`**.
+
+Recibe un número que dice **qué partes** encender: video, sonido, mando de juego… La parte de video es `20h`. Arriba le pusimos nombre: `SDL_INIT_VIDEO`.
+
+En Linux, el primer dato va en `RDI`. Como es un número chico, alcanza con `EDI`. La respuesta vuelve en `EAX`: **0 si salió bien**.
+
+Al final, **`SDL_Quit`** apaga todo lo que se encendió. No recibe nada.
+
+#### Desafío
+Arrancá SDL con la parte de video.
+
+#### Pasos
+1. Buscá `mov     edi, ___`.
+2. Cambiá `___` por `SDL_INIT_VIDEO`.
+3. Ejecutá: tiene que decir `SDL_Init contesto 0`.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_Quit
+extrn printf
+
+SDL_INIT_VIDEO = 20h
+
+section '.text' executable
+main:
+        push    rbx                     ; un push: la pila queda alineada
+        mov     edi, ___
+        call    SDL_Init
+        mov     ebx, eax                ; guardar la respuesta
+
+        lea     rdi, [formato]
+        mov     esi, ebx
+        xor     eax, eax
+        call    printf
+
+        call    SDL_Quit                ; apagar SDL
+        xor     eax, eax                ; return 0
+        pop     rbx
+        ret
+
+section '.data' writeable
+formato     db 'SDL_Init contesto %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+SDL_Init contesto 0
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_Quit
+extrn printf
+
+SDL_INIT_VIDEO = 20h
+
+section '.text' executable
+main:
+        push    rbx                     ; un push: la pila queda alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        mov     ebx, eax                ; guardar la respuesta
+
+        lea     rdi, [formato]
+        mov     esi, ebx
+        xor     eax, eax
+        call    printf
+
+        call    SDL_Quit                ; apagar SDL
+        xor     eax, eax                ; return 0
+        pop     rbx
+        ret
+
+section '.data' writeable
+formato     db 'SDL_Init contesto %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La ranura se enciende. Abajo de la plaza arranca un zumbido grave, como de cien máquinas que se despiertan juntas. —Un crédito —dice Kira—. Ya sos parte de la ciudad.
+
+#### Imagen
+- Supernova pone una ficha de luz en la ranura de una pantalla gigante apagada; Kira, con su brazal-mando, la mira con los brazos cruzados; las calles de neón se encienden de a una.
+
+### Micro-misión R04-N06-P2 · Una ventana de 320 por 240
+
+```meta
+lugar: La plaza de Ciudad Arcadia
+personajes: Supernova, Kira
+carta: SDL_CreateWindow | título, x, y, ancho, alto, opciones: seis datos, seis registros
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+—¿De qué tamaño la querés? —pregunta Kira. —¿Se puede elegir? —Es **tu** juego.
+
+#### Gheco sugiere
+**`SDL_CreateWindow`** abre la ventana. Recibe seis datos, y en Linux los seis entran en registros, en este orden: `RDI`, `RSI`, `RDX`, `RCX`, `R8`, `R9`.
+
+- `RDI`: la dirección del título.
+- `RSI` y `RDX`: dónde aparece. `CENTRADA` es un número especial que significa «en el medio».
+- `RCX`: el **ancho**, en puntos.
+- `R8`: el **alto**.
+- `R9`: las opciones; 0 = ninguna.
+
+Vuelve en `RAX` con la ventana. Ese número se guarda, porque se la va a necesitar.
+
+Después, **`SDL_GetWindowSize`** nos dice el tamaño que quedó, y **`SDL_Delay`** (*delay* es «demora») deja el programa quieto los milisegundos que le pidas: 1000 es un segundo.
+
+#### Desafío
+Poné el ancho y el alto en sus registros.
+
+#### Pasos
+1. En `mov     ecx, ___` poné `ANCHO`.
+2. En `mov     r8d, ___` poné `ALTO`.
+3. Ejecutá: se abre la ventana un segundo y la consola dice `320 x 240`.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_GetWindowSize
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+
+        lea     rdi, [t_ventana]        ; el titulo
+        mov     esi, CENTRADA           ; x
+        mov     edx, CENTRADA           ; y
+        mov     ecx, ___
+        mov     r8d, ___
+        xor     r9d, r9d                ; opciones: ninguna
+        call    SDL_CreateWindow
+        mov     rbx, rax
+
+        mov     rdi, rbx                ; ¿de que tamano quedo?
+        lea     rsi, [w]
+        lea     rdx, [h]
+        call    SDL_GetWindowSize
+        lea     rdi, [formato]
+        mov     esi, [w]
+        mov     edx, [h]
+        xor     eax, eax
+        call    printf
+
+        mov     edi, 1000               ; que se vea un segundo
+        call    SDL_Delay
+        call    SDL_Quit
+        xor     eax, eax                ; return 0
+        pop     rbx
+        ret
+
+section '.data' writeable
+w           dd 0
+h           dd 0
+t_ventana   db 'Ciudad Arcadia', 0
+formato     db 'La ventana mide %d x %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+La ventana mide 320 x 240
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_GetWindowSize
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+
+        lea     rdi, [t_ventana]        ; el titulo
+        mov     esi, CENTRADA           ; x
+        mov     edx, CENTRADA           ; y
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d                ; opciones: ninguna
+        call    SDL_CreateWindow
+        mov     rbx, rax
+
+        mov     rdi, rbx                ; ¿de que tamano quedo?
+        lea     rsi, [w]
+        lea     rdx, [h]
+        call    SDL_GetWindowSize
+        lea     rdi, [formato]
+        mov     esi, [w]
+        mov     edx, [h]
+        xor     eax, eax
+        call    printf
+
+        mov     edi, 1000               ; que se vea un segundo
+        call    SDL_Delay
+        call    SDL_Quit
+        xor     eax, eax                ; return 0
+        pop     rbx
+        ret
+
+section '.data' writeable
+w           dd 0
+h           dd 0
+t_ventana   db 'Ciudad Arcadia', 0
+formato     db 'La ventana mide %d x %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+En la pantalla gigante aparece un rectángulo negro, con marco y título. Negro, pero **encendido**. —Trescientos veinte por doscientos cuarenta —dice Kira—. Los juegos viejos medían eso.
+
+#### Imagen
+- Una ventana flotante con marco de luz y el interior negro en el centro de la plaza; Supernova mide el ancho con las manos y Kira el alto.
+
+### Micro-misión R04-N06-P3 · Pintada, pero a escondidas
+
+```meta
+lugar: La plaza de Ciudad Arcadia
+personajes: Supernova, Kira, Gheco
+criatura: troll
+carta: SDL_RenderPresent | muestra de una vez todo lo que se dibujó en la hoja escondida
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+Nova pinta. Usa toda la pintura rosa que le dieron. La ventana sigue negra.
+
+—¿Pintaste **atrás**? —pregunta Gheco.
+
+#### Gheco sugiere
+Para dibujar hace falta un ***renderer***: es quien dibuja en la ventana. Lo creó `SDL_CreateRenderer` y quedó en `R12`. Todas las funciones de dibujo lo piden primero, en `RDI`.
+
+- **`SDL_SetRenderDrawColor`** elige el color: rojo, verde, azul y opacidad, de 0 a 255 cada uno. La **opacidad** dice cuánto tapa; 255 es del todo.
+- **`SDL_RenderClear`** pinta la hoja entera con ese color.
+- **`SDL_RenderPresent`** la muestra.
+
+SDL dibuja en una **hoja escondida**, para que nadie vea un dibujo a medio hacer. Si no se la muestra, no se ve nada.
+
+El **Estado esperado** pide el color de un punto de la ventana, como en el muro de escarcha.
+
+#### Desafío
+Mostrá lo que Nova pintó.
+
+#### Pasos
+1. Ejecutá: la ventana se abre, negra.
+2. Cambiá `; FALTA: mostrar la hoja` por estas dos líneas: `mov     rdi, r12` y `call    SDL_RenderPresent`.
+3. Ejecutá: la ventana tiene que verse rosa.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderPresent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+        mov     rdi, r12                ; rosa neon: rojo, verde, azul, opacidad
+        mov     esi, 255
+        mov     edx, 45
+        mov     ecx, 149
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear         ; pinta la hoja escondida
+        ; FALTA: mostrar la hoja
+
+        mov     edi, 1000               ; que se vea un segundo
+        call    SDL_Delay
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_ventana   db 'Ciudad Arcadia', 0
+
+section '.note.GNU-stack'
+```
+
+#### Estado esperado
+```
+punto 160 120 = FF2D95h
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderPresent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+        mov     rdi, r12                ; rosa neon: rojo, verde, azul, opacidad
+        mov     esi, 255
+        mov     edx, 45
+        mov     ecx, 149
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear         ; pinta la hoja escondida
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; y la muestra
+
+        mov     edi, 1000               ; que se vea un segundo
+        call    SDL_Delay
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_ventana   db 'Ciudad Arcadia', 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La plaza entera se vuelve rosa. En la otra punta de la ciudad, alguien aplaude. —Eso es un **renderer** —dice Kira—. Te hace caso en todo, pero espera a que le digas *ahora*.
+
+#### Imagen
+- Una pantalla gigante color rosa neón ilumina la plaza; detrás de ella se ve una segunda hoja con pinceladas; Gheco, con pintura rosa en la cola, señala la de atrás.
+
+### Micro-misión R04-N06-P4 · Preguntale qué pasó
+
+```meta
+lugar: El tablero de fusibles de la plaza
+personajes: Supernova, Kira
+criatura: troll
+carta: SDL_GetError | devuelve el texto del último error de SDL
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+La pantalla no prende. —¿Qué tiene? —pregunta Nova. Kira se encoge de hombros. —No sé. ¿Le preguntaste a **ella**?
+
+#### Gheco sugiere
+Casi todas las funciones de SDL avisan cuando algo falla: las que crean cosas devuelven **0**, y las demás, un número **negativo**. El motivo lo cuenta **`SDL_GetError`**: no recibe nada y devuelve en `RAX` la dirección de un texto.
+
+Este programa pide un *renderer* sin haber creado la ventana. `SDL_CreateRenderer` va a devolver 0. ¿Por qué? Que lo diga SDL.
+
+#### Desafío
+Mostrá el motivo que da SDL.
+
+#### Pasos
+1. Ejecutá: dice que falló, pero no por qué.
+2. Cambiá `lea     rax, [t_nose]` por `call    SDL_GetError`.
+3. Ejecutá: tiene que aparecer el motivo, en inglés.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateRenderer
+extrn SDL_GetError
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+
+        xor     edi, edi                ; ventana = 0: ¡no hay ninguna!
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        test    rax, rax
+        jnz     .bien                   ; 0 = no se pudo
+
+        lea     rax, [t_nose]
+        lea     rdi, [f_error]
+        mov     rsi, rax
+        xor     eax, eax
+        call    printf
+.bien:
+        call    SDL_Quit
+        xor     eax, eax                ; return 0
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_nose      db 'ni idea', 0
+f_error     db 'No hay renderer: %s', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+No hay renderer: Parameter 'window' is invalid
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateRenderer
+extrn SDL_GetError
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+
+        xor     edi, edi                ; ventana = 0: ¡no hay ninguna!
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        test    rax, rax
+        jnz     .bien                   ; 0 = no se pudo
+
+        call    SDL_GetError            ; RAX = el texto del motivo
+        lea     rdi, [f_error]
+        mov     rsi, rax
+        xor     eax, eax
+        call    printf
+.bien:
+        call    SDL_Quit
+        xor     eax, eax                ; return 0
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_nose      db 'ni idea', 0
+f_error     db 'No hay renderer: %s', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—«El dato *window* no es válido» —lee Nova—. ¡Porque no hay ventana! —Las máquinas de esta ciudad se quejan **claro** —dice Kira—. Hay que saber escucharlas.
+
+#### Imagen
+- Un tablero de fusibles antiguo con una pantallita que muestra un cartel de error; Supernova lo lee con el visor y Kira sostiene una linterna.
+
+### Micro-misión R04-N06-P5 · Se cae adentro de SDL
+
+```meta
+lugar: El tablero de fusibles de la plaza
+personajes: Supernova, Sinapsis
+criatura: ogre
+carta: push impares | la vuelta ocupa 8: con 1, 3 o 5 push, la pila queda alineada a 16
+recompensa: xp 30, oro 30
+```
+
+#### Escena
+La plaza se inclina un poquito. Nova conoce esa sensación. —El Ogro —dice—. Me siguió hasta acá.
+
+#### Gheco sugiere
+Cuando empieza `main`, la pila está corrida 8 (la dirección de vuelta). Antes de cada `call` tiene que quedar en un múltiplo de 16.
+
+Acá hay **dos** `push`: 8 de la vuelta + 16 = 24. Mal. Falta correrla 8 más.
+
+`printf` a veces perdona. SDL, no: usa órdenes que exigen 16 y se cae **adentro**, lejos de tu código. En la compu solo se ve `Segmentation fault`.
+
+#### Desafío
+Alineá la pila antes de llamar a SDL.
+
+#### Pasos
+1. Ejecutá: el tablero dice qué función encontró la pila torcida.
+2. Cambiá la línea `; FALTA: 8 mas` por `sub     rsp, 8`.
+3. Al final, cambiá `; FALTA: devolver los 8` por `add     rsp, 8`. Va **antes** de los `pop`.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; vuelta + 2 push = 24
+        push    r12
+        ; FALTA: 8 mas
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     edi, 500
+        call    SDL_Delay
+        call    SDL_Quit
+        lea     rdi, [t_fin]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax                ; return 0
+        ; FALTA: devolver los 8
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_ventana   db 'Ciudad Arcadia', 0
+t_fin       db 'La plaza esta derecha.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+La plaza esta derecha.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; vuelta + 2 push = 24
+        push    r12
+        sub     rsp, 8                  ; + 8 = 32: alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     edi, 500
+        call    SDL_Delay
+        call    SDL_Quit
+        lea     rdi, [t_fin]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax                ; return 0
+        add     rsp, 8
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+t_ventana   db 'Ciudad Arcadia', 0
+t_fin       db 'La plaza esta derecha.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La plaza vuelve a su lugar. De atrás de un kiosco se escucha una voz que arrastra: —*Ocho bytes, nada más…* —Chau, Ogro —dice Nova, sin darse vuelta.
+
+#### Imagen
+- La plaza de neón inclinada, con carteles y fichas que resbalan; Supernova la endereza con el guantelete apoyado en el piso mientras una silueta enorme y torcida se escapa por un callejón.
+
+### Micro-misión R04-N06-P6 · La misma ciudad, desde Windows
+
+```meta
+lugar: La entrada de Windows de Ciudad Arcadia
+personajes: Supernova, Kira
+criatura: troll
+carta: SDL_SetMainReady | en Windows, avisa que el programa arranca sin el main de SDL
+recompensa: xp 30, oro 30
+```
+
+#### Escena
+La ciudad tiene otra entrada, con otro cartel. —Es la misma plaza —dice Kira—. Pero de este lado el portero pregunta quién sos.
+
+#### Gheco sugiere
+En Windows, las funciones de SDL se llaman **igual**. Cambian tres cosas:
+- la biblioteca es `SDL2.DLL`, y se nombra en el `import`;
+- se llaman con `invoke`, que pone cada dato en su lugar;
+- antes de `SDL_Init` hay que llamar a **`SDL_SetMainReady`** (*main ready*: «main listo»).
+
+¿Por qué? En C, SDL cambia la función `main` por una suya que prepara cosas. Nosotros entramos por `inicio`, así que SDL cree que nos olvidamos y se niega a arrancar. Esa llamada le avisa que está todo bien.
+
+#### Desafío
+Avisale a SDL antes de arrancar.
+
+#### Pasos
+1. Ejecutá: SDL contesta −1 y dice por qué.
+2. Cambiá `; FALTA: avisarle a SDL` por `invoke  SDL_SetMainReady`.
+3. Ejecutá: ahora contesta 0.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+SDL_INIT_VIDEO = 20h
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        ; FALTA: avisarle a SDL
+        invoke  SDL_Init, SDL_INIT_VIDEO
+        mov     ebx, eax
+        invoke  printf, formato, rbx
+        test    ebx, ebx
+        jz      .bien
+        invoke  SDL_GetError
+        invoke  printf, f_error, rax
+.bien:
+        invoke  SDL_Quit
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+formato     db 'SDL_Init contesto %d', 10, 0
+f_error     db '%s', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL', sdl2, 'SDL2.DLL'
+import  msvcrt, printf, 'printf', exit, 'exit'
+import  sdl2, SDL_SetMainReady, 'SDL_SetMainReady', SDL_Init, 'SDL_Init', \
+        SDL_GetError, 'SDL_GetError', SDL_Quit, 'SDL_Quit'
+```
+
+#### Salida esperada
+```
+SDL_Init contesto 0
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+SDL_INIT_VIDEO = 20h
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  SDL_SetMainReady        ; "entramos por nuestra cuenta"
+        invoke  SDL_Init, SDL_INIT_VIDEO
+        mov     ebx, eax
+        invoke  printf, formato, rbx
+        test    ebx, ebx
+        jz      .bien
+        invoke  SDL_GetError
+        invoke  printf, f_error, rax
+.bien:
+        invoke  SDL_Quit
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+formato     db 'SDL_Init contesto %d', 10, 0
+f_error     db '%s', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL', sdl2, 'SDL2.DLL'
+import  msvcrt, printf, 'printf', exit, 'exit'
+import  sdl2, SDL_SetMainReady, 'SDL_SetMainReady', SDL_Init, 'SDL_Init', \
+        SDL_GetError, 'SDL_GetError', SDL_Quit, 'SDL_Quit'
+```
+
+#### Al superarla
+El portero, una máquina de boletos con sombrero, corta la entrada y la devuelve. —Pase —dice—. Hoy hay alguien durmiendo atrás de la montaña rusa. No haga ruido.
+
+#### Imagen
+- Una máquina de boletos con sombrero de portero corta una entrada luminosa en un arco de neón; Supernova y Kira esperan para pasar; atrás, la montaña rusa y un lomo enorme de polvo luminoso, rosa y azul.
+
+### Micro-misión R04-N06-P7 · El primer dibujo
+
+```meta
+lugar: La entrada de Windows de Ciudad Arcadia
+personajes: Supernova, Kira, Gheco
+carta: SDL_Rect | cuatro dd en la memoria: x, y, ancho y alto
+recompensa: xp 30, oro 30
+```
+
+#### Escena
+La pantalla de este lado es azul noche. Kira apunta con el mando. —Poné una ficha en el medio. Cuadrada. La hacemos dorada.
+
+#### Gheco sugiere
+Un rectángulo, para SDL, es un **`SDL_Rect`**: cuatro números de 32 bits seguidos en la memoria.
+```asm
+ficha   dd 140, 100, 40, 40     ; x, y, ancho, alto
+```
+Los puntos se cuentan desde la esquina de **arriba a la izquierda**: `x` crece hacia la derecha, `y` hacia **abajo**.
+
+**`SDL_RenderFillRect`** recibe el *renderer* y la dirección del rectángulo, y lo rellena con el color elegido.
+
+La ventana mide 320 × 240 y la ficha, 40 × 40. Para que quede en el medio: `(320 − 40) / 2 = 140` y `(240 − 40) / 2 = 100`.
+
+#### Desafío
+Dibujá la ficha en el centro.
+
+#### Pasos
+1. En los datos, completá `ficha   dd ___, ___, 40, 40` con `140` y `100`.
+2. En `invoke  SDL_RenderFillRect, rsi, ___` poné `ficha`.
+3. Ejecutá: una ficha dorada en el medio de la ventana.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  SDL_SetMainReady
+        invoke  SDL_Init, SDL_INIT_VIDEO
+        invoke  SDL_CreateWindow, t_ventana, CENTRADA, CENTRADA, ANCHO, ALTO, 0
+        mov     rbx, rax                ; RBX = la ventana
+        invoke  SDL_CreateRenderer, rbx, -1, 0
+        mov     rsi, rax                ; RSI = el renderer
+
+        invoke  SDL_SetRenderDrawColor, rsi, 20, 20, 40, 255
+        invoke  SDL_RenderClear, rsi
+        invoke  SDL_SetRenderDrawColor, rsi, 255, 200, 0, 255
+        invoke  SDL_RenderFillRect, rsi, ___
+        invoke  SDL_RenderPresent, rsi
+        invoke  SDL_Delay, 1000
+
+        invoke  SDL_Quit
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+ficha       dd ___, ___, 40, 40    ; x, y, ancho, alto
+t_ventana   db 'Ciudad Arcadia', 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL', sdl2, 'SDL2.DLL'
+import  msvcrt, exit, 'exit'
+import  sdl2, SDL_SetMainReady, 'SDL_SetMainReady', SDL_Init, 'SDL_Init', \
+        SDL_CreateWindow, 'SDL_CreateWindow', SDL_CreateRenderer, 'SDL_CreateRenderer', \
+        SDL_SetRenderDrawColor, 'SDL_SetRenderDrawColor', SDL_RenderClear, 'SDL_RenderClear', \
+        SDL_RenderFillRect, 'SDL_RenderFillRect', SDL_RenderPresent, 'SDL_RenderPresent', \
+        SDL_Delay, 'SDL_Delay', SDL_Quit, 'SDL_Quit'
+```
+
+#### Estado esperado
+```
+punto 160 120 = FFC800h
+punto 142 102 = FFC800h
+punto 100 120 = 141428h
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  SDL_SetMainReady
+        invoke  SDL_Init, SDL_INIT_VIDEO
+        invoke  SDL_CreateWindow, t_ventana, CENTRADA, CENTRADA, ANCHO, ALTO, 0
+        mov     rbx, rax                ; RBX = la ventana
+        invoke  SDL_CreateRenderer, rbx, -1, 0
+        mov     rsi, rax                ; RSI = el renderer
+
+        invoke  SDL_SetRenderDrawColor, rsi, 20, 20, 40, 255
+        invoke  SDL_RenderClear, rsi
+        invoke  SDL_SetRenderDrawColor, rsi, 255, 200, 0, 255
+        invoke  SDL_RenderFillRect, rsi, ficha
+        invoke  SDL_RenderPresent, rsi
+        invoke  SDL_Delay, 1000
+
+        invoke  SDL_Quit
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+ficha       dd 140, 100, 40, 40    ; x, y, ancho, alto
+t_ventana   db 'Ciudad Arcadia', 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL', sdl2, 'SDL2.DLL'
+import  msvcrt, exit, 'exit'
+import  sdl2, SDL_SetMainReady, 'SDL_SetMainReady', SDL_Init, 'SDL_Init', \
+        SDL_CreateWindow, 'SDL_CreateWindow', SDL_CreateRenderer, 'SDL_CreateRenderer', \
+        SDL_SetRenderDrawColor, 'SDL_SetRenderDrawColor', SDL_RenderClear, 'SDL_RenderClear', \
+        SDL_RenderFillRect, 'SDL_RenderFillRect', SDL_RenderPresent, 'SDL_RenderPresent', \
+        SDL_Delay, 'SDL_Delay', SDL_Quit, 'SDL_Quit'
+```
+
+#### Al superarla
+La ficha brilla, quieta, en el centro de la noche. Nova la mira un rato largo. —Es linda —dice al fin—. Pero no hace nada. Kira sonríe por primera vez. —Ahora sí estás pensando en un juego.
+
+#### Imagen
+- Una ficha dorada cuadrada brilla en el centro de una pantalla azul noche; Supernova la mira con la mano en el mentón y Kira sonríe apoyada en su brazal-mando.
+
+## R04-N07 · El bucle de juego: nada se queda quieto
+
+```meta
+tipo: tema
+criatura: troll
+padre: R04-N06
+precio: 0
+temas: juegos.bucle, graf.sdl
+usa: gui.eventos, col.arrays, maq.saltos, juegos.fisica
+```
+
+### Crónica
+
+Kira lleva a Nova a un galpón. En el techo hay una cinta larguísima de fotos, casi todas iguales.
+
+—Mirá una sola —dice Kira. En la foto hay una ficha dorada, quieta. —Mirá la que sigue. —La misma ficha, dos puntos más a la derecha.
+
+Aprieta un botón. La cinta empieza a pasar y la ficha **corre**.
+
+—No se mueve nada —dice Nova, despacio—. Son fotos.
+
+—Sesenta por segundo —dice Kira—. Bienvenida al **bucle**.
+
+### Objetivos
+
+Armar el corazón de cualquier juego: escuchar, mover, dibujar, esperar, y otra vez. Hacer que algo rebote contra los bordes y que la X cierre.
+
+### Antes de empezar
+
+- El esqueleto de SDL2: arrancar, ventana, *renderer*, mostrar y cerrar.
+- El rebote «en espejo» y la idea de **cuadro**, de los nodos anteriores.
+
+### Explicación
+
+#### Las cuatro cosas de cada cuadro
+```
+.bucle:
+    1. escuchar    ¿la persona hizo algo?     SDL_PollEvent
+    2. mover       cambiar las posiciones     tus cuentas
+    3. dibujar     fondo, cosas, mostrar      Clear, FillRect, Present
+    4. esperar     16 milisegundos            SDL_Delay
+    volver a .bucle
+```
+Es el **bucle de juego**. Lo tienen todos: el de naves de los 80 y el más caro de este año.
+
+#### Los eventos y la cola
+Todo lo que pasa es un **evento**: tocaron una tecla, movieron el mouse, cerraron la ventana. SDL los va poniendo en una **cola**, en orden de llegada.
+
+`SDL_PollEvent` saca **uno**, lo copia donde le digas y devuelve 1. Si la cola está vacía, devuelve 0 y sigue de largo: **no espera**. Esa es la diferencia con `GetMessage` y `XNextEvent`, que duermen el programa. Un juego no puede dormirse esperando una tecla: hay cosas moviéndose.
+
+En un cuadro pueden llegar varios, así que se llama en un bucle hasta que dé 0.
+
+El evento ocupa **56 bytes** (reservamos 64). Los primeros 4 dicen **de qué tipo** es. `SDL_QUIT`, `100h`, es la X.
+
+#### Por qué se limpia todo cada vez
+La hoja escondida **no se borra sola**. Si se dibuja la ficha en su lugar nuevo sin pintar el fondo antes, la anterior sigue ahí, y queda un reguero. Por eso cada cuadro empieza con `SDL_RenderClear` y se dibuja **todo** de nuevo. Parece un desperdicio, pero la placa de video está hecha para eso.
+
+#### Cuánto esperar
+`SDL_Delay(16)` duerme el programa 16 milisegundos. En un segundo entran 1000 / 16 ≈ 60 cuadros. Sin esa espera, el juego corre tan rápido como puede, distinto en cada compu, y la CPU trabaja al 100 % por nada.
+
+### Código de ejemplo
+
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+LADO  = 20
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = el cuadro
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        add     dword [ficha], 2        ; -- mover: x = x + 2 --
+        inc     r14d
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; la ficha
+        mov     esi, 255
+        mov     edx, 200
+        mov     ecx, 0
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [ficha]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        cmp     r14d, 120               ; dos segundos
+        jb      .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, r14d
+        mov     edx, [ficha]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+ficha       dd 20, 110, LADO, LADO      ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'El bucle', 0
+formato     db '%d cuadros: la ficha llego a x = %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+### Salida esperada
+
+```
+120 cuadros: la ficha llego a x = 260
+```
+
+### ¿Para qué sirve?
+
+Unity, Godot y Unreal te esconden este bucle y te dejan escribir solo la parte de «mover» (`Update`, `_process`). Adentro está el mismo de acá: escuchar, mover, dibujar, esperar.
+
+**Para probar en el ejemplo:** cambiá el `2` por `6`. Después sacá las dos líneas de `SDL_RenderClear` y mirá el reguero.
+
+### Errores habituales
+
+**Troll: dibujar sin limpiar.** Queda un reguero. Falta `SDL_RenderClear` al empezar el cuadro.
+
+**Gólem: el juego no oye.** Sin `SDL_PollEvent`, la ventana «no responde» y no hay manera de cerrarla. Hay que vaciar la cola en **cada** cuadro.
+
+**Troll: un contador en un registro prestado.** `RCX`, `R10` o `R11` vuelven con basura de cada llamada a SDL. Lo que tiene que durar todo el juego va en `RBX`, `R12`–`R15` o en la memoria.
+
+### Prueba del sello
+
+- ¿Cuáles son los cuatro pasos de cada cuadro?
+- ¿Por qué `SDL_PollEvent` se llama en un bucle?
+- ¿Qué pasa si no se limpia la hoja?
+- ¿Qué cambia si se saca el `SDL_Delay`?
+
+### Micro-misión R04-N07-P1 · La X tiene que cerrar
+
+```meta
+lugar: El galpón de las cintas
+personajes: Supernova, Kira
+criatura: golem
+carta: SDL_PollEvent | saca un evento de la cola: 1 = había; 0 = está vacía. No espera
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+Nova prende su primer bucle y anda. El problema es otro: **no se apaga**. Kira toca la X. La toca de nuevo. —Tu juego es sordo —dice.
+
+#### Gheco sugiere
+Un **evento** es algo que pasó: una tecla, un clic, la X. SDL los guarda en una fila, la **cola**, y **`SDL_PollEvent`** saca uno por vez (*poll* es «consultar»). Devuelve 1 si había uno, 0 si no quedaba ninguno.
+
+El evento se copia en `evento`. Sus primeros 4 bytes dicen **de qué tipo** es. El de la X se llama `SDL_QUIT` y vale `100h`.
+
+Este bucle saca los eventos, pero no mira cuál es cada uno.
+
+En la **Entrada** dice `cerrar`: es una persona de mentira que toca la X. En el tablero también podés tocarla vos.
+
+#### Desafío
+Si el evento es `SDL_QUIT`, salí del bucle.
+
+#### Pasos
+1. Ejecutá: tocan la X y no pasa nada. Podés parar el programa.
+2. Cambiá `; FALTA: ¿es la X?` por estas dos líneas:
+   `cmp     dword [evento], SDL_QUIT` y `je      .terminar`.
+3. Ejecutá: la ventana se cierra y aparece el saludo.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        ; FALTA: ¿es la X?
+        jmp     .eventos
+.sin_eventos:
+        mov     rdi, r12                ; violeta
+        mov     esi, 90
+        mov     edx, 40
+        mov     ecx, 160
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        lea     rdi, [t_fin]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+evento      rb 64                       ; aca SDL copia cada evento
+t_ventana   db 'Tocame la X', 0
+t_fin       db 'Alguien toco la X. Chau!', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+esperar 300
+cerrar
+```
+
+#### Salida esperada
+```
+Alguien toco la X. Chau!
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        mov     rdi, r12                ; violeta
+        mov     esi, 90
+        mov     edx, 40
+        mov     ecx, 160
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        lea     rdi, [t_fin]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+evento      rb 64                       ; aca SDL copia cada evento
+t_ventana   db 'Tocame la X', 0
+t_fin       db 'Alguien toco la X. Chau!', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La ventana se cierra a la primera. Kira asiente. —Arcadia, la que cuida la ciudad, siempre dice lo mismo: *un juego es un bucle que nunca deja de escuchar*.
+
+#### Imagen
+- Un galpón con una cinta de fotos colgando del techo; Kira toca la X de una ventana flotante mientras un gólem de altavoces rotos, con tapones en los oídos, no le hace caso; Supernova le quita un tapón.
+
+### Micro-misión R04-N07-P2 · El reguero
+
+```meta
+lugar: El galpón de las cintas
+personajes: Supernova, Gheco
+criatura: troll
+carta: SDL_RenderClear | al empezar cada cuadro se pinta todo el fondo de nuevo
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+La ficha se mueve, pero deja una raya dorada atrás. Gheco la sigue con la lengua afuera. —Parece un caracol —dice, encantado.
+
+#### Gheco sugiere
+La hoja escondida guarda **todo** lo que se dibujó antes. Al dibujar la ficha en su lugar nuevo, la vieja sigue ahí.
+
+Un juego no borra la ficha vieja: pinta **el fondo entero** y dibuja todo de nuevo, en cada cuadro. Para pintar el fondo ya tenés `SDL_RenderClear`, que usa el color elegido.
+
+Mirá el estado esperado: el punto donde estaba la ficha al principio tiene que volver a ser del color del fondo.
+
+#### Desafío
+Limpiá la hoja al empezar cada cuadro.
+
+#### Pasos
+1. Ejecutá: aparece una raya dorada.
+2. Cambiá `; FALTA: pintar el fondo` por `mov     rdi, r12` y, abajo, `call    SDL_RenderClear`.
+3. Ejecutá: tiene que verse una sola ficha.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = el cuadro
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        add     dword [ficha], 2        ; mover: x = x + 2
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        ; FALTA: pintar el fondo
+        mov     rdi, r12                ; la ficha
+        mov     esi, 255
+        mov     edx, 200
+        mov     ecx, 0
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [ficha]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        inc     r14d
+        cmp     r14d, 60                ; un segundo
+        jb      .bucle
+
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+ficha       dd 20, 110, 20, 20          ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'La ficha corre', 0
+
+section '.note.GNU-stack'
+```
+
+#### Estado esperado
+```
+punto 30 120 = 141428h
+punto 150 120 = FFC800h
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = el cuadro
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        add     dword [ficha], 2        ; mover: x = x + 2
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; la ficha
+        mov     esi, 255
+        mov     edx, 200
+        mov     ecx, 0
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [ficha]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        inc     r14d
+        cmp     r14d, 60                ; un segundo
+        jb      .bucle
+
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+ficha       dd 20, 110, 20, 20          ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'La ficha corre', 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La raya desaparece. Queda una ficha sola, que cruza la noche de una punta a la otra. —Me gustaba más antes —dice Gheco.
+
+#### Imagen
+- Una ficha dorada cruza una pantalla dejando un reguero brillante; Gheco camina por encima de la raya con la lengua afuera; Supernova sostiene un rodillo de pintura azul noche.
+
+### Micro-misión R04-N07-P3 · Contra la pared
+
+```meta
+lugar: El galpón de las cintas
+personajes: Supernova, Kira
+carta: el espejo | si x se pasó del tope, x = 2 × tope − x, y la velocidad cambia de signo
+recompensa: xp 30, oro 30
+```
+
+#### Escena
+La ficha llega al borde y sigue. Se va del dibujo, del galpón, de la ciudad. A lo lejos se escucha un *plin*. —Esa la pagás vos —dice Kira.
+
+#### Gheco sugiere
+La `x` de un rectángulo es su lado **izquierdo**. Para que no se salga por la derecha, `x` puede llegar hasta `ANCHO − LADO`. Es el **tope**: 320 − 20 = 300.
+
+Si se pasó, se la devuelve **en espejo**: lo que se pasó hacia allá, vuelve para acá. La cuenta es `2 × tope − x`. Ya está escrita.
+
+Falta que cambie de dirección. La velocidad `vx` es 6; tiene que pasar a −6. Cambiar el signo es la orden **`neg`**.
+
+#### Desafío
+Dale vuelta la velocidad cuando toca la pared.
+
+#### Pasos
+1. Ejecutá: la ficha queda temblando contra la pared.
+2. Cambiá `; FALTA: cambiar el signo de vx` por `neg     dword [vx]`.
+3. Ejecutá: tiene que rebotar y terminar en `x = 200`.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+LADO  = 20
+TOPE_X = ANCHO - LADO
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = el cuadro
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        mov     eax, [ficha]            ; -- mover --
+        add     eax, [vx]
+        cmp     eax, TOPE_X
+        jle     .adentro
+        mov     ecx, 2 * TOPE_X         ; se paso: el espejo
+        sub     ecx, eax
+        mov     eax, ecx
+        ; FALTA: cambiar el signo de vx
+.adentro:
+        mov     [ficha], eax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; la ficha
+        mov     esi, 255
+        mov     edx, 200
+        mov     ecx, 0
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [ficha]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        inc     r14d
+        cmp     r14d, 60
+        jb      .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, [ficha]
+        mov     edx, [vx]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+ficha       dd 40, 110, LADO, LADO
+vx          dd 6                        ; puntos por cuadro
+evento      rb 64
+t_ventana   db 'Contra la pared', 0
+formato     db 'x = %d, vx = %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+x = 200, vx = -6
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+LADO  = 20
+TOPE_X = ANCHO - LADO
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = el cuadro
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        mov     eax, [ficha]            ; -- mover --
+        add     eax, [vx]
+        cmp     eax, TOPE_X
+        jle     .adentro
+        mov     ecx, 2 * TOPE_X         ; se paso: el espejo
+        sub     ecx, eax
+        mov     eax, ecx
+        neg     dword [vx]              ; y sale para el otro lado
+.adentro:
+        mov     [ficha], eax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; la ficha
+        mov     esi, 255
+        mov     edx, 200
+        mov     ecx, 0
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [ficha]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        inc     r14d
+        cmp     r14d, 60
+        jb      .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, [ficha]
+        mov     edx, [vx]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+ficha       dd 40, 110, LADO, LADO
+vx          dd 6                        ; puntos por cuadro
+evento      rb 64
+t_ventana   db 'Contra la pared', 0
+formato     db 'x = %d, vx = %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+*Toc.* La ficha pega y vuelve. Nova suelta una carcajada, y todas las luces del galpón se prenden con ella.
+
+#### Imagen
+- Una ficha dorada rebota contra un borde de neón con un destello; Supernova se ríe y las luces del galpón se encienden; Kira espera al otro lado con la mano abierta para atajarla.
+
+### Micro-misión R04-N07-P4 · Cuatro paredes
+
+```meta
+lugar: El galpón de las cintas
+personajes: Supernova, Kira
+carta: una rutina con dirección | RDI = dónde está x (o y), RSI = la velocidad, EDX = el tope: sirve para los dos ejes
+recompensa: xp 35, oro 35
+```
+
+#### Escena
+—Una pared —cuenta Kira—. Te faltan tres. —¿Tengo que escribir eso cuatro veces? —Solo si te gusta escribir.
+
+#### Gheco sugiere
+A lo ancho y a lo alto pasa **lo mismo**: sumar la velocidad, mirar si se pasó por 0 o por el tope, y rebotar. Una sola rutina sirve para los dos **ejes** (el eje x es a lo ancho; el eje y, a lo alto).
+
+`mover_eje` recibe direcciones: `RDI` = dónde está la posición, `RSI` = dónde está la velocidad. Y en `EDX`, el tope. Devuelve en `EAX` un 1 si rebotó.
+
+La ficha es `x, y, ancho, alto`. La `y` está **4 bytes** después de la `x`: `ficha + 4`. Y su velocidad es `vy`.
+
+#### Desafío
+Llamá a la rutina también para el eje y.
+
+#### Pasos
+1. En `lea     rdi, [___]` poné `ficha + 4`.
+2. En `lea     rsi, [___]` poné `vy`.
+3. En `mov     edx, ___` poné `ALTO - LADO`.
+4. Ejecutá: la ficha rebota en las cuatro paredes y la consola cuenta 3 rebotes.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+LADO  = 20
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = el cuadro
+        xor     r15d, r15d              ; R15 = los rebotes
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        lea     rdi, [ficha]            ; el eje x
+        lea     rsi, [vx]
+        mov     edx, ANCHO - LADO
+        call    mover_eje
+        add     r15d, eax
+
+        lea     rdi, [___]        ; el eje y
+        lea     rsi, [___]
+        mov     edx, ___
+        call    mover_eje
+        add     r15d, eax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; la ficha
+        mov     esi, 255
+        mov     edx, 200
+        mov     ecx, 0
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [ficha]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        inc     r14d
+        cmp     r14d, 120
+        jb      .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, r15d
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; mover_eje: RDI = la posicion, RSI = la velocidad, EDX = el tope. EAX = 1 si reboto.
+mover_eje:
+        mov     ecx, [rdi]
+        add     ecx, [rsi]
+        xor     eax, eax
+        test    ecx, ecx
+        jns     .no_antes               ; 0 o mas: no se paso por este lado
+        neg     ecx                     ; el espejo en 0
+        jmp     .reboto
+.no_antes:
+        cmp     ecx, edx
+        jle     .listo
+        neg     ecx                     ; el espejo en el tope: 2 x tope - posicion
+        lea     ecx, [ecx + 2 * edx]
+.reboto:
+        neg     dword [rsi]
+        mov     eax, 1
+.listo: mov     [rdi], ecx
+        ret
+
+section '.data' writeable
+ficha       dd 40, 30, LADO, LADO
+vx          dd 5
+vy          dd 3
+evento      rb 64
+t_ventana   db 'Cuatro paredes', 0
+formato     db 'Rebotes: %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+Rebotes: 3
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+LADO  = 20
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = el cuadro
+        xor     r15d, r15d              ; R15 = los rebotes
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        lea     rdi, [ficha]            ; el eje x
+        lea     rsi, [vx]
+        mov     edx, ANCHO - LADO
+        call    mover_eje
+        add     r15d, eax
+
+        lea     rdi, [ficha + 4]        ; el eje y
+        lea     rsi, [vy]
+        mov     edx, ALTO - LADO
+        call    mover_eje
+        add     r15d, eax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; la ficha
+        mov     esi, 255
+        mov     edx, 200
+        mov     ecx, 0
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [ficha]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        inc     r14d
+        cmp     r14d, 120
+        jb      .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, r15d
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; mover_eje: RDI = la posicion, RSI = la velocidad, EDX = el tope. EAX = 1 si reboto.
+mover_eje:
+        mov     ecx, [rdi]
+        add     ecx, [rsi]
+        xor     eax, eax
+        test    ecx, ecx
+        jns     .no_antes               ; 0 o mas: no se paso por este lado
+        neg     ecx                     ; el espejo en 0
+        jmp     .reboto
+.no_antes:
+        cmp     ecx, edx
+        jle     .listo
+        neg     ecx                     ; el espejo en el tope: 2 x tope - posicion
+        lea     ecx, [ecx + 2 * edx]
+.reboto:
+        neg     dword [rsi]
+        mov     eax, 1
+.listo: mov     [rdi], ecx
+        ret
+
+section '.data' writeable
+ficha       dd 40, 30, LADO, LADO
+vx          dd 5
+vy          dd 3
+evento      rb 64
+t_ventana   db 'Cuatro paredes', 0
+formato     db 'Rebotes: %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La ficha va y viene en diagonal, sin cansarse. —Yo vi una así —dice Kira—, en la pantalla de una máquina vieja. Todos se quedaban mirando a ver si pegaba **justo en la esquina**.
+
+#### Imagen
+- Una ficha dorada rebota en las cuatro paredes de una pantalla, con su camino en zigzag marcado en luz tenue; Supernova y Kira, sentadas en el piso, la siguen con la cabeza esperando que toque la esquina.
+
+### Micro-misión R04-N07-P5 · Un color por rebote
+
+```meta
+lugar: El galpón de las cintas
+personajes: Supernova, Gheco
+carta: and 3 | deja un número entre 0 y 3: después del último vuelve al primero
+recompensa: xp 30, oro 30
+```
+
+#### Escena
+Gheco se puso cuatro antifaces de colores, uno arriba del otro. —Que la ficha también se cambie —pide.
+
+#### Gheco sugiere
+Los colores van en una **tabla**: cuatro filas de tres bytes (rojo, verde, azul). `R15` dice cuál toca.
+
+En cada rebote se pasa al siguiente. Pero hay solo cuatro, y después del 3 hay que volver al 0. El truco: **`and r15d, 3`**. Como 3 es `11` en binario, el `and` se queda con los dos últimos bits, y el 4 (`100`) se convierte en 0.
+
+Sirve cuando la cantidad es 2, 4, 8, 16…
+
+#### Desafío
+Hacé que el número de color dé la vuelta.
+
+#### Pasos
+1. Buscá `; FALTA: que despues del 3 venga el 0`.
+2. Cambiala por `and     r15d, 3`.
+3. Ejecutá: la ficha rebota seis veces y termina en el color 2, rosa.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+LADO  = 20
+TOPE_X = ANCHO - LADO
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = el cuadro
+        xor     r15d, r15d              ; R15 = el color que toca
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        mov     eax, [ficha]            ; mover y rebotar a lo ancho
+        add     eax, [vx]
+        test    eax, eax
+        jz      .rebota                 ; llego justo a 0
+        cmp     eax, TOPE_X
+        jne     .sigue                  ; o justo al tope
+.rebota:
+        neg     dword [vx]
+        inc     r15d                    ; el color que sigue
+        ; FALTA: que despues del 3 venga el 0
+.sigue: mov     [ficha], eax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        lea     eax, [r15d + 2 * r15d]  ; cada fila ocupa 3 bytes: color x 3
+        lea     r10, [colores]
+        add     r10, rax
+        mov     rdi, r12
+        movzx   esi, byte [r10]         ; rojo
+        movzx   edx, byte [r10 + 1]     ; verde
+        movzx   ecx, byte [r10 + 2]     ; azul
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [ficha]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        inc     r14d
+        cmp     r14d, 180
+        jb      .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, r15d
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+ficha       dd 150, 110, LADO, LADO
+vx          dd 10
+colores     db 255, 200, 0              ; 0: dorado
+            db 0, 230, 255              ; 1: cian
+            db 255, 45, 149             ; 2: rosa
+            db 120, 255, 90             ; 3: verde
+evento      rb 64
+t_ventana   db 'Un color por rebote', 0
+formato     db 'Termino en el color %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+Termino en el color 2
+```
+
+#### Estado esperado
+```
+punto 160 120 = FF2D95h
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+LADO  = 20
+TOPE_X = ANCHO - LADO
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = el cuadro
+        xor     r15d, r15d              ; R15 = el color que toca
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        mov     eax, [ficha]            ; mover y rebotar a lo ancho
+        add     eax, [vx]
+        test    eax, eax
+        jz      .rebota                 ; llego justo a 0
+        cmp     eax, TOPE_X
+        jne     .sigue                  ; o justo al tope
+.rebota:
+        neg     dword [vx]
+        inc     r15d                    ; el color que sigue
+        and     r15d, 3                 ; 0, 1, 2, 3, 0, 1...
+.sigue: mov     [ficha], eax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        lea     eax, [r15d + 2 * r15d]  ; cada fila ocupa 3 bytes: color x 3
+        lea     r10, [colores]
+        add     r10, rax
+        mov     rdi, r12
+        movzx   esi, byte [r10]         ; rojo
+        movzx   edx, byte [r10 + 1]     ; verde
+        movzx   ecx, byte [r10 + 2]     ; azul
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [ficha]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        inc     r14d
+        cmp     r14d, 180
+        jb      .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, r15d
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+ficha       dd 150, 110, LADO, LADO
+vx          dd 10
+colores     db 255, 200, 0              ; 0: dorado
+            db 0, 230, 255              ; 1: cian
+            db 255, 45, 149             ; 2: rosa
+            db 120, 255, 90             ; 3: verde
+evento      rb 64
+t_ventana   db 'Un color por rebote', 0
+formato     db 'Termino en el color %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Dorado, cian, rosa, verde, dorado otra vez. Gheco cambia de antifaz en cada golpe y llega siempre tarde.
+
+#### Imagen
+- Una pantalla con una ficha que cambia de color en cada pared (dorado, cian, rosa y verde); Gheco, con un antifaz puesto y otros tres volando, intenta seguirle el ritmo.
+
+### Micro-misión R04-N07-P6 · Son varias
+
+```meta
+lugar: El galpón de las cintas
+personajes: Supernova, Kira
+criatura: goblin
+carta: una fila por cosa | x, y, vx, vy: 4 números de 4 bytes; la fila n está en n × 16
+recompensa: xp 35, oro 35
+```
+
+#### Escena
+—Una ficha es un ejercicio —dice Kira—. **Tres** ya es un juego.
+
+#### Gheco sugiere
+Las fichas van en una **tabla**: una fila por ficha, con `x, y, vx, vy`. Son cuatro números de 4 bytes: cada fila ocupa **16 bytes**.
+
+Un bucle recorre las fichas. `R15` es el puntero a la fila que toca; para pasar a la siguiente se le suma el tamaño de la fila.
+
+Si se le suma 4, el programa toma la `y` como si fuera una `x`, y las fichas aparecen en cualquier lado.
+
+#### Desafío
+Avanzá de una ficha a la otra.
+
+#### Pasos
+1. Buscá `add     r15, ___`.
+2. Cambiá `___` por `16`.
+3. Ejecutá: tienen que verse tres fichas que se cruzan.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+LADO  = 20
+FICHAS = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = el cuadro
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; las fichas
+        mov     esi, 255
+        mov     edx, 200
+        mov     ecx, 0
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+
+        lea     r15, [fichas]           ; R15 = la fila que toca
+        mov     r13d, FICHAS            ; R13 = cuantas faltan
+.ficha:
+        mov     eax, [r15]              ; x = x + vx
+        add     eax, [r15 + 8]
+        mov     [r15], eax
+        mov     [rect], eax
+        mov     eax, [r15 + 4]          ; y = y + vy
+        add     eax, [r15 + 12]
+        mov     [r15 + 4], eax
+        mov     [rect + 4], eax
+        mov     rdi, r12
+        lea     rsi, [rect]
+        call    SDL_RenderFillRect
+        add     r15, ___                 ; la fila siguiente
+        dec     r13d
+        jnz     .ficha
+
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        inc     r14d
+        cmp     r14d, 60
+        jb      .bucle
+
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+;                x,   y, vx, vy
+fichas      dd  40,  40,  2,  0
+            dd 300, 120, -2,  0
+            dd 110,  10,  0,  3
+rect        dd 0, 0, LADO, LADO         ; el que se dibuja
+evento      rb 64
+t_ventana   db 'Tres fichas', 0
+
+section '.note.GNU-stack'
+```
+
+#### Estado esperado
+```
+punto 170 50 = FFC800h
+punto 190 130 = FFC800h
+punto 120 200 = FFC800h
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+LADO  = 20
+FICHAS = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = el cuadro
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; las fichas
+        mov     esi, 255
+        mov     edx, 200
+        mov     ecx, 0
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+
+        lea     r15, [fichas]           ; R15 = la fila que toca
+        mov     r13d, FICHAS            ; R13 = cuantas faltan
+.ficha:
+        mov     eax, [r15]              ; x = x + vx
+        add     eax, [r15 + 8]
+        mov     [r15], eax
+        mov     [rect], eax
+        mov     eax, [r15 + 4]          ; y = y + vy
+        add     eax, [r15 + 12]
+        mov     [r15 + 4], eax
+        mov     [rect + 4], eax
+        mov     rdi, r12
+        lea     rsi, [rect]
+        call    SDL_RenderFillRect
+        add     r15, 16                 ; la fila siguiente
+        dec     r13d
+        jnz     .ficha
+
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        inc     r14d
+        cmp     r14d, 60
+        jb      .bucle
+
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+;                x,   y, vx, vy
+fichas      dd  40,  40,  2,  0
+            dd 300, 120, -2,  0
+            dd 110,  10,  0,  3
+rect        dd 0, 0, LADO, LADO         ; el que se dibuja
+evento      rb 64
+t_ventana   db 'Tres fichas', 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Tres fichas se cruzan sin tocarse, como si se conocieran. —Y si querés cien —dice Kira—, cambiás un número. Nova ya lo estaba cambiando.
+
+#### Imagen
+- Tres fichas doradas se cruzan en una pantalla, cada una con una estela tenue de distinta dirección; Supernova mueve una perilla marcada con un número y Kira levanta tres dedos.
+
+### Micro-misión R04-N07-P7 · Demasiado rápido
+
+```meta
+lugar: El galpón de las cintas
+personajes: Supernova, Kira, Sinapsis
+criatura: orc
+carta: SDL_GetTicks | cuántos milisegundos pasaron desde que arrancó SDL
+recompensa: xp 35, oro 35
+```
+
+#### Escena
+La cinta de fotos se vuelve un borrón. El galpón tiembla, huele a quemado. —¡**Esperá** entre foto y foto! —grita Kira.
+
+#### Gheco sugiere
+**`SDL_GetTicks`** devuelve cuántos **milisegundos** pasaron desde que arrancó SDL (hay mil en un segundo). *Tick* es el «tic» de un reloj.
+
+Este programa corre **un segundo** y cuenta cuántos cuadros hizo. A eso se le dice **cuadros por segundo**, o **FPS** (*frames per second*).
+
+Con unos 60, el movimiento se ve suave. Con miles, nadie nota la diferencia, pero la CPU trabaja al 100 % y el juego va a otra velocidad en cada compu.
+
+Falta la espera del final de cada cuadro: `SDL_Delay`, con 16 milisegundos.
+
+#### Desafío
+Hacé que cada cuadro espere 16 milisegundos.
+
+#### Pasos
+1. Ejecutá: «demasiado rapido».
+2. Cambiá `; FALTA: esperar` por `mov     edi, 16` y, abajo, `call    SDL_Delay`.
+3. Ejecutá: tiene que decir «la ciudad respira».
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetTicks
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = los cuadros
+        call    SDL_GetTicks
+        lea     r15d, [eax + 1000]      ; R15 = cuando termina: en un segundo
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        mov     rdi, r12                ; violeta
+        mov     esi, 90
+        mov     edx, 40
+        mov     ecx, 160
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12
+        call    SDL_RenderPresent
+        ; FALTA: esperar
+        inc     r14d
+        call    SDL_GetTicks
+        cmp     eax, r15d               ; ¿ya paso el segundo?
+        jb      .bucle
+
+.terminar:
+        lea     rdi, [t_bien]
+        cmp     r14d, 100
+        jb      .contar
+        lea     rdi, [t_rapido]
+.contar:
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+evento      rb 64
+t_ventana   db 'Un segundo', 0
+t_bien      db 'Menos de 100 cuadros en un segundo: la ciudad respira.', 10, 0
+t_rapido    db 'Demasiado rapido! El galpon se recalienta.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+Menos de 100 cuadros en un segundo: la ciudad respira.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetTicks
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r14d, r14d              ; R14 = los cuadros
+        call    SDL_GetTicks
+        lea     r15d, [eax + 1000]      ; R15 = cuando termina: en un segundo
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        mov     rdi, r12                ; violeta
+        mov     esi, 90
+        mov     edx, 40
+        mov     ecx, 160
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12
+        call    SDL_RenderPresent
+        mov     edi, 16                 ; 1000 / 16 = unos 60 por segundo
+        call    SDL_Delay
+        inc     r14d
+        call    SDL_GetTicks
+        cmp     eax, r15d               ; ¿ya paso el segundo?
+        jb      .bucle
+
+.terminar:
+        lea     rdi, [t_bien]
+        cmp     r14d, 100
+        jb      .contar
+        lea     rdi, [t_rapido]
+.contar:
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+evento      rb 64
+t_ventana   db 'Un segundo', 0
+t_bien      db 'Menos de 100 cuadros en un segundo: la ciudad respira.', 10, 0
+t_rapido    db 'Demasiado rapido! El galpon se recalienta.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La cinta vuelve a verse foto por foto. —Dieciséis milisegundos —dice Sinapsis—. Para vos son **millones** de órdenes de vacaciones. —Nunca me habían dado vacaciones —dice Nova.
+
+#### Imagen
+- Una cinta de fotos girando como un borrón, con humo y chispas; Kira tira de una palanca enorme que dice «16 ms»; Supernova, en una reposera de luz, descansa entre dos fotos.
+
+### Micro-misión R04-N07-P8 · El contador que se olvida
+
+```meta
+lugar: El galpón de Windows
+personajes: Supernova, Sinapsis
+criatura: troll
+carta: RSI, RDI y RBX se conservan | en Windows, lo que dura todo el bucle va en un registro que nadie toca
+recompensa: xp 35, oro 35
+```
+
+#### Escena
+En el galpón de Windows, el bucle no termina nunca. —Pero yo cuento los cuadros —protesta Nova—. ¡Cuento hasta sesenta! —Sí —dice Sinapsis—. ¿Y quién más usa esa pizarra?
+
+#### Gheco sugiere
+El bucle es el mismo, con `invoke`. El contador de cuadros está en **`R10`**, y ahí está el problema: `R10` es un registro **volátil**. Cualquier función lo puede usar para lo suyo, y vuelve con otra cosa.
+
+En Windows se conservan `RBX`, `RSI`, `RDI`, `RBP` y de `R12` a `R15`. `RBX` ya tiene la ventana y `RSI`, el *renderer*. **`RDI`** está libre.
+
+#### Desafío
+Llevá la cuenta en un registro que se conserve.
+
+#### Pasos
+1. Ejecutá: la ficha se va de la ventana y el programa sigue, hasta que alguien toca la X.
+2. Cambiá `r10d` por `edi` en los tres lugares: `xor`, `inc` y `cmp`.
+3. Ejecutá: tiene que parar en el cuadro 60.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  SDL_SetMainReady
+        invoke  SDL_Init, SDL_INIT_VIDEO
+        invoke  SDL_CreateWindow, t_ventana, CENTRADA, CENTRADA, ANCHO, ALTO, 0
+        mov     rbx, rax                ; RBX = la ventana
+        invoke  SDL_CreateRenderer, rbx, -1, 0
+        mov     rsi, rax                ; RSI = el renderer
+        xor     r10d, r10d                ; el contador de cuadros
+
+.bucle:
+.eventos:
+        invoke  SDL_PollEvent, evento
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        jmp     .eventos
+.sin_eventos:
+        add     dword [ficha], 4
+        invoke  SDL_SetRenderDrawColor, rsi, 20, 20, 40, 255
+        invoke  SDL_RenderClear, rsi
+        invoke  SDL_SetRenderDrawColor, rsi, 255, 200, 0, 255
+        invoke  SDL_RenderFillRect, rsi, ficha
+        invoke  SDL_RenderPresent, rsi
+        invoke  SDL_Delay, 16
+        inc     r10d
+        cmp     r10d, 60
+        jb      .bucle
+
+.terminar:
+        mov     eax, [ficha]
+        invoke  printf, formato, rax
+        invoke  SDL_Quit
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+ficha       dd 20, 110, 20, 20
+evento      rb 64
+t_ventana   db 'El galpon de Windows', 0
+formato     db 'La ficha llego a x = %d', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL', sdl2, 'SDL2.DLL'
+import  msvcrt, printf, 'printf', exit, 'exit'
+import  sdl2, SDL_SetMainReady, 'SDL_SetMainReady', SDL_Init, 'SDL_Init', \
+        SDL_CreateWindow, 'SDL_CreateWindow', SDL_CreateRenderer, 'SDL_CreateRenderer', \
+        SDL_SetRenderDrawColor, 'SDL_SetRenderDrawColor', SDL_RenderClear, 'SDL_RenderClear', \
+        SDL_RenderFillRect, 'SDL_RenderFillRect', SDL_RenderPresent, 'SDL_RenderPresent', \
+        SDL_PollEvent, 'SDL_PollEvent', SDL_Delay, 'SDL_Delay', \
+        SDL_Quit, 'SDL_Quit'
+```
+
+#### Salida esperada
+```
+La ficha llego a x = 260
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  SDL_SetMainReady
+        invoke  SDL_Init, SDL_INIT_VIDEO
+        invoke  SDL_CreateWindow, t_ventana, CENTRADA, CENTRADA, ANCHO, ALTO, 0
+        mov     rbx, rax                ; RBX = la ventana
+        invoke  SDL_CreateRenderer, rbx, -1, 0
+        mov     rsi, rax                ; RSI = el renderer
+        xor     edi, edi                ; el contador de cuadros
+
+.bucle:
+.eventos:
+        invoke  SDL_PollEvent, evento
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        jmp     .eventos
+.sin_eventos:
+        add     dword [ficha], 4
+        invoke  SDL_SetRenderDrawColor, rsi, 20, 20, 40, 255
+        invoke  SDL_RenderClear, rsi
+        invoke  SDL_SetRenderDrawColor, rsi, 255, 200, 0, 255
+        invoke  SDL_RenderFillRect, rsi, ficha
+        invoke  SDL_RenderPresent, rsi
+        invoke  SDL_Delay, 16
+        inc     edi
+        cmp     edi, 60
+        jb      .bucle
+
+.terminar:
+        mov     eax, [ficha]
+        invoke  printf, formato, rax
+        invoke  SDL_Quit
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+ficha       dd 20, 110, 20, 20
+evento      rb 64
+t_ventana   db 'El galpon de Windows', 0
+formato     db 'La ficha llego a x = %d', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL', sdl2, 'SDL2.DLL'
+import  msvcrt, printf, 'printf', exit, 'exit'
+import  sdl2, SDL_SetMainReady, 'SDL_SetMainReady', SDL_Init, 'SDL_Init', \
+        SDL_CreateWindow, 'SDL_CreateWindow', SDL_CreateRenderer, 'SDL_CreateRenderer', \
+        SDL_SetRenderDrawColor, 'SDL_SetRenderDrawColor', SDL_RenderClear, 'SDL_RenderClear', \
+        SDL_RenderFillRect, 'SDL_RenderFillRect', SDL_RenderPresent, 'SDL_RenderPresent', \
+        SDL_PollEvent, 'SDL_PollEvent', SDL_Delay, 'SDL_Delay', \
+        SDL_Quit, 'SDL_Quit'
+```
+
+#### Al superarla
+Sesenta. El bucle frena justo. —Mi pizarra —dice Nova, y le escribe el nombre arriba, por las dudas.
+
+En ese momento se apagan todas las luces de la ciudad. Todas, menos una: un ojo, en el cielo, del tamaño de la plaza.
+
+#### Imagen
+- Una pizarra compartida donde varias manos de luz borran y escriben encima; Supernova escribe en otra, propia, con su nombre; por la ventana del galpón se ve la ciudad a oscuras y un ojo gigante de luz en el cielo.
+
+## R04-N08 · El teclado: ¿está apretada ahora?
+
+```meta
+tipo: tema
+criatura: golem
+padre: R04-N07
+precio: 0
+temas: juegos.entrada, graf.sdl
+usa: juegos.bucle, maq.memoria, maq.saltos, prog.cadenas
+```
+
+### Crónica
+
+La ciudad quedó a oscuras. Kira abre su brazal y despliega un mando de luz.
+
+—Tomá —le dice a Nova, y le pasa una copia—. Se despertó, y no podemos quedarnos quietas. Vas a tener que **moverte**.
+
+Nova aprieta una flecha. En la pantalla, un cuadradito amarillo da un paso.
+
+Un solo paso.
+
+—¿Así vas a escapar de **eso**? —pregunta Kira.
+
+Arriba, muy lejos, el ojo parpadea.
+
+### Objetivos
+
+Manejar un personaje con las flechas: saber qué tecla tocaron, saber cuáles están apretadas en este momento, y no salirse de la pantalla. Mostrar el puntaje en el título.
+
+### Antes de empezar
+
+- El bucle de juego y la cola de eventos.
+- Leer un byte y un `dword` de la memoria, a partir de una dirección.
+- `sprintf`, para armar un texto con números.
+
+### Explicación
+
+#### Dos preguntas distintas
+Al teclado se le pueden preguntar dos cosas:
+
+| Pregunta | Se usa para | Cómo |
+|---|---|---|
+| ¿**Tocaron** una tecla? | saltar, disparar, pausar | el evento `SDL_KEYDOWN` |
+| ¿Está **apretada ahora**? | caminar, acelerar | `SDL_GetKeyboardState` |
+
+Una tecla que se mantiene apretada manda un evento, **espera medio segundo**, y después empieza a mandar muchos. Es lo que pasa cuando dejás apretada una letra en un texto. Para escribir está bien. Para caminar, el personaje da un paso, se traba y después sale corriendo.
+
+#### El scancode
+Cada tecla tiene un número según **su lugar en el teclado**: el ***scancode***. No depende del idioma. Los de las flechas:
+
+| Tecla | derecha | izquierda | abajo | arriba | espacio |
+|---|---|---|---|---|---|
+| Scancode | 79 | 80 | 81 | 82 | 44 |
+
+#### El evento de una tecla
+En `SDL_KEYDOWN` (`300h`) hay más datos, después del tipo:
+
+| Byte | Qué es |
+|---|---|
+| 0 a 3 | el tipo del evento |
+| 13 | 0 = recién apretada; 1 = se está repitiendo |
+| 16 a 19 | el scancode |
+
+#### El estado del teclado
+**`SDL_GetKeyboardState`** devuelve la dirección de una tabla de 512 bytes, uno por tecla. El byte número 79 es la flecha derecha: vale 1 si está apretada **en este momento**, y 0 si no.
+```asm
+        call    SDL_GetKeyboardState
+        cmp     byte [rax + 79], 0
+        je      .no_derecha
+        add     dword [x], 4
+```
+Como se mira cada tecla por separado, con dos apretadas se mueve en diagonal.
+
+La tabla se actualiza **cuando se vacía la cola** de eventos. Si el juego no llama a `SDL_PollEvent`, ve siempre el mismo teclado.
+
+### Código de ejemplo
+
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SC_DERECHA   = 79                       ; el lugar de cada tecla
+SC_IZQUIERDA = 80
+SC_ABAJO     = 81
+SC_ARRIBA    = 82
+LADO = 16
+PASO = 4
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi
+        call    SDL_GetKeyboardState    ; RAX = la tabla de teclas
+        cmp     byte [rax + SC_DERECHA], 0
+        je      .no_der
+        add     dword [nova], PASO
+.no_der:
+        cmp     byte [rax + SC_IZQUIERDA], 0
+        je      .no_izq
+        sub     dword [nova], PASO
+.no_izq:
+        cmp     byte [rax + SC_ABAJO], 0
+        je      .no_aba
+        add     dword [nova + 4], PASO
+.no_aba:
+        cmp     byte [rax + SC_ARRIBA], 0
+        je      .no_arr
+        sub     dword [nova + 4], PASO
+.no_arr:
+        lea     rdi, [nova]             ; que no se escape
+        mov     esi, ANCHO - LADO
+        call    limitar
+        lea     rdi, [nova + 4]
+        mov     esi, ALTO - LADO
+        call    limitar
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, [nova]
+        mov     edx, [nova + 4]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; limitar: deja el numero de [RDI] entre 0 y ESI
+limitar:
+        mov     eax, [rdi]
+        test    eax, eax
+        jns     .no_menos
+        xor     eax, eax
+.no_menos:
+        cmp     eax, esi
+        jle     .listo
+        mov     eax, esi
+.listo: mov     [rdi], eax
+        ret
+
+section '.data' writeable
+nova        dd 152, 112, LADO, LADO     ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'Usa las flechas', 0
+formato     db 'Quedaste en (%d, %d)', 10, 0
+
+section '.note.GNU-stack'
+```
+
+### Entrada de ejemplo
+
+```
+mantener derecha 1500
+mantener arriba+izquierda 1500
+cerrar
+```
+
+### Salida esperada
+
+```
+Quedaste en (0, 0)
+```
+
+### ¿Para qué sirve?
+
+Las dos preguntas están en todos los motores. En Unity son `GetKeyDown` («la tocaron») y `GetKey` («está apretada»). En la web, el evento `keydown` tiene el mismo problema de la repetición.
+
+**En el tablero:** el ejemplo se juega con las flechas de tu teclado. Si la ventana no responde, tocala con el mouse. En el celular aparecen cuatro flechas abajo. En la **Entrada** se escribe lo que hace una persona de mentira: `mantener derecha 1500` es dejar apretada la flecha un segundo y medio.
+
+### Errores habituales
+
+**Troll: caminar con eventos.** El personaje arranca, se traba y sale corriendo. Para moverse se usa el estado, no el evento.
+
+**Gólem: el teclado congelado.** `SDL_GetKeyboardState` devuelve siempre lo mismo si nadie vacía la cola.
+
+**Goblin: leer un `dword` de la tabla.** Cada tecla es **un byte**. `cmp dword [rax + 79], 0` mira cuatro teclas a la vez.
+
+### Prueba del sello
+
+- ¿Qué dos preguntas se le hacen al teclado, y para qué sirve cada una?
+- ¿Qué es un scancode?
+- ¿Por qué con el estado se puede ir en diagonal?
+- ¿Cuándo se actualiza la tabla de teclas?
+
+### Micro-misión R04-N08-P1 · ¿Qué tecla fue?
+
+```meta
+lugar: La plaza a oscuras
+personajes: Supernova, Kira
+carta: [evento + 16] | en un evento de teclado, el scancode está 16 bytes adentro
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+Nova toca las cuatro flechas del mando. La pantalla dice cuatro veces lo mismo. —Sabe que tocaste **algo** —dice Kira—. No sabe qué.
+
+#### Gheco sugiere
+Cuando tocan una tecla llega un evento de tipo `SDL_KEYDOWN` (`300h`; *key down* es «tecla abajo»).
+
+Adentro del evento, a **16 bytes** del comienzo, está el ***scancode***: el número de la tecla según su lugar en el teclado. La flecha derecha es 79; la izquierda, 80; la de abajo, 81; la de arriba, 82.
+
+En `evento + 0` está el tipo. Por eso ahora muestra 768, que es `300h`.
+
+#### Desafío
+Mostrá el scancode de cada tecla.
+
+#### Pasos
+1. Ejecutá: dice 768 cuatro veces.
+2. Cambiá `[evento + 0]` por `[evento + 16]`.
+3. Ejecutá: tienen que aparecer 82, 79, 81 y 80.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SDL_KEYDOWN = 300h                      ; apretaron una tecla
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        cmp     dword [evento], SDL_KEYDOWN
+        jne     .eventos
+        lea     rdi, [formato]
+        mov     esi, dword [evento + 0]  ; que tecla fue
+        xor     eax, eax
+        call    printf
+        jmp     .eventos
+.sin_eventos:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+evento      rb 64
+t_ventana   db 'Toca las flechas', 0
+formato     db 'Tocaste la tecla %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+tecla arriba
+tecla derecha
+tecla abajo
+tecla izquierda
+cerrar
+```
+
+#### Salida esperada
+```
+Tocaste la tecla 82
+Tocaste la tecla 79
+Tocaste la tecla 81
+Tocaste la tecla 80
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SDL_KEYDOWN = 300h                      ; apretaron una tecla
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        cmp     dword [evento], SDL_KEYDOWN
+        jne     .eventos
+        lea     rdi, [formato]
+        mov     esi, dword [evento + 16]  ; que tecla fue
+        xor     eax, eax
+        call    printf
+        jmp     .eventos
+.sin_eventos:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+evento      rb 64
+t_ventana   db 'Toca las flechas', 0
+formato     db 'Tocaste la tecla %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+—Ochenta y dos, setenta y nueve, ochenta y uno, ochenta —recita Nova. —Nadie se los acuerda —dice Kira—. Para eso están las constantes.
+
+#### Imagen
+- La plaza a oscuras; un mando holográfico de luz cian entre las manos de Supernova, con cuatro flechas y un número flotando sobre cada una; Kira ilumina la escena con su brazal.
+
+### Micro-misión R04-N08-P2 · Un paso, una pausa, una carrera
+
+```meta
+lugar: La plaza a oscuras
+personajes: Supernova, Kira
+criatura: troll
+carta: SDL_GetKeyboardState | una tabla con un byte por tecla: 1 si está apretada en este momento
+recompensa: xp 35, oro 35
+```
+
+#### Escena
+Nova deja apretada la flecha. El cuadradito da un paso, se queda pensando y **después** sale corriendo. —Así te alcanza —dice Kira, mirando el cielo.
+
+#### Gheco sugiere
+Si dejás apretada una tecla, el sistema manda un evento, espera medio segundo y recién ahí empieza a repetirlo. Sirve para escribir, no para caminar.
+
+Un juego pregunta otra cosa: ¿está apretada **ahora**? **`SDL_GetKeyboardState`** devuelve en `RAX` una tabla con un byte por tecla. El byte 79, el de la flecha derecha, vale 1 si está apretada.
+
+Se mira en cada cuadro, después de vaciar la cola. Esa parte ya está en el programa, pero mira el byte 0, que no es ninguna tecla. En la Entrada, una persona de mentira mantiene la flecha 700 milisegundos.
+
+#### Desafío
+Mové a Nova con el estado del teclado.
+
+#### Pasos
+1. Ejecutá: recorre muy poco. Casi todo el tiempo se queda esperando.
+2. Borrá la línea `add     dword [nova], 4         ; un paso por evento`.
+3. Más abajo, en `cmp     byte [rax + 0], 0`, cambiá el primer `0` por `SC_DERECHA`.
+4. Ejecutá: tiene que decir que llegó lejos.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SDL_KEYDOWN = 300h
+SC_DERECHA  = 79                        ; el lugar de la flecha derecha
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        cmp     dword [evento], SDL_KEYDOWN
+        jne     .eventos
+        add     dword [nova], 4         ; un paso por evento
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi                ; no nos hace falta la cantidad de teclas
+        call    SDL_GetKeyboardState    ; RAX = la tabla de teclas
+        cmp     byte [rax + 0], 0
+        je      .quieta                 ; 0 = no esta apretada
+        add     dword [nova], 4
+.quieta:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        lea     rdi, [t_lejos]
+        cmp     dword [nova], 80        ; ¿llego lejos?
+        ja      .decir
+        lea     rdi, [t_cerca]
+.decir:
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 20, 112, 16, 16          ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'La flecha derecha', 0
+t_lejos     db 'Llego lejos: corre pareja.', 10, 0
+t_cerca     db 'No llego ni a la esquina.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+mantener derecha 700
+cerrar
+```
+
+#### Salida esperada
+```
+Llego lejos: corre pareja.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SDL_KEYDOWN = 300h
+SC_DERECHA  = 79                        ; el lugar de la flecha derecha
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        cmp     dword [evento], SDL_KEYDOWN
+        jne     .eventos
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi                ; no nos hace falta la cantidad de teclas
+        call    SDL_GetKeyboardState    ; RAX = la tabla de teclas
+        cmp     byte [rax + SC_DERECHA], 0
+        je      .quieta                 ; 0 = no esta apretada
+        add     dword [nova], 4
+.quieta:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        lea     rdi, [t_lejos]
+        cmp     dword [nova], 80        ; ¿llego lejos?
+        ja      .decir
+        lea     rdi, [t_cerca]
+.decir:
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 20, 112, 16, 16          ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'La flecha derecha', 0
+t_lejos     db 'Llego lejos: corre pareja.', 10, 0
+t_cerca     db 'No llego ni a la esquina.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+El cuadradito corre parejo, sin pausas, y frena en el momento justo en que Nova suelta. —Ahora sí —dice Kira—. Ahora te escucha **los dedos**.
+
+#### Imagen
+- Un cuadrado amarillo corre por una calle de neón dejando una estela pareja; Supernova sostiene el mando con la flecha encendida; en el cielo, un ojo gigante de luz sigue el movimiento.
+
+### Micro-misión R04-N08-P3 · En diagonal
+
+```meta
+lugar: La avenida de las máquinas
+personajes: Supernova, Kira
+carta: cada tecla por su lado | se miran las cuatro, una por una: dos apretadas suman las dos
+recompensa: xp 30, oro 30
+```
+
+#### Escena
+Una sombra cruza la avenida, tan grande que tarda en terminar de pasar. —¡En diagonal! —grita Kira—. ¡Abajo **y** a la derecha!
+
+#### Gheco sugiere
+Cada flecha se mira **por separado**. Si no está apretada, se salta su parte; si está, suma o resta. Con dos apretadas se hacen las dos cuentas, y Nova va en diagonal.
+
+La `y` crece hacia **abajo**. Entonces la flecha de abajo **suma** y la de arriba **resta**.
+
+Ya están la derecha y la izquierda. La `y` está en `nova + 4`.
+
+#### Desafío
+Agregá la flecha de abajo y la de arriba.
+
+#### Pasos
+1. En la parte de abajo, cambiá `___` por `add`.
+2. En la de arriba, cambiá `___` por `sub`.
+3. Ejecutá: Nova baja en diagonal hasta la esquina y después sube.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SC_DERECHA   = 79
+SC_IZQUIERDA = 80
+SC_ABAJO     = 81
+SC_ARRIBA    = 82
+PASO = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi
+        call    SDL_GetKeyboardState    ; RAX = la tabla de teclas
+        cmp     byte [rax + SC_DERECHA], 0
+        je      .no_der
+        add     dword [nova], PASO
+.no_der:
+        cmp     byte [rax + SC_IZQUIERDA], 0
+        je      .no_izq
+        sub     dword [nova], PASO
+.no_izq:
+        cmp     byte [rax + SC_ABAJO], 0
+        je      .no_aba
+        ___     dword [nova + 4], PASO  ; la y crece hacia abajo
+.no_aba:
+        cmp     byte [rax + SC_ARRIBA], 0
+        je      .no_arr
+        ___     dword [nova + 4], PASO
+.no_arr:
+        mov     eax, [nova + 4]         ; anotar lo mas abajo que llego
+        cmp     eax, [fondo]
+        jle     .dibujar
+        mov     [fondo], eax
+.dibujar:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        cmp     dword [fondo], 80       ; ¿bajo bastante?
+        jle     .mal
+        cmp     dword [nova + 4], 60    ; ¿y volvio a subir?
+        jge     .mal
+        cmp     dword [nova], 80        ; ¿y fue a la derecha?
+        jle     .mal
+        lea     rdi, [t_bien]
+        jmp     .decir
+.mal:   lea     rdi, [t_mal]
+.decir: xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 20, 20, 16, 16           ; x, y, ancho, alto
+fondo       dd 0
+evento      rb 64
+t_ventana   db 'En diagonal', 0
+t_bien      db 'Bajo en diagonal y volvio a subir.', 10, 0
+t_mal       db 'La sombra la alcanzo.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+mantener derecha+abajo 700
+mantener arriba 700
+cerrar
+```
+
+#### Salida esperada
+```
+Bajo en diagonal y volvio a subir.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SC_DERECHA   = 79
+SC_IZQUIERDA = 80
+SC_ABAJO     = 81
+SC_ARRIBA    = 82
+PASO = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi
+        call    SDL_GetKeyboardState    ; RAX = la tabla de teclas
+        cmp     byte [rax + SC_DERECHA], 0
+        je      .no_der
+        add     dword [nova], PASO
+.no_der:
+        cmp     byte [rax + SC_IZQUIERDA], 0
+        je      .no_izq
+        sub     dword [nova], PASO
+.no_izq:
+        cmp     byte [rax + SC_ABAJO], 0
+        je      .no_aba
+        add     dword [nova + 4], PASO  ; la y crece hacia abajo
+.no_aba:
+        cmp     byte [rax + SC_ARRIBA], 0
+        je      .no_arr
+        sub     dword [nova + 4], PASO
+.no_arr:
+        mov     eax, [nova + 4]         ; anotar lo mas abajo que llego
+        cmp     eax, [fondo]
+        jle     .dibujar
+        mov     [fondo], eax
+.dibujar:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        cmp     dword [fondo], 80       ; ¿bajo bastante?
+        jle     .mal
+        cmp     dword [nova + 4], 60    ; ¿y volvio a subir?
+        jge     .mal
+        cmp     dword [nova], 80        ; ¿y fue a la derecha?
+        jle     .mal
+        lea     rdi, [t_bien]
+        jmp     .decir
+.mal:   lea     rdi, [t_mal]
+.decir: xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 20, 20, 16, 16           ; x, y, ancho, alto
+fondo       dd 0
+evento      rb 64
+t_ventana   db 'En diagonal', 0
+t_bien      db 'Bajo en diagonal y volvio a subir.', 10, 0
+t_mal       db 'La sombra la alcanzo.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Nova pasa por abajo de la sombra, dobla en la última máquina y sube por la otra calle. Kira la espera ahí, sin despeinarse. —No está mal. Para una estrella.
+
+#### Imagen
+- Una avenida de máquinas de juego apagadas; un cuadrado amarillo la cruza en diagonal con su estela mientras la sombra de un ala inmensa cubre media calle; Kira hace señas desde la vereda de enfrente.
+
+### Micro-misión R04-N08-P4 · El borde del mundo
+
+```meta
+lugar: La avenida de las máquinas
+personajes: Supernova, Kira
+carta: limitar | si pasó de 0, es 0; si pasó del tope, es el tope
+recompensa: xp 30, oro 30
+```
+
+#### Escena
+Nova corre y corre, y de repente no está más. Queda la calle vacía. —Te saliste de la **pantalla** —dice la voz de Kira—. Seguí apretando para el otro lado.
+
+#### Gheco sugiere
+La fichita rebotaba. Nova no: tiene que **frenar** contra el borde.
+
+La rutina `limitar` recibe en `RDI` la dirección del número y en `ESI` el tope. Si el número es menor que 0, lo deja en 0: esa parte ya está. Si es mayor que el tope, tiene que dejarlo **en el tope**.
+
+Los topes son `ANCHO − LADO` para la x y `ALTO − LADO` para la y, porque la posición es la esquina de arriba a la izquierda.
+
+#### Desafío
+Completá el límite de abajo y de la derecha.
+
+#### Pasos
+1. Ejecutá: Nova termina afuera de la ventana.
+2. Cambiá `; FALTA: si se paso, el tope` por `mov     eax, esi`.
+3. Ejecutá: tiene que quedar en la esquina, en (304, 224).
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SC_DERECHA = 79
+SC_ABAJO   = 81
+LADO = 16
+PASO = 5
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi
+        call    SDL_GetKeyboardState
+        cmp     byte [rax + SC_DERECHA], 0
+        je      .no_der
+        add     dword [nova], PASO
+.no_der:
+        cmp     byte [rax + SC_ABAJO], 0
+        je      .no_aba
+        add     dword [nova + 4], PASO
+.no_aba:
+        lea     rdi, [nova]             ; la x, entre 0 y su tope
+        mov     esi, ANCHO - LADO
+        call    limitar
+        lea     rdi, [nova + 4]         ; la y, igual
+        mov     esi, ALTO - LADO
+        call    limitar
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, [nova]
+        mov     edx, [nova + 4]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; limitar: deja el numero de [RDI] entre 0 y ESI
+limitar:
+        mov     eax, [rdi]
+        test    eax, eax
+        jns     .no_menos
+        xor     eax, eax                ; menos de 0: queda en 0
+.no_menos:
+        cmp     eax, esi
+        jle     .listo
+        ; FALTA: si se paso, el tope
+.listo: mov     [rdi], eax
+        ret
+
+section '.data' writeable
+nova        dd 152, 112, LADO, LADO     ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'El borde del mundo', 0
+formato     db 'Nova quedo en (%d, %d)', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+mantener derecha+abajo 2500
+cerrar
+```
+
+#### Salida esperada
+```
+Nova quedo en (304, 224)
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SC_DERECHA = 79
+SC_ABAJO   = 81
+LADO = 16
+PASO = 5
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi
+        call    SDL_GetKeyboardState
+        cmp     byte [rax + SC_DERECHA], 0
+        je      .no_der
+        add     dword [nova], PASO
+.no_der:
+        cmp     byte [rax + SC_ABAJO], 0
+        je      .no_aba
+        add     dword [nova + 4], PASO
+.no_aba:
+        lea     rdi, [nova]             ; la x, entre 0 y su tope
+        mov     esi, ANCHO - LADO
+        call    limitar
+        lea     rdi, [nova + 4]         ; la y, igual
+        mov     esi, ALTO - LADO
+        call    limitar
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, [nova]
+        mov     edx, [nova + 4]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; limitar: deja el numero de [RDI] entre 0 y ESI
+limitar:
+        mov     eax, [rdi]
+        test    eax, eax
+        jns     .no_menos
+        xor     eax, eax                ; menos de 0: queda en 0
+.no_menos:
+        cmp     eax, esi
+        jle     .listo
+        mov     eax, esi                ; se paso: queda en el tope
+.listo: mov     [rdi], eax
+        ret
+
+section '.data' writeable
+nova        dd 152, 112, LADO, LADO     ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'El borde del mundo', 0
+formato     db 'Nova quedo en (%d, %d)', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Nova apoya las dos manos en el borde. Del otro lado no hay nada: es vidrio. —¿Y afuera? —pregunta. —El que está mirando —dice Kira.
+
+#### Imagen
+- Supernova apoya las palmas en una pared invisible de vidrio en el límite de la ciudad, con el reflejo del código en su visor; Kira, unos pasos atrás, mira hacia nosotros.
+
+### Micro-misión R04-N08-P5 · El teclado congelado
+
+```meta
+lugar: La avenida de las máquinas
+personajes: Supernova, Sinapsis
+criatura: golem
+carta: la cola también es del teclado | la tabla de teclas se pone al día cuando SDL_PollEvent vacía la cola
+recompensa: xp 30, oro 30
+```
+
+#### Escena
+Nova aprieta todas las flechas. Nada. Las suelta. Nada. —Se rompió. —No —dice Sinapsis—. Está **dormido**. Nadie le avisó que apretaste.
+
+#### Gheco sugiere
+Este juego mira la tabla de teclas en cada cuadro, pero **nunca vacía la cola** de eventos. Como lo único que le importa es la tabla, a alguien le pareció que sobraba.
+
+No sobra. SDL actualiza la tabla **cuando se vacía la cola**. Sin `SDL_PollEvent`, la tabla queda como al principio, con todo en 0. Y la X tampoco funciona.
+
+Una llamada suelta no alcanza: hay que llamarla hasta que devuelva 0.
+
+#### Desafío
+Vaciá la cola al comienzo de cada cuadro.
+
+#### Pasos
+1. Ejecutá: el tablero avisa que el juego no escucha.
+2. Cambiá `jmp     .sin_eventos` por `call    SDL_PollEvent`.
+3. Ejecutá.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SC_ABAJO = 81
+TOPE_Y   = ALTO - 16
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:
+        lea     rdi, [evento]
+        jmp     .sin_eventos            ; ("para que, si miro la tabla...")
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi
+        call    SDL_GetKeyboardState
+        cmp     byte [rax + SC_ABAJO], 0
+        je      .quieta
+        add     dword [nova + 4], 4
+        cmp     dword [nova + 4], TOPE_Y
+        jle     .quieta
+        mov     dword [nova + 4], TOPE_Y
+.quieta:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, [nova + 4]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 152, 20, 16, 16          ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'El teclado dormido', 0
+formato     db 'Nova bajo hasta y = %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+mantener abajo 2500
+cerrar
+```
+
+#### Salida esperada
+```
+Nova bajo hasta y = 224
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SC_ABAJO = 81
+TOPE_Y   = ALTO - 16
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:
+        lea     rdi, [evento]
+        call    SDL_PollEvent           ; sin esto, el teclado no se entera
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi
+        call    SDL_GetKeyboardState
+        cmp     byte [rax + SC_ABAJO], 0
+        je      .quieta
+        add     dword [nova + 4], 4
+        cmp     dword [nova + 4], TOPE_Y
+        jle     .quieta
+        mov     dword [nova + 4], TOPE_Y
+.quieta:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, [nova + 4]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 152, 20, 16, 16          ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'El teclado dormido', 0
+formato     db 'Nova bajo hasta y = %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Una máquina de la vereda abre un ojo y bosteza. —¿Apretaste algo? —pregunta. —Hace rato. —Perdón. Es que nadie me **preguntaba**.
+
+#### Imagen
+- Una máquina de juego con cara de sueño y una burbuja de siesta, llena de flechas de luz acumuladas encima; Supernova le golpea suavemente el costado y Sinapsis flota señalando la fila de eventos.
+
+### Micro-misión R04-N08-P6 · Un salto por toque
+
+```meta
+lugar: La terraza de la avenida
+personajes: Supernova, Kira
+criatura: troll
+carta: byte [evento + 13] | en SDL_KEYDOWN: 0 = recién apretada; 1 = se está repitiendo
+recompensa: xp 35, oro 35
+```
+
+#### Escena
+Hay que cruzar a la terraza de enfrente. Nova aprieta la barra, **la deja apretada**, y salta una docena de veces en el lugar. —¡Era uno solo! —grita Kira.
+
+#### Gheco sugiere
+Para saltar, disparar o pausar sí se usa el **evento**: interesa el momento en que la tocaron.
+
+Pero al dejarla apretada, el sistema manda el evento repetido. Para distinguirlos, el evento trae un aviso en el **byte 13**: 0 si la acaban de apretar, 1 si es una repetición.
+
+Las repeticiones se ignoran: se salta a buscar el evento que sigue.
+
+#### Desafío
+Contá solo los toques nuevos.
+
+#### Pasos
+1. Ejecutá: una sola tecla apretada cuenta muchos saltos.
+2. Cambiá `; FALTA: ¿es una repeticion?` por estas dos líneas:
+   `cmp     byte [evento + 13], 0` y `jne     .eventos`.
+3. Ejecutá: 2 saltos, uno por cada vez que se apretó.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SDL_KEYDOWN = 300h
+SC_ESPACIO  = 44
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r13d, r13d              ; R13 = los saltos
+
+.bucle:
+.eventos:
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        cmp     dword [evento], SDL_KEYDOWN
+        jne     .eventos
+        cmp     dword [evento + 16], SC_ESPACIO
+        jne     .eventos
+        ; FALTA: ¿es una repeticion?
+        inc     r13d
+        jmp     .eventos
+.sin_eventos:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, r13d
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+evento      rb 64
+t_ventana   db 'La barra espaciadora', 0
+formato     db 'Saltos: %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+mantener espacio 900
+mantener espacio 700
+cerrar
+```
+
+#### Salida esperada
+```
+Saltos: 2
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SDL_KEYDOWN = 300h
+SC_ESPACIO  = 44
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r13d, r13d              ; R13 = los saltos
+
+.bucle:
+.eventos:
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        cmp     dword [evento], SDL_KEYDOWN
+        jne     .eventos
+        cmp     dword [evento + 16], SC_ESPACIO
+        jne     .eventos
+        cmp     byte [evento + 13], 0   ; 1 = es una repeticion
+        jne     .eventos
+        inc     r13d
+        jmp     .eventos
+.sin_eventos:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        lea     rdi, [formato]
+        mov     esi, r13d
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+evento      rb 64
+t_ventana   db 'La barra espaciadora', 0
+formato     db 'Saltos: %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Un salto a la terraza. Otro al techo de la montaña rusa. Desde ahí se ve la ciudad entera, y se ve **quién** la tapa.
+
+Está hecho de polvo que brilla, rosa y azul, como la nube que queda cuando explota una estrella. Adentro laten brasas blancas. Y en el pecho le faltan tres.
+
+#### Imagen
+- Supernova en pleno salto entre dos terrazas de neón, con el arco del salto dibujado en luz; del otro lado, un dragón inmenso hecho de nebulosa rosa y azul, con brasas blancas adentro, rodea la montaña rusa; en su pecho hay tres huecos oscuros.
+
+### Micro-misión R04-N08-P7 · El puntaje, arriba
+
+```meta
+lugar: El techo de la montaña rusa
+personajes: Supernova, Kira, Gheco
+carta: SDL_SetWindowTitle | cambia el título de la ventana mientras el juego corre
+recompensa: xp 30, oro 30
+```
+
+#### Escena
+—¿Dónde anoto los puntos? —pregunta Nova. —Con SDL sola no se puede escribir letras en el dibujo —dice Kira—. Pero hay un renglón que **sí** tiene letras. Mirá más arriba.
+
+#### Gheco sugiere
+Para dibujar texto hace falta otra biblioteca, SDL_ttf. Hay un atajo: el **título** de la ventana.
+
+1. Con `sprintf` se arma el texto en un espacio de la memoria: `Puntos: 3`.
+2. **`SDL_SetWindowTitle`** lo pone. Recibe la ventana y la dirección del texto.
+
+Al final, el programa le pregunta a SDL qué título quedó, con `SDL_GetWindowTitle`, y lo muestra en la consola.
+
+#### Desafío
+Poné el puntaje en el título.
+
+#### Pasos
+1. Ejecutá: el título no cambia.
+2. Cambiá `; FALTA: ponerlo de titulo` por estas tres líneas:
+   `mov     rdi, rbx`, `lea     rsi, [texto]` y `call    SDL_SetWindowTitle`.
+3. Ejecutá.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn sprintf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_SetWindowTitle
+extrn SDL_GetWindowTitle
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r13d, r13d              ; R13 = los puntos
+
+.puntos:
+        inc     r13d
+        lea     rdi, [texto]            ; armar "Puntos: n"
+        lea     rsi, [f_puntos]
+        mov     edx, r13d
+        xor     eax, eax
+        call    sprintf
+        ; FALTA: ponerlo de titulo
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12
+        call    SDL_RenderPresent
+        mov     edi, 400
+        call    SDL_Delay
+        cmp     r13d, 5
+        jb      .puntos
+
+        mov     rdi, rbx                ; ¿que titulo quedo?
+        call    SDL_GetWindowTitle
+        lea     rdi, [formato]
+        mov     rsi, rax
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+texto       rb 64
+f_puntos    db 'Puntos: %d', 0
+t_ventana   db 'Mi juego', 0
+formato     db 'La ventana se llama "%s"', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+La ventana se llama "Puntos: 5"
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn sprintf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_SetWindowTitle
+extrn SDL_GetWindowTitle
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r13d, r13d              ; R13 = los puntos
+
+.puntos:
+        inc     r13d
+        lea     rdi, [texto]            ; armar "Puntos: n"
+        lea     rsi, [f_puntos]
+        mov     edx, r13d
+        xor     eax, eax
+        call    sprintf
+        mov     rdi, rbx                ; la ventana
+        lea     rsi, [texto]
+        call    SDL_SetWindowTitle
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12
+        call    SDL_RenderPresent
+        mov     edi, 400
+        call    SDL_Delay
+        cmp     r13d, 5
+        jb      .puntos
+
+        mov     rdi, rbx                ; ¿que titulo quedo?
+        call    SDL_GetWindowTitle
+        lea     rdi, [formato]
+        mov     rsi, rax
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+texto       rb 64
+f_puntos    db 'Puntos: %d', 0
+t_ventana   db 'Mi juego', 0
+formato     db 'La ventana se llama "%s"', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+En el cartel más alto de la ciudad se encienden las letras: **PUNTOS: 5**. Gheco pide que diga 500.
+
+#### Imagen
+- Un cartel de neón enorme arriba de la montaña rusa que marca los puntos; Supernova conecta cables de luz al cartel, Gheco intenta agregar ceros con un pincel y Kira lo sostiene de la cola.
+
+### Micro-misión R04-N08-P8 · Las mismas flechas en Windows
+
+```meta
+lugar: El techo de la montaña rusa
+personajes: Supernova, Kira
+criatura: troll
+carta: guardar RAX | la dirección de la tabla vuelve en RAX, y la próxima llamada lo pisa
+recompensa: xp 35, oro 35
+```
+
+#### Escena
+—La mitad de los que van a jugar entra por la otra puerta —dice Kira—. ¿También anda ahí? Nova prueba. Anda **una** flecha de las dos.
+
+#### Gheco sugiere
+En Windows, todo igual: `invoke  SDL_GetKeyboardState, 0`, y la tabla en `RAX`.
+
+Pero acá, entre una flecha y la otra, hay un `printf`. Esa llamada **pisa `RAX`** con su propia respuesta, y la segunda comparación mira en cualquier parte de la memoria.
+
+La tabla está siempre en el mismo lugar. Alcanza con guardar su dirección en un registro que se conserve, como `RDI`, y usar ese.
+
+#### Desafío
+Guardá la dirección de la tabla y usala en las dos flechas.
+
+#### Pasos
+1. Ejecutá: al mirar la segunda flecha, el programa se cae.
+2. Cambiá `; FALTA: guardar la tabla` por `mov     rdi, rax`.
+3. Cambiá los dos `[rax + …]` por `[rdi + …]`.
+4. Ejecutá.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SC_DERECHA = 79
+SC_ABAJO   = 81
+LADO = 16
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  SDL_SetMainReady
+        invoke  SDL_Init, SDL_INIT_VIDEO
+        invoke  SDL_CreateWindow, t_ventana, CENTRADA, CENTRADA, ANCHO, ALTO, 0
+        mov     rbx, rax                ; RBX = la ventana
+        invoke  SDL_CreateRenderer, rbx, -1, 0
+        mov     rsi, rax                ; RSI = el renderer
+
+.bucle:
+.eventos:
+        invoke  SDL_PollEvent, evento
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        jmp     .eventos
+.sin_eventos:
+        invoke  SDL_GetKeyboardState, 0
+        ; FALTA: guardar la tabla
+        cmp     byte [rax + SC_DERECHA], 0
+        je      .no_der
+        cmp     dword [nova], ANCHO - LADO
+        jge     .no_der
+        add     dword [nova], 4
+        cmp     dword [nova], ANCHO - LADO
+        jne     .no_der
+        invoke  printf, t_pared         ; esto cambia RAX
+.no_der:
+        cmp     byte [rax + SC_ABAJO], 0
+        je      .no_aba
+        cmp     dword [nova + 4], ALTO - LADO
+        jge     .no_aba
+        add     dword [nova + 4], 4
+.no_aba:
+        invoke  SDL_SetRenderDrawColor, rsi, 20, 20, 40, 255
+        invoke  SDL_RenderClear, rsi
+        invoke  SDL_SetRenderDrawColor, rsi, 240, 220, 40, 255
+        invoke  SDL_RenderFillRect, rsi, nova
+        invoke  SDL_RenderPresent, rsi
+        invoke  SDL_Delay, 16
+        jmp     .bucle
+
+.terminar:
+        mov     eax, [nova]
+        mov     r8d, [nova + 4]
+        invoke  printf, formato, rax, r8
+        invoke  SDL_Quit
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+nova        dd 152, 112, LADO, LADO     ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'Las flechas en Windows', 0
+t_pared     db 'Toco la pared derecha.', 10, 0
+formato     db 'Nova quedo en (%d, %d)', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL', sdl2, 'SDL2.DLL'
+import  msvcrt, printf, 'printf', exit, 'exit'
+import  sdl2, SDL_SetMainReady, 'SDL_SetMainReady', SDL_Init, 'SDL_Init', \
+        SDL_CreateWindow, 'SDL_CreateWindow', SDL_CreateRenderer, 'SDL_CreateRenderer', \
+        SDL_SetRenderDrawColor, 'SDL_SetRenderDrawColor', SDL_RenderClear, 'SDL_RenderClear', \
+        SDL_RenderFillRect, 'SDL_RenderFillRect', SDL_RenderPresent, 'SDL_RenderPresent', \
+        SDL_PollEvent, 'SDL_PollEvent', SDL_Delay, 'SDL_Delay', \
+        SDL_Quit, 'SDL_Quit', SDL_GetKeyboardState, 'SDL_GetKeyboardState'
+```
+
+#### Entrada
+```
+mantener derecha+abajo 2500
+cerrar
+```
+
+#### Salida esperada
+```
+Toco la pared derecha.
+Nova quedo en (304, 224)
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+SC_DERECHA = 79
+SC_ABAJO   = 81
+LADO = 16
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  SDL_SetMainReady
+        invoke  SDL_Init, SDL_INIT_VIDEO
+        invoke  SDL_CreateWindow, t_ventana, CENTRADA, CENTRADA, ANCHO, ALTO, 0
+        mov     rbx, rax                ; RBX = la ventana
+        invoke  SDL_CreateRenderer, rbx, -1, 0
+        mov     rsi, rax                ; RSI = el renderer
+
+.bucle:
+.eventos:
+        invoke  SDL_PollEvent, evento
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        jmp     .eventos
+.sin_eventos:
+        invoke  SDL_GetKeyboardState, 0
+        mov     rdi, rax                ; RDI = la tabla de teclas
+        cmp     byte [rdi + SC_DERECHA], 0
+        je      .no_der
+        cmp     dword [nova], ANCHO - LADO
+        jge     .no_der
+        add     dword [nova], 4
+        cmp     dword [nova], ANCHO - LADO
+        jne     .no_der
+        invoke  printf, t_pared         ; esto cambia RAX
+.no_der:
+        cmp     byte [rdi + SC_ABAJO], 0
+        je      .no_aba
+        cmp     dword [nova + 4], ALTO - LADO
+        jge     .no_aba
+        add     dword [nova + 4], 4
+.no_aba:
+        invoke  SDL_SetRenderDrawColor, rsi, 20, 20, 40, 255
+        invoke  SDL_RenderClear, rsi
+        invoke  SDL_SetRenderDrawColor, rsi, 240, 220, 40, 255
+        invoke  SDL_RenderFillRect, rsi, nova
+        invoke  SDL_RenderPresent, rsi
+        invoke  SDL_Delay, 16
+        jmp     .bucle
+
+.terminar:
+        mov     eax, [nova]
+        mov     r8d, [nova + 4]
+        invoke  printf, formato, rax, r8
+        invoke  SDL_Quit
+        invoke  exit, 0
+        endf
+
+section '.data' data readable writeable
+nova        dd 152, 112, LADO, LADO     ; x, y, ancho, alto
+evento      rb 64
+t_ventana   db 'Las flechas en Windows', 0
+t_pared     db 'Toco la pared derecha.', 10, 0
+formato     db 'Nova quedo en (%d, %d)', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL', sdl2, 'SDL2.DLL'
+import  msvcrt, printf, 'printf', exit, 'exit'
+import  sdl2, SDL_SetMainReady, 'SDL_SetMainReady', SDL_Init, 'SDL_Init', \
+        SDL_CreateWindow, 'SDL_CreateWindow', SDL_CreateRenderer, 'SDL_CreateRenderer', \
+        SDL_SetRenderDrawColor, 'SDL_SetRenderDrawColor', SDL_RenderClear, 'SDL_RenderClear', \
+        SDL_RenderFillRect, 'SDL_RenderFillRect', SDL_RenderPresent, 'SDL_RenderPresent', \
+        SDL_PollEvent, 'SDL_PollEvent', SDL_Delay, 'SDL_Delay', \
+        SDL_Quit, 'SDL_Quit', SDL_GetKeyboardState, 'SDL_GetKeyboardState'
+```
+
+#### Al superarla
+Las dos puertas de la ciudad quedan abiertas. Y las dos tiemblan.
+
+Desde el cielo baja una voz grave y suave, como un trueno que pide permiso: —*¿Quién encendió la plaza?*
+
+Kira le alcanza el mando a Nova. —Te lo presento. El **Dragón Supernova**.
+
+#### Imagen
+- Supernova y Kira en lo alto de la montaña rusa, con la ciudad de neón a sus pies; frente a ellas, la cabeza gigantesca de un dragón de nebulosa rosa y azul las mira de cerca con un solo ojo abierto.
+
+## R04-N09 · Jefe: el Dragón Supernova · Junta las gemas
+
+```meta
+tipo: jefe
+criatura: dragon
+padre: R04-N08
+precio: 0
+insignia: Sello del Dragón Supernova
+insignia_descripcion: Le devolviste las tres estrellas al Dragón Supernova con un juego entero escrito en ensamblador: ventana, teclado, choques, puntaje y récord.
+temas: juegos.colisiones, juegos.estados, juegos.guardado
+usa: juegos.bucle, juegos.entrada, graf.sdl, maq.punto-flotante, col.arrays, arch.texto
+```
+
+### Crónica
+
+De cerca no se lo puede ver entero. Es una pata, un ala, un pedazo de cola que da la vuelta a la ciudad. Todo hecho de polvo luminoso, rosa y azul, que se mueve despacito, como humo.
+
+—No quiero pelear —dice Nova.
+
+—*Yo tampoco* —contesta el Dragón—. *Hace mucho fui una estrella. Exploté. Desde entonces me junto, de a pedacitos. Me faltan tres. Cayeron acá.*
+
+Se señala el pecho. Hay tres huecos oscuros.
+
+—Las vi —dice Kira—. Están en la plaza, brillando. Pero nadie las puede agarrar con la mano. Solo **jugando**.
+
+—*Soy enorme* —dice el Dragón, casi con vergüenza—. *No sé por dónde se empieza.*
+
+Nova mira el mando. —Yo sí. Por un pedacito.
+
+### Objetivos
+
+Escribir un juego completo, «Junta las gemas»: una tabla de gemas, el choque entre Nova y cada una, el orden del dibujo, un enemigo, ganar, perder y guardar el récord. En Linux y en Windows.
+
+### Antes de empezar
+
+- Todo SDL2: el bucle, los eventos, el teclado y el título.
+- La distancia al cuadrado con `comiss`, del nodo de la gema que cae.
+- Guardar y abrir un archivo con las funciones de C, como hizo el Panel de Nova.
+
+### Explicación
+
+#### Un dragón se vence por partes
+El juego entero son unas 200 líneas. Juntas asustan. Separadas, ya las hiciste casi todas:
+```
+eventos      ¿tocaron la X?                          (el bucle)
+mover        las cuatro flechas y los límites        (el teclado)
+chocar       ¿Nova toca alguna gema?                 (la gema que cae)
+dibujar      el fondo, las gemas, Nova               (el bucle)
+esperar      16 milisegundos                         (el bucle)
+¿terminó?    ¿las juntó todas?                       lo nuevo
+```
+
+#### Una gema en la memoria
+Cada gema es una fila de tres números: `x`, `y` y **`viva`**, que vale 1 si está en el juego y 0 si ya la juntaron.
+```asm
+;                x,   y, viva
+gemas       dd 260,  40, 1
+            dd 150, 180, 1
+            dd  40, 150, 1
+```
+Cada fila ocupa 3 × 4 = **12 bytes**. La gema número `n` empieza en `gemas + n × 12`. «Borrar» una gema es poner su `viva` en 0: la fila sigue ahí, pero nadie la dibuja ni la toca.
+
+#### El choque
+Nova es un cuadrado de 16 y la gema, de 12. Se tocan si sus **centros** están a menos de 8 + 6 = 14 puntos. Como ya sabés, no hace falta la raíz: se compara la distancia **al cuadrado** con 14 × 14 = 196.
+
+#### El orden del dibujo
+Lo que se dibuja último queda **encima**. Primero el fondo, después las gemas, después Nova. Es el **algoritmo del pintor**: los que pintan cuadros empiezan por el cielo.
+
+#### Los estados
+Un juego siempre está en algún **estado**: jugando, ganaste, perdiste. Cada cuadro termina preguntando si hay que pasar a otro.
+
+### Código de ejemplo
+
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn sprintf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+extrn SDL_SetWindowTitle
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+JUG   = 16                              ; el lado de Nova
+GEMA  = 12                              ; el lado de una gema
+PASO  = 4
+GEMAS = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        call    mover
+        call    chocar
+        call    dibujar
+        mov     edi, 16
+        call    SDL_Delay
+        cmp     dword [juntadas], GEMAS
+        jb      .bucle
+        lea     rdi, [t_ganaste]
+        xor     eax, eax
+        call    printf
+.terminar:
+        lea     rdi, [f_final]
+        mov     esi, [juntadas]
+        xor     eax, eax
+        call    printf
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; mover: las cuatro flechas y los bordes
+mover:
+        sub     rsp, 8
+        xor     edi, edi
+        call    SDL_GetKeyboardState
+        cmp     byte [rax + 79], 0      ; derecha
+        je      .no_der
+        add     dword [nova], PASO
+.no_der:
+        cmp     byte [rax + 80], 0      ; izquierda
+        je      .no_izq
+        sub     dword [nova], PASO
+.no_izq:
+        cmp     byte [rax + 81], 0      ; abajo
+        je      .no_aba
+        add     dword [nova + 4], PASO
+.no_aba:
+        cmp     byte [rax + 82], 0      ; arriba
+        je      .no_arr
+        sub     dword [nova + 4], PASO
+.no_arr:
+        lea     rdi, [nova]
+        mov     esi, ANCHO - JUG
+        call    limitar
+        lea     rdi, [nova + 4]
+        mov     esi, ALTO - JUG
+        call    limitar
+        add     rsp, 8
+        ret
+
+limitar:                                ; deja [RDI] entre 0 y ESI
+        mov     eax, [rdi]
+        xor     ecx, ecx
+        test    eax, eax
+        cmovs   eax, ecx                ; menos de 0: queda en 0
+        cmp     eax, esi
+        cmovg   eax, esi                ; se paso: queda en el tope
+        mov     [rdi], eax
+        ret
+
+; chocar: junta cada gema viva que Nova este tocando
+chocar:
+        push    r13                     ; un push: alineada
+        lea     r13, [gemas]            ; R13 = la gema que toca
+.gema:
+        cmp     dword [r13 + 8], 0      ; ¿esta viva?
+        je      .otra
+        mov     eax, [nova]             ; dx = centro de Nova - centro de la gema
+        sub     eax, [r13]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm0, eax
+        mulss   xmm0, xmm0
+        mov     eax, [nova + 4]         ; dy, igual
+        sub     eax, [r13 + 4]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm1, eax
+        mulss   xmm1, xmm1
+        addss   xmm0, xmm1              ; la distancia al cuadrado
+        comiss  xmm0, [radio2]
+        jae     .otra                   ; lejos
+        mov     dword [r13 + 8], 0      ; juntada
+        inc     dword [juntadas]
+        lea     rdi, [f_junte]
+        mov     esi, [juntadas]
+        xor     eax, eax
+        call    printf
+        lea     rdi, [texto]            ; el puntaje, al titulo
+        lea     rsi, [f_titulo]
+        mov     edx, [juntadas]
+        xor     eax, eax
+        call    sprintf
+        mov     rdi, rbx
+        lea     rsi, [texto]
+        call    SDL_SetWindowTitle
+.otra:
+        add     r13, 12
+        lea     rax, [gemas + 12 * GEMAS]
+        cmp     r13, rax                ; ¿era la ultima?
+        jb      .gema
+        pop     r13
+        ret
+
+; dibujar: el fondo, las gemas vivas y Nova, en ese orden
+dibujar:
+        push    r13
+        mov     rdi, r12                ; el fondo
+        mov     esi, 18
+        mov     edx, 18
+        mov     ecx, 30
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; las gemas
+        mov     esi, 60
+        mov     edx, 220
+        mov     ecx, 120
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        lea     r13, [gemas]
+.gema:
+        cmp     dword [r13 + 8], 0
+        je      .otra
+        mov     rax, [r13]              ; x e y, los 8 bytes juntos
+        mov     [rect], rax
+        mov     rdi, r12
+        lea     rsi, [rect]
+        call    SDL_RenderFillRect
+.otra:
+        add     r13, 12
+        lea     rax, [gemas + 12 * GEMAS]
+        cmp     r13, rax
+        jb      .gema
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent
+        pop     r13
+        ret
+
+section '.data' writeable
+nova        dd 20, 30, JUG, JUG
+;                x,   y, viva
+gemas       dd 260,  40, 1
+            dd 296, 200, 1
+            dd  40, 214, 1
+rect        dq 0                        ; x e y: se copian de la gema
+            dd GEMA, GEMA               ; ancho y alto: siempre los mismos
+juntadas    dd 0
+radio2      dd 196.0                    ; 14 x 14
+evento      rb 64
+texto       rb 64
+t_ventana   db 'Junta las gemas - 0', 0
+f_titulo    db 'Junta las gemas - %d', 0
+f_junte     db 'Una gema! Van %d', 10, 0
+t_ganaste   db 'Las juntaste todas!', 10, 0
+f_final     db 'Fin del juego: %d gemas', 10, 0
+
+section '.note.GNU-stack'
+```
+
+### Entrada de ejemplo
+
+```
+mantener derecha 1700
+mantener abajo 1100
+mantener izquierda 1700
+mantener arriba 1100
+cerrar
+```
+
+### Salida esperada
+
+```
+Una gema! Van 1
+Una gema! Van 2
+Una gema! Van 3
+Las juntaste todas!
+Fin del juego: 3 gemas
+```
+
+### ¿Para qué sirve?
+
+Este mismo juego está en otros cursos: en JavaScript, en C, en Python. Allá, una línea dibuja un rectángulo. Acá viste qué hay debajo de esa línea. Ningún motor de juegos te va a parecer magia.
+
+**Jugalo en el ejemplo:** con las flechas. La Entrada tiene a la persona de mentira que lo juega sola; borrala para jugar vos. Y con **Para la compu** te lo llevás en un `.zip`.
+
+**Para hacerlo tuyo:** más gemas (una fila más y `GEMAS = 4`), otro color, más velocidad, gemas que reaparecen en otro lugar.
+
+### Errores habituales
+
+**Troll: `je` por `jne`.** Con el salto al revés, el juego junta las gemas que ya no están y no toca las vivas. Anda, pero no pasa nada.
+
+**Ogro: dibujar a Nova primero.** Las gemas la tapan al pasar.
+
+**Goblin: el tamaño de la fila.** Tres números de 4 bytes son 12, no 16. Si se agrega una columna, hay que cambiarlo en **todos** los bucles.
+
+**Ogro: pila torcida en una rutina.** Un solo `push` alcanza para alinear. Un `push` **y** un `sub rsp, 8` la tuercen de nuevo.
+
+### Prueba del sello
+
+- ¿Cómo se guarda una gema y cómo se «borra»?
+- ¿Por qué se compara con 196 y no con 14?
+- ¿En qué orden se dibuja, y por qué?
+- ¿Qué parte del juego sería igual en C?
+
+### Micro-misión R04-N09-P1 · Tres estrellas en la plaza
+
+```meta
+lugar: La plaza de Ciudad Arcadia
+personajes: Supernova, Kira
+criatura: goblin
+carta: gemas + n × 12 | cada fila tiene tres números de 4 bytes: x, y, viva
+recompensa: xp 30, oro 30
+```
+
+#### Escena
+Las tres estrellas caídas parpadean entre las máquinas. Nova estira la mano y pasa de largo, como si fueran de humo. —Primero, que **existan** en tu juego —dice Kira.
+
+#### Gheco sugiere
+Cada gema es una fila de tres números: `x`, `y` y `viva` (1 = está en el juego). Tres números de 4 bytes: la fila mide **12**.
+
+`R13` apunta a la gema que toca. Para dibujarla hacen falta su `x` y su `y`. Como están juntas, se copian de una sola vez con un registro de 8 bytes.
+
+Después de cada una hay que pasar a la fila siguiente.
+
+#### Desafío
+Avanzá de una gema a la otra.
+
+#### Pasos
+1. En `add     r13, ___` poné `12`.
+2. Ejecutá: tienen que verse tres gemas verdes.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderPresent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_RenderFillRect
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+GEMA  = 12                              ; el lado de una gema
+GEMAS = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 18
+        mov     edx, 18
+        mov     ecx, 30
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; las gemas
+        mov     esi, 60
+        mov     edx, 220
+        mov     ecx, 120
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        lea     r13, [gemas]            ; R13 = la gema que toca
+        mov     r14d, GEMAS             ; R14 = cuantas faltan
+.gema:
+        mov     rax, [r13]              ; x e y, los 8 bytes juntos
+        mov     [rect], rax
+        mov     rdi, r12
+        lea     rsi, [rect]
+        call    SDL_RenderFillRect
+        add     r13, ___                 ; la fila siguiente
+        dec     r14d
+        jnz     .gema
+
+        mov     rdi, r12
+        call    SDL_RenderPresent
+        mov     edi, 1500
+        call    SDL_Delay
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+;                x,   y, viva
+gemas       dd 260,  40, 1
+            dd 150, 180, 1
+            dd  40, 150, 1
+rect        dq 0                        ; x e y: se copian de la gema
+            dd GEMA, GEMA               ; ancho y alto: siempre los mismos
+t_ventana   db 'Junta las gemas', 0
+
+section '.note.GNU-stack'
+```
+
+#### Estado esperado
+```
+punto 265 45 = 3CDC78h
+punto 155 185 = 3CDC78h
+punto 45 155 = 3CDC78h
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderPresent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_RenderFillRect
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+GEMA  = 12                              ; el lado de una gema
+GEMAS = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 18
+        mov     edx, 18
+        mov     ecx, 30
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; las gemas
+        mov     esi, 60
+        mov     edx, 220
+        mov     ecx, 120
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        lea     r13, [gemas]            ; R13 = la gema que toca
+        mov     r14d, GEMAS             ; R14 = cuantas faltan
+.gema:
+        mov     rax, [r13]              ; x e y, los 8 bytes juntos
+        mov     [rect], rax
+        mov     rdi, r12
+        lea     rsi, [rect]
+        call    SDL_RenderFillRect
+        add     r13, 12                 ; la fila siguiente
+        dec     r14d
+        jnz     .gema
+
+        mov     rdi, r12
+        call    SDL_RenderPresent
+        mov     edi, 1500
+        call    SDL_Delay
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+;                x,   y, viva
+gemas       dd 260,  40, 1
+            dd 150, 180, 1
+            dd  40, 150, 1
+rect        dq 0                        ; x e y: se copian de la gema
+            dd GEMA, GEMA               ; ancho y alto: siempre los mismos
+t_ventana   db 'Junta las gemas', 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+En la pantalla gigante aparecen tres puntos verdes, justo donde están las estrellas de verdad. El Dragón baja la cabeza para mirar. La nariz ocupa media avenida.
+
+#### Imagen
+- Tres gemas verdes brillan entre las máquinas de la plaza y, a la vez, en la pantalla gigante; la cabeza inmensa del dragón de nebulosa se asoma entre los edificios; Supernova y Kira, chiquitas, señalan la pantalla.
+
+### Micro-misión R04-N09-P2 · Las que ya no están
+
+```meta
+lugar: La plaza de Ciudad Arcadia
+personajes: Supernova, Sinapsis
+criatura: troll
+carta: viva = 0 | la fila sigue en la tabla, pero se la saltea
+recompensa: xp 30, oro 30
+```
+
+#### Escena
+La gema del medio ya no está en la plaza: alguien la movió. En la pantalla sigue brillando. —Tu dibujo miente —dice Sinapsis.
+
+#### Gheco sugiere
+Sacar una fila del medio de una tabla es un lío: hay que correr todas las demás. Es más fácil dejarla y marcarla: `viva = 0`.
+
+Entonces, antes de dibujar cada gema, hay que mirar su tercer número, que está en `[r13 + 8]`. Si es 0, se saltea.
+
+El salto es `je` («si es igual a 0, a la otra»). Con `jne` dibujarías solo las que **no** están.
+
+#### Desafío
+Dibujá solo las gemas vivas.
+
+#### Pasos
+1. Ejecutá: aparecen las tres.
+2. Cambiá `; FALTA: ¿esta viva?` por estas dos líneas:
+   `cmp     dword [r13 + 8], 0` y `je      .otra`.
+3. Ejecutá: tienen que verse dos.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderPresent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_RenderFillRect
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+GEMA  = 12
+GEMAS = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 18
+        mov     edx, 18
+        mov     ecx, 30
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; las gemas
+        mov     esi, 60
+        mov     edx, 220
+        mov     ecx, 120
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        lea     r13, [gemas]            ; R13 = la gema que toca
+        mov     r14d, GEMAS             ; R14 = cuantas faltan
+.gema:
+        ; FALTA: ¿esta viva?
+        mov     rax, [r13]
+        mov     [rect], rax
+        mov     rdi, r12
+        lea     rsi, [rect]
+        call    SDL_RenderFillRect
+.otra:
+        add     r13, 12
+        dec     r14d
+        jnz     .gema
+
+        mov     rdi, r12
+        call    SDL_RenderPresent
+        mov     edi, 1500
+        call    SDL_Delay
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+;                x,   y, viva
+gemas       dd 260,  40, 1
+            dd 150, 180, 0              ; esta ya no esta
+            dd  40, 150, 1
+rect        dq 0
+            dd GEMA, GEMA
+t_ventana   db 'Junta las gemas', 0
+
+section '.note.GNU-stack'
+```
+
+#### Estado esperado
+```
+punto 265 45 = 3CDC78h
+punto 155 185 = 12121Eh
+punto 45 155 = 3CDC78h
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderPresent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_RenderFillRect
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+GEMA  = 12
+GEMAS = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 18
+        mov     edx, 18
+        mov     ecx, 30
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; las gemas
+        mov     esi, 60
+        mov     edx, 220
+        mov     ecx, 120
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        lea     r13, [gemas]            ; R13 = la gema que toca
+        mov     r14d, GEMAS             ; R14 = cuantas faltan
+.gema:
+        cmp     dword [r13 + 8], 0      ; 0 = ya la juntaron
+        je      .otra
+        mov     rax, [r13]
+        mov     [rect], rax
+        mov     rdi, r12
+        lea     rsi, [rect]
+        call    SDL_RenderFillRect
+.otra:
+        add     r13, 12
+        dec     r14d
+        jnz     .gema
+
+        mov     rdi, r12
+        call    SDL_RenderPresent
+        mov     edi, 1500
+        call    SDL_Delay
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+;                x,   y, viva
+gemas       dd 260,  40, 1
+            dd 150, 180, 0              ; esta ya no esta
+            dd  40, 150, 1
+rect        dq 0
+            dd GEMA, GEMA
+t_ventana   db 'Junta las gemas', 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La del medio se apaga en la pantalla. Y en la vereda de enfrente, Gheco la escupe, colorado. —Creí que era un caramelo.
+
+#### Imagen
+- Una tabla de luz con tres filas, la del medio atenuada; en la pantalla quedan dos gemas; Gheco, avergonzado, tiene la tercera en la lengua mientras Sinapsis lo ilumina con el ojo.
+
+### Micro-misión R04-N09-P3 · Tocar una estrella
+
+```meta
+lugar: La plaza de Ciudad Arcadia
+personajes: Supernova, Kira
+carta: dx² + dy² < 196 | los centros están a menos de 14 puntos: se tocan
+recompensa: xp 40, oro 40
+```
+
+#### Escena
+Nova corre hasta la primera gema, le pasa por encima y sigue de largo. No hay ruido, no hay puntos. —Para el juego —dice Kira—, dos cosas se tocan solo si **alguien hace la cuenta**.
+
+#### Gheco sugiere
+La cuenta ya la hiciste con la gema que caía. Se mide de **centro a centro**: 8 (media Nova) + 6 (media gema) = 14 puntos. Para no sacar la raíz, se compara la distancia al cuadrado con 14 × 14 = 196.
+
+`XMM0` ya tiene `dx² + dy²`. Falta compararlo con `[radio2]`. Con números con coma se usa `comiss`, y el salto para «mayor o igual» es `jae`: si está lejos, se va a `.lejos`.
+
+En la Entrada, la persona de mentira camina hacia la derecha, donde está la gema.
+
+#### Desafío
+Compará la distancia con el radio.
+
+#### Pasos
+1. Ejecutá: dice que la junta **enseguida**, sin acercarse.
+2. Cambiá `; FALTA: ¿esta lejos?` por estas dos líneas:
+   `comiss  xmm0, [radio2]` y `jae     .lejos`.
+3. Ejecutá: ahora la junta al llegar.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+JUG  = 16                               ; el lado de Nova
+GEMA = 12                               ; el lado de la gema
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi
+        call    SDL_GetKeyboardState
+        cmp     byte [rax + 79], 0      ; la flecha derecha
+        je      .quieta
+        add     dword [nova], 4
+.quieta:
+        mov     eax, [nova]             ; dx = centro de Nova - centro de la gema
+        sub     eax, [gema]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm0, eax
+        mulss   xmm0, xmm0
+        mov     eax, [nova + 4]         ; dy, igual
+        sub     eax, [gema + 4]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm1, eax
+        mulss   xmm1, xmm1
+        addss   xmm0, xmm1              ; la distancia al cuadrado
+        ; FALTA: ¿esta lejos?
+
+        mov     esi, [nova]             ; ¡la toca!
+        lea     rdi, [formato]
+        xor     eax, eax
+        call    printf
+        jmp     .terminar
+.lejos:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; la gema
+        mov     esi, 60
+        mov     edx, 220
+        mov     ecx, 120
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [gema]
+        call    SDL_RenderFillRect
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 20, 100, JUG, JUG        ; x, y, ancho, alto
+gema        dd 200, 104, GEMA, GEMA
+radio2      dd 196.0                    ; 14 x 14
+evento      rb 64
+t_ventana   db 'Tocar una estrella', 0
+formato     db 'La toco cuando estaba en x = %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+mantener derecha 2000
+cerrar
+```
+
+#### Salida esperada
+```
+La toco cuando estaba en x = 188
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+JUG  = 16                               ; el lado de Nova
+GEMA = 12                               ; el lado de la gema
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi
+        call    SDL_GetKeyboardState
+        cmp     byte [rax + 79], 0      ; la flecha derecha
+        je      .quieta
+        add     dword [nova], 4
+.quieta:
+        mov     eax, [nova]             ; dx = centro de Nova - centro de la gema
+        sub     eax, [gema]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm0, eax
+        mulss   xmm0, xmm0
+        mov     eax, [nova + 4]         ; dy, igual
+        sub     eax, [gema + 4]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm1, eax
+        mulss   xmm1, xmm1
+        addss   xmm0, xmm1              ; la distancia al cuadrado
+        comiss  xmm0, [radio2]
+        jae     .lejos                  ; 196 o mas: no se tocan
+
+        mov     esi, [nova]             ; ¡la toca!
+        lea     rdi, [formato]
+        xor     eax, eax
+        call    printf
+        jmp     .terminar
+.lejos:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; la gema
+        mov     esi, 60
+        mov     edx, 220
+        mov     ecx, 120
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [gema]
+        call    SDL_RenderFillRect
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 20, 100, JUG, JUG        ; x, y, ancho, alto
+gema        dd 200, 104, GEMA, GEMA
+radio2      dd 196.0                    ; 14 x 14
+evento      rb 64
+t_ventana   db 'Tocar una estrella', 0
+formato     db 'La toco cuando estaba en x = %d', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+*Pling.* La estrella salta de la vereda a la palma de Nova. Pesa poquísimo. En el pecho del Dragón se enciende el primer hueco, y su respiración se vuelve más tranquila.
+
+#### Imagen
+- La mano de Supernova a punto de tocar una gema verde, con dos círculos de luz tenue alrededor de sus centros y una línea entre ellos; en el fondo, un hueco del pecho del dragón se enciende.
+
+### Micro-misión R04-N09-P4 · Lo último queda arriba
+
+```meta
+lugar: La plaza de Ciudad Arcadia
+personajes: Supernova, Gheco
+criatura: ogre
+carta: el algoritmo del pintor | se dibuja de atrás para adelante: el fondo, las cosas, el personaje
+recompensa: xp 25, oro 25
+```
+
+#### Escena
+Nova pasa delante de la gema más grande y desaparece. —Pasaste por **atrás** —dice Gheco. —¡Pasé por adelante! —Decile eso al dibujo.
+
+#### Gheco sugiere
+En una hoja no hay «adelante» ni «atrás»: lo que se dibuja **último** tapa a lo de antes.
+
+Los que pintan cuadros empiezan por el cielo, siguen con las montañas y dejan a las personas para el final. Se llama **algoritmo del pintor**.
+
+Acá Nova se dibuja antes que la gema. Hay dos bloques iguales: elegir el color, `lea` y `SDL_RenderFillRect`. Alcanza con cambiar qué dibuja cada uno, y su color.
+
+#### Desafío
+Dibujá la gema primero y a Nova después.
+
+#### Pasos
+1. Ejecutá: la gema tapa a Nova.
+2. En el primer bloque, poné `mov     r15, gema_datos`. En el segundo, `mov     r15, nova_datos`.
+3. Ejecutá: Nova tiene que verse entera.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderPresent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_RenderFillRect
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 18
+        mov     edx, 18
+        mov     ecx, 30
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+
+        mov     r15, nova_datos         ; el primero queda abajo
+        call    pintar
+        mov     r15, gema_datos         ; el ultimo queda arriba
+        call    pintar
+
+        mov     rdi, r12
+        call    SDL_RenderPresent
+        mov     edi, 1500
+        call    SDL_Delay
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; pintar: R15 = x, y, ancho, alto, rojo, verde, azul
+pintar:
+        sub     rsp, 8
+        mov     rdi, r12
+        mov     esi, [r15 + 16]
+        mov     edx, [r15 + 20]
+        mov     ecx, [r15 + 24]
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        mov     rsi, r15
+        call    SDL_RenderFillRect
+        add     rsp, 8
+        ret
+
+section '.data' writeable
+nova_datos  dd 152, 112, 16, 16,  240, 220,  40
+gema_datos  dd 130,  90, 60, 60,   60, 220, 120
+t_ventana   db 'Delante o detras', 0
+
+section '.note.GNU-stack'
+```
+
+#### Estado esperado
+```
+punto 160 120 = F0DC28h
+punto 140 100 = 3CDC78h
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderPresent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_RenderFillRect
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 18
+        mov     edx, 18
+        mov     ecx, 30
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+
+        mov     r15, gema_datos         ; el primero queda abajo
+        call    pintar
+        mov     r15, nova_datos         ; el ultimo queda arriba
+        call    pintar
+
+        mov     rdi, r12
+        call    SDL_RenderPresent
+        mov     edi, 1500
+        call    SDL_Delay
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+; pintar: R15 = x, y, ancho, alto, rojo, verde, azul
+pintar:
+        sub     rsp, 8
+        mov     rdi, r12
+        mov     esi, [r15 + 16]
+        mov     edx, [r15 + 20]
+        mov     ecx, [r15 + 24]
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        mov     rsi, r15
+        call    SDL_RenderFillRect
+        add     rsp, 8
+        ret
+
+section '.data' writeable
+nova_datos  dd 152, 112, 16, 16,  240, 220,  40
+gema_datos  dd 130,  90, 60, 60,   60, 220, 120
+t_ventana   db 'Delante o detras', 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Nova sale de atrás de la gema con las manos en la cintura. —**Adelante** —dice. Gheco aplaude con la cola.
+
+#### Imagen
+- Una pantalla partida en capas, como vidrios separados: el cielo atrás, la gema en el medio y Supernova adelante; Gheco, con boina y pincel, ordena los vidrios.
+
+### Micro-misión R04-N09-P5 · Las tres
+
+```meta
+lugar: La plaza de Ciudad Arcadia
+personajes: Supernova, Kira
+criatura: dragon
+carta: el estado del juego | jugando mientras juntadas < GEMAS; después, ganaste
+recompensa: xp 40, oro 40
+```
+
+#### Escena
+Nova junta la primera, la segunda, la tercera. La plaza queda vacía y el juego sigue, como si nada. —¿Y ahora? —pregunta. —Ahora hay que saber **terminar** —dice Kira—. Es lo más difícil de un juego.
+
+#### Gheco sugiere
+Un juego siempre está en un **estado**: jugando, ganaste, perdiste. Al final de cada cuadro hay que preguntar si se cambia.
+
+Aquí la cuenta está en `[juntadas]`. Mientras sea **menor** que `GEMAS`, se vuelve al bucle. Si no, sigue de largo hacia «ganaste».
+
+Para «menor», sin signo, el salto es `jb`.
+
+#### Desafío
+Terminá el juego cuando estén las tres.
+
+#### Pasos
+1. Ejecutá: junta las tres y no pasa nada más, hasta que tocan la X.
+2. Cambiá `jmp     .bucle                  ; FALTA: ¿estan todas?` por estas dos líneas:
+   `cmp     dword [juntadas], GEMAS` y `jb      .bucle`.
+3. Ejecutá.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+JUG   = 16
+GEMA  = 12
+GEMAS = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi
+        call    SDL_GetKeyboardState
+        cmp     byte [rax + 79], 0      ; la flecha derecha
+        je      .quieta
+        cmp     dword [nova], ANCHO - JUG
+        jge     .quieta
+        add     dword [nova], 4
+.quieta:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        lea     r13, [gemas]            ; -- chocar y dibujar cada gema --
+        mov     r14d, GEMAS
+.gema:
+        cmp     dword [r13 + 8], 0
+        je      .otra
+        mov     eax, [nova]             ; todas estan a la misma altura: alcanza con dx
+        sub     eax, [r13]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm0, eax
+        mulss   xmm0, xmm0
+        comiss  xmm0, [radio2]
+        jae     .lejos
+        mov     dword [r13 + 8], 0      ; juntada
+        inc     dword [juntadas]
+        lea     rdi, [f_junte]
+        mov     esi, [juntadas]
+        xor     eax, eax
+        call    printf
+        jmp     .otra
+.lejos:
+        mov     rdi, r12
+        mov     esi, 60
+        mov     edx, 220
+        mov     ecx, 120
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rax, [r13]
+        mov     [rect], rax
+        mov     rdi, r12
+        lea     rsi, [rect]
+        call    SDL_RenderFillRect
+.otra:
+        add     r13, 12
+        dec     r14d
+        jnz     .gema
+
+        mov     rdi, r12                ; Nova, al final
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle                  ; FALTA: ¿estan todas?
+
+        lea     rdi, [t_ganaste]
+        xor     eax, eax
+        call    printf
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 20, 100, JUG, JUG
+;                x,   y, viva
+gemas       dd  90, 102, 1
+            dd 170, 102, 1
+            dd 250, 102, 1
+rect        dq 0
+            dd GEMA, GEMA
+juntadas    dd 0
+radio2      dd 196.0
+evento      rb 64
+t_ventana   db 'Junta las gemas', 0
+f_junte     db 'Una gema! Van %d', 10, 0
+t_ganaste   db 'Las tres! Ganaste.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Entrada
+```
+mantener derecha 2500
+cerrar
+```
+
+#### Salida esperada
+```
+Una gema! Van 1
+Una gema! Van 2
+Una gema! Van 3
+Las tres! Ganaste.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_GetKeyboardState
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+JUG   = 16
+GEMA  = 12
+GEMAS = 3
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        xor     edi, edi
+        call    SDL_GetKeyboardState
+        cmp     byte [rax + 79], 0      ; la flecha derecha
+        je      .quieta
+        cmp     dword [nova], ANCHO - JUG
+        jge     .quieta
+        add     dword [nova], 4
+.quieta:
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        lea     r13, [gemas]            ; -- chocar y dibujar cada gema --
+        mov     r14d, GEMAS
+.gema:
+        cmp     dword [r13 + 8], 0
+        je      .otra
+        mov     eax, [nova]             ; todas estan a la misma altura: alcanza con dx
+        sub     eax, [r13]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm0, eax
+        mulss   xmm0, xmm0
+        comiss  xmm0, [radio2]
+        jae     .lejos
+        mov     dword [r13 + 8], 0      ; juntada
+        inc     dword [juntadas]
+        lea     rdi, [f_junte]
+        mov     esi, [juntadas]
+        xor     eax, eax
+        call    printf
+        jmp     .otra
+.lejos:
+        mov     rdi, r12
+        mov     esi, 60
+        mov     edx, 220
+        mov     ecx, 120
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rax, [r13]
+        mov     [rect], rax
+        mov     rdi, r12
+        lea     rsi, [rect]
+        call    SDL_RenderFillRect
+.otra:
+        add     r13, 12
+        dec     r14d
+        jnz     .gema
+
+        mov     rdi, r12                ; Nova, al final
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        cmp     dword [juntadas], GEMAS
+        jb      .bucle                  ; faltan: se sigue jugando
+
+        lea     rdi, [t_ganaste]
+        xor     eax, eax
+        call    printf
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 20, 100, JUG, JUG
+;                x,   y, viva
+gemas       dd  90, 102, 1
+            dd 170, 102, 1
+            dd 250, 102, 1
+rect        dq 0
+            dd GEMA, GEMA
+juntadas    dd 0
+radio2      dd 196.0
+evento      rb 64
+t_ventana   db 'Junta las gemas', 0
+f_junte     db 'Una gema! Van %d', 10, 0
+t_ganaste   db 'Las tres! Ganaste.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Tres. Nova las levanta y las suelta, y las estrellas suben solas, despacito, hasta el pecho del Dragón. Se acomodan. El cielo entero se enciende.
+
+#### Imagen
+- Tres gemas verdes suben desde las manos de Supernova hacia los huecos del pecho del dragón de nebulosa, que cierra los ojos; toda Ciudad Arcadia se ilumina; Kira levanta su brazal.
+
+### Micro-misión R04-N09-P6 · La chispa roja
+
+```meta
+lugar: La plaza iluminada
+personajes: Supernova, Kira, Sinapsis
+criatura: orc
+carta: SDL_HasIntersection | 1 si dos SDL_Rect se pisan; 0 si no
+recompensa: xp 40, oro 40
+```
+
+#### Escena
+De la cola del Dragón se desprende una chispa roja que rebota por la plaza, contentísima. —*Perdón* —dice el Dragón—. *Me río y se me escapan.* —**Perfecto** —dice Kira—. Un juego donde no se puede perder es un paseo.
+
+#### Gheco sugiere
+La chispa se mueve sola y rebota, como la ficha del galpón. Si toca a Nova, se termina el juego.
+
+Para dos rectángulos, SDL ya trae la cuenta hecha: **`SDL_HasIntersection`** (*intersection* es «cruce»). Recibe las direcciones de los dos y devuelve 1 si se pisan.
+
+¿Cuándo conviene cada una? Los círculos con radio, para cosas redondas; los rectángulos, para cajas, paredes y plataformas.
+
+En la Entrada, nadie toca nada: Nova se queda quieta en el camino de la chispa.
+
+#### Desafío
+Preguntá si la chispa toca a Nova.
+
+#### Pasos
+1. En `lea     rdi, [___]` poné `nova`.
+2. En `lea     rsi, [___]` poné `chispa`.
+3. Ejecutá: la chispa rebota una vez y después la alcanza.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_HasIntersection
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+JUG    = 16
+CHISPA = 14
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r13d, r13d              ; R13 = los rebotes
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        mov     eax, [chispa]           ; la chispa va y viene
+        add     eax, [vx]
+        cmp     eax, ANCHO - CHISPA
+        jl      .mover
+        neg     dword [vx]
+        inc     r13d
+.mover: mov     [chispa], eax
+
+        lea     rdi, [___]
+        lea     rsi, [___]
+        call    SDL_HasIntersection     ; ¿se pisan?
+        test    eax, eax
+        jnz     .perdiste
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12                ; la chispa
+        mov     esi, 255
+        mov     edx, 60
+        mov     ecx, 60
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [chispa]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.perdiste:
+        lea     rdi, [formato]
+        mov     esi, r13d
+        xor     eax, eax
+        call    printf
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 40, 110, JUG, JUG
+chispa      dd 100, 112, CHISPA, CHISPA
+vx          dd 5
+evento      rb 64
+t_ventana   db 'La chispa roja', 0
+formato     db 'La chispa te alcanzo despues de %d rebote.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+La chispa te alcanzo despues de 1 rebote.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie %o -lSDL2 -o %e
+format ELF64
+
+public main
+extrn printf
+extrn SDL_Init
+extrn SDL_CreateWindow
+extrn SDL_CreateRenderer
+extrn SDL_SetRenderDrawColor
+extrn SDL_RenderClear
+extrn SDL_RenderFillRect
+extrn SDL_RenderPresent
+extrn SDL_PollEvent
+extrn SDL_Delay
+extrn SDL_Quit
+extrn SDL_HasIntersection
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+JUG    = 16
+CHISPA = 14
+
+section '.text' executable
+main:
+        push    rbx                     ; RBX = la ventana
+        push    r12                     ; R12 = el renderer
+        push    r13                     ; R13, R14 y R15: libres para vos
+        push    r14
+        push    r15                     ; 5 push + la vuelta = 48: la pila esta alineada
+        mov     edi, SDL_INIT_VIDEO
+        call    SDL_Init
+        lea     rdi, [t_ventana]        ; titulo, x, y, ancho, alto, opciones
+        mov     esi, CENTRADA
+        mov     edx, CENTRADA
+        mov     ecx, ANCHO
+        mov     r8d, ALTO
+        xor     r9d, r9d
+        call    SDL_CreateWindow
+        mov     rbx, rax
+        mov     rdi, rbx                ; ventana, placa (-1 = la mejor), opciones
+        mov     esi, -1
+        xor     edx, edx
+        call    SDL_CreateRenderer
+        mov     r12, rax
+        xor     r13d, r13d              ; R13 = los rebotes
+
+.bucle:
+.eventos:                               ; -- vaciar la cola de eventos --
+        lea     rdi, [evento]
+        call    SDL_PollEvent
+        test    eax, eax
+        jz      .sin_eventos            ; 0 = no queda ninguno
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar               ; tocaron la X
+        jmp     .eventos
+.sin_eventos:
+        mov     eax, [chispa]           ; la chispa va y viene
+        add     eax, [vx]
+        cmp     eax, ANCHO - CHISPA
+        jl      .mover
+        neg     dword [vx]
+        inc     r13d
+.mover: mov     [chispa], eax
+
+        lea     rdi, [nova]
+        lea     rsi, [chispa]
+        call    SDL_HasIntersection     ; ¿se pisan?
+        test    eax, eax
+        jnz     .perdiste
+
+        mov     rdi, r12                ; el fondo
+        mov     esi, 20
+        mov     edx, 20
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        call    SDL_RenderClear
+        mov     rdi, r12                ; Nova
+        mov     esi, 240
+        mov     edx, 220
+        mov     ecx, 40
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [nova]
+        call    SDL_RenderFillRect
+        mov     rdi, r12                ; la chispa
+        mov     esi, 255
+        mov     edx, 60
+        mov     ecx, 60
+        mov     r8d, 255
+        call    SDL_SetRenderDrawColor
+        mov     rdi, r12
+        lea     rsi, [chispa]
+        call    SDL_RenderFillRect
+        mov     rdi, r12
+        call    SDL_RenderPresent       ; mostrar el cuadro
+        mov     edi, 16                 ; unos 60 cuadros por segundo
+        call    SDL_Delay
+        jmp     .bucle
+
+.perdiste:
+        lea     rdi, [formato]
+        mov     esi, r13d
+        xor     eax, eax
+        call    printf
+.terminar:
+        call    SDL_Quit                ; cierra la ventana y devuelve todo
+        xor     eax, eax                ; return 0
+        pop     r15
+        pop     r14
+        pop     r13
+        pop     r12
+        pop     rbx
+        ret
+
+section '.data' writeable
+nova        dd 40, 110, JUG, JUG
+chispa      dd 100, 112, CHISPA, CHISPA
+vx          dd 5
+evento      rb 64
+t_ventana   db 'La chispa roja', 0
+formato     db 'La chispa te alcanzo despues de %d rebote.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+La chispa le pega a Nova en la nariz y explota en papelitos. No duele nada. —¡Otra vez! —pide ella. —Eso —le dice Kira a Sinapsis, en voz baja—. Eso es un juego.
+
+#### Imagen
+- Una chispa roja con cara risueña rebota por la plaza y explota en papelitos de colores en la nariz de Supernova; el dragón se ríe y se le escapan otras; Kira y Sinapsis miran.
+
+### Micro-misión R04-N09-P7 · El récord
+
+```meta
+lugar: El salón de los récords
+personajes: Supernova, Kira
+carta: record.txt | el juego lo lee al empezar y lo escribe solo si lo superaron
+recompensa: xp 40, oro 40
+```
+
+#### Escena
+Hay una pared con nombres y números. El primero dice KIRA. Nova busca un lugar vacío. —Escribilo **vos** —dice Kira—. Si no, mañana nadie se acuerda.
+
+#### Gheco sugiere
+La memoria del programa se borra al cerrarlo. Para que el **récord** (el mejor puntaje) quede, va en un archivo.
+
+1. Al empezar: **`fopen`** abre el archivo. Recibe el nombre y para qué: `"r"` es leer (*read*) y `"w"`, escribir de cero (*write*). Después, **`fscanf`** saca el número: es `scanf`, pero lee de un archivo, que recibe primero. La primera vez el archivo no existe y `fopen` devuelve 0: el récord es 0.
+2. Al terminar: si los puntos son **más** que el récord, `fopen` para escribir y **`fprintf`**, que es `printf` pero a un archivo. **`fclose`** lo cierra; sin eso, el número puede no quedar guardado.
+
+El programa hace tres partidas seguidas, con 2, 5 y 3 puntos, para probarlo. Esta parte no necesita ventana: es la que después se le suma al juego.
+
+Falta la decisión: guardar solo si los puntos superan el récord.
+
+#### Desafío
+Guardá únicamente cuando se supera el récord.
+
+#### Pasos
+1. Ejecutá: la partida de 3 puntos le gana a la de 5. Mal.
+2. Cambiá `; FALTA: ¿lo supero?` por estas dos líneas:
+   `cmp     ebx, [record]` y `jle     .no_supera`.
+3. Ejecutá: el récord final tiene que ser 5.
+
+#### Código inicial
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fopen
+extrn fscanf
+extrn fprintf
+extrn fclose
+
+section '.text' executable
+main:
+        push    rbx
+        mov     ebx, 2                  ; tres partidas de prueba
+        call    partida
+        mov     ebx, 5
+        call    partida
+        mov     ebx, 3
+        call    partida
+        call    leer_record
+        lea     rdi, [f_final]
+        mov     esi, [record]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax                ; return 0
+        pop     rbx
+        ret
+
+; partida: EBX = los puntos. Guarda el record si los puntos lo superan.
+partida:
+        sub     rsp, 8
+        call    leer_record
+        lea     rdi, [f_partida]
+        mov     esi, ebx
+        mov     edx, [record]
+        xor     eax, eax
+        call    printf
+        ; FALTA: ¿lo supero?
+        lea     rdi, [t_archivo]
+        lea     rsi, [modo_w]           ; "w": escribir de cero
+        call    fopen
+        test    rax, rax
+        jz      .no_supera
+        mov     [archivo], rax
+        mov     rdi, rax
+        lea     rsi, [f_numero]
+        mov     edx, ebx
+        xor     eax, eax
+        call    fprintf
+        mov     rdi, [archivo]
+        call    fclose
+.no_supera:
+        add     rsp, 8
+        ret
+
+; leer_record: deja en [record] lo que diga el archivo, o 0 si no existe
+leer_record:
+        sub     rsp, 8
+        mov     dword [record], 0
+        lea     rdi, [t_archivo]
+        lea     rsi, [modo_r]           ; "r": leer
+        call    fopen
+        test    rax, rax
+        jz      .no_hay                 ; la primera vez no existe
+        mov     [archivo], rax
+        mov     rdi, rax
+        lea     rsi, [f_numero]
+        lea     rdx, [record]
+        xor     eax, eax
+        call    fscanf
+        mov     rdi, [archivo]
+        call    fclose
+.no_hay:
+        add     rsp, 8
+        ret
+
+section '.data' writeable
+archivo     dq 0
+record      dd 0
+t_archivo   db 'record.txt', 0
+modo_r      db 'r', 0
+modo_w      db 'w', 0
+f_numero    db '%d', 0
+f_partida   db 'Hiciste %d. El record era %d.', 10, 0
+f_final     db 'El record quedo en %d.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Salida esperada
+```
+Hiciste 2. El record era 0.
+Hiciste 5. El record era 2.
+Hiciste 3. El record era 5.
+El record quedo en 5.
+```
+
+#### Solución
+```asm
+; enlazar: gcc -no-pie
+format ELF64
+
+public main
+extrn printf
+extrn fopen
+extrn fscanf
+extrn fprintf
+extrn fclose
+
+section '.text' executable
+main:
+        push    rbx
+        mov     ebx, 2                  ; tres partidas de prueba
+        call    partida
+        mov     ebx, 5
+        call    partida
+        mov     ebx, 3
+        call    partida
+        call    leer_record
+        lea     rdi, [f_final]
+        mov     esi, [record]
+        xor     eax, eax
+        call    printf
+        xor     eax, eax                ; return 0
+        pop     rbx
+        ret
+
+; partida: EBX = los puntos. Guarda el record si los puntos lo superan.
+partida:
+        sub     rsp, 8
+        call    leer_record
+        lea     rdi, [f_partida]
+        mov     esi, ebx
+        mov     edx, [record]
+        xor     eax, eax
+        call    printf
+        cmp     ebx, [record]
+        jle     .no_supera              ; igual o menos: no se guarda
+        lea     rdi, [t_archivo]
+        lea     rsi, [modo_w]           ; "w": escribir de cero
+        call    fopen
+        test    rax, rax
+        jz      .no_supera
+        mov     [archivo], rax
+        mov     rdi, rax
+        lea     rsi, [f_numero]
+        mov     edx, ebx
+        xor     eax, eax
+        call    fprintf
+        mov     rdi, [archivo]
+        call    fclose
+.no_supera:
+        add     rsp, 8
+        ret
+
+; leer_record: deja en [record] lo que diga el archivo, o 0 si no existe
+leer_record:
+        sub     rsp, 8
+        mov     dword [record], 0
+        lea     rdi, [t_archivo]
+        lea     rsi, [modo_r]           ; "r": leer
+        call    fopen
+        test    rax, rax
+        jz      .no_hay                 ; la primera vez no existe
+        mov     [archivo], rax
+        mov     rdi, rax
+        lea     rsi, [f_numero]
+        lea     rdx, [record]
+        xor     eax, eax
+        call    fscanf
+        mov     rdi, [archivo]
+        call    fclose
+.no_hay:
+        add     rsp, 8
+        ret
+
+section '.data' writeable
+archivo     dq 0
+record      dd 0
+t_archivo   db 'record.txt', 0
+modo_r      db 'r', 0
+modo_w      db 'w', 0
+f_numero    db '%d', 0
+f_partida   db 'Hiciste %d. El record era %d.', 10, 0
+f_final     db 'El record quedo en %d.', 10, 0
+
+section '.note.GNU-stack'
+```
+
+#### Al superarla
+Abajo de KIRA queda escrito NOVA, con letra prolija. Nova mira los dos números. —El tuyo es más alto. —Practiqué un poco más —dice Kira—. Mañana venís y me ganás.
+
+#### Imagen
+- Una pared de récords con nombres y números de neón; Supernova escribe el suyo debajo del de Kira con un dedo de luz; Kira la mira apoyada en el marco, con una media sonrisa.
+
+### Micro-misión R04-N09-P8 · El juego entero
+
+```meta
+lugar: La plaza iluminada
+personajes: Supernova, Kira, Gheco
+criatura: dragon
+carta: el juego completo | en Windows: eventos, mover, chocar, dibujar, esperar, ¿terminó?
+recompensa: xp 60, oro 60
+```
+
+#### Escena
+—*Quiero jugar* —dice el Dragón. Todos lo miran. —*Pero mis garras no entran en el mando.*
+
+Kira y Nova se miran. Conectan el mando a la montaña rusa.
+
+#### Gheco sugiere
+Este es **todo el juego** junto, para Windows: las cuatro flechas, los bordes, las tres gemas, la chispa roja y los dos finales. Cada parte ya la hiciste. Está partido en rutinas, y el bucle las llama en orden.
+
+Le falta una sola cosa: el bucle nunca llama a `chocar`. Nova pasa por arriba de las gemas y no junta nada.
+
+Con el salto al revés adentro de `chocar` pasaría lo mismo. Por eso conviene probar cada parte por separado antes de juntarlas.
+
+Cuando la termines, **borrá la Entrada** y jugalo vos.
+
+#### Desafío
+Poné la rutina que falta en el lugar justo.
+
+#### Pasos
+1. Ejecutá: la persona de mentira pasa por las tres gemas y no junta ninguna.
+2. Cambiá `; FALTA: juntar las gemas` por `call    chocar`.
+3. Ejecutá: tiene que juntarlas y ganar.
+
+#### Código inicial
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+JUG    = 16                             ; el lado de Nova
+GEMA   = 12                             ; el lado de una gema
+CHISPA = 14
+PASO   = 4
+GEMAS  = 3
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  SDL_SetMainReady
+        invoke  SDL_Init, SDL_INIT_VIDEO
+        invoke  SDL_CreateWindow, t_ventana, CENTRADA, CENTRADA, ANCHO, ALTO, 0
+        mov     rbx, rax                ; RBX = la ventana
+        invoke  SDL_CreateRenderer, rbx, -1, 0
+        mov     rsi, rax                ; RSI = el renderer
+
+.bucle:
+.eventos:
+        invoke  SDL_PollEvent, evento
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        jmp     .eventos
+.sin_eventos:
+        call    mover
+        ; FALTA: juntar las gemas
+        call    dibujar
+        invoke  SDL_Delay, 16
+
+        invoke  SDL_HasIntersection, nova, chispa
+        test    eax, eax
+        jnz     .perdiste
+        cmp     dword [juntadas], GEMAS
+        jb      .bucle
+        invoke  printf, t_ganaste
+        jmp     .terminar
+.perdiste:
+        invoke  printf, t_perdiste
+.terminar:
+        mov     eax, [juntadas]
+        invoke  printf, f_final, rax
+        invoke  SDL_Quit
+        invoke  exit, 0
+        endf
+
+; mover: las cuatro flechas, los bordes y la chispa
+mover:
+        sub     rsp, 8
+        frame
+        invoke  SDL_GetKeyboardState, 0
+        cmp     byte [rax + 79], 0      ; derecha
+        je      .no_der
+        add     dword [nova], PASO
+.no_der:
+        cmp     byte [rax + 80], 0      ; izquierda
+        je      .no_izq
+        sub     dword [nova], PASO
+.no_izq:
+        cmp     byte [rax + 81], 0      ; abajo
+        je      .no_aba
+        add     dword [nova + 4], PASO
+.no_aba:
+        cmp     byte [rax + 82], 0      ; arriba
+        je      .no_arr
+        sub     dword [nova + 4], PASO
+.no_arr:
+        lea     rcx, [nova]
+        mov     edx, ANCHO - JUG
+        call    limitar
+        lea     rcx, [nova + 4]
+        mov     edx, ALTO - JUG
+        call    limitar
+
+        mov     eax, [chispa]           ; la chispa va y viene por el medio
+        add     eax, [vx]
+        mov     [chispa], eax
+        cmp     eax, 100
+        jle     .rebota
+        cmp     eax, 200
+        jl      .listo
+.rebota:
+        neg     dword [vx]
+.listo:
+        endf
+        add     rsp, 8
+        ret
+
+limitar:                                ; deja [RCX] entre 0 y EDX
+        mov     eax, [rcx]
+        xor     r8d, r8d
+        test    eax, eax
+        cmovs   eax, r8d                ; menos de 0: queda en 0
+        cmp     eax, edx
+        cmovg   eax, edx                ; se paso: queda en el tope
+        mov     [rcx], eax
+        ret
+
+; chocar: junta cada gema viva que Nova este tocando
+chocar:
+        push    rdi                     ; un push: alineada
+        frame
+        lea     rdi, [gemas]            ; RDI = la gema que toca
+.gema:
+        cmp     dword [rdi + 8], 0      ; ¿esta viva?
+        je      .otra
+        mov     eax, [nova]             ; dx, de centro a centro
+        sub     eax, [rdi]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm0, eax
+        mulss   xmm0, xmm0
+        mov     eax, [nova + 4]         ; dy, igual
+        sub     eax, [rdi + 4]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm1, eax
+        mulss   xmm1, xmm1
+        addss   xmm0, xmm1              ; la distancia al cuadrado
+        comiss  xmm0, [radio2]
+        jae     .otra                   ; lejos
+        mov     dword [rdi + 8], 0      ; juntada
+        inc     dword [juntadas]
+        mov     eax, [juntadas]
+        invoke  sprintf, texto, f_titulo, rax
+        invoke  SDL_SetWindowTitle, rbx, texto
+        invoke  puts, texto
+.otra:
+        add     rdi, 12
+        lea     rax, [gemas + 12 * GEMAS]
+        cmp     rdi, rax                ; ¿era la ultima?
+        jb      .gema
+        endf
+        pop     rdi
+        ret
+
+; dibujar: el fondo, las gemas vivas, la chispa y Nova, en ese orden
+dibujar:
+        push    rdi
+        frame
+        invoke  SDL_SetRenderDrawColor, rsi, 18, 18, 30, 255
+        invoke  SDL_RenderClear, rsi
+        invoke  SDL_SetRenderDrawColor, rsi, 60, 220, 120, 255
+        lea     rdi, [gemas]
+.gema:
+        cmp     dword [rdi + 8], 0
+        je      .otra
+        mov     rax, [rdi]              ; x e y, los 8 bytes juntos
+        mov     qword [rect], rax
+        invoke  SDL_RenderFillRect, rsi, rect
+.otra:
+        add     rdi, 12
+        lea     rax, [gemas + 12 * GEMAS]
+        cmp     rdi, rax
+        jb      .gema
+        invoke  SDL_SetRenderDrawColor, rsi, 255, 60, 60, 255
+        invoke  SDL_RenderFillRect, rsi, chispa
+        invoke  SDL_SetRenderDrawColor, rsi, 240, 220, 40, 255
+        invoke  SDL_RenderFillRect, rsi, nova
+        invoke  SDL_RenderPresent, rsi
+        endf
+        pop     rdi
+        ret
+
+section '.data' data readable writeable
+nova        dd 20, 30, JUG, JUG         ; x, y, ancho, alto
+chispa      dd 150, 120, CHISPA, CHISPA
+vx          dd 2
+;                x,   y, viva
+gemas       dd 260,  40, 1
+            dd 296, 200, 1
+            dd  40, 214, 1
+rect        dd 0, 0, GEMA, GEMA
+juntadas    dd 0
+radio2      dd 196.0                    ; 14 x 14
+evento      rb 64
+texto       rb 64
+t_ventana   db 'Junta las gemas', 0
+f_titulo    db 'Junta las gemas - %d', 0
+t_ganaste   db 'Las juntaste todas! Ganaste.', 10, 0
+t_perdiste  db 'La chispa te alcanzo.', 10, 0
+f_final     db 'Fin del juego: %d gemas.', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL', sdl2, 'SDL2.DLL'
+import  msvcrt, printf, 'printf', sprintf, 'sprintf', \
+        puts, 'puts', exit, 'exit'
+import  sdl2, SDL_SetMainReady, 'SDL_SetMainReady', SDL_Init, 'SDL_Init', \
+        SDL_CreateWindow, 'SDL_CreateWindow', SDL_CreateRenderer, 'SDL_CreateRenderer', \
+        SDL_SetRenderDrawColor, 'SDL_SetRenderDrawColor', SDL_RenderClear, 'SDL_RenderClear', \
+        SDL_RenderFillRect, 'SDL_RenderFillRect', SDL_RenderPresent, 'SDL_RenderPresent', \
+        SDL_PollEvent, 'SDL_PollEvent', SDL_Delay, 'SDL_Delay', \
+        SDL_Quit, 'SDL_Quit', SDL_GetKeyboardState, 'SDL_GetKeyboardState', \
+        SDL_HasIntersection, 'SDL_HasIntersection', SDL_SetWindowTitle, 'SDL_SetWindowTitle'
+```
+
+#### Entrada
+```
+mantener derecha 1700
+mantener abajo 1100
+mantener izquierda 1700
+cerrar
+```
+
+#### Salida esperada
+```
+Junta las gemas - 1
+Junta las gemas - 2
+Junta las gemas - 3
+Las juntaste todas! Ganaste.
+Fin del juego: 3 gemas.
+```
+
+#### Solución
+```asm
+format PE64 console 5.0
+entry inicio
+include 'win64a.inc'
+
+SDL_INIT_VIDEO = 20h
+CENTRADA       = 2FFF0000h              ; en el medio de la pantalla
+SDL_QUIT       = 100h                   ; el evento de la X
+ANCHO = 320
+ALTO  = 240
+JUG    = 16                             ; el lado de Nova
+GEMA   = 12                             ; el lado de una gema
+CHISPA = 14
+PASO   = 4
+GEMAS  = 3
+
+section '.text' code readable executable
+inicio:
+        sub     rsp, 8
+        frame
+        invoke  SDL_SetMainReady
+        invoke  SDL_Init, SDL_INIT_VIDEO
+        invoke  SDL_CreateWindow, t_ventana, CENTRADA, CENTRADA, ANCHO, ALTO, 0
+        mov     rbx, rax                ; RBX = la ventana
+        invoke  SDL_CreateRenderer, rbx, -1, 0
+        mov     rsi, rax                ; RSI = el renderer
+
+.bucle:
+.eventos:
+        invoke  SDL_PollEvent, evento
+        test    eax, eax
+        jz      .sin_eventos
+        cmp     dword [evento], SDL_QUIT
+        je      .terminar
+        jmp     .eventos
+.sin_eventos:
+        call    mover
+        call    chocar
+        call    dibujar
+        invoke  SDL_Delay, 16
+
+        invoke  SDL_HasIntersection, nova, chispa
+        test    eax, eax
+        jnz     .perdiste
+        cmp     dword [juntadas], GEMAS
+        jb      .bucle
+        invoke  printf, t_ganaste
+        jmp     .terminar
+.perdiste:
+        invoke  printf, t_perdiste
+.terminar:
+        mov     eax, [juntadas]
+        invoke  printf, f_final, rax
+        invoke  SDL_Quit
+        invoke  exit, 0
+        endf
+
+; mover: las cuatro flechas, los bordes y la chispa
+mover:
+        sub     rsp, 8
+        frame
+        invoke  SDL_GetKeyboardState, 0
+        cmp     byte [rax + 79], 0      ; derecha
+        je      .no_der
+        add     dword [nova], PASO
+.no_der:
+        cmp     byte [rax + 80], 0      ; izquierda
+        je      .no_izq
+        sub     dword [nova], PASO
+.no_izq:
+        cmp     byte [rax + 81], 0      ; abajo
+        je      .no_aba
+        add     dword [nova + 4], PASO
+.no_aba:
+        cmp     byte [rax + 82], 0      ; arriba
+        je      .no_arr
+        sub     dword [nova + 4], PASO
+.no_arr:
+        lea     rcx, [nova]
+        mov     edx, ANCHO - JUG
+        call    limitar
+        lea     rcx, [nova + 4]
+        mov     edx, ALTO - JUG
+        call    limitar
+
+        mov     eax, [chispa]           ; la chispa va y viene por el medio
+        add     eax, [vx]
+        mov     [chispa], eax
+        cmp     eax, 100
+        jle     .rebota
+        cmp     eax, 200
+        jl      .listo
+.rebota:
+        neg     dword [vx]
+.listo:
+        endf
+        add     rsp, 8
+        ret
+
+limitar:                                ; deja [RCX] entre 0 y EDX
+        mov     eax, [rcx]
+        xor     r8d, r8d
+        test    eax, eax
+        cmovs   eax, r8d                ; menos de 0: queda en 0
+        cmp     eax, edx
+        cmovg   eax, edx                ; se paso: queda en el tope
+        mov     [rcx], eax
+        ret
+
+; chocar: junta cada gema viva que Nova este tocando
+chocar:
+        push    rdi                     ; un push: alineada
+        frame
+        lea     rdi, [gemas]            ; RDI = la gema que toca
+.gema:
+        cmp     dword [rdi + 8], 0      ; ¿esta viva?
+        je      .otra
+        mov     eax, [nova]             ; dx, de centro a centro
+        sub     eax, [rdi]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm0, eax
+        mulss   xmm0, xmm0
+        mov     eax, [nova + 4]         ; dy, igual
+        sub     eax, [rdi + 4]
+        add     eax, (JUG - GEMA) / 2
+        cvtsi2ss xmm1, eax
+        mulss   xmm1, xmm1
+        addss   xmm0, xmm1              ; la distancia al cuadrado
+        comiss  xmm0, [radio2]
+        jae     .otra                   ; lejos
+        mov     dword [rdi + 8], 0      ; juntada
+        inc     dword [juntadas]
+        mov     eax, [juntadas]
+        invoke  sprintf, texto, f_titulo, rax
+        invoke  SDL_SetWindowTitle, rbx, texto
+        invoke  puts, texto
+.otra:
+        add     rdi, 12
+        lea     rax, [gemas + 12 * GEMAS]
+        cmp     rdi, rax                ; ¿era la ultima?
+        jb      .gema
+        endf
+        pop     rdi
+        ret
+
+; dibujar: el fondo, las gemas vivas, la chispa y Nova, en ese orden
+dibujar:
+        push    rdi
+        frame
+        invoke  SDL_SetRenderDrawColor, rsi, 18, 18, 30, 255
+        invoke  SDL_RenderClear, rsi
+        invoke  SDL_SetRenderDrawColor, rsi, 60, 220, 120, 255
+        lea     rdi, [gemas]
+.gema:
+        cmp     dword [rdi + 8], 0
+        je      .otra
+        mov     rax, [rdi]              ; x e y, los 8 bytes juntos
+        mov     qword [rect], rax
+        invoke  SDL_RenderFillRect, rsi, rect
+.otra:
+        add     rdi, 12
+        lea     rax, [gemas + 12 * GEMAS]
+        cmp     rdi, rax
+        jb      .gema
+        invoke  SDL_SetRenderDrawColor, rsi, 255, 60, 60, 255
+        invoke  SDL_RenderFillRect, rsi, chispa
+        invoke  SDL_SetRenderDrawColor, rsi, 240, 220, 40, 255
+        invoke  SDL_RenderFillRect, rsi, nova
+        invoke  SDL_RenderPresent, rsi
+        endf
+        pop     rdi
+        ret
+
+section '.data' data readable writeable
+nova        dd 20, 30, JUG, JUG         ; x, y, ancho, alto
+chispa      dd 150, 120, CHISPA, CHISPA
+vx          dd 2
+;                x,   y, viva
+gemas       dd 260,  40, 1
+            dd 296, 200, 1
+            dd  40, 214, 1
+rect        dd 0, 0, GEMA, GEMA
+juntadas    dd 0
+radio2      dd 196.0                    ; 14 x 14
+evento      rb 64
+texto       rb 64
+t_ventana   db 'Junta las gemas', 0
+f_titulo    db 'Junta las gemas - %d', 0
+t_ganaste   db 'Las juntaste todas! Ganaste.', 10, 0
+t_perdiste  db 'La chispa te alcanzo.', 10, 0
+f_final     db 'Fin del juego: %d gemas.', 10, 0
+
+section '.idata' import data readable
+library msvcrt, 'MSVCRT.DLL', sdl2, 'SDL2.DLL'
+import  msvcrt, printf, 'printf', sprintf, 'sprintf', \
+        puts, 'puts', exit, 'exit'
+import  sdl2, SDL_SetMainReady, 'SDL_SetMainReady', SDL_Init, 'SDL_Init', \
+        SDL_CreateWindow, 'SDL_CreateWindow', SDL_CreateRenderer, 'SDL_CreateRenderer', \
+        SDL_SetRenderDrawColor, 'SDL_SetRenderDrawColor', SDL_RenderClear, 'SDL_RenderClear', \
+        SDL_RenderFillRect, 'SDL_RenderFillRect', SDL_RenderPresent, 'SDL_RenderPresent', \
+        SDL_PollEvent, 'SDL_PollEvent', SDL_Delay, 'SDL_Delay', \
+        SDL_Quit, 'SDL_Quit', SDL_GetKeyboardState, 'SDL_GetKeyboardState', \
+        SDL_HasIntersection, 'SDL_HasIntersection', SDL_SetWindowTitle, 'SDL_SetWindowTitle'
+```
+
+#### Al superarla
+La montaña rusa va para donde el Dragón mira. En la pantalla, un cuadradito amarillo junta una gema, dos, tres. El rugido de alegría se escucha hasta en las Forjas.
+
+—*Era por acá* —dice el Dragón, y se enrosca alrededor de la ciudad, con cuidado, como un gato—. *Se empezaba por un pedacito.*
+
+Kira le devuelve la gema a Nova. Ahora tiene dos puntos adentro: uno rosa y uno blanco.
+
+—Cuando quieras hacer juegos **grandes** —le dice—, ya sabés dónde estoy.
+
+Nova va a contestar, pero el guantelete hace un ruido raro. Las dieciséis luces apuntan todas para el mismo lado: hacia abajo. Hacia el centro de la máquina.
+
+—Hay un lugar al que todavía no fuiste —dice Sinapsis, muy serio—. Adonde nadie te contesta, porque **no hay nadie**. Ni Linux. Ni Windows.
+
+#### Imagen
+- El dragón de nebulosa rosa y azul, con tres gemas verdes en el pecho, enroscado como un gato alrededor de Ciudad Arcadia y jugando con la vista en la pantalla gigante; Supernova y Kira festejan en la montaña rusa.
+- El guantelete de Supernova con las dieciséis luces apuntando hacia abajo, hacia una escalera oscura que se abre en el centro de la plaza; Sinapsis, serio, ilumina el primer escalón.

@@ -210,5 +210,21 @@
     "Dos tarjetas idénticas, sin nada escrito,"
    ]
   ]
+ },
+ "ensamblador-32-64": {
+  "proyecto": "14791009055505991284",
+  "hojas": {
+   "Gheco": "scripts/escenas/referencias/3341349858880405501/gheco.webp",
+   "Nova (8086)": "scripts/escenas/referencias/9229721314509917104/nova.webp",
+   "Axón": "scripts/escenas/referencias/9229721314509917104/axon.webp",
+   "Vex": "scripts/escenas/referencias/15500464674471358906/vex-hoja.webp",
+   "Kira": "scripts/escenas/referencias/7987528111863289727/kira-de-arcadia.webp",
+   "Nova del Despertar": "scripts/escenas/referencias/14791009055505991284/nova-despertar-hoja.webp",
+   "Nova de Cobre": "scripts/escenas/referencias/14791009055505991284/nova-cobre-hoja.webp",
+   "Supernova": "scripts/escenas/referencias/14791009055505991284/supernova-hoja.webp",
+   "la Portera": "scripts/escenas/referencias/14791009055505991284/portera-hoja.webp",
+   "el Dragón del Despertar": "scripts/escenas/referencias/14791009055505991284/dragon-despertar-hoja.webp"
+  },
+  "nota": "Los ogros, orcos, trolls y goblins, si aparecen, son criaturas verdes y simpáticas, vestidas con camisa de mangas largas y overol cerrado."
  }
 }

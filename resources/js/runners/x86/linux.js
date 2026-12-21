@@ -13,7 +13,8 @@ import { loadDynamic } from './dynamic.js';
 
 const STACK_TOP = { 32: 0xc0000000, 64: 0x7ffe00000000 };
 const STACK_PAGES = 256; // 1 MB: más abajo es la falla de segmento por desbordar la pila
-const E = { ENOENT: 2, EBADF: 9, EFAULT: 14, EEXIST: 17, EISDIR: 21, EINVAL: 22, ENOTTY: 25, ENOSYS: 38, ESPIPE: 29 };
+const KERNEL = '6.12.0-nova';
+const E = { EPERM: 1, EBUSY: 16, ENODEV: 19, ENOENT: 2, EBADF: 9, EFAULT: 14, EEXIST: 17, EISDIR: 21, EINVAL: 22, ENOTTY: 25, ENOSYS: 38, ESPIPE: 29 };
 
 export const SIGNAL_NUMBER = { SIGILL: 4, SIGTRAP: 5, SIGABRT: 6, SIGFPE: 8, SIGSEGV: 11, SIGPIPE: 13 };
 
@@ -116,6 +117,8 @@ export class LinuxProcess extends Native(class {}) {
         this.exitCode = null;
         this.fault = null;
         this.dumpable = 1; // prctl(PR_SET_DUMPABLE, 0) lo pone en 0: nadie puede hacerle ptrace
+        this.init = opts.init ?? false; // /init (fase 8): el primer proceso de un Linux recién arrancado, sin nada alrededor
+        if (this.init) { this.pid = 1; this.mounts = new Map(); this.dirs = new Set(['/', '/dev', '/root']); }
         this.libcSlide = opts.aslr ?? 0; // ASLR: cada proceso carga la libc en otro lugar (el root, en 0)
         this.name = opts.name ?? 'programa';
         this.load(image, [opts.name ?? './programa', ...(opts.args ?? [])]);
@@ -126,6 +129,7 @@ export class LinuxProcess extends Native(class {}) {
         if (elf.error) throw Object.assign(new Error('exec-format'), { detail: elf.detail });
         this.elf = elf;
         const dynamic = elf.bits === 64 && elf.segments.some((s) => s.type === 2);
+        if (this.init && dynamic) throw new Error('init-dynamic'); // pide ld-linux y la libc, que en el initramfs no están
         this.base = dynamic && elf.type === 3 ? 0x555555554000 : 0; // PIE: en la compu cambia cada vez (ASLR); acá, siempre acá
         const end = this.mapElf(image, elf, this.base);
         this.brkStart = this.brk = Math.ceil(end / PAGE) * PAGE;
@@ -225,6 +229,7 @@ export class LinuxProcess extends Native(class {}) {
 
     stop(e) {
         const cpu = this.cpu;
+        if (this.init && (e instanceof Exit || e instanceof Fault)) return this.panic(e);
         if (e instanceof Exit) {
             this.exitCode = e.code & 0xff;
             return 'exit';
@@ -247,6 +252,19 @@ export class LinuxProcess extends Native(class {}) {
             return 'fault';
         }
         throw e;
+    }
+
+    /** /init terminó: si apagó la máquina, bien; si se murió, el kernel no puede seguir. */
+    panic(e) {
+        if (e.off) {
+            this.exitCode = 0;
+            return 'exit';
+        }
+        const died = e instanceof Fault;
+        const code = died ? SIGNAL_NUMBER[e.signal] ?? 11 : (e.code & 0xff) << 8;
+        this.fault = Object.assign(new Fault('SIGKILL', 'panic', this.cpu.start, `0x${code.toString(16).padStart(8, '0')}`), { bits: this.bits, code: e.code, cause: died ? Object.assign(e, { bits: this.bits }) : null });
+        this.exitCode = died ? 128 + code : e.code & 0xff;
+        return 'fault';
     }
 
     // ── Lo que usa la biblioteca de C (libc.js) ──────────────────────────────────────────────────────────
@@ -358,6 +376,13 @@ export class LinuxProcess extends Native(class {}) {
             case 16: return this.sysIoctl(a[0].d, a[1].d, a[2].p);
             case 35: return this.note('nanosleep', [hexs(a[0].p), a[1].p ? hexs(a[1].p) : 'NULL'], 0);
             case 39: return this.note('getpid', [], this.pid);
+            case 34: this.note('pause', [], null); throw Object.assign(new Exit(0), { off: true }); // se queda así: vivo y quieto
+            case 63: return this.sysUname(a[0].p);
+            case 83: return this.sysMkdir(a[0].p, a[1].d);
+            case 102: case 104: return this.note(nr === 102 ? 'getuid' : 'getgid', [], this.init ? 0 : 1000);
+            case 110: return this.note('getppid', [], this.init ? 0 : 1000);
+            case 165: return this.sysMount(a[0].p, a[1].p, a[2].p);
+            case 169: return this.sysReboot(a[0].d, a[1].d, a[2].d);
             case 60: case 231: this.note(nr === 60 ? 'exit' : 'exit_group', [s(a[0].d)], null); throw new Exit(a[0].d);
             case 85: return this.sysOpen(a[0].p, 0x241);
             case 201: {
@@ -369,6 +394,63 @@ export class LinuxProcess extends Native(class {}) {
             }
         }
         return this.note(`syscall_${nr}`, a.slice(0, 3).map((x) => x.p), -E.ENOSYS);
+    }
+
+    // ── Lo que hace /init (fase 8): carpetas, montar /proc y apagar ──
+
+    pathOf(p) {
+        try { return this.folder.norm(this.mem.cstring(p)); } catch { return null; }
+    }
+
+    sysMkdir(p, mode) {
+        const path = this.pathOf(p);
+        if (path === null) return this.note('mkdir', [hexs(p)], -E.EFAULT);
+        const dirs = (this.dirs ??= new Set(['/', this.folder.cwd]));
+        const parent = path.slice(0, path.lastIndexOf('/')) || '/';
+        const ret = dirs.has(path) ? -E.EEXIST : !dirs.has(parent) ? -E.ENOENT : 0;
+        if (!ret) dirs.add(path);
+        return this.note('mkdir', [JSON.stringify(path), `0${mode.toString(8)}`], ret);
+    }
+
+    sysMount(source, target, type) {
+        const [path, kind] = [this.pathOf(target), type ? this.mem.cstring(type) : ''];
+        const ret = !this.init ? -E.EPERM : path === null ? -E.EFAULT : !this.dirs.has(path) ? -E.ENOENT : !['proc', 'sysfs', 'devtmpfs', 'tmpfs'].includes(kind) ? -E.ENODEV : this.mounts.get(path) === kind && kind !== 'tmpfs' ? -E.EBUSY : 0;
+        if (!ret) this.mounts.set(path, kind);
+        return this.note('mount', [source ? JSON.stringify(this.mem.cstring(source)) : 'NULL', JSON.stringify(path), JSON.stringify(kind)], ret);
+    }
+
+    sysReboot(magic1, magic2, cmd) {
+        const args = [hexs(magic1), hexs(magic2), hexs(cmd)];
+        if (!this.init) return this.note('reboot', args, -E.EPERM); // un proceso común no puede
+        const what = { 0x4321fedc: 'POWER_OFF', 0x01234567: 'RESTART', 0xcdef0123: 'HALT' }[cmd];
+        if (magic1 !== 0xfee1dead || ![0x28121969, 0x05121996, 0x16041998, 0x20112000].includes(magic2) || !what) return this.note('reboot', args, -E.EINVAL);
+        this.note('reboot', [args[0], args[1], what], null);
+        throw Object.assign(new Exit(0), { off: true });
+    }
+
+    sysUname(p) {
+        const fields = ['Linux', this.init ? '(none)' : 'constelacion', KERNEL, '#1 SMP', 'x86_64', '(none)'];
+        try {
+            fields.forEach((t, k) => { for (let i = 0; i < 65; i++) this.mem.write8(p + 65 * k + i, i < t.length ? t.charCodeAt(i) : 0); });
+        } catch {
+            return this.note('uname', [hexs(p)], -E.EFAULT);
+        }
+        return this.note('uname', [`{sysname="Linux", release="${KERNEL}", …}`], 0);
+    }
+
+    /** Los archivos que inventa el kernel en /proc, si está montado; null si ese camino no es de ahí. */
+    procText(path) {
+        const root = [...(this.mounts ?? [])].find(([p, kind]) => kind === 'proc' && path.startsWith(`${p}/`))?.[0];
+        if (!root) return null;
+        const seconds = 1.23;
+        return {
+            version: `Linux version ${KERNEL} (nova@constelacion) (gcc 13.3.0) #1 SMP\n`,
+            meminfo: 'MemTotal:         110592 kB\nMemFree:           98304 kB\nMemAvailable:      96256 kB\nBuffers:               0 kB\nCached:             1024 kB\n',
+            uptime: `${seconds} ${seconds}\n`,
+            cmdline: 'console=ttyS0 quiet\n',
+            cpuinfo: 'processor\t: 0\nvendor_id\t: GenuineIntel\nmodel name\t: CPU de Nova\n',
+            filesystems: 'nodev\tproc\nnodev\tsysfs\nnodev\ttmpfs\n',
+        }[path.slice(root.length + 1)] ?? null;
     }
 
     note(name, args, ret) {
@@ -505,6 +587,13 @@ export class LinuxProcess extends Native(class {}) {
     }
 
     openPath(path, flags) {
+        const text = this.procText(this.folder.norm(path));
+        if (text !== null) {
+            let fd = 3;
+            while (this.fds.has(fd)) fd++;
+            this.fds.set(fd, { proc: true, data: new TextEncoder().encode(text), pos: 0, read: true, path });
+            return fd;
+        }
         const proc = this.procFile(path, flags);
         if (proc !== null) return proc;
         const acc = flags & 3;

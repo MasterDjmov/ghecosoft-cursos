@@ -34,7 +34,7 @@ Todo se hace acá mismo, en el **tablero de Nova**: escribís el programa, lo ej
 - Supernova (64 bits): los registros nuevos, las dos convenciones de llamada de 64 bits y la pila alineada
 - La Red de los Reinos: bibliotecas, asm con C, tu propia DLL, ventanas, procesos, interceptar, inyectar en un proceso propio y leer un binario ajeno
 - Los Poderes de la Estrella: CPUID, SSE y AVX2 (16 y 32 datos por orden), medir con el contador de la CPU, números con coma, y un juego entero con SDL2: ventana, teclado, choques y récord
-- El Despertar: arrancar una PC sin sistema operativo. El sector de arranque y la BIOS, cargar el resto del disco, modo real, protegido y largo, las tablas de páginas, y atender el reloj, el teclado y los errores; después, UEFI y el pendrive
+- El Despertar: arrancar una PC sin sistema operativo. El sector de arranque y la BIOS, cargar el resto del disco, modo real, protegido y largo, las tablas de páginas, y atender el reloj, el teclado y los errores; después, UEFI (texto, pantalla de puntos, teclado y reloj del firmware), tu propio `/init` como primer proceso de Linux, un juego que arranca la PC y la guía para llevarlo a un pendrive
 
 # DICCIONARIO
 

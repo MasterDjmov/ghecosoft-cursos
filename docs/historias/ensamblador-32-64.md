@@ -134,6 +134,23 @@ preparada es lo que hace C cada vez que llamás a una función».
 - El final de N06: una puerta moderna de vidrio, con la placa *UEFI*, y abajo del vidrio algo más grande que ronca: el **Dragón del
   Despertar**, del bloque 2.
 
+**Lo que ya quedó contado en R05, bloque 2 (N07–N12):**
+
+- Detrás de la puerta de vidrio está **la Portera, modernizada**: mostrador de vidrio, anteojos nuevos de marco celeste. «Las llaves pesaban
+  mucho»: ahora entrega **una sola tarjeta**, la tabla del sistema. Ella ya despertó la máquina en 64 bits antes del desayuno.
+- Lugares nuevos: la puerta de vidrio, **la pared de las ventanitas** (el GOP: más de un millón, apagadas), **la sala del latido** (redonda,
+  con el piso de vidrio arriba del Dragón), **el pueblo vacío** detrás de una puertita de madera con el cartel `/init` (plaza, faroles,
+  biblioteca: está adentro del sueño del Dragón) y **la Puerta del Despertar**, la máquina que nunca encendió nadie.
+- **El Dragón del Despertar** no pelea ni cuida nada: **está dormido**. Le pidieron encender todas las máquinas de la Constelación a la vez,
+  se quedó sin aliento y se acostó «un ratito». Solo ve lo que sueña. Voz de estufa, escamas azul noche con bordes naranjas, ojos dorados
+  con un amanecer adentro. Lo despiertan el juego y **la luz del amanecer**. Su latido es el reloj que aprenden a poner (N09).
+- **Kira** baja desde Ciudad Arcadia para el jefe (N11): el sueño tiene que ser **un juego**.
+- El Dragón sopla sobre el núcleo de bronce y **Sinapsis vuelve a encenderse** (N11-P8): «Yo no adivino. Pero sabía que ibas a llegar».
+- El final (N12-P4): Nova enciende la Puerta del Despertar con un pendrive. El Dragón cuenta que **las encendió todas juntas una vez,
+  apuntando a un portal**, porque alguien se lo pidió: no dijo su nombre, pero «escribía las órdenes igual que vos, de a una». Engancha con la
+  pieza del portal del curso. Nova: «Entonces ya sé el idioma».
+- Al pie de la escena final están todos: Gheco, Sinapsis, Kira, la Portera, el Guardián dormido (con la mantita de Gheco) y el Dragón.
+
 ## El bestiario (con los mensajes reales de fasm)
 
 | Criatura | En ensamblador de 32/64 |
@@ -149,7 +166,7 @@ preparada es lo que hace C cada vez que llamás a una función».
 | Espectro Intruso | los ganchos: el casillero de la IAT/GOT cambiado por otra función sin tocar el `call`; se lo descubre preguntando dónde vive de verdad cada función |
 | Hidra Vectorial | hacer de a uno lo que se hace de a muchos; el ancho equivocado (`dqword`, `yword`), la suma que da la vuelta, usar AVX2 sin preguntar |
 | Guardián del Anillo 0 | sin sistema: lo que llama y nadie atiende (reloj, tecla, error), y la triple falta |
-| Dragón | los jefes de cada región |
+| Dragón | los jefes de cada región; en R05, el Dragón del Despertar, que no se vence: se lo despierta |
 
 ## La moneda
 
@@ -164,10 +181,11 @@ preparada es lo que hace C cada vez que llamás a una función».
 - **Los Anillos**: tres anillos de luz alrededor del Núcleo del Sistema; los guardias del anillo 0.
 - **La Biblioteca Flotante** y los **Reinos** (kernel32, user32, msvcrt, la libc).
 - **El Observatorio de los Poderes** (CPUID, SIMD).
-- **La Puerta del Despertar**: una máquina apagada que espera ser encendida.
+- **La Puerta del Despertar**: una máquina apagada que espera ser encendida. Nova la enciende al final (R05-N12) con un pendrive.
 
 ## Lo que queda abierto
 
-- La aprobación del docente para el aspecto de Nova del Despertar (etapa 4), la Portera y el Guardián, antes de dibujarlos.
+- La aprobación del docente para el aspecto de Nova del Despertar (etapa 4), la Portera (con su versión modernizada), el Guardián y el
+  Dragón del Despertar, antes de dibujarlos.
 - Los nombres de la tabernera y de la jefa del Gremio de la Constelación.
 - Su temporada en las Crónicas en Inglés (ver [ALTA-DE-CURSOS-Y-PERSONAJES.md](../ALTA-DE-CURSOS-Y-PERSONAJES.md)).

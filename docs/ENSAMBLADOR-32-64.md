@@ -184,8 +184,35 @@ nodos y 438 micro-misiones.** Faltan las imágenes, con el aspecto de Nova del D
 **Pendiente en todo el curso (ALTA-DE-CURSOS-Y-PERSONAJES.md):** la sección `### Referencias` de cada nodo (D127), que ningún nodo tiene todavía; las
 fichas de la Portera, el Guardián y Nova del Despertar en PERSONAJES.md (cuando se apruebe su aspecto) y su temporada de inglés.
 
-**Bloque 2 (pendiente, con el OK del docente):** UEFI, un `/init` propio, el juego que arranca la PC y la guía del pendrive (46 a 49), con el
-Dragón del Despertar.
+**Bloque 2 — UEFI, `/init` y el juego que arranca la PC (2026-12-21), hecho y a probar.** Material 46 a 49. Seis nodos y 40 micro-misiones,
+en el mismo archivo:
+
+| Nodo | Qué | Micro-misiones |
+|---|---|---|
+| N07 · UEFI: la puerta de vidrio | la tabla del sistema, ConOut, `du`, la sombra, una rutina, color y lugar, `CR0` ya prendido, `RAX` y el `ret`; Requisitos: OVMF | 7 |
+| N08 · El GOP | `LocateProtocol` y el GUID, un punto, una fila, `y × pps + x`, una caja, un degradé, un rombo | 7 |
+| N09 · Teclado y tiempo | `ReadKeyStroke`, `Stall`, `WaitForEvent`, ScanCode, `CreateEvent`/`SetTimer`, dos eventos, algo que va y viene | 7 |
+| N10 · Tu propio Linux | `/init` como PID 1, el pánico y `reboot`, `mkdir` + `mount` de `/proc`, leer el teclado, una consola, `/proc/meminfo`, una tabla de pedidos | 7 |
+| N11 · Jefe: el Dragón del Despertar | «Junta las gemas» sin sistema: escenario, gemas, borrar y mover, bordes, tocar, marcador, la nube con reloj, el amanecer | 8 |
+| N12 · El pendrive | la guía paso a paso en Windows y Linux (FAT32, `EFI\BOOT\BOOTX64.EFI`, Secure Boot y BitLocker, el menú de arranque, volver todo atrás), pantalla de inicio, «¿otra?», el récord en la NVRAM, apagar | 4 |
+
+Desde N08, los programas incluyen `efi.inc` (la cabecera, los lugares de las tablas con nombre, `abrir` y `escribir`), `pantalla.inc`
+(`abrir_pantalla`) y `pintar.inc` (`caja`); los `/init`, `init.inc` (`decir` y `apagar`). Todo lo de adentro ya lo escribió el alumno antes.
+
+El motor: `runners/x86/uefi.js`, una **PC moderna de mentira** para `format PE64 efi`: las tablas del firmware con los lugares de la
+especificación y los valores de OVMF (texto de 100 × 31, pantalla de 1280 × 800), ConOut, ConIn, los eventos y el reloj, el GOP con su
+memoria de verdad, la NVRAM que sobrevive al reinicio y el puerto serie. Un `/init` se marca con `; arrancar: /init` en un renglón: el Linux
+de mentira lo corre como PID 1, con `mkdir`, `mount` de `/proc`, `reboot` con sus números mágicos y el pánico si termina. **Para la compu**
+arma el pendrive (`pendrive/EFI/BOOT/BOOTX64.EFI`) y lo abre en QEMU con OVMF (en Windows, el firmware que trae el instalador de QEMU), o el
+initramfs con un kernel: el de `/boot` en Linux y el de Tiny Core Linux en Windows. En La Forja hay dos ejemplos nuevos: *UEFI* y */init*.
+
+Controles: `scripts/asm3264/probar-uefi.mjs` corre cada programa en el tablero y en QEMU con OVMF, y compara los bytes con fasm2, el texto
+de la pantalla y cada punto; los `/init`, con un kernel de verdad. 54 programas (los 4 del material, las 40 micro-misiones y 10 propios),
+todos iguales. (Con un reloj que se repite, cuántas veces suena depende de la PC: ahí se compara lo que dice, no cuántas veces.)
+
+El 47 y el 49 del material desalinean la pila antes de `ReadKeyStroke` (`sub rsp, 8`): OVMF lo perdona y el tablero no. Los nodos llevan la
+versión sin ese `sub`. FullCursos queda como está (es solo lectura). **R05 completo: el curso queda en 64 nodos y 478 micro-misiones.**
+Faltan las imágenes, con el aspecto de Nova del Despertar, la Portera, el Guardián y el Dragón del Despertar a aprobar.
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,

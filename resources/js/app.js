@@ -996,7 +996,7 @@ document.addEventListener('alpine:init', () => {
             let later = null;
             let written = null;
             const result = await session.runToEnd((sleeping) => {
-                if (sleeping && session.pc) this.status = 'La PC está prendida: tocá su pantalla para escribir y apagala con la ✕';
+                if (sleeping && session.bare) this.status = 'La PC está prendida: tocá su pantalla para escribir y apagala con la ✕';
                 else if (sleeping && this.asmWindows.length) this.status = 'La ventana está abierta: usala acá abajo y cerrala con la ✕';
                 // Con una ventana que se mueve, lo demás del tablero se actualiza unas pocas veces por segundo.
                 clearTimeout(later);
@@ -1051,7 +1051,7 @@ document.addEventListener('alpine:init', () => {
             }
             if (result === 'sleep') {
                 this.asmMode = 'stepping';
-                this.status = session.pc
+                this.status = session.bare
                     ? 'La CPU espera una tecla o el próximo latido del reloj: tocá una en la pantalla, o «Una orden más»'
                     : 'El programa duerme hasta que llegue un mensaje: hacé algo en la ventana y tocá «Una orden más»';
                 return;
@@ -1080,7 +1080,7 @@ document.addEventListener('alpine:init', () => {
             this.asmEnd = end;
             this.error = Boolean(end);
             const code = this.asm?.exitCode;
-            this.status = end ? `${this.asmWho} se detuvo con un problema` : `${session.pc ? 'La PC quedó quieta: ' : 'Listo en '}${session.machine.steps} órdenes${code ? ` · terminó con el código ${code}` : ''}`;
+            this.status = end ? `${this.asmWho} se detuvo con un problema` : `${session.bare ? 'La PC quedó quieta: ' : 'Listo en '}${session.machine.steps} órdenes${code ? ` · terminó con el código ${code}` : ''}`;
             if (!end && config.expected) {
                 const { describeDifference } = await import('./runners/compare.js');
                 this.mismatch = this.asmDifference(config.expected, output) ?? describeDifference(config.expected, output);

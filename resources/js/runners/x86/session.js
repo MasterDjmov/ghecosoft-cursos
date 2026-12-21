@@ -72,6 +72,7 @@ export class X86Session {
             return this.error;
         }
         this.windows = this.proc.os === 'windows';
+        this.uefi = this.proc.os === 'uefi'; // el firmware de una PC moderna (bloque 2)
         this.pc = this.proc.os === 'pc' ? this.proc : null; // sin sistema (D139, fase 8): el ancho cambia mientras corre
         this.loaded = -1;
         this.locate();
@@ -179,12 +180,17 @@ export class X86Session {
 
     /** Si la ventana es de un juego de SDL2 o la pantalla de la PC: se maneja con el teclado. */
     get gaming() {
-        return !!this.proc?.sdl || !!this.pc;
+        return !!this.proc?.sdl || this.bare;
+    }
+
+    /** Una PC sin sistema: la de la BIOS o la de UEFI. */
+    get bare() {
+        return !!this.pc || !!this.uefi;
     }
 
     /** Las ventanas que se ven, con su hoja. */
     openWindows() {
-        return (this.desktop?.visible() ?? []).map((w) => ({ id: w.id, title: w.text ?? w.title ?? '', width: w.surface.width, height: w.surface.height, surface: w.surface, game: this.gaming, pc: !!this.pc }));
+        return (this.desktop?.visible() ?? []).map((w) => ({ id: w.id, title: w.text ?? w.title ?? '', width: w.surface.width, height: w.surface.height, surface: w.surface, game: this.gaming, pc: this.bare }));
     }
 
     /** Se quedó esperando un mensaje que no puede llegar: no hay ninguna ventana a la vista ni nada pendiente. */
@@ -395,7 +401,8 @@ export class X86Session {
                 why = ` (mira ${cond}: ${fl.map((f) => `${f.toUpperCase()} = ${before.flags[f]}`).join(', ')})`;
             }
             const lost = this.lostVectors(before);
-            if (api && !this.windows) flow = this.libraryFlow(api, before);
+            if (api && this.uefi) flow = api.name === '(vuelta al firmware)' ? null : { jumped: false, text: `le pidió al firmware ${api.name}: los datos en RCX, RDX, R8 y R9, la respuesta en RAX (0 = anduvo); lo que había en RCX, RDX y R8 a R11 se perdió` };
+            else if (api && !this.windows) flow = this.libraryFlow(api, before);
             else if (api?.name === '(callback)') flow = this.libraryFlow(api, before);
             else if (api && this.long) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}) con la convención de 64 bits: los datos en RCX, RDX, R8 y R9, la respuesta en RAX; lo que había en RCX, RDX y R8 a R11${lost ? ' (y en XMM0 a XMM5)' : ''} se perdió` };
             else if (api) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}): Windows sacó los argumentos de la pila (stdcall), dejó la respuesta en EAX y volvió acá abajo` };
@@ -546,7 +553,7 @@ export class X86Session {
                 frames = this.proc.sdl.frames;
                 from = this.proc.cpu.ticks;
             }
-            if ((!this.pc && this.proc.cpu.ticks - from > LIMIT) || (!this.pc && this.proc.output.length > MAX_OUTPUT)) return 'loop'; // una PC prendida puede dar vueltas todo lo que quiera
+            if ((!this.bare && this.proc.cpu.ticks - from > LIMIT) || (!this.bare && this.proc.output.length > MAX_OUTPUT)) return 'loop'; // una PC prendida puede dar vueltas todo lo que quiera
             onTick();
             await new Promise((r) => setTimeout(r, 0));
             if (this.proc.cpu.ticks === start && !this.proc.family) break;
@@ -808,8 +815,8 @@ export class X86Session {
     }
 }
 
-const libName = (dll) => (/^libc\.so/.test(dll) ? 'la libc' : /^ld-linux/.test(dll) ? 'ld-linux' : dll);
-const apiName = (api) => (/\.dll$/i.test(api.dll) ? `${api.dll.replace(/\.dll$/i, '').toUpperCase()}.${api.name}` : `${api.name} (${libName(api.dll)})`);
+const libName = (dll) => (dll === 'el firmware' ? 'UEFI' : /^libc\.so/.test(dll) ? 'la libc' : /^ld-linux/.test(dll) ? 'ld-linux' : dll);
+const apiName = (api) => (api.dll === 'el firmware' ? api.name : /\.dll$/i.test(api.dll) ? `${api.dll.replace(/\.dll$/i, '').toUpperCase()}.${api.name}` : `${api.name} (${libName(api.dll)})`);
 
 // Los casilleros de un XMM: cuántos bytes ocupa cada uno y cómo se llaman (D139, fase 7).
 const LANES = {
@@ -848,4 +855,4 @@ export function logText(l) {
     return `${l.pid ? `[hijo ${l.pid}] ` : ''}${l.name}(${l.args.join(', ')}) = ${ret}`;
 }
 
-const ERRNO = { 2: 'ENOENT: no existe', 9: 'EBADF: número de archivo malo', 14: 'EFAULT: dirección mala', 17: 'EEXIST: ya existe', 22: 'EINVAL: valor inválido', 25: 'ENOTTY: no es una terminal', 29: 'ESPIPE', 38: 'ENOSYS: no existe esa llamada' };
+const ERRNO = { 1: 'EPERM: no tenés permiso', 16: 'EBUSY: ya está ocupado', 19: 'ENODEV: no existe ese sistema de archivos', 2: 'ENOENT: no existe', 9: 'EBADF: número de archivo malo', 14: 'EFAULT: dirección mala', 17: 'EEXIST: ya existe', 22: 'EINVAL: valor inválido', 25: 'ENOTTY: no es una terminal', 29: 'ESPIPE', 38: 'ENOSYS: no existe esa llamada' };

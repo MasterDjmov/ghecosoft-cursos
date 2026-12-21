@@ -36,6 +36,10 @@ const MISSIONS = [
     { id: 'R04-N07-P8', os: 'windows' }, // con SDL2.dll, que viene en el .zip
     { id: 'R05-N05-P6', os: 'linux', disk: true }, // sin sistema: el disco .img y QEMU (acá, uno de mentira que anota cómo lo llaman)
     { id: 'R05-N01-P2', os: 'windows', disk: true },
+    { id: 'R05-N07-P4', os: 'linux', boot: 'efi' }, // UEFI: el pendrive en una carpeta y QEMU con OVMF
+    { id: 'R05-N11-P8', os: 'windows', boot: 'efi' }, // con efi.inc, pantalla.inc y pintar.inc
+    { id: 'R05-N10-P7', os: 'linux', boot: 'init' }, // /init: el initramfs que arma fasm2 y QEMU con un kernel
+    { id: 'R05-N10-P2', os: 'windows', boot: 'init' },
 ];
 
 // --- Sacar de los .md la Solución, los archivos, el principal y la salida esperada de cada micro-misión. ---
@@ -131,7 +135,7 @@ try {
         const main = `${m.id.toLowerCase()}.asm`;
         await js(`(() => { const r = ${runner}; r.code = ${JSON.stringify(data.code)}; r.asmFiles = ${JSON.stringify(data.files)}; })()`);
         await js(`${runner}.asmDownload(${JSON.stringify(m.os)}, ${JSON.stringify(main)})`);
-        bajados.push({ name: m.id, os: m.os, zip: await waitFile(`${m.id.toLowerCase()}-${m.os}.zip`), main, expected: data.expected, disk: m.disk, data });
+        bajados.push({ name: m.id, os: m.os, zip: await waitFile(`${m.id.toLowerCase()}-${m.os}.zip`), main, expected: data.expected, disk: m.disk, boot: m.boot, data });
         await until(`!${runner}.asmZipping`);
     }
 } finally {
@@ -175,6 +179,38 @@ async function build(b) {
         if (!run1) return console.log('  (sin wine: no se arma para Windows)');
         check(`${b.name} (${b.os}): el disco sale igual que en el tablero`, fs.existsSync(img) && Buffer.compare(fs.readFileSync(img), want) === 0);
         check(`${b.name} (${b.os}): ${windows ? 'sin QEMU, dice de dónde bajarlo' : 'abre QEMU con el disco'}`, (windows ? /falta QEMU[\s\S]*qemu\.weilnetz\.de/ : /QEMU -drive file=\S+\.img,format=raw,if=floppy/).test(run1.stdout));
+        return;
+    }
+
+    if (b.boot) { // UEFI o /init (fase 8, bloque 2): con un QEMU de mentira que anota cómo lo llaman
+        const { build: assemble } = await import('../../resources/js/runners/x86/index.js');
+        const want = Buffer.from(assemble(b.data.code, { files: b.data.files, main: b.main }).image);
+        const bin = path.join(dir, 'bin');
+        fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(bin, 'qemu-system-x86_64'), '#!/bin/sh\necho "QEMU $*"\n', { mode: 0o755 });
+        if (b.boot === 'init' && !windows) fs.writeFileSync(path.join(root, 'vmlinuz'), 'un kernel de mentira');
+        const run1 = windows
+            ? (wine ? await run('timeout', ['40', 'wine', 'cmd', '/c', 'Armar.bat'], { cwd: root, env: { ...process.env, WINEDEBUG: '-all' } }) : null)
+            : await run('timeout', ['30', './armar.sh'], { cwd: root, env: { ...process.env, NOVA_EN_TERMINAL: '1', PATH: `${bin}:${process.env.PATH}`, OVMF: '/usr/share/ovmf/OVMF.fd' } });
+        if (!run1) return console.log('  (sin wine: no se arma para Windows)');
+        const made = path.join(root, b.boot === 'efi' ? 'BOOTX64.EFI' : 'init');
+        // Un .efi lleva la hora en que se armó y una suma de control que depende de ella (cabecera PE + 8 y + 58h).
+        const same = (a, c) => {
+            if (a.length !== c.length) return false;
+            const h = c[0] === 0x4d ? c.readUInt32LE(0x3c) : -1;
+            const skip = (k) => h > 0 && ((k >= h + 8 && k < h + 12) || (k >= h + 0x58 && k < h + 0x5c));
+            for (let k = 0; k < a.length; k++) if (a[k] !== c[k] && !skip(k)) return false;
+            return true;
+        };
+        check(`${b.name} (${b.os}): el programa sale igual que en el tablero`, fs.existsSync(made) && same(fs.readFileSync(made), want));
+        if (b.boot === 'efi') {
+            check(`${b.name} (${b.os}): queda en pendrive/EFI/BOOT/BOOTX64.EFI`, fs.existsSync(path.join(root, 'pendrive/EFI/BOOT/BOOTX64.EFI')));
+            check(`${b.name} (${b.os}): ${windows ? 'sin QEMU, dice de dónde bajarlo' : 'abre QEMU con el firmware y el pendrive'}`, (windows ? /falta QEMU[\s\S]*qemu\.weilnetz\.de/i : /QEMU -drive if=pflash,format=raw,readonly=on,file=\S*OVMF\S* -drive file=fat:rw:pendrive/).test(run1.stdout));
+        } else {
+            check(`${b.name} (${b.os}): arma el initramfs`, fs.existsSync(path.join(root, 'initramfs.img')) && fs.readFileSync(path.join(root, 'initramfs.img')).subarray(0, 6).toString() === '070701');
+            check(`${b.name} (${b.os}): ${windows ? 'sin kernel, dice de dónde bajarlo' : 'abre QEMU con el kernel y el initramfs'}`, (windows ? /tinycorelinux\.net|falta QEMU/i : /QEMU -kernel vmlinuz -initrd initramfs\.img/).test(run1.stdout));
+        }
+        if (!run1.stdout.includes('QEMU') && !windows) console.log('  salió:', run1.stdout, run1.stderr);
         return;
     }
 

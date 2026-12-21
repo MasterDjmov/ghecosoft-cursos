@@ -361,6 +361,155 @@ class X86Tool extends Component
                 dw 0AA55h                               ; la firma que busca la BIOS
                 ASM,
         ],
+        'uefi' => [
+            'title' => 'UEFI: el programa que arranca una PC de hoy',
+            'about' => 'Una PC moderna sin sistema: el firmware llama a tu programa, ya en 64 bits. Escribe con ConOut, pinta una franja en la pantalla de puntos y espera una tecla para apagar. Tocá la pantalla y una tecla. Es el archivo que va en EFI\\BOOT\\BOOTX64.EFI de un pendrive.',
+            'code' => <<<'ASM'
+                ; Una PC moderna, recien encendida: el firmware UEFI carga este archivo y lo llama, ya en 64 bits.
+                ; fasm2 main.asm BOOTX64.EFI y, en un pendrive FAT32, en EFI\BOOT\ (ver R05-N12).
+                format PE64 efi
+                entry inicio
+
+                section '.text' code executable readable
+                inicio:
+                        sub     rsp, 40                 ; la sombra, y la pila alineada
+                        mov     rbx, rdx                ; RDX = la tabla del sistema
+                        mov     r12, [rbx + 64]         ; ConOut, la pantalla de texto
+                        mov     rcx, r12
+                        call    qword [r12 + 48]        ; ClearScreen
+                        lea     rdx, [saludo]
+                        mov     rcx, r12
+                        call    qword [r12 + 8]         ; OutputString
+
+                        mov     r13, [rbx + 96]         ; BootServices
+                        lea     rcx, [gop_guid]         ; la pantalla de puntos
+                        xor     edx, edx
+                        lea     r8, [gop]
+                        call    qword [r13 + 320]       ; LocateProtocol
+                        mov     rax, [gop]
+                        mov     rax, [rax + 24]         ; Mode
+                        mov     rdi, [rax + 24]         ; donde esta el primer punto
+                        mov     rcx, [rax + 8]
+                        mov     r9d, [rcx + 32]         ; cuantos puntos mide una fila
+                        imul    eax, r9d, 600 * 4       ; una franja, desde la fila 600
+                        add     rdi, rax
+                        mov     edx, 100                ; 100 filas
+                .fila:
+                        mov     eax, edx
+                        shl     eax, 9                  ; de naranja a amarillo
+                        or      eax, 0FF4000h
+                        push    rdi
+                        mov     ecx, 1280
+                        rep     stosd
+                        pop     rdi
+                        lea     rdi, [rdi + r9*4]
+                        dec     edx
+                        jnz     .fila
+
+                        mov     ecx, 1
+                        mov     rax, [rbx + 48]         ; ConIn, el teclado
+                        lea     rdx, [rax + 16]         ; dormir hasta que haya una tecla
+                        lea     r8, [cual]
+                        call    qword [r13 + 96]        ; WaitForEvent
+                        mov     rax, [rbx + 88]         ; RuntimeServices
+                        mov     ecx, 2                  ; apagar
+                        xor     edx, edx
+                        xor     r8d, r8d
+                        xor     r9d, r9d
+                        call    qword [rax + 104]       ; ResetSystem
+
+                section '.data' data readable writeable
+                saludo   du 'Buen dia. Esta PC no tiene sistema: esta el firmware y estoy yo.', 13, 10
+                         du 'Toca una tecla para apagarla.', 13, 10, 0
+                gop_guid dd 09042A9DEh
+                         dw 023DCh, 04A38h
+                         db 096h, 0FBh, 07Ah, 0DEh, 0D0h, 080h, 051h, 06Ah
+                gop      dq 0
+                cual     dq 0
+
+                section '.reloc' fixups data readable discardable
+                ASM,
+        ],
+        'init' => [
+            'title' => 'Tu propio Linux: /init, el proceso 1',
+            'about' => 'El primer programa que corre un Linux recién arrancado. Escribí hola, quien o apagar en la consola. Si /init termina, el kernel entra en pánico: por eso apaga con reboot.',
+            'code' => <<<'ASM'
+                ; arrancar: /init
+                ; El primer programa de un Linux: el kernel termino de arrancar y te llama a vos. Sos el proceso 1.
+                ; Escribi hola, quien o apagar. (Para la compu arma el initramfs y lo abre en QEMU con un kernel de verdad.)
+                format ELF64 executable 3
+                entry inicio
+
+                segment readable executable
+                inicio:
+                        lea     rsi, [bienvenida]
+                        call    decir
+                .otro:
+                        lea     rsi, [prompt]
+                        call    decir
+                        xor     eax, eax                ; read: un renglon del teclado
+                        xor     edi, edi
+                        lea     rsi, [bufer]
+                        mov     edx, 60
+                        syscall
+                        test    eax, eax
+                        jle     apagar
+                        mov     byte [bufer + rax - 1], 0       ; sin el Enter
+                        mov     eax, dword [bufer]      ; las primeras cuatro letras
+                        cmp     eax, 'hola'
+                        je      .hola
+                        cmp     eax, 'quie'
+                        je      .quien
+                        cmp     eax, 'apag'
+                        je      apagar
+                        lea     rsi, [no_se]
+                        call    decir
+                        jmp     .otro
+                .hola:
+                        lea     rsi, [t_hola]
+                        call    decir
+                        jmp     .otro
+                .quien:
+                        mov     eax, 39                 ; getpid
+                        syscall
+                        add     al, '0'
+                        mov     [cifra], al
+                        lea     rsi, [t_quien]
+                        call    decir
+                        jmp     .otro
+
+                apagar:                                 ; el proceso 1 no puede terminar: apaga la PC
+                        lea     rsi, [chau]
+                        call    decir
+                        mov     eax, 169                ; reboot
+                        mov     edi, 0FEE1DEADh
+                        mov     esi, 28121969h
+                        mov     edx, 4321FEDCh
+                        syscall
+
+                decir:                                  ; RSI = un texto terminado en 0
+                        mov     rdx, rsi
+                @@:     cmp     byte [rdx], 0
+                        je      @f
+                        inc     rdx
+                        jmp     @b
+                @@:     sub     rdx, rsi
+                        mov     eax, 1
+                        mov     edi, 1
+                        syscall
+                        ret
+
+                segment readable writeable
+                bienvenida db 'El kernel termino. Ahora empiezo yo. Hay: hola, quien, apagar.', 10, 0
+                prompt  db 'nova> ', 0
+                t_hola  db 'Hola. No hay nadie mas en esta maquina.', 10, 0
+                t_quien db 'Soy el proceso '
+                cifra   db '?', 10, 0
+                no_se   db 'No conozco ese pedido.', 10, 0
+                chau    db 'Buenas noches.', 10, 0
+                bufer   rb 64
+                ASM,
+        ],
         'mensajes' => [
             'title' => 'Ventana y botón (Windows)',
             'about' => 'Una ventana con su cola de mensajes: se abre acá abajo y se usa de verdad. Tocá el botón, hacé clic en el fondo y cerrala con la ✕. En Paso a paso se ve qué mensaje saca GetMessageA de la cola.',

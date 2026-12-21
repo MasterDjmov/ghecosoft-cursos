@@ -88,7 +88,7 @@ try {
 
     await go('/herramientas/la-forja');
     await until(`window.Alpine && ${BOARD}`);
-    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 13);
+    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 15);
 
     if (!onlyPc) {
     // 1. Hola: ejecutar de un tirón.

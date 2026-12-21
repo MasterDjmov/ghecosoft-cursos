@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Language;
+use App\Enums\NodeType;
 use App\Models\Course;
 use App\Services\CourseImporter;
 use App\Support\AsmState;
@@ -69,6 +70,15 @@ test('el curso de ensamblador 32/64 se importa con su estado en el formato del n
         ->and(array_keys($mission['files']))->toBe(['main.asm'])
         ->and($mission['files']['main.asm'])->toContain('call    nova_sumar')
         ->and(X86Project::state($step->checks))->toBe('');
+
+    // Fase 8, bloque 2: una aplicación UEFI con sus archivos de siempre y un punto de la pantalla para comprobar.
+    $step = $course->nodes()->where('code', 'R05-N08')->firstOrFail()->steps()->where('code', 'R05-N08-P3')->firstOrFail();
+    $mission = json_decode($step->checks, true);
+    expect(array_keys($mission['files']))->toBe(['efi.inc', 'pantalla.inc'])
+        ->and($mission['files']['efi.inc'])->toContain('format PE64 efi')
+        ->and($step->expected_output)->toBe("── Estado ──\npunto 1279 0 = FF8040h\npunto 0 1 = 000000h")
+        ->and($course->nodes()->where('code', 'R05-N11')->firstOrFail()->type)->toBe(NodeType::Boss)
+        ->and($course->nodes()->count())->toBe(64);
 });
 
 test('los archivos de una micro-misión de ensamblador 32/64 se leen y se revisan', function () {

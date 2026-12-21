@@ -7,6 +7,9 @@
 import { crlf, newEntry, readZip, saveBlob, writeZip } from './zip.js';
 import { sampleFiles } from './x86/muestras.js';
 
+/** «; arrancar: /init»: el programa es lo primero que corre en un Linux (igual que en x86/index.js). */
+const isInit = (text) => /^;\s*arrancar:\s*\/init\b/m.test(text);
+
 /** Lo que el archivo dice de sí mismo en los comentarios de arriba (igual que runners/x86/project.js). */
 function directives(text) {
     const get = (name) => new RegExp(`^;\\s*${name}:[ \\t]*(.+?)\\s*$`, 'm').exec(text)?.[1] ?? null;
@@ -35,15 +38,67 @@ function plan(files, mainName, base, windows) {
     };
     const steps = asm.filter((a) => a.output).sort((x, y) => Number(y.library) - Number(x.library)).map((a) => step(a, a.output));
     const main = asm.find((a) => a.name === mainName && !a.output) ?? asm.find((a) => !a.output);
-    const bare = isBare(main?.text ?? '');
-    const mainOut = bare ? `${base}.img` : windows ? `${base}.exe` : base;
+    // El formato puede estar en un archivo incluido (efi.inc, desde R05-N08): se mira también lo que incluye.
+    const text = withIncludes(main?.text ?? '', files);
+    // Lo que no es un programa de Linux ni de Windows se prueba en QEMU: un disco, un .efi o un /init (D139, fase 8).
+    const boot = isEfi(text) ? 'efi' : isInit(text) ? 'init' : isBare(text) ? 'disk' : null;
+    const mainOut = { efi: 'BOOTX64.EFI', init: 'init', disk: `${base}.img` }[boot] ?? (windows ? `${base}.exe` : base);
     if (main) steps.push({ ...step(main, mainOut), main: true });
-    return { steps, mainOut, bare };
+    if (boot === 'init') steps.push({ file: 'initramfs.asm', out: 'initramfs.img' });
+    return { steps, mainOut, boot };
 }
+
+/** El texto y, detrás, el de los archivos del proyecto que incluye (include 'efi.inc'), un nivel. */
+const withIncludes = (text, files) => [text, ...[...text.matchAll(/^\s*include\s+'([^']+)'/gim)].map((m) => files[m[1]] ?? '')].join('\n');
 
 /** Un disco que arranca solo (D139, fase 8): no es un programa de Linux ni de Windows, se prueba en QEMU. */
 const isBare = (text) => /^\s*format\s+binary\b/im.test(text) && !/^[^;\n]*\bdb\b[^;\n]*'ELF'/im.test(text); // una cabecera ELF a mano es un programa de Linux
-const QEMU_ARGS = (img) => `-drive file=${img},format=raw,if=floppy`;
+const isEfi = (text) => /^\s*format\s+PE64\s+efi\b/im.test(text);
+const DISK_ARGS = (img) => `-drive file=${img},format=raw,if=floppy`;
+const PEN_ARGS = '-drive file=fat:rw:pendrive,format=raw -net none'; // la carpeta «pendrive», como si estuviera enchufada
+const INIT_ARGS = '-kernel vmlinuz -initrd initramfs.img -append "console=ttyS0 quiet panic=-1" -serial stdio -display none -no-reboot -m 512';
+const TINY_CORE = 'http://tinycorelinux.net/16.x/x86_64/release/distribution_files/vmlinuz64';
+
+/** El paquete con /init que lee el kernel (cpio), armado por el mismo fasm2: así no hace falta ninguna otra herramienta. */
+const INITRAMFS = `; initramfs.asm - el unico archivo de tu Linux: /init, guardado en el formato que lee el kernel (cpio).
+macro hex8 valor                        ; un numero en ocho cifras hexadecimales
+        repeat 8
+                if ((valor) shr (32 - 4 * %)) and 0Fh < 10
+                        db '0' + ((valor) shr (32 - 4 * %)) and 0Fh
+                else
+                        db 'A' - 10 + ((valor) shr (32 - 4 * %)) and 0Fh
+                end if
+        end repeat
+end macro
+
+macro cabecera numero, modo, tamano, largo      ; 110 letras: la firma y trece numeros
+        db '070701'
+        hex8 numero
+        hex8 modo
+        hex8 0
+        hex8 0
+        hex8 1
+        hex8 0
+        hex8 tamano
+        hex8 0
+        hex8 0
+        hex8 0
+        hex8 0
+        hex8 largo
+        hex8 0
+end macro
+
+cabecera 1, 100755o, init_fin - init_datos, 5   ; un archivo que se puede ejecutar
+db 'init', 0
+align 4
+init_datos:
+file 'init'
+init_fin:
+align 4
+cabecera 0, 0, 0, 11                    ; el final del paquete
+db 'TRAILER!!!', 0
+align 512
+`;
 
 /** ¿Usa SDL2? En Linux se enlaza con -lSDL2; en Windows se pide SDL2.DLL. */
 const usesSdl2 = (files) => Object.values(files).some((text) => /-lSDL2\b|SDL2\.DLL/i.test(text));
@@ -52,7 +107,7 @@ const FASMG_LINUX = './fasm2/fasmg';
 const FASMG_WIN = 'fasm2\\fasmg.exe';
 
 /** El lanzador de Linux (armar.sh): arma cada archivo con fasmg y corre el principal; abre una terminal si hace falta. */
-function armarSh({ steps, mainOut, bare }) {
+function armarSh({ steps, mainOut, boot }) {
     const needsGcc = steps.some((s) => s.link);
     const tool = steps.find((s) => s.link)?.link.split(/\s+/)[0] ?? 'gcc';
     const lines = [
@@ -101,17 +156,41 @@ function armarSh({ steps, mainOut, bare }) {
         lines.push(`"$FASM" -e100 "-iInclude 'fasm2.inc'" "${s.file}" "${target}" || { echo; echo "No armó ${s.file}: arriba dice en qué línea está el error."; esperar; exit 1; }`);
         if (s.link) lines.push(`${s.link} || { echo; echo "No enlazó ${s.file}."; esperar; exit 1; }`);
     }
-    if (bare) {
+    if (boot === 'efi') lines.push('mkdir -p pendrive/EFI/BOOT && cp BOOTX64.EFI pendrive/EFI/BOOT/');
+    if (boot) {
         lines.push(
             'if ! command -v qemu-system-x86_64 >/dev/null 2>&1; then',
-            '    echo "El disco está listo, pero falta QEMU (la PC de prueba adentro de una ventana). En Ubuntu/Debian: sudo apt install qemu-system-x86"',
+            '    echo "Ya está armado, pero falta QEMU (la PC de prueba adentro de una ventana). En Ubuntu/Debian: sudo apt install qemu-system-x86"',
             '    esperar; exit 1',
             'fi',
         );
     }
+    if (boot === 'efi') {
+        lines.push(
+            'FIRMWARE=""',
+            'for f in /usr/share/ovmf/OVMF.fd /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/edk2/ovmf/OVMF_CODE.fd /usr/share/edk2/x64/OVMF_CODE.4m.fd; do',
+            '    [ -r "$f" ] && { FIRMWARE="$f"; break; }',
+            'done',
+            'if [ -z "$FIRMWARE" ]; then',
+            '    echo "Falta OVMF, el firmware UEFI para QEMU. En Ubuntu/Debian: sudo apt install ovmf"',
+            '    esperar; exit 1',
+            'fi',
+        );
+    }
+    if (boot === 'init') {
+        lines.push(
+            '[ -r vmlinuz ] || cp "/boot/vmlinuz-$(uname -r)" vmlinuz 2>/dev/null',
+            'if [ ! -r vmlinuz ]; then',
+            '    echo "Falta el kernel. Copiá el de tu Linux (una sola vez) con:"',
+            `    echo '  sudo cp "/boot/vmlinuz-$(uname -r)" vmlinuz && sudo chmod a+r vmlinuz'`,
+            '    esperar; exit 1',
+            'fi',
+        );
+    }
+    const starting = `echo; echo "Listo. Arrancando una PC con ${mainOut} (cerrá su ventana para apagarla):"; echo`;
     lines.push(
-        ...(bare
-            ? [`echo; echo "Listo. Arrancando una PC con ${mainOut} (cerrá su ventana para apagarla):"; echo`, `qemu-system-x86_64 ${QEMU_ARGS(mainOut)} "$@"`]
+        ...(boot
+            ? { disk: [starting, `qemu-system-x86_64 ${DISK_ARGS(mainOut)} "$@"`], efi: [starting, `qemu-system-x86_64 -drive if=pflash,format=raw,readonly=on,file="$FIRMWARE" ${PEN_ARGS} "$@"`], init: ['echo; echo "Listo. Arrancando un Linux con tu /init (Ctrl+C lo apaga):"; echo', `qemu-system-x86_64 ${INIT_ARGS} "$@"`] }[boot]
             : [`chmod +x "${mainOut}" 2>/dev/null`, `echo; echo "Listo. Ejecutando ${mainOut}:"; echo`, `./"${mainOut}" "$@"`]),
         'codigo=$?',
         'echo',
@@ -124,7 +203,7 @@ function armarSh({ steps, mainOut, bare }) {
 }
 
 /** El lanzador de Windows (Armar.bat): lo mismo con fasmg.exe; el .exe queda en la carpeta. */
-function armarBat({ steps, mainOut, bare }) {
+function armarBat({ steps, mainOut, boot }) {
     const needsGcc = steps.some((s) => s.link);
     const tool = steps.find((s) => s.link)?.link.split(/\s+/)[0] ?? 'gcc';
     const lines = [
@@ -154,21 +233,41 @@ function armarBat({ steps, mainOut, bare }) {
             lines.push(`if errorlevel 1 ( echo. & echo No enlazo ${s.file}. & pause & exit /b 1 )`);
         }
     }
-    if (bare) {
+    if (boot === 'efi') lines.push('if not exist pendrive\\EFI\\BOOT mkdir pendrive\\EFI\\BOOT', 'copy /y BOOTX64.EFI pendrive\\EFI\\BOOT\\ >nul');
+    if (boot) {
         lines.push(
             'set "QEMU=qemu-system-x86_64.exe"',
             'where qemu-system-x86_64.exe >nul 2>nul',
             'if errorlevel 1 set "QEMU=%ProgramFiles%\\qemu\\qemu-system-x86_64.exe"',
             'if not "%QEMU%"=="qemu-system-x86_64.exe" if not exist "%QEMU%" (',
-            '    echo El disco esta listo, pero falta QEMU, la PC de prueba adentro de una ventana. Bajalo de https://qemu.weilnetz.de/w64/',
+            '    echo Ya esta armado, pero falta QEMU, la PC de prueba adentro de una ventana. Bajalo de https://qemu.weilnetz.de/w64/',
             '    pause & exit /b 1',
             ')',
         );
     }
+    if (boot === 'efi') {
+        lines.push(
+            'set "FIRMWARE=%ProgramFiles%\\qemu\\share\\edk2-x86_64-code.fd"',
+            'if not exist "%FIRMWARE%" (',
+            '    echo Falta el firmware UEFI de QEMU, edk2-x86_64-code.fd. Viene con el instalador: volve a instalarlo en la carpeta que propone.',
+            '    pause & exit /b 1',
+            ')',
+        );
+    }
+    if (boot === 'init') {
+        lines.push(
+            'if not exist vmlinuz (',
+            '    echo Falta el kernel de Linux. Bajalo a esta carpeta y cambiale el nombre de vmlinuz64 a vmlinuz:',
+            `    echo   ${TINY_CORE}`,
+            '    pause & exit /b 1',
+            ')',
+        );
+    }
+    const starting = [`echo Listo. Arrancando una PC con ${mainOut}. Cerra su ventana para apagarla.`, 'echo.'];
     lines.push(
         'echo.',
-        ...(bare
-            ? [`echo Listo. Arrancando una PC con ${mainOut}. Cerra su ventana para apagarla.`, 'echo.', `"%QEMU%" ${QEMU_ARGS(mainOut)} %*`]
+        ...(boot
+            ? { disk: [...starting, `"%QEMU%" ${DISK_ARGS(mainOut)} %*`], efi: [...starting, `"%QEMU%" -drive "if=pflash,format=raw,readonly=on,file=%FIRMWARE%" ${PEN_ARGS} %*`], init: ['echo Listo. Arrancando un Linux con tu /init. Ctrl+C lo apaga.', 'echo.', `"%QEMU%" ${INIT_ARGS} %*`] }[boot]
             : [`echo Listo. Ejecutando ${mainOut}:`, 'echo.', `"${mainOut}" %*`]),
         'echo.',
         'pause',
@@ -203,6 +302,7 @@ export async function buildX86Zip({ files, main = 'main.asm', title, os, kitUrl 
     const added = await Promise.all([
         ...Object.entries(files).map(([name, source]) => newEntry(`${folder}/${name}`, text(source))),
         ...samples.map(([name, bytes]) => newEntry(`${folder}/${name}`, bytes)),
+        ...(build.boot === 'init' ? [newEntry(`${folder}/initramfs.asm`, text(INITRAMFS))] : []),
         newEntry(`${folder}/LEEME.txt`, text(leeme)),
         windows
             ? newEntry(`${folder}/Armar.bat`, armarBat(build))
@@ -229,6 +329,7 @@ function buildLeeme({ files, main, folder, windows, build, samples, sdl2 }) {
         '- grimorio/ y plataforma/: las rutinas y la capa del curso (lo que incluís con include \'grimorio/…\').',
         ...(samples ? ['- muestras/: los archivos que tu programa abre para leerlos (los mismos del tablero).'] : []),
         ...(sdl2 && windows ? ['- SDL2.dll: la biblioteca de los juegos (libsdl.org). Tiene que quedar siempre al lado del .exe; si le pasás el juego a alguien, van los dos juntos.'] : []),
+        ...(build.boot === 'init' ? ['- initramfs.asm: guarda tu /init en el paquete que lee el kernel (initramfs.img).'] : []),
         `- ${windows ? 'Armar.bat' : 'armar.sh'}: arma el programa y lo ejecuta.`,
         '',
         'Cómo se arma',
@@ -244,7 +345,8 @@ function buildLeeme({ files, main, folder, windows, build, samples, sdl2 }) {
             const target = s.link ? s.obj : s.out;
             return s.link ? [`   ${fasm} ${s.file} ${target}`, `   ${s.link}`] : [`   ${fasm} ${s.file} ${s.out}`];
         }),
-        `   ${build.bare ? `qemu-system-x86_64 ${QEMU_ARGS(build.mainOut)}` : windows ? build.mainOut : `./${build.mainOut}`}`,
+        ...(build.boot === 'efi' ? [windows ? '   mkdir pendrive\\EFI\\BOOT   y copiá ahí BOOTX64.EFI' : '   mkdir -p pendrive/EFI/BOOT && cp BOOTX64.EFI pendrive/EFI/BOOT/'] : []),
+        `   ${build.boot ? `qemu-system-x86_64 ${{ disk: DISK_ARGS(build.mainOut), efi: `-drive if=pflash,format=raw,readonly=on,file=${windows ? '"C:\\Program Files\\qemu\\share\\edk2-x86_64-code.fd"' : '/usr/share/OVMF/OVMF_CODE_4M.fd'} ${PEN_ARGS}`, init: INIT_ARGS }[build.boot]}` : windows ? build.mainOut : `./${build.mainOut}`}`,
         '',
         ...(needsGcc
             ? [
@@ -258,7 +360,7 @@ function buildLeeme({ files, main, folder, windows, build, samples, sdl2 }) {
         ...(sdl2 && !windows
             ? ['Hace falta SDL2 (la biblioteca de los juegos)', '- Ubuntu, Debian y Mint: sudo apt install libsdl2-dev', '- Fedora: sudo dnf install SDL2-devel', '- Para comprobar: sdl2-config --version', '']
             : []),
-        ...(build.bare
+        ...(build.boot
             ? [
                   'Hace falta QEMU (una PC de prueba adentro de una ventana)',
                   windows
@@ -266,8 +368,26 @@ function buildLeeme({ files, main, folder, windows, build, samples, sdl2 }) {
                       : '- Ubuntu, Debian y Mint: sudo apt install qemu-system-x86\n- Fedora: sudo dnf install qemu-system-x86',
                   '- Para comprobar: qemu-system-x86_64 --version',
                   '',
-                  `Importante: ${build.mainOut} no es un programa de Linux ni de Windows: es un disco entero, que arranca una PC.`,
-                  'Probalo siempre en QEMU. Grabarlo en un pendrive borra todo lo que tenga: no hace falta para el curso.',
+                  ...{
+                      disk: [
+                          `Importante: ${build.mainOut} no es un programa de Linux ni de Windows: es un disco entero, que arranca una PC.`,
+                          'Probalo siempre en QEMU. Grabarlo en un pendrive borra todo lo que tenga: no hace falta para el curso.',
+                      ],
+                      efi: [
+                          ...(windows ? [] : ['Y OVMF, el firmware UEFI para QEMU', '- Ubuntu, Debian y Mint: sudo apt install ovmf', '- Fedora: sudo dnf install edk2-ovmf', '']),
+                          'Importante: BOOTX64.EFI no es un programa de Linux ni de Windows: lo carga el firmware de la PC, sin sistema.',
+                          'La carpeta «pendrive» es lo que QEMU ve como un pendrive enchufado.',
+                          'Para arrancar una PC de verdad, seguí la guía del nodo «El pendrive»: se copia la carpeta EFI a un pendrive en FAT32.',
+                      ],
+                      init: [
+                          'Y un kernel de Linux, con el nombre vmlinuz, en esta carpeta',
+                          windows
+                              ? `- Bajalo de ${TINY_CORE} (es el de Tiny Core Linux, 7 MB) y cambiale el nombre a vmlinuz, sin nada atrás.`
+                              : '- El de tu propio Linux sirve: sudo cp "/boot/vmlinuz-$(uname -r)" vmlinuz && sudo chmod a+r vmlinuz',
+                          '',
+                          'Importante: init es un programa de Linux, pero está pensado para ser el primero de todos: corre adentro de QEMU.',
+                      ],
+                  }[build.boot],
               ]
             : [
                   'Importante: un programa «format ELF…» es de Linux y uno «format PE…» es de Windows.',

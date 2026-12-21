@@ -13,6 +13,7 @@ import { LinkError } from './linker.js';
 import { objectFor } from './c-objetos.js';
 import { desktopOf } from './desktop.js';
 import { BarePC } from './pc.js';
+import { UefiPC } from './uefi.js';
 import { deadlockReason } from './processes.js';
 
 export { assemble, AsmError, LinuxProcess, WindowsProcess, Folder };
@@ -150,8 +151,13 @@ export function missionOf(checks) {
 
 /** Arma el programa del alumno con los includes del curso y los otros archivos del proyecto (si hay). */
 export function build(code, { files = {}, main = 'main.asm' } = {}) {
-    return buildProject(code, { name: main, files, include: (f) => includeFile(f) ?? files[f] ?? null, cObject: (f, windows) => (f in files ? objectFor(files[f], windows) : null) });
+    const program = buildProject(code, { name: main, files, include: (f) => includeFile(f) ?? files[f] ?? null, cObject: (f, windows) => (f in files ? objectFor(files[f], windows) : null) });
+    program.init = isInit(code); // «; arrancar: /init» (fase 8): lo primero que corre en un Linux
+    return program;
 }
+
+/** «; arrancar: /init» en un renglón: el programa es el /init de un Linux sin nada más. fasm lo lee como un comentario. */
+export const isInit = (text) => /^;\s*arrancar:\s*\/init\b/m.test(text ?? '');
 
 const isWindows = (program) => /^pe/.test(program?.format ?? '');
 
@@ -168,6 +174,11 @@ export function createProcess(program, opts = {}) {
         if (fin) pc.snapAt = fin.addr + pc.base;
         return pc;
     }
+    if (isWindows(program) && program.image[program.image[0x3c] + 0x5c] === 10) { // «format PE64 efi»: lo carga el firmware
+        const pc = new UefiPC(program.image, opts);
+        if (fin) pc.snapAt = fin.addr;
+        return pc;
+    }
     if (program.dll) throw new Error('only-dll');
     // La entrada es lo que se escribiría con el teclado: el último renglón también termina con su Enter.
     if (typeof opts.stdin === 'string' && opts.stdin !== '' && !opts.stdin.endsWith('\n')) opts = { ...opts, stdin: `${opts.stdin}\n` };
@@ -178,17 +189,19 @@ export function createProcess(program, opts = {}) {
     for (const [name, b] of program.built ?? []) files[name] = b.image;
     const proc = windows
         ? new WindowsProcess(program.image, { name: 'main.exe', folder: new Folder(files, '/C/Users/Nova'), ...opts })
-        : new LinuxProcess(program.image, { name: './main', folder: new Folder(files), ...opts });
+        : program.init ? new LinuxProcess(program.image, { name: '/init', init: true, folder: new Folder({ init: program.image.slice() }, '/'), ...opts })
+            : new LinuxProcess(program.image, { name: './main', folder: new Folder(files), ...opts });
     if (fin) proc.snapAt = fin.addr + (proc.base ?? 0);
     return proc;
 }
 
-const LOAD_ERRORS = new Set(['exec-format', 'dll-missing', 'entry-missing', 'lib-missing', 'symbol-lookup', 'dll-format', 'dll-fixed', 'only-dll', 'no-boot']);
+const LOAD_ERRORS = new Set(['exec-format', 'dll-missing', 'entry-missing', 'lib-missing', 'symbol-lookup', 'dll-format', 'dll-fixed', 'only-dll', 'no-boot', 'init-dynamic']);
 
 /** Por qué el sistema no quiso cargar el programa. */
 export function loadMessage(e, program) {
     const os = isWindows(program) ? 'Windows' : 'Linux';
     if (e.message === 'no-boot') return `La BIOS miró el disco y siguió de largo: «No bootable device». Para que arranque, el primer sector mide 512 bytes y sus dos últimos son 55h y AAh; ${e.detail}. ¿Falta el final «times 510-($-$$) db 0» y «dw 0AA55h»?`;
+    if (e.message === 'init-dynamic') return 'El kernel no pudo ejecutar /init: el programa pide ld-linux y la libc, y en ese Linux no hay ninguna biblioteca, está él solo. Tiene que ser «format ELF64 executable», sin gcc. (En la compu: «Failed to execute /init (error -2)».)';
     if (e.message === 'exec-format') return `${os} no acepta el ejecutable: ${e.detail}.`;
     if (e.message === 'dll-missing') return `El Liche de las Importaciones: el programa necesita ${e.detail} y no está ni en su carpeta ni entre las de Windows. ¿Está bien escrito el nombre? (En la compu: «La ejecución de código no puede continuar porque no se encontró ${e.detail}».)`;
     if (e.message === 'lib-missing') return `El Liche de las Importaciones: ld-linux no encontró ${e.lib ?? 'una biblioteca'} antes de arrancar. ¿Falta el -Wl,-rpath,'$ORIGIN' (buscá al lado del programa)? (En la compu: «error while loading shared libraries: ${e.detail}».)`;
@@ -206,6 +219,8 @@ export function faultMessage(fault) {
     const at = fault.addr !== null && fault.addr !== undefined ? ` (dirección ${hex(fault.addr)})` : '';
     const long = fault.bits === 64;
     if (fault.os === 'pc') return pcFault(fault);
+    if (fault.os === 'uefi') return uefiFault(fault, at);
+    if (fault.kind === 'panic') return panicFault(fault);
     if (fault.os === 'windows') return windowsFault(fault, at, long);
     switch (fault.kind) {
         case 'read': return `El Orco de la memoria: se leyó donde no hay nada${at}. Linux corta el programa: «Segmentation fault» (violación de segmento).`;
@@ -241,6 +256,36 @@ function pcFault(fault) {
         case 'reboot': return 'La PC se reinicia una y otra vez: el programa vuelve a pedir el reinicio apenas arranca.';
     }
     return fault.message;
+}
+
+/** El firmware no corta los programas: en una PC, la pantalla queda como estaba y hay que apagarla con el botón. */
+function uefiFault(fault, at) {
+    const stuck = 'En una PC de verdad no hay sistema que te avise: la pantalla se queda congelada.';
+    const zero = fault.addr !== null && fault.addr < 0x1000;
+    switch (fault.kind) {
+        case 'read': return `El Orco de la memoria: se leyó donde no hay nada${at}. ${zero ? '¿Se te perdió la dirección de una tabla? RAX, RCX, RDX y R8 a R11 no sobreviven a una llamada al firmware.' : '¿Está bien el offset de la tabla?'} ${stuck}`;
+        case 'write': return fault.addr >= 0x80000000 && fault.addr < 0x90000000 ? `El Ogro del píxel perdido: pintaste afuera de la pantalla${at}. El último renglón es el 799 y la última columna, la 1279. ¿La cuenta es y × PixelsPerScanLine + x, y va por 4? ${stuck}` : `El Orco de la memoria: se escribió donde no hay nada${at}. ${stuck}`;
+        case 'write-ro': return `El Orco de la memoria: se escribió en una zona de solo lectura${at} (¿la variable quedó en la sección .text?). ${stuck}`;
+        case 'exec': case 'exec-nx': return zero ? `Llamaste a la dirección ${hex(fault.addr)}: ahí no hay ninguna función. ¿Usaste el puntero de un protocolo sin mirar si LocateProtocol anduvo, o te faltaron los corchetes en call qword [tabla + offset]? ${stuck}` : `El programa saltó a una dirección que no es código${at}. ¿El offset de la tabla es el correcto? ¿Un ret con la pila desbalanceada? ${stuck}`;
+        case 'misaligned': return `El Ogro de la Pila Desalineada: llamaste a ${fault.detail} con RSP en ${hex(fault.addr + 8)}, que no es múltiplo de 16. UEFI usa la convención de Windows: 32 bytes de sombra y la pila alineada en cada call. A la entrada RSP está corrido 8, así que va sub rsp, 40. En una PC a veces anda igual y a veces se cuelga.`;
+        case 'self': return `A ${fault.detail} le falta su primer dato: en RCX va la propia tabla (mov rcx, [la dirección de ${fault.detail}]). El firmware la necesita para saber con qué aparato hablar.`;
+        case 'api': return `El firmware de una PC tiene ${fault.detail}, pero el del tablero no. Si no era la que querías, revisá el offset; si era, probala en QEMU.`;
+        case 'divide': return `El Ogro de la división: dividiste por cero. ${stuck}`;
+        case 'overflow': return `El Ogro de la división: el cociente no entra en el registro (¿te faltó poner RDX en 0?). ${stuck}`;
+        case 'interrupt': return `Con UEFI no hay BIOS ni sistema a quien llamar con interrupciones (${fault.detail}): los servicios están en las tablas que llegan en RDX.`;
+        case 'syscall': return 'Con UEFI no hay ningún sistema operativo, así que syscall no tiene a quién llamar: los servicios están en las tablas que llegan en RDX.';
+        case 'reboot': return 'La PC se reinicia una y otra vez: el programa vuelve a llamar a ResetSystem apenas arranca.';
+        case 'simd-align': return `El Goblin de los dieciséis: ${ALIGN(fault)}`;
+        case 'cpu': return `La CPU se plantó: ${fault.detail}. ${stuck}`;
+    }
+    return `${fault.detail ? `La CPU no entiende esos bytes como una orden (${fault.detail})` : 'La CPU no entiende esos bytes como una orden'}. ¿El programa siguió de largo después de su última orden y se puso a leer los datos? ${stuck}`;
+}
+
+/** /init se murió: el kernel se queda sin nadie que gobierne y se planta. */
+function panicFault(fault) {
+    const kernel = `«Kernel panic - not syncing: Attempted to kill init! exitcode=${fault.detail}»`;
+    if (!fault.cause) return `El Dragón del pánico: /init terminó (exit ${fault.code & 0xff}) y el kernel se quedó sin su primer proceso. ${kernel}. /init no puede terminar: apaga la máquina con reboot (169) o sigue vivo para siempre.`;
+    return `El Dragón del pánico: /init se cayó, y con él todo el Linux. ${kernel}. Por qué se cayó: ${faultMessage(fault.cause).replace(/ ?(Linux corta el programa: )?«Segmentation fault»[^.]*\./, '')}`;
 }
 
 const ALIGN = (fault) => `esa orden toma 16 bytes de una y exige una dirección múltiplo de 16; ${hex(fault.addr)} no lo es (termina en ${hex(fault.addr % 16, 1)}, no en 0). Cargá el dato antes con movdqu (o movups), que acepta cualquier dirección, o poné «align 16» antes de la variable.`;
@@ -457,8 +502,8 @@ export function stateReport(proc, checks, program) {
             if (v === null) { lines.push(`${p.name} = ?`); continue; }
         } else if (p.kind === 'flag') v = cpu[p.target];
         else if (p.kind === 'control') {
-            if (proc.os !== 'pc') { lines.push(`${p.name} = ?`); continue; }
-            v = proc.snapshot?.control[p.target] ?? proc.control(p.target);
+            if (proc.os !== 'pc' && proc.os !== 'uefi') { lines.push(`${p.name} = ?`); continue; }
+            v = proc.snapshot?.control?.[p.target] ?? proc.control(p.target);
         }
         else if (p.kind === 'dot') {
             const desktop = desktopOf(proc);

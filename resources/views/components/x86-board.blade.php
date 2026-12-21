@@ -50,7 +50,7 @@
                     <span class="text-ink">Bajar para Linux <span x-show="linux" x-cloak class="text-ink-muted">(esta compu)</span></span>
                     <span class="text-[11px] text-ink-muted">./armar.sh en una terminal</span>
                 </button>
-                <p class="px-2 pt-1 pb-0.5 text-[11px] leading-snug text-ink-muted">Trae fasm2. Un «format ELF…» es de Linux y un «format PE…», de Windows; un «format binary» se graba en un disco y se prueba en QEMU, en los dos.</p>
+                <p class="px-2 pt-1 pb-0.5 text-[11px] leading-snug text-ink-muted">Trae fasm2. Un «format ELF…» es de Linux y un «format PE…», de Windows; un «format binary», un «format PE64 efi» y un /init se prueban en QEMU, en los dos.</p>
             </div>
         </div>
         <button type="button" x-on:click="asmDockPinned = ! asmDockPinned; asmDockOpen = false" class="{{ $btn }} border border-outline text-ink-muted hover:text-ink"
@@ -155,7 +155,7 @@
     <div class="p-3">
         <p class="text-xs text-ink-muted" x-show="! asm && ! asmError && output === null">
             Tocá <strong class="text-ink">Ejecutar</strong> para correr todo el programa, o <strong class="text-warning">Paso a paso</strong> para ver
-            cómo cada orden prende las luces del guantelete de Nova (los registros). Corre acá, en un Linux o un Windows de mentira (según el <code>format</code>; con <code>format binary</code>, en una PC sin sistema): lo que escribís también ensambla con fasm en tu compu.
+            cómo cada orden prende las luces del guantelete de Nova (los registros). Corre acá, en un Linux o un Windows de mentira (según el <code>format</code>; con <code>format binary</code> o <code>format PE64 efi</code>, en una PC sin sistema): lo que escribís también ensambla con fasm en tu compu.
         </p>
 
         <x-x86-board-panels />
@@ -163,7 +163,7 @@
         <div x-show="asmPanel === 'input'" x-cloak>
             <textarea x-model="stdin" rows="3" spellcheck="false" aria-label="Entrada"
                 class="w-full rounded-md border border-outline bg-surface-lowest p-2 font-mono text-sm text-ink focus:ring-2 focus:ring-accent focus:outline-none"></textarea>
-            <p class="text-xs text-ink-muted">Lo que el programa va a leer del teclado (con read en Linux, ReadFile en Windows): una línea por renglón. Si se acaba, Nova te lo pide. Si el programa abre una ventana, acá va lo que hace la persona, un renglón por cosa: <code>clic 120 64</code>, <code>clic Saludar</code>, <code>escribir Nova</code>, <code>tecla Enter</code>, <code>mantener derecha 500</code> (apretada medio segundo), <code>esperar 500</code>, <code>cerrar</code>. En una PC sin sistema (<code>format binary</code>), las teclas van a la BIOS, y <code>cerrar</code> la apaga.</p>
+            <p class="text-xs text-ink-muted">Lo que el programa va a leer del teclado (con read en Linux, ReadFile en Windows): una línea por renglón. Si se acaba, Nova te lo pide. Si el programa abre una ventana, acá va lo que hace la persona, un renglón por cosa: <code>clic 120 64</code>, <code>clic Saludar</code>, <code>escribir Nova</code>, <code>tecla Enter</code>, <code>mantener derecha 500</code> (apretada medio segundo), <code>esperar 500</code>, <code>cerrar</code>. En una PC sin sistema (<code>format binary</code> o <code>format PE64 efi</code>), las teclas van a la BIOS o al firmware, y <code>cerrar</code> la apaga.</p>
         </div>
 
         {{-- Las ventanas del programa (D139, fase 6): se usan con el mouse y el teclado, y se cierran con la ✕ --}}

@@ -1065,6 +1065,7 @@ class Assembler {
             const w = words[k];
             if (w === 'gui') set.subsystem = 2;
             else if (w === 'console') set.subsystem = 3;
+            else if (w === 'efi' && bits === 64) { set.subsystem = 10; set.efi = true; } // una aplicación UEFI (fase 8)
             else if (w === 'nx') set.dllChars |= 0x100;
             else if (w === 'large') set.chars |= 0x20;
             else if (w === 'dll') { set.chars |= 0x2000; set.dll = true; }

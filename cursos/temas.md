@@ -50,6 +50,8 @@ alcance: compartido
 - maq.bibliotecas · Bibliotecas y enlace · objetos y enlazador, el cargador, la PLT y la GOT, la tabla de importaciones, una .so o una DLL propia, cargar una biblioteca con el programa andando
 - maq.vectorial · Hacer muchas cuentas a la vez (SIMD) · CPUID, los registros XMM y YMM, SSE y AVX2, saturación, máscaras
 - maq.arranque · Una PC sin sistema operativo · el sector de arranque, la BIOS, cargar sectores, modo real, protegido y largo, la GDT y la IDT
+- maq.uefi · UEFI, el firmware moderno · la tabla del sistema y sus servicios, la pantalla de puntos (GOP), teclado, eventos y reloj, la NVRAM, el pendrive que arranca
+- maq.primer-proceso · El primer proceso de Linux · /init y el PID 1, conectar /proc, el pánico del núcleo, apagar con reboot
 - maq.paginacion · La memoria con mapa · direcciones virtuales y físicas, tablas de páginas, CR3, la falta de página
 - maq.punto-flotante · Números con coma por dentro · float y double, SSE escalar, comiss, la precisión, el x87
 

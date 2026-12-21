@@ -56,7 +56,7 @@ export const Native = (Base) => class extends Base {
     }
 
     get convention() {
-        return this.os === 'windows' ? CONVENTIONS.ms64 : CONVENTIONS.sysv;
+        return this.os === 'linux' ? CONVENTIONS.sysv : CONVENTIONS.ms64; // UEFI habla como Windows
     }
 
     /** Corre la función que está en esa dirección. */
@@ -66,8 +66,8 @@ export const Native = (Base) => class extends Base {
         if (thunk.name === '_dl_runtime_resolve') return this.loader.resolve();
         const { fn, name, dll } = thunk;
         if (!fn) {
-            this.note(name, ['…'], this.os === 'windows' ? 'no está en el Windows de mentira' : 'no está en la libc de mentira');
-            throw new Fault('SIGILL', 'api', this.cpu.start, `${name} (${this.os === 'windows' ? dll.toUpperCase() : dll})`);
+            this.note(name, ['…'], this.os === 'uefi' ? 'no está en el firmware de mentira' : this.os === 'windows' ? 'no está en el Windows de mentira' : 'no está en la libc de mentira');
+            throw new Fault('SIGILL', 'api', this.cpu.start, this.os === 'uefi' ? name : `${name} (${this.os === 'windows' ? dll.toUpperCase() : dll})`);
         }
         const long = this.bits === 64;
         const cpu = this.cpu;

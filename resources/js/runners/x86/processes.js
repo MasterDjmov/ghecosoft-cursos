@@ -111,6 +111,7 @@ export function fork(proc, frame, mainFrame) {
     if (proc.cpu.q) {
         cpu.q = proc.cpu.q.slice();
         cpu.lo = new Uint32Array(cpu.q.buffer);
+        cpu.initSimd(proc.cpu);
     } else cpu.r = proc.cpu.r.slice();
     child.fds = new Map(proc.fds);
     if (proc.c) {

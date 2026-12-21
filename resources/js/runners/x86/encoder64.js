@@ -3,6 +3,7 @@
 // y los inmediatos de 32 bits extendidos con signo. El de 32 bits está en encoder.js: los operandos se leen ahí.
 
 import { AsmError } from './expr.js';
+import { encodeSimd } from './simd.js';
 import { ALU, SHIFT, GROUP3, CONDITIONS, checkImm, fits8, le } from './encoder.js';
 
 const SIMPLE64 = {
@@ -55,13 +56,14 @@ export function encode64(mnem, ops, ctx) {
     const any = (o) => (o.kind === 'reg' ? o.r : null);
 
     /** Una orden con ModR/M: prefijos, REX, código, dirección e inmediato. `reg`: un registro o el número del grupo. */
-    const ins = (size, op, reg, r, imm = [], { w = size === 8 } = {}) => {
+    const ins = (size, op, reg, r, imm = [], { w = size === 8, prefix = 0, vex = null } = {}) => {
         const out = [];
         const rn = typeof reg === 'number' ? reg : reg.n;
         const mem = r.kind === 'mem' ? r : null;
         if (mem?.seg && mem.seg.n >= 4) out.push([0, 0, 0, 0, 0x64, 0x65][mem.seg.n]);
         if (mem?.addr32) out.push(0x67);
         if (size === 2) out.push(0x66);
+        if (prefix) out.push(prefix);
         let rex = w ? 0x48 : 0;
         const regs = [typeof reg === 'number' ? null : reg, any(r)];
         if (regs.some((x) => x?.rex)) rex |= 0x40;
@@ -71,7 +73,12 @@ export function encode64(mnem, ops, ctx) {
             if (mem.index !== null && mem.index & 8) rex |= 0x42;
         }
         if (rex && regs.some((x) => x?.high)) throw err('high-rex', 'disallowed combination of registers.');
-        if (rex) out.push(rex);
+        if (vex) { // el de AVX: C5 con dos bytes, C4 con tres; los bits de REX van adentro, al revés
+            const last = ((~vex.v & 15) << 3) | (vex.L ? 4 : 0) | { 0: 0, 0x66: 1, 0xf3: 2, 0xf2: 3 }[vex.p];
+            const r8 = rex & 4 ? 0 : 0x80;
+            if (vex.map === 1 && !w && !(rex & 3)) out.push(0xc5, r8 | last);
+            else out.push(0xc4, r8 | (rex & 2 ? 0 : 0x40) | (rex & 1 ? 0 : 0x20) | vex.map, (w ? 0x80 : 0) | last);
+        } else if (rex) out.push(rex);
         out.push(...op);
         const g = (rn & 7) << 3;
         if (!mem) return [...out, 0xc0 | g | (r.r.n & 7), ...imm];
@@ -114,6 +121,8 @@ export function encode64(mnem, ops, ctx) {
         return le(b.v, s);
     };
 
+    const simd = encodeSimd(m, ops, { ins, err, need });
+    if (simd) return simd;
     if (m in SIMPLE64) {
         if ((m === 'ret' || m === 'retn') && n === 1 && ops[0].kind === 'imm') {
             checkImm(ops[0].v, 2, ops[0].unknown);
@@ -315,6 +324,14 @@ export function encode64(mnem, ops, ctx) {
         if (b.kind === 'imm') return ins(wide(sized(a)), [0x0f, 0xba], 4 + k, a, le(b.v, 1));
         if (!gpr(b)) throw err();
         return ins(wide(sized(a, b)), [0x0f, 0xa3 + k * 8], b.r, a);
+    }
+
+    if (m === 'popcnt') {
+        need(2);
+        const [a, b] = ops;
+        if (!gpr(a) || !rm(b)) throw err();
+        const s = wide(sized(a, b));
+        return ins(s, [0x0f, 0xb8], a.r, b, [], { w: s === 8, prefix: 0xf3 });
     }
 
     if (m === 'bsf' || m === 'bsr') {

@@ -2,6 +2,7 @@
 // acumulador, el inmediato de 8 bits con signo, el salto corto cuando alcanza…), para que los bytes que ve el
 // alumno en el tablero sean los mismos que arma fasm en su compu.
 
+import { isSimd } from './simd.js';
 import { AsmError, REGS, SIZES, tokenize, evaluate, Lin } from './expr.js';
 
 export const ALU = { add: 0, or: 1, adc: 2, sbb: 3, and: 4, sub: 5, xor: 6, cmp: 7 };
@@ -26,11 +27,11 @@ const PREFIXES = { rep: 0xf3, repe: 0xf3, repz: 0xf3, repne: 0xf2, repnz: 0xf2, 
 export function isInstruction(name) {
     const n = name.toLowerCase();
     return n in SIMPLE || ONLY64.has(n) || n in ALU || n in SHIFT || n in GROUP3 || n in PREFIXES || INSTR.has(n)
-        || (/^j/.test(n) && n.slice(1) in CONDITIONS) || (/^set/.test(n) && n.slice(3) in CONDITIONS) || (/^cmov/.test(n) && n.slice(4) in CONDITIONS);
+        || isSimd(n) || (/^j/.test(n) && n.slice(1) in CONDITIONS) || (/^set/.test(n) && n.slice(3) in CONDITIONS) || (/^cmov/.test(n) && n.slice(4) in CONDITIONS);
 }
 
 // Las del modo largo (encoder64.js): en 32 bits dan «illegal instruction», como en fasm2.
-const ONLY64 = new Set(['cqo', 'cdqe', 'movsxd', 'pushfq', 'popfq', 'movsq', 'stosq', 'lodsq', 'scasq', 'cmpsq', 'jrcxz', 'retq', 'leaveq', 'pause']);
+const ONLY64 = new Set(['cqo', 'cdqe', 'movsxd', 'pushfq', 'popfq', 'movsq', 'stosq', 'lodsq', 'scasq', 'cmpsq', 'jrcxz', 'retq', 'leaveq', 'pause', 'popcnt']);
 
 const INSTR = new Set(['mov', 'test', 'xchg', 'inc', 'dec', 'push', 'pop', 'imul', 'lea', 'jmp', 'call', 'loop', 'loope', 'loopz', 'loopne', 'loopnz',
     'jecxz', 'jcxz', 'int', 'movzx', 'movsx', 'bswap', 'bt', 'bts', 'btr', 'btc', 'bsf', 'bsr', 'xadd', 'cmpxchg', 'shld', 'shrd', 'enter', 'in', 'out']);
@@ -89,7 +90,7 @@ export function parseOperand(text, ev, bits = 32) {
         // un nombre que vale ebp+8 (los parámetros de proc) se usa entre corchetes
         throw new AsmError('invalid-operand', 'invalid operand.');
     }
-    return { kind: 'imm', v: v.k, size, unknown: v.unknown, jump, label: v.label };
+    return { kind: 'imm', v: v.k, size, unknown: v.unknown, jump, label: v.label, real: v.real };
 }
 
 function memFromLin(v, size, seg) {
@@ -527,7 +528,7 @@ export function encode(mnem, ops, ctx) {
         return [0x67, 0xe3, ...le(t.v - (ctx.addr + 3n), 1)];
     }
 
-    throw new AsmError('illegal', 'illegal instruction.');
+    throw new AsmError('illegal', 'illegal instruction.', isSimd(m) ? { why: 'simd32', word: m } : undefined);
 }
 
 export { le, Lin };

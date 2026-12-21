@@ -92,6 +92,20 @@ preparada es lo que hace C cada vez que llamás a una función».
   (llamarse a sí mismo), la lupa con el hilo rojo del vigía, el silenciador (una alerta que se vuelve humo) y el libro del Gremio
   que se escribe solo. El Espectro mira desde el fondo, sin cara.
 
+**Lo que ya quedó contado en R04, bloque 1 (N01–N05):**
+
+- **El Observatorio de los Poderes** es una cúpula de cristal arriba de la escalera donde termina la Red de los Reinos: el espejo que contesta
+  (CPUID), la galería de fotos de vidrio (SSE), la cúpula del reloj sin agujas (`rdtsc`), el rincón de Coma, el sótano con la máquina de
+  bronce (el x87) y la baranda.
+- **La Hidra Vectorial** no es una enemiga: está cansada. Son dieciséis cabezas de cristal azul que cuidan las fotos del Observatorio y les
+  suman 40 de luz, cada una a su tiempo («¡CUARENTA!»). Nova le enseña a contestar una sola orden, y los cuellos de cristal se encienden juntos, como un
+  faro. **No canta**: la música es de la Hidra del Coro (C#), y la de Python es la de las Mil Runas.
+  Contenta, crece a **treinta y dos** (AVX2).
+- **Coma** es la cabeza más chica, tímida: se ocupa de las cosas «a medias» (los números con coma). Las otras se reían de su nombre.
+- Sinapsis nombra a «su generación» frente al x87: es Axón quien habla.
+- El final de N05: una **gema** con un punto rosa neón trae la voz de **Kira**, que la invita a hacer un juego entero en **Ciudad Arcadia**.
+  Detrás de la ciudad, algo enorme abre un ojo: es el **Dragón Supernova**, del bloque 2.
+
 ## El bestiario (con los mensajes reales de fasm)
 
 | Criatura | En ensamblador de 32/64 |
@@ -105,6 +119,7 @@ preparada es lo que hace C cada vez que llamás a una función».
 | Liche | las bibliotecas: `undefined reference`, la DLL equivocada, el orden al enlazar |
 | Gólem | las ventanas: la que no responde, la que no se cierra, el programa que queda vivo sin ventana; y la tubería que espera para siempre |
 | Espectro Intruso | los ganchos: el casillero de la IAT/GOT cambiado por otra función sin tocar el `call`; se lo descubre preguntando dónde vive de verdad cada función |
+| Hidra Vectorial | hacer de a uno lo que se hace de a muchos; el ancho equivocado (`dqword`, `yword`), la suma que da la vuelta, usar AVX2 sin preguntar |
 | Dragón | los jefes de cada región |
 
 ## La moneda

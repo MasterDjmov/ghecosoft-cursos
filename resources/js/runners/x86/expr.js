@@ -28,6 +28,12 @@ for (let n = 8; n < 16; n++) {
     REGS[`r${n}b`] = { name: `r${n}b`, n, size: 1, cls: 'gpr', rex: true };
 }
 ['spl', 'bpl', 'sil', 'dil'].forEach((r, n) => (REGS[r] = { name: r, n: n + 4, size: 1, cls: 'gpr', rex: true }));
+// Los anchos (D139, fase 7): los XMM de SSE, los YMM de AVX y la pila del x87.
+for (let n = 0; n < 16; n++) {
+    REGS[`xmm${n}`] = { name: `xmm${n}`, n, size: 16, cls: 'xmm' };
+    REGS[`ymm${n}`] = { name: `ymm${n}`, n, size: 32, cls: 'ymm' };
+    if (n < 8) REGS[`st${n}`] = { name: `st${n}`, n, size: 10, cls: 'st' };
+}
 REGS.rip = { name: 'rip', n: 16, size: 8, cls: 'ip' };
 for (const r of ['ah', 'ch', 'dh', 'bh']) REGS[r].high = true;
 ['es', 'cs', 'ss', 'ds', 'fs', 'gs'].forEach((r, n) => (REGS[r] = { name: r, n, size: 2, cls: 'sreg' }));
@@ -62,6 +68,13 @@ export function tokenize(text) {
             continue;
         }
         if (/[0-9]/.test(c)) {
+            // Un número con coma: 9.8, 1e5, 2f
+            const real = /^(\d+\.\d+(e[+-]?\d+)?f?|\d+e[+-]?\d+f?|\d+f)(?![\w.])/i.exec(text.slice(i));
+            if (real) {
+                out.push({ t: 'num', v: real[0], raw: real[0], real: Number(real[0].replace(/f$/i, '')) });
+                i += real[0].length;
+                continue;
+            }
             let j = i;
             while (j < text.length && /[0-9A-Za-z_]/.test(text[j])) j++;
             out.push({ t: 'num', v: text.slice(i, j), raw: text.slice(i, j) });
@@ -156,6 +169,7 @@ export class Lin {
     constructor(k = 0n, regs = {}) {
         this.k = k;
         this.regs = regs;
+        this.real = null; // si es un número con coma (dd 9.8), su valor
         this.unknown = false; // alguna etiqueta todavía sin valor (se resuelve en otra pasada)
         this.sized = 0;
         this.label = null; // el nombre, si es una etiqueta sola
@@ -209,6 +223,7 @@ export function evaluate(toks, lookup, ctx = {}) {
         }
         if (t.t === 'op' && (t.v === '-' || t.v === '+')) {
             const v = binary(5);
+            if (v.real !== null) return real(t.v === '-' ? -v.real : v.real);
             return t.v === '-' ? Lin.of(0).add(v, -1n) : v;
         }
         if (t.t === 'id' && t.v.toLowerCase() === 'not') {
@@ -219,6 +234,7 @@ export function evaluate(toks, lookup, ctx = {}) {
             return r;
         }
         if (t.t === 'num') {
+            if (t.real !== undefined) return real(t.real);
             const v = parseNumber(t.v);
             if (v === null) throw new AsmError('expr', 'invalid number.', { token: t.v });
             return Lin.of(v);
@@ -255,6 +271,12 @@ export function evaluate(toks, lookup, ctx = {}) {
     }
 
     function apply(op, a, b) {
+        if (a.real !== null || b.real !== null) {
+            const [x, y] = [a, b].map((v) => { if (v.real === null && !v.isConst) throw new AsmError('invalid-arg', 'invalid argument.'); return v.real ?? Number(v.k); });
+            const r = { '+': x + y, '-': x - y, '*': x * y, '/': x / y }[op];
+            if (r === undefined) throw new AsmError('expr', 'invalid expression.');
+            return real(r);
+        }
         if (op === '+') return a.add(b);
         if (op === '-') return a.add(b, -1n);
         if (op === '*') {
@@ -275,6 +297,12 @@ export function evaluate(toks, lookup, ctx = {}) {
         }
         const r = Lin.of(k);
         r.unknown = a.unknown || b.unknown;
+        return r;
+    }
+
+    function real(v) {
+        const r = Lin.of(0);
+        r.real = v;
         return r;
     }
 

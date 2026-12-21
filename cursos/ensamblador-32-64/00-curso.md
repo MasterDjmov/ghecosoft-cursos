@@ -33,7 +33,7 @@ Todo se hace acá mismo, en el **tablero de Nova**: escribís el programa, lo ej
 - Anatomía de un ejecutable: ELF y PE por dentro, leídos desde el propio programa
 - Supernova (64 bits): los registros nuevos, las dos convenciones de llamada de 64 bits y la pila alineada
 - La Red de los Reinos: bibliotecas, asm con C, tu propia DLL, ventanas, procesos, interceptar, inyectar en un proceso propio y leer un binario ajeno
-- Los Poderes de la Estrella: CPUID, SSE y AVX, y un juego
+- Los Poderes de la Estrella: CPUID, SSE y AVX2 (16 y 32 datos por orden), medir con el contador de la CPU, números con coma y la física de un juego
 - El Despertar: arrancar una PC sin sistema operativo (modo real, protegido y largo, UEFI y el pendrive)
 
 # DICCIONARIO
@@ -57,6 +57,7 @@ Todo se hace acá mismo, en el **tablero de Nova**: escribís el programa, lo ej
 | beast.lich | Liche de las Importaciones | Liches de las Importaciones | m | Nace de los nombres que un programa pide y nadie ofrece: la biblioteca que falta, la DLL equivocada, el orden al enlazar. | Fue el bibliotecario de la Red de los Reinos. Perdió el catálogo y se quedó juntando, en miles de cajoncitos, los nombres que nadie reclama: «undefined reference». | curso |
 | beast.golem | Gólem Congelado de las Ventanas | Gólems Congelados de las Ventanas | m | Nace de una ventana que no vuelve a su cola de mensajes: la que «no responde», la que no se cierra, la que nadie ve. | Atendía el mostrador del Reino de las Ventanas. Un día le pidieron contar todos los copos de nieve, se puso a contar sin levantar la cabeza y se congeló con la mano en alto. | curso |
 | beast.espectro | Espectro Intruso | Espectros Intrusos | m | Nace de la libreta de direcciones cambiada: el casillero de la IAT o la GOT que ahora apunta a otra función, sin que nadie tocara el `call`. | No camina: está, y después está en otro lado. Cambia el papelito que dice dónde vive cada función, y el programa llama a quien el Espectro quiera. Se lo descubre preguntándole al sistema dónde vive de verdad cada función. | curso |
+| beast.hidra | Hidra Vectorial | Hidras Vectoriales | f | Nace de hacer de a uno lo que se puede hacer de a muchos, y de los casilleros mal contados: el ancho equivocado, la suma que da la vuelta, el poder que la CPU no tiene. | Dieciséis cabezas que cuidan las fotos del Observatorio y le suman luz a cada punto, cada una a su tiempo. Estaba cansada, no enojada. Nova le enseñó a contestar una sola orden, todas juntas. La cabeza más chica se llama Coma. | curso |
 
 ## R00-N01 · Clase 0 · La Forja
 

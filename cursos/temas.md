@@ -48,6 +48,8 @@ alcance: compartido
 - maq.convenciones · Convenciones de llamada · cdecl, stdcall y las de 64 bits: dónde van los datos, quién limpia la pila, qué registros se cuidan
 - maq.ejecutables · Formatos de ejecutable · ELF y PE por dentro: cabeceras, segmentos y secciones, la tabla de importaciones
 - maq.bibliotecas · Bibliotecas y enlace · objetos y enlazador, el cargador, la PLT y la GOT, la tabla de importaciones, una .so o una DLL propia, cargar una biblioteca con el programa andando
+- maq.vectorial · Hacer muchas cuentas a la vez (SIMD) · CPUID, los registros XMM y YMM, SSE y AVX2, saturación, máscaras
+- maq.punto-flotante · Números con coma por dentro · float y double, SSE escalar, comiss, la precisión, el x87
 
 ## seg · Seguridad de bajo nivel
 alcance: compartido

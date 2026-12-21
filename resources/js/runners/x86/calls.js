@@ -163,6 +163,8 @@ export const Native = (Base) => class extends Base {
         }
         const result = this.remoteResult;
         cpu.q.set(saved.q);
+        cpu.x.u8.set(saved.x);
+        cpu.st = saved.st;
         cpu.eflags = saved.eflags;
         cpu.eip = saved.eip;
         this.callbacks = savedCb;
@@ -191,6 +193,9 @@ export const Native = (Base) => class extends Base {
             // La sombra es de la función: guarda ahí lo que quiere. Y los registros volátiles vuelven con cualquier cosa.
             if (shadow) [cpu.q[3], cpu.q[6], cpu.q[7], cpu.q[1]].forEach((v, k) => this.mem.write(sp + 8 + 8 * k, 8, v));
             for (const [n, v] of trash) cpu.q[n] = v;
+            // Los XMM que no hay que conservar (todos en Linux; en Windows, XMM0 a XMM5) y lo de arriba de cada YMM.
+            for (let n = 0; n < 16; n++) cpu.x.q.fill(0x5555555555555555n, 4 * n + (shadow && n > 5 ? 2 : 0), 4 * n + 4);
+            for (const n of Object.keys(cpu.xSeen)) if (n !== 'st' && !(shadow && n > 5)) delete cpu.xSeen[n]; // lo que había se perdió
         }
         const v = result ?? 0;
         if (fn.r === 'p' || fn.r === 'l') cpu.q[0] = BigInt.asUintN(64, BigInt(v));

@@ -98,7 +98,7 @@ el Encargo del Gremio (ordenar la lista con burbuja + `strcmp`, Linux y Windows)
 material de `35-Panel-de-Nova` da 4/4. Sin regresiones (parte 1 141/141, parte 2 44/44). `probar-curso.mjs cursos/ensamblador-32-64` =
 **360 bien, 0 mal**. **R03 completo; el curso queda en 43 nodos y 321 micro-misiones.**
 
-**Fase 9 — «Para la compu» (2026-12-20), hecha y a probar.** Se adelantó a las fases 7 y 8, que esperan el material. En el tablero
+**Fase 9 — «Para la compu» (2026-12-20), hecha y a probar.** Se adelantó a las fases 7 y 8. En el tablero
 de Nova (micro-misiones y *La Forja*), el botón **Para la compu** baja un `.zip` para Windows o Linux, armado en el navegador
 (`resources/js/runners/x86-zip.js`): el programa con sus archivos, fasm2, el grimorio, la capa de plataforma, `muestras/` si el programa
 la usa, un `LEEME.txt` y el lanzador (`Armar.bat` o `armar.sh`), que arma las bibliotecas y los programas auxiliares antes que el
@@ -108,6 +108,33 @@ lanzador lo avisa si falta. El kit de fasm2 lo arma `scripts/build-x86-kit.sh` e
 32 y 64 bits, con C, con bibliotecas propias y con programas auxiliares. Falta la guía de las pruebas fuera del navegador (la DLL desde C#,
 el pendrive), que va con las fases que faltan. Lo que muestra bytes del binario armado (N15, la lupa) puede salir distinto en cada compu:
 cambia con la versión de gcc y con la fecha del `.exe`.
+
+**Fase 7 — R04 · Los Poderes de la Estrella, en dos bloques.**
+
+**Bloque 1 — los poderes de la CPU (2026-12-21), hecho y a probar.** Material 36 a 39. Cinco nodos y 41 micro-misiones, en
+`cursos/ensamblador-32-64/04-poderes-de-la-estrella.md`:
+
+| Nodo | Qué | Micro-misiones |
+|---|---|---|
+| N01 · CPUID | la ficha de la CPU, los bits, la tabla de poderes, `RBX`, elegir la ruta | 9 |
+| N02 · SSE | `XMM`, `movdqu`, `paddb`/`paddusb`/`psubusb`, máscaras, repartir un byte, buscar | 9 |
+| N03 · AVX2 y la carrera | `YMM`, tres datos, preguntar antes, `vzeroupper`, `rdtsc`, `memcmp`, elegir solo | 8 |
+| N04 · Números con coma | `float` y `double`, `printf` con coma en los dos sistemas, `comiss`, la precisión, `addps` | 8 |
+| N05 · La gema que cae | Euler, el rebote, el x87, la distancia al cuadrado | 7 |
+
+El material 39 se partió en dos nodos (la cuenta y la física). El motor: `runners/x86/simd.js` (una sola tabla para el codificador y la
+CPU: SSE a SSE4.2 en lo que usa el curso, AVX, AVX2 y el x87), `printf` y `scanf` con números con coma, y las reglas de cada sistema (el
+`AL` de Linux; el registro común de Windows). La CPU del tablero dice que tiene hasta AVX2; no FMA ni AVX-512. **En el tablero**, los `XMM`,
+los `YMM` y la pila del x87 aparecen cuando el programa los usa, con cada casillero, y las variables con coma se muestran así.
+
+**Lo que es distinto de una CPU de verdad, y el curso lo dice:** `rdtsc` cuenta órdenes y no ciclos (la carrera trae la tabla medida en una
+PC y manda a *Para la compu*), y el x87 calcula con 64 bits y no con 80.
+
+Controles: material 36 a 39, 14/14 byte a byte; 4000 órdenes contra el procesador, 0 distintas; 6000 contra fasm2, 0 distintas; el curso entero, 406
+bien y 0 mal. Las 41 soluciones y los 5 ejemplos se corrieron también en la PC (Linux y Wine): dan lo mismo, salvo los 7 que muestran el
+nombre de la CPU o el reloj. **El curso queda en 48 nodos y 362 micro-misiones.** Faltan las imágenes de R04.
+
+**Bloque 2 — SDL2 y «Junta las gemas» (material 40 y 41), con su OK.** Un SDL2 de mentira en el tablero, Kira y el Dragón Supernova.
 
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,
@@ -196,7 +223,7 @@ Las 5 partes del material pasan a ser 5 regiones. Cada ejemplo es un nodo, parti
 | **R05 · El Despertar** | 42–49 | la etapa 4, todavía sin diseño | el Guardián del Anillo 0, el Dragón del Despertar |
 
 Cuenta estimada: unos 50 nodos y 250 micro-misiones (el 8086 tiene 27 y 143). Es el curso más largo, y va
-**entero, en un solo curso** (las 6 regiones, en orden): El Despertar se escribe cuando esté en FullCursos.
+**entero, en un solo curso** (las 6 regiones, en orden): El Despertar es la fase 8.
 
 **Los ganchos (32–34), lineales en R03:** interceptar en el propio programa (IAT / `LD_PRELOAD`), inyectar
 en **otro proceso propio** (`CreateRemoteThread` + `LoadLibrary`, `ptrace`) y leer un binario hecho para la
@@ -230,13 +257,12 @@ borrar otro disco por error y cómo probarlo antes en QEMU). Se cierra con «Con
 | 4 ✓ | Clase 0 y R01 en `cursos/ensamblador-32-64/` | `probar-curso` + `app:simulate-course` |
 | 5 ✓ | La CPU de 64 bits, las dos convenciones con sus fallas reales; R02 | la parte 2 del material (byte a byte), `probar-codificador`, `probar-cpu64`, `probar-curso` + `app:simulate-course` |
 | 6 | Las bibliotecas, las ventanas y los ganchos de mentira (interceptar, inyectar en un proceso propio dentro del emulador, leer un binario); R03 | la parte 3 |
-| 7 | SSE, CPUID y el SDL de mentira; R04 | la parte 4 |
-| 8 | El arranque (modo real con el 8086, modo protegido y modo largo); R05 | la parte 5, cuando esté en FullCursos |
+| 7 (bloque 1 ✓) | Bloque 1: CPUID, SSE, AVX2 y números con coma. Bloque 2: el SDL de mentira y el juego; R04 | la parte 4 |
+| 8 | El arranque (modo real con el 8086, modo protegido y modo largo); R05 | la parte 5 (ya escrita en FullCursos: 42 a 49) |
 | 9 ✓ | «Para la compu» (el `.zip` con fasm2) | Linux y Wine, como `probar-zip` de Videojuegos |
 | 10 | **Imágenes, con cuota de Stitch:** hojas de Nova de Cobre, Supernova y la mentora; jefes, escenas, mapa, ítems, aspectos con marco y medallón (D137), afiche | la revisión del docente |
 
-Las partes 4 y 5 del material todavía están planificadas en FullCursos. Las fases 7 y 8 esperan a que estén
-escritas allá.
+Las cinco partes del material ya están escritas en FullCursos.
 
 ## 5. La historia (borrador)
 

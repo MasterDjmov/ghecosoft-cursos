@@ -49,7 +49,7 @@ export class X86Session {
         this.explain = null;
         this.pulse = {};
         this.trail = [];
-        this.changed = { regs: new Set(), flags: new Set(), mem: new Set() };
+        this.changed = { regs: new Set(), flags: new Set(), mem: new Set(), x: new Set(), st: false };
         this.logSeen = 0;
         this.memoryBase = null;
         this.memoryManual = false;
@@ -237,7 +237,7 @@ export class X86Session {
 
     snapshot() {
         const cpu = this.proc.cpu;
-        return { regs: this.names.map((_, n) => cpu.get(n, this.width)), sp: cpu.sp, flags: Object.fromEntries(FLAG_ORDER.map((f) => [f, cpu[f]])), eip: cpu.eip, out: this.proc.output.length, log: this.proc.log.length };
+        return { regs: this.names.map((_, n) => cpu.get(n, this.width)), sp: cpu.sp, flags: Object.fromEntries(FLAG_ORDER.map((f) => [f, cpu[f]])), eip: cpu.eip, out: this.proc.output.length, log: this.proc.log.length, x: cpu.x?.u8.slice(), seen: { ...cpu.xSeen }, st: cpu.st ? [...cpu.st] : null };
     }
 
     /** Una orden. Devuelve 'ok', 'halt' o 'input'. */
@@ -315,7 +315,7 @@ export class X86Session {
     describe(entry, before, writes, over = false, api = null) {
         const cpu = this.proc.cpu;
         const regs = [];
-        this.changed = { regs: new Set(), flags: new Set(), mem: new Set(writes.keys()) };
+        this.changed = { regs: new Set(), flags: new Set(), mem: new Set(writes.keys()), x: new Set(), st: false };
         const digits = this.width * 2;
         this.names.forEach((name, n) => {
             const now = cpu.get(n, this.width);
@@ -324,6 +324,7 @@ export class X86Session {
                 regs.push({ name: name.toUpperCase(), from: hex(before.regs[n], digits), to: hex(now, digits) });
             }
         });
+        const vectors = this.describeVectors(before);
         const flags = [];
         for (const f of FLAG_ORDER) {
             if (cpu[f] !== before.flags[f]) {
@@ -359,9 +360,10 @@ export class X86Session {
                 const [cond, fl] = CONDITIONS[ccIndex];
                 why = ` (mira ${cond}: ${fl.map((f) => `${f.toUpperCase()} = ${before.flags[f]}`).join(', ')})`;
             }
+            const lost = this.lostVectors(before);
             if (api && !this.windows) flow = this.libraryFlow(api, before);
             else if (api?.name === '(callback)') flow = this.libraryFlow(api, before);
-            else if (api && this.long) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}) con la convención de 64 bits: los datos en RCX, RDX, R8 y R9, la respuesta en RAX; lo que había en RCX, RDX y R8 a R11 se perdió` };
+            else if (api && this.long) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}) con la convención de 64 bits: los datos en RCX, RDX, R8 y R9, la respuesta en RAX; lo que había en RCX, RDX y R8 a R11${lost ? ' (y en XMM0 a XMM5)' : ''} se perdió` };
             else if (api) flow = { jumped: false, text: `le pidió a Windows ${api.name} (${api.dll.toUpperCase()}): Windows sacó los argumentos de la pila (stdcall), dejó la respuesta en EAX y volvió acá abajo` };
             else if (mnem === 'invoke' || mnem === 'stdcall' || mnem === 'ccall' || mnem === 'cinvoke' || mnem === 'fastcall') {
                 const target = this.proc.mem.peek(cpu.eip) === null ? null : cpu.eip;
@@ -382,6 +384,7 @@ export class X86Session {
             text: over ? `${text}  (la rutina entera)` : text,
             library,
             regs,
+            vectors,
             writes: writeList,
             flags,
             flow,
@@ -397,13 +400,67 @@ export class X86Session {
         }
     }
 
+    /** ¿La función a la que se llamó se llevó puesto algún XMM que el programa estaba usando? */
+    lostVectors(before) {
+        return Object.keys(before.seen).some((n) => !this.proc.cpu.xSeen[n]);
+    }
+
+    /** Los XMM (o YMM) y la pila del x87 que cambiaron con la última orden (D139, fase 7). */
+    describeVectors(before) {
+        const cpu = this.proc.cpu;
+        const out = [];
+        if (!before.x) return out;
+        for (let n = 0; n < 16; n++) {
+            const was = before.x.subarray(n * 32, n * 32 + 32);
+            const now = cpu.x.u8.subarray(n * 32, n * 32 + 32);
+            if (!cpu.xSeen[n] || was.every((b, k) => b === now[k])) continue;
+            this.changed.x.add(n);
+            const { name, cells } = this.vector(n);
+            out.push({ name, text: cells.map((c) => c.v).join(' ') });
+        }
+        if (cpu.st.length !== before.st.length || cpu.st.some((v, k) => !Object.is(v, before.st[k]))) {
+            this.changed.st = true;
+            out.push({ name: 'la pila del x87', text: cpu.st.length ? cpu.st.map((v, k) => `ST${k} = ${realText(v)}`).join(' · ') : 'vacía' });
+        }
+        return out;
+    }
+
+    /** Un XMM con sus casilleros, vistos como los usó el programa: 16 bytes, 4 float, 2 double… (o el doble, si es un YMM). */
+    vector(n) {
+        const { x, xSeen } = this.proc.cpu;
+        const { lane, scalar, wide } = xSeen[n];
+        const all = x.u8.subarray(n * 32, n * 32 + 32);
+        const width = wide ? 32 : 16;
+        const [size, label] = LANES[lane] ?? LANES.u8;
+        const view = x[lane] ?? x.u8;
+        const count = scalar ? 1 : width / size;
+        const cells = Array.from({ length: count }, (_, k) => {
+            const v = view[(n * 32) / size + k];
+            return { v: lane === 'f32' ? realText(v, 7) : lane === 'f64' ? realText(v) : String(v), changed: this.changed.x.has(n) };
+        });
+        return { n, name: `${wide ? 'YMM' : 'XMM'}${n}`, cells, label: count === 1 ? label[0] : `${count} ${label[1]}`, columns: size === 1 ? 16 : width / size > 8 ? 8 : count, hex: Array.from(all.subarray(0, width), (b) => hex(b, 2)).join(' '), changed: this.changed.x.has(n) };
+    }
+
+    vectors() {
+        const { xSeen } = this.proc.cpu;
+        if (!xSeen) return [];
+        return Object.keys(xSeen).filter((k) => k !== 'st').map(Number).sort((a, b) => a - b).map((n) => this.vector(n));
+    }
+
+    /** La pila del x87, desde el tope; null si el programa no la usó. */
+    x87() {
+        const { st, xSeen } = this.proc.cpu;
+        return xSeen?.st ? { changed: this.changed.st, items: st.map((v, k) => ({ name: `ST${k}`, value: realText(v) })) } : null;
+    }
+
     /** Qué hizo una función de la libc (o ld-linux), en criollo. */
     libraryFlow(api, before) {
         const at = this.placeName(this.proc.cpu.eip);
+        const lost = this.lostVectors(before);
         if (api.name === '(callback)') return { jumped: true, text: `tu función terminó y la respuesta en RAX le llegó a la biblioteca; sigue en ${at}` };
         if (api.name === '_dl_runtime_resolve') return { jumped: true, text: `ld-linux buscó la función por su nombre y anotó su dirección en la GOT: la próxima vez, la PLT salta derecho a ${at}` };
         if (this.proc.callbacks.length && this.entryAt(this.proc.cpu.eip) && this.proc.cpu.sp < before.sp) return { jumped: true, text: `${api.name} llamó a una función tuya: ${at}` };
-        return { jumped: false, text: `corrió ${api.name}, de ${libName(api.dll)}, con la convención System V: los datos en RDI, RSI, RDX, RCX, R8 y R9, la respuesta en RAX; lo que había en RCX, RDX, RSI, RDI y R8 a R11 se perdió` };
+        return { jumped: false, text: `corrió ${api.name}, de ${libName(api.dll)}, con la convención System V: los datos en RDI, RSI, RDX, RCX, R8 y R9, la respuesta en RAX; lo que había en RCX, RDX, RSI, RDI y R8 a R11${lost ? ' (y en los XMM)' : ''} se perdió` };
     }
 
     /** Las órdenes que no escribió nadie del proyecto: los saltos de la PLT y el arranque. */
@@ -520,6 +577,8 @@ export class X86Session {
         const flags = FLAG_ORDER.map((f) => ({ name: f.toUpperCase(), key: f, value: cpu[f], changed: this.changed.flags.has(f), info: FLAG_INFO[f] }));
         return {
             registers,
+            vectors: this.vectors(),
+            x87: this.x87(),
             flags,
             bits: this.proc.bits,
             eflags: hex(cpu.eflags),
@@ -596,13 +655,16 @@ export class X86Session {
     }
 
     varValue(v) {
+        const real = v.real || this.proc.cpu.reals?.has(v.addr); // nació con coma (dd 9.8) o la guardó movss
         try {
             if (v.size === 8) {
                 const q = readQword(this.proc.mem, v.addr);
+                if (real) return `${hex(q, 16)}h = ${realText(doubleOf(q))}`;
                 return `${hex(q, 16)}h = ${q}${signedText(q) ? ` (con signo: ${signedText(q)})` : ''}`;
             }
             const size = v.size === 1 || v.size === 2 || v.size === 4 ? v.size : 1;
             const raw = this.proc.mem.read(v.addr, size);
+            if (real && size === 4) return `${hex(raw, 8)}h = ${realText(floatOf(raw), 7)}`;
             const extra = size === 1 && raw >= 32 && raw < 127 ? ` '${String.fromCharCode(raw)}'` : '';
             return `${hex(raw, size * 2)}h = ${raw}${extra}`;
         } catch {
@@ -658,6 +720,23 @@ export class X86Session {
 
 const libName = (dll) => (/^libc\.so/.test(dll) ? 'la libc' : /^ld-linux/.test(dll) ? 'ld-linux' : dll);
 const apiName = (api) => (/\.dll$/i.test(api.dll) ? `${api.dll.replace(/\.dll$/i, '').toUpperCase()}.${api.name}` : `${api.name} (${libName(api.dll)})`);
+
+// Los casilleros de un XMM: cuántos bytes ocupa cada uno y cómo se llaman (D139, fase 7).
+const LANES = {
+    u8: [1, ['un byte', 'bytes']], u16: [2, ['un word', 'words']], u32: [4, ['un dword', 'dwords']], i32: [4, ['un dword con signo', 'dwords con signo']],
+    q: [8, ['un qword', 'qwords']], f32: [4, ['un float (lo de arriba no se usa)', 'floats']], f64: [8, ['un double (lo de arriba no se usa)', 'doubles']],
+};
+
+const pad = new DataView(new ArrayBuffer(8));
+const floatOf = (v) => { pad.setUint32(0, v >>> 0); return pad.getFloat32(0); };
+const doubleOf = (v) => { pad.setBigUint64(0, BigInt.asUintN(64, BigInt(v))); return pad.getFloat64(0); };
+
+/** Un número con coma corto y claro; un float se muestra con 7 cifras, que son las que tiene de verdad. */
+export function realText(v, digits = 17) {
+    if (Number.isNaN(v)) return 'NaN';
+    if (!Number.isFinite(v)) return v > 0 ? 'infinito' : '-infinito';
+    return Object.is(v, -0) ? '-0' : String(digits < 17 ? Number(v.toPrecision(digits)) : v);
+}
 
 /** El valor leído con signo, solo si es negativo. */
 function signedText(v) {

@@ -23,6 +23,9 @@
         <template x-for="r in asm?.explain?.regs ?? []" :key="r.name">
             <li><span class="text-cyan-300" x-text="r.name"></span>: <span x-text="r.from"></span>h → <span class="font-semibold" x-text="r.to"></span>h</li>
         </template>
+        <template x-for="v in asm?.explain?.vectors ?? []" :key="v.name">
+            <li><span class="text-cyan-300" x-text="v.name"></span>: <span class="font-semibold break-words" x-text="v.text"></span></li>
+        </template>
         <template x-for="c in asm?.explain?.writes ?? []" :key="'w' + c.address">
             <li class="text-yellow-300">escribió en <span x-text="c.name ?? c.address + 'h'"></span>: <span x-text="c.from"></span>h → <span class="font-semibold" x-text="c.value"></span>h</li>
         </template>
@@ -31,7 +34,7 @@
         </template>
         <li x-show="asm?.explain?.printed" class="text-success">escribió en la consola</li>
         <li x-show="asm?.explain?.flags?.length" class="text-ink-muted" x-text="'banderas: ' + (asm?.explain?.flags ?? []).join(' · ')"></li>
-        <li x-show="asm?.explain && ! asm.explain.flow && ! asm.explain.regs.length && ! asm.explain.writes.length && ! asm.explain.calls.length && ! asm.explain.printed && ! asm.explain.flags.length" class="text-ink-muted">no cambió nada a la vista (solo avanzó <span x-text="asm?.bits === 64 ? 'RIP' : 'EIP'"></span>)</li>
+        <li x-show="asm?.explain && ! asm.explain.flow && ! asm.explain.regs.length && ! (asm.explain.vectors ?? []).length && ! asm.explain.writes.length && ! asm.explain.calls.length && ! asm.explain.printed && ! asm.explain.flags.length" class="text-ink-muted">no cambió nada a la vista (solo avanzó <span x-text="asm?.bits === 64 ? 'RIP' : 'EIP'"></span>)</li>
     </ul>
     <p x-show="asmTech && asm?.explain?.bytes" x-cloak class="mt-2 border-t border-cyan-400/20 pt-2 font-mono text-[11px] text-ink" data-test="{{ $t }}x86-bytes">
         en <span x-text="asm?.explain?.address"></span>h, el código máquina: <span class="rounded bg-surface-high px-1 text-yellow-300" x-text="asm?.explain?.bytes"></span>
@@ -60,6 +63,29 @@
             <p class="mt-0.5 text-[11px] text-ink-muted" x-text="r.more ?? r.parts"></p>
         </div>
     </template>
+    {{-- Los registros anchos (D139, fase 7): cada casillero, como lo usó el programa --}}
+    <div x-show="(asm?.vectors ?? []).length" class="flex flex-col gap-1.5" data-test="{{ $t }}x86-vectors">
+        <p class="text-[11px] text-ink-muted">Los registros anchos que usó el programa. El primer casillero es el de más abajo: el que está primero en la memoria.</p>
+        <template x-for="v in asm?.vectors ?? []" :key="v.n">
+            <button type="button" x-on:click="asmReg = asmReg === v.name ? null : v.name" title="Tocá para ver sus bytes"
+                class="rounded-md bg-surface-high px-2 py-1 text-start font-mono text-xs text-ink" x-bind:class="asmReg === v.name && 'ring-2 ring-secondary-bright'">
+                <span class="flex justify-between gap-2"><span class="opacity-70" x-text="v.name"></span><span class="font-sans text-[10px] text-ink-muted" x-text="v.label"></span></span>
+                <span class="mt-1 grid gap-0.5 text-center" x-bind:style="`grid-template-columns: repeat(${v.columns}, minmax(0, 1fr))`">
+                    <template x-for="(c, i) in v.cells" :key="i">
+                        <span class="rounded-sm px-0.5 transition-colors duration-300" x-bind:class="[c.changed ? 'bg-cyan-300 text-black' : 'bg-surface text-ink', v.columns > 8 ? 'text-[10px]' : '']" x-bind:title="`casillero ${i}`" x-text="c.v"></span>
+                    </template>
+                </span>
+                <span x-show="asmReg === v.name" class="mt-1 block text-[10px] break-all text-ink-muted" x-text="'en hexadecimal: ' + v.hex"></span>
+            </button>
+        </template>
+    </div>
+    <div x-show="asm?.x87" class="rounded-md bg-surface-high px-2 py-1.5 font-mono text-xs text-ink" data-test="{{ $t }}x86-x87">
+        <p class="mb-1 font-sans text-[11px] text-ink-muted">La pila del x87 (arriba, el tope: ST0)</p>
+        <template x-for="s in asm?.x87?.items ?? []" :key="s.name">
+            <p class="flex justify-between gap-2 rounded-sm px-1" x-bind:class="asm?.x87?.changed && s.name === 'ST0' && 'bg-cyan-300 text-black'"><span x-text="s.name"></span><span x-text="s.value"></span></p>
+        </template>
+        <p x-show="! (asm?.x87?.items ?? []).length" class="font-sans text-ink-muted">vacía</p>
+    </div>
     <div class="flex flex-wrap gap-1.5">
         <template x-for="f in asm?.flags ?? []" :key="f.name">
             <button type="button" x-on:click="asmFlag = asmFlag === f.name ? null : f.name"

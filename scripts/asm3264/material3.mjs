@@ -1,4 +1,4 @@
-// Lo común de las pruebas de la parte 3 del cap. 28 (bibliotecas, ventanas y ganchos): qué programas hay, qué archivos necesita
+// Lo común de las pruebas de las partes 3 y 4 del cap. 28 (bibliotecas, ventanas y ganchos; SIMD y el juego): qué programas hay, qué archivos necesita
 // cada uno al lado y los .c compilados con gcc o mingw.
 
 import { execFileSync } from 'node:child_process';
@@ -7,7 +7,8 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { directives } from '../../resources/js/runners/x86/project.js';
 
-export const ROOT = join(homedir(), 'Programas/Cursos/FullCursos/28-Ensamblador-32-64/3-Bibliotecas-Ventanas-Ganchos');
+export const PART3 = join(homedir(), 'Programas/Cursos/FullCursos/28-Ensamblador-32-64/3-Bibliotecas-Ventanas-Ganchos');
+export const PART4 = join(PART3, '../4-SIMD-y-el-Juego');
 const cache = new Map();
 const tmp = mkdtempSync(join(tmpdir(), 'asm3264-c-'));
 
@@ -41,7 +42,7 @@ export function projectFiles(p) {
     return files;
 }
 
-export function parts3() {
+export function parts3(ROOT = PART3) {
     const list = [];
     for (const ej of readdirSync(ROOT).filter((d) => /^\d\d-/.test(d)).sort()) {
         for (const sub of ['linux', 'windows', 'soluciones', 'cofre']) {

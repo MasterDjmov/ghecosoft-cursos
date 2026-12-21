@@ -5,6 +5,7 @@
 
 import { Fault, PERM } from './memory.js';
 import { Cpu, signed } from './cpu.js';
+import { Simd } from './simd.js';
 
 export const REG64 = ['rax', 'rcx', 'rdx', 'rbx', 'rsp', 'rbp', 'rsi', 'rdi', 'r8', 'r9', 'r10', 'r11', 'r12', 'r13', 'r14', 'r15'];
 
@@ -16,7 +17,7 @@ const BITS = { 1: 8, 2: 16, 4: 32, 8: 64 };
 const u64 = (v) => BigInt.asUintN(64, v);
 const s64 = (v) => BigInt.asIntN(64, v);
 
-export class Cpu64 extends Cpu {
+export class Cpu64 extends Simd(Cpu) {
     constructor(mem, system) {
         super(mem, system);
         this.bits = 64;
@@ -24,6 +25,8 @@ export class Cpu64 extends Cpu {
         this.lo = new Uint32Array(this.q.buffer);
         this.r = null; // los de 32 bits no se usan acá: un descuido tiene que fallar, no dar un valor viejo
         this.rex = 0;
+        this.op66 = false;
+        this.initSimd();
     }
 
     // ── Registros ────────────────────────────────────────────────────────────────────────────────────────
@@ -51,7 +54,7 @@ export class Cpu64 extends Cpu {
     }
 
     saved() {
-        return { q: BigUint64Array.from(this.q), eflags: this.eflags, eip: this.eip };
+        return { q: BigUint64Array.from(this.q), x: this.x.u8.slice(), st: [...this.st], eflags: this.eflags, eip: this.eip };
     }
 
     /** El registro como número exacto para armar una dirección (negativo si tiene la mitad de arriba en FFFFFFFF). */
@@ -322,10 +325,11 @@ export class Cpu64 extends Cpu {
         this.rep = 0;
         this.rex = 0;
         this.addr32 = false;
+        this.op66 = false;
         let op;
         for (;;) {
             op = this.fetch8();
-            if (op === 0x66) size = 2;
+            if (op === 0x66) { size = 2; this.op66 = true; }
             else if (op === 0x67) this.addr32 = true;
             else if (op === 0xf2 || op === 0xf3) this.rep = op;
             else if (op === 0xf0 || op === 0x2e || op === 0x36 || op === 0x3e || op === 0x26 || op === 0x64 || op === 0x65) continue;
@@ -510,6 +514,9 @@ export class Cpu64 extends Cpu {
                 return;
             }
             case 0xc9: this.q[RSP] = this.q[RBP]; this.q[RBP] = this.pop(); return;
+            case 0xc4: case 0xc5: return this.vex(op === 0xc4);
+            case 0xd8: case 0xd9: case 0xda: case 0xdb: case 0xdc: case 0xdd: case 0xde: case 0xdf: return this.x87(op);
+            case 0x9b: return; // fwait
             case 0xcc: throw new Fault('SIGTRAP', 'trap', this.start);
             case 0xcd: this.system.interrupt(this, this.fetch8()); return;
             case 0xd7: this.set(RAX, 1, this.mem.read(Number(u64(this.q[RBX] + BigInt(this.lo[0] & 0xff))), 1)); return;
@@ -576,6 +583,12 @@ export class Cpu64 extends Cpu {
 
     twoByte(size) {
         const op = this.fetch8();
+        if (op === 0x38 || op === 0x3a) {
+            if (this.simd(op === 0x38 ? 2 : 3, this.fetch8())) return;
+            throw new Fault('SIGILL', 'illegal', this.start, 'una orden SSE que el tablero todavía no tiene');
+        }
+        // Las SSE están en los códigos 10h a 17h, 28h a 2Fh, 50h a 7Fh, C2h, C6h y D0h a FFh (simd.js)
+        if ((op < 0x30 ? op >= 0x10 && op !== 0x1e && op !== 0x1f : (op >= 0x50 && op < 0x80) || op === 0xc6 || op >= 0xd0) && this.simd(1, op)) return;
         if (op >= 0x80 && op <= 0x8f) {
             const d = signed(this.fetch(4), 4);
             if (this.cond(op & 0xf)) this.eip += d;
@@ -603,6 +616,10 @@ export class Cpu64 extends Cpu {
         }
         switch (op) {
             case 0x05: this.system.syscall(this); return;
+            case 0x01:
+                if (this.fetch8() !== 0xd0) break;
+                this.set(RAX, 4, 7); this.set(RDX, 4, 0); return; // xgetbv: el sistema guarda los XMM y los YMM
+            case 0xae: this.fetch8(); return; // lfence, mfence, sfence
             case 0x0b: throw new Fault('SIGILL', 'illegal', this.start, 'ud2');
             case 0x1e: case 0x1f: this.modrm(); return; // endbr64 y nop largo
             case 0x31: this.set(RAX, 4, this.ticks >>> 0); this.set(RDX, 4, Math.floor(this.ticks / TWO32) >>> 0); return;
@@ -659,6 +676,17 @@ export class Cpu64 extends Cpu {
                 this.set(this.reg, size, size === 8 ? u64(BigInt(v)) : size === 4 ? v >>> 0 : v & 0xffff);
                 return;
             }
+            case 0xb8: { // popcnt: cuántos bits están en 1
+                if (this.rep !== 0xf3) break;
+                this.modrm();
+                let v = BigInt(this.readRM(size));
+                let n = 0;
+                for (; v; v >>= 1n) n += Number(v & 1n);
+                this.set(this.reg, size, size === 8 ? BigInt(n) : n);
+                this.zf = n ? 0 : 1;
+                this.cf = this.of = this.sf = this.pf = this.af = 0;
+                return;
+            }
             case 0xbc: case 0xbd: {
                 this.modrm();
                 const v = BigInt(this.readRM(size));
@@ -679,7 +707,7 @@ export class Cpu64 extends Cpu {
                 return;
             }
         }
-        throw new Fault('SIGILL', 'illegal', this.start, op >= 0x10 && op <= 0xfe ? 'las órdenes SSE llegan más adelante' : '');
+        throw new Fault('SIGILL', 'illegal', this.start, op >= 0x10 && op <= 0xfe ? 'una orden SSE que el tablero todavía no tiene' : '');
     }
 
     bitOp(kind, bit, size, fromReg) {
@@ -704,14 +732,21 @@ export class Cpu64 extends Cpu {
         else this.mem.write(at, size, out);
     }
 
+    /** La CPU se presenta (D139, fase 7): una Supernova con todo hasta AVX2; no tiene FMA ni AVX-512. */
     cpuid() {
         const text = (s) => [...s].reduce((v, ch, i) => v + ch.charCodeAt(0) * 2 ** (8 * i), 0);
-        const put = (a, b, c, d) => [[RAX, a], [RBX, b], [RCX, c], [RDX, d]].forEach(([n, v]) => this.set(n, 4, v));
+        const put = (a, b, c, d) => [[RAX, a], [RBX, b], [RCX, c], [RDX, d]].forEach(([n, v]) => this.set(n, 4, v >>> 0));
+        const bits = (...list) => list.reduce((v, b) => v + 2 ** b, 0);
         const leaf = this.lo[0];
-        if (leaf === 0) put(1, text('Supe'), text('a.  '), text('rnov'));
-        else if (leaf === 1) put(0x000306a9, 0, 0, (1 << 0) | (1 << 4) | (1 << 15) | (1 << 23));
-        else if (leaf === 0x80000000) put(0x80000001, 0, 0, 0);
-        else if (leaf === 0x80000001) put(0, 0, 0, (1 << 29) | (1 << 11)); // el bit 29: modo largo
-        else put(0, 0, 0, 0);
+        const sub = this.lo[2 * RCX];
+        if (leaf === 0) put(7, text('Cons'), text('cion'), text('tela'));
+        else if (leaf === 1) put(0x000806ec, 0x00080800, bits(0, 9, 19, 20, 23, 27, 28), bits(0, 4, 8, 15, 19, 23, 24, 25, 26)); // SSE3, SSSE3, SSE4.1, SSE4.2, POPCNT, OSXSAVE, AVX | …, SSE, SSE2
+        else if (leaf === 7 && sub === 0) put(0, bits(5), 0, 0); // AVX2
+        else if (leaf === 0x80000000) put(0x80000004, 0, 0, 0);
+        else if (leaf === 0x80000001) put(0, 0, 0, bits(11, 20, 29)); // el bit 29: modo largo
+        else if (leaf >= 0x80000002 && leaf <= 0x80000004) {
+            const name = 'Supernova de la Constelacion, 16 nanobots'.padEnd(48, '\0').slice(16 * (leaf - 0x80000002));
+            put(text(name.slice(0, 4)), text(name.slice(4, 8)), text(name.slice(8, 12)), text(name.slice(12, 16)));
+        } else put(0, 0, 0, 0);
     }
 }

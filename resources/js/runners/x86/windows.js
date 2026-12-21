@@ -49,7 +49,7 @@ export const WIN_ERRORS = {
 };
 // Cómo termina Windows un programa que falla (el código de salida es la excepción).
 export const NTSTATUS = {
-    read: 0xc0000005, write: 0xc0000005, 'write-ro': 0xc0000005, exec: 0xc0000005, 'exec-nx': 0xc0000005, interrupt: 0xc0000005,
+    'simd-align': 0xc0000005, read: 0xc0000005, write: 0xc0000005, 'write-ro': 0xc0000005, exec: 0xc0000005, 'exec-nx': 0xc0000005, interrupt: 0xc0000005,
     divide: 0xc0000094, overflow: 0xc0000095, illegal: 0xc000001d, privileged: 0xc0000096, trap: 0x80000003, api: 0xc0000139, misaligned: 0xc0000005, syscall: 0xc000001c,
 };
 

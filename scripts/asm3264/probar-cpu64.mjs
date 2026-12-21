@@ -65,19 +65,56 @@ function one() {
         () => [`mov r12, 3\nsub r12, 1\nloop @f\nmov rbx, 9\n@@:`, 0],
     ])();
 }
+// Las de la fase 7: cuentan con XMM0 a XMM3 llenos de valores del borde (x[0..3], 32 bytes cada uno)
+const FV = ['1.0', '-1.0', '0.0', '-0.8', '9.8', '100.0', '0.1', '1e30', '-1e-30', '2147483648.0', '2.5', '3.5', '-2.5', '16777217.0'];
+const XR = ['xmm0', 'xmm1', 'xmm2', 'xmm3'];
+const YR = ['ymm0', 'ymm1', 'ymm2', 'ymm3'];
+const INTOPS = ['paddb', 'paddw', 'paddd', 'paddq', 'psubb', 'psubw', 'psubd', 'psubq', 'paddusb', 'paddusw', 'paddsb', 'paddsw', 'psubusb', 'psubusw', 'psubsb', 'psubsw', 'pcmpeqb', 'pcmpeqw', 'pcmpeqd', 'pcmpgtb', 'pcmpgtw', 'pcmpgtd', 'pminub', 'pmaxub', 'pminsw', 'pmaxsw', 'pavgb', 'pavgw', 'pmullw', 'pmulhw', 'pmuludq', 'pand', 'pandn', 'por', 'pxor', 'punpcklbw', 'punpckhbw', 'punpcklwd', 'punpckhwd', 'punpckldq', 'punpckhdq', 'punpcklqdq', 'punpckhqdq', 'packuswb', 'packsswb', 'packssdw', 'pmaddwd', 'psadbw', 'pshufb'];
+const BIN = ['add', 'sub', 'mul', 'div', 'min', 'max', 'sqrt'];
+function simdOne() {
+    const x = () => pick(XR), y = () => pick(YR), i = () => rnd(256);
+    const src = (n) => (rnd(3) ? x() : `${{ 4: 'dword', 8: 'qword', 16: 'dqword' }[n]} [dato${n < 16 ? ` + ${rnd(9)}` : ''}]`);
+    return pick([
+        () => [`${pick(INTOPS)} ${x()}, ${src(16)}`, ALL, 'int'],
+        () => [`v${pick(INTOPS)} ${y()}, ${y()}, ${y()}`, ALL, 'int'],
+        () => [`v${pick(INTOPS)} ${x()}, ${x()}, ${x()}`, ALL, 'int'],
+        () => { const t = pick([['ss', 4, 'f32'], ['ps', 16, 'f32'], ['sd', 8, 'f64'], ['pd', 16, 'f64']]); return [`${pick(BIN)}${t[0]} ${x()}, ${src(t[1])}`, ALL, t[2]]; },
+        () => { const t = pick([['ss', 'f32', x], ['ps', 'f32', y], ['sd', 'f64', x], ['pd', 'f64', y]]); return [`v${pick(BIN.slice(0, 6))}${t[0]} ${t[2]()}, ${t[2]()}, ${t[2]()}`, ALL, t[1]]; },
+        () => [`${pick(['comiss', 'ucomiss'])} ${x()}, ${src(4)}`, ALL, 'f32'], () => [`comisd ${x()}, ${src(8)}`, ALL, 'f64'],
+        () => [`${pick(['cvtss2sd', 'cvtps2dq', 'cvttps2dq', 'haddps', 'unpcklps', 'unpckhps', 'andps', 'xorps', 'andnps', 'orps'])} ${x()}, ${x()}`, ALL, 'f32'],
+        () => [`cvtsd2ss ${x()}, ${x()}`, ALL, 'f64'], () => [`cvtdq2ps ${x()}, ${x()}`, ALL, 'int'],
+        () => [`${pick(['cvtsi2ss', 'cvtsi2sd'])} ${x()}, ${pick(R[4])}`, ALL, 'int'], () => [`cvtsi2sd ${x()}, ${pick(R[8])}`, ALL, 'int'],
+        () => [`${pick(['cvttss2si', 'cvtss2si'])} ${pick([...R[4], ...R[8]])}, ${x()}`, ALL, 'f32'], () => [`${pick(['cvttsd2si', 'cvtsd2si'])} ${pick([...R[4], ...R[8]])}, ${x()}`, ALL, 'f64'],
+        () => [`${pick(['pshufd', 'pshuflw', 'pshufhw', 'shufps', 'shufpd'])} ${x()}, ${x()}, ${i()}`, ALL, 'int'],
+        () => { const o = pick(['psllw', 'pslld', 'psllq', 'psrlw', 'psrld', 'psrlq', 'psraw', 'psrad']); return [pick([`${o} ${x()}, ${rnd(70)}`, `v${o} ${y()}, ${y()}, ${rnd(20)}`, `and rax, 63\nmovq xmm3, rax\n${o} xmm1, xmm3`]), 0, 'int']; },
+        () => [`${pick(['pslldq', 'psrldq'])} ${x()}, ${rnd(18)}`, ALL, 'int'],
+        () => [`${pick(['pmovmskb', 'movmskps'])} ${pick(R[4])}, ${x()}`, ALL, 'int'], () => [`vpmovmskb ${pick(R[4])}, ${y()}`, ALL, 'int'],
+        () => [pick([`movd ${x()}, ${pick(R[4])}`, `movq ${x()}, ${pick(R[8])}`, `movd ${pick(R[4])}, ${x()}`, `movq ${pick(R[8])}, ${x()}`, `movq ${x()}, ${x()}`, `movq [dato], ${x()}`, `movq ${x()}, [dato + 3]`, `movd dword [dato + 1], ${x()}`]), ALL, 'int'],
+        () => [pick([`movss ${x()}, ${x()}`, `movsd ${x()}, ${x()}`, `movss ${x()}, dword [dato + 4]`, `movsd [dato + 1], ${x()}`, `movups dqword [dato], ${x()}`, `movdqu ${x()}, dqword [dato]`, `movaps ${x()}, ${x()}`, `vmovdqu ${x()}, ${x()}`, `vmovdqa ${y()}, ${y()}`, `vmovss ${x()}, ${x()}, ${x()}`, 'vzeroupper']), ALL, 'int'],
+        () => [pick([`vpbroadcastb ${y()}, ${x()}`, `vpbroadcastd ${x()}, ${x()}`, `vbroadcastss ${y()}, ${x()}`, `vextracti128 ${x()}, ${y()}, ${rnd(2)}`]), ALL, 'int'],
+        () => [`popcnt ${pick(R[8])}, ${pick(R[8])}`, ALL, 'int'],
+        // el x87: entra y sale por la memoria
+        () => { const o = pick(['fadd', 'fsub', 'fsubr', 'fmul', 'fdiv', 'fdivr']); return [`fninit\nmovsd [dato], xmm0\nmovsd [dato + 8], xmm1\nfld qword [dato]\nfld qword [dato + 8]\n${pick([`${o} st0, st1`, `${o} st1, st0\nfxch`, `${o}p st1, st0`, `${o} qword [dato]`])}\nfstp qword [dato]`, 0, 'near']; },
+        () => [`fninit\nmovsd [dato], xmm0\nfld qword [dato]\n${pick(['fabs', 'fchs', 'fabs\nfsqrt', 'fld st0\nfaddp', 'fld1\nfaddp st1, st0'])}\nfstp qword [dato]`, 0, 'near'],
+        () => ['fninit\nmov dword [dato], eax\nfild dword [dato]\nfistp qword [dato + 8]', 0, 'int'],
+        () => ['fninit\nmovsd [dato], xmm0\nmovsd [dato + 8], xmm1\nfld qword [dato]\nfld qword [dato + 8]\nfcomip st1\nfstp st0', ALL, 'near'],
+    ])();
+}
 const tests = [];
 while (tests.length < COUNT) {
-    const t = one();
-    if (t) tests.push({ text: t[0], flags: t[1], init: Array.from({ length: 6 }, val), data: Array.from({ length: 4 }, val), fl: rnd(2) | (rnd(2) << 2) | (rnd(2) << 6) | (rnd(2) << 7) | (rnd(2) << 11) | 2 });
+    const t = tests.length % 2 ? simdOne() : one();
+    if (t) tests.push({ text: t[0], flags: t[1], init: Array.from({ length: 6 }, val), data: Array.from({ length: 4 }, val), x: t[2] ? Array.from({ length: 16 }, () => (t[2] === 'int' ? val() : t[2] === 'f32' ? { f: [pick(FV), pick(FV)] } : pick(FV))) : null, fl: rnd(2) | (rnd(2) << 2) | (rnd(2) << 6) | (rnd(2) << 7) | (rnd(2) << 11) | 2 });
 }
+const SIZE = 72 + 128; // lo que guarda cada prueba: registros, banderas, dato y cuatro YMM
 const SAVE = ['rax', 'rbx', 'rcx', 'rdx', 'r8', 'r12'];
 let src = 'format ELF64 executable 3\nentry inicio\nsegment readable executable\ninicio:\nlea r15, [salida]\n';
 for (const t of tests) {
     t.data.forEach((v, k) => { src += `mov rax, ${v}\nmov [dato + ${8 * k}], rax\n`; });
+    if (t.x) src += `${t.x.map((v, k) => (v.f ? `mov dword [equis + ${8 * k}], ${v.f[0]}\nmov dword [equis + ${8 * k + 4}], ${v.f[1]}` : `mov rax, ${v}\nmov [equis + ${8 * k}], rax`)).join('\n')}\n${[0, 1, 2, 3].map((n) => `vmovdqu ymm${n}, yword [equis + ${32 * n}]`).join('\n')}\n`;
     src += `push ${t.fl}\npopfq\n${SAVE.map((r, k) => `mov ${r}, ${t.init[k]}`).join('\n')}\n${t.text}\n`;
-    src += `${SAVE.map((r, k) => `mov [r15 + ${8 * k}], ${r}`).join('\n')}\npushfq\npop rax\nmov [r15 + 48], rax\nmov rax, [dato]\nmov [r15 + 56], rax\nmov rax, [dato + 8]\nmov [r15 + 64], rax\nadd r15, 72\n`;
+    src += `${SAVE.map((r, k) => `mov [r15 + ${8 * k}], ${r}`).join('\n')}\npushfq\npop rax\nmov [r15 + 48], rax\nmov rax, [dato]\nmov [r15 + 56], rax\nmov rax, [dato + 8]\nmov [r15 + 64], rax\n${[0, 1, 2, 3].map((n) => `vmovdqu yword [r15 + ${72 + 32 * n}], ymm${n}`).join('\n')}\nadd r15, ${SIZE}\n`;
 }
-src += `mov eax, 1\nmov edi, 1\nlea rsi, [salida]\nmov edx, ${72 * COUNT}\nsyscall\nmov eax, 60\nxor edi, edi\nsyscall\nsegment readable writeable\ndato rq 16\nsalida rb ${72 * COUNT}\n`;
+src += `mov eax, 1\nmov edi, 1\nlea rsi, [salida]\nmov edx, ${SIZE * COUNT}\nsyscall\nmov eax, 60\nxor edi, edi\nsyscall\nsegment readable writeable\nalign 16\ndato rq 16\nequis rq 16\nsalida rb ${SIZE * COUNT}\n`;
 const program = assemble(src);
 const dir = mkdtempSync(join(tmpdir(), 'cpu64-'));
 writeFileSync(join(dir, 'prueba'), program.image, { mode: 0o755 });
@@ -91,13 +128,14 @@ const ours = Buffer.from(proc.output);
 let bad = 0;
 tests.forEach((t, k) => {
     const diff = [];
-    for (let i = 0; i < 9; i++) {
-        let a = ours.readBigUInt64LE(72 * k + 8 * i);
-        let b = real.readBigUInt64LE(72 * k + 8 * i);
+    for (let i = 0; i < SIZE / 8; i++) {
+        if (i > 8 && !t.x) break;
+        let a = ours.readBigUInt64LE(SIZE * k + 8 * i);
+        let b = real.readBigUInt64LE(SIZE * k + 8 * i);
         if (i === 6) { a &= BigInt(t.flags); b &= BigInt(t.flags); }
-        if (a !== b) diff.push(`${i === 6 ? 'banderas' : i > 6 ? `dato+${8 * (i - 7)}` : SAVE[i]} ${a.toString(16)} / CPU: ${b.toString(16)}`);
+        if (a !== b) diff.push(`${i === 6 ? 'banderas' : i > 8 ? `ymm${(i - 9) >> 2}[${(i - 9) & 3}]` : i > 6 ? `dato+${8 * (i - 7)}` : SAVE[i]} ${a.toString(16)} / CPU: ${b.toString(16)}`);
     }
-    if (diff.length && ++bad <= 40) console.log(`  ✘ ${t.text.replace(/\n/g, ' | ')}  (${t.init.join(' ')}; fl ${t.fl.toString(16)}): ${diff.join('; ')}`);
+    if (diff.length && ++bad <= 40) console.log(`  ✘ ${t.text.replace(/\n/g, ' | ')}  (${t.x ? JSON.stringify(t.x.map((v) => v.f ?? v)) : t.init.join(' ')}; fl ${t.fl.toString(16)}): ${diff.join('; ')}`);
 });
 console.log(`\n${COUNT} órdenes contra el procesador: ${bad} distintas.`);
 process.exit(bad ? 1 : 0);

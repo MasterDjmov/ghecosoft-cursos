@@ -9,6 +9,7 @@
 import { AsmError, Lin, REGS, SIZES, evaluate, evaluateCondition, splitArgs, stripComment, tokenize, parseNumber, stringValue } from './expr.js';
 import { encode, isInstruction, parseOperand, le } from './encoder.js';
 import { encode64 } from './encoder64.js';
+import { floatBytes } from './simd.js';
 import { EQUATES, EQUATES64, STRUCTS, STRUCTS64, API } from './windows-api.js';
 
 export { AsmError };
@@ -56,7 +57,7 @@ const isTagged = (v) => v >> 48n === 0x7ab0n;
 const spaceOf = (v) => Number((v >> 32n) & 0xffffn);
 const offsetOf = (v) => BigInt.asIntN(32, v);
 const untag = (v) => (isTagged(v) ? v - TAG : v);
-const PLACE = [0x5a3c96e1n, 0x4b7d82c3n]; // lo que va en el hueco hasta encontrar dónde quedó
+const PLACE = [0x5a3c96e1n, 0x4b7d82c3n, 0x3c6ea5d7n, 0x2d5fb4e9n]; // lo que va en el hueco hasta encontrar dónde quedó (uno por dato: AVX lleva hasta cuatro)
 const PLACE64 = 0x5a3c96e14b7d82c3n;
 
 /** Un renglón del programa con su origen (para los errores y para marcar la línea en el tablero). */
@@ -292,7 +293,7 @@ class Assembler {
         return name;
     }
 
-    define(name, value, { size = 0, label = true, line, redefinable = false } = {}) {
+    define(name, value, { size = 0, label = true, line, redefinable = false, real = false } = {}) {
         const full = this.fullName(name);
         if (!/^[A-Za-z_.?@$][\w.?@$#!]*$/.test(full) || REGS[full.toLowerCase()]) {
             throw new AsmError('invalid-name', `invalid name.`, { symbol: name });
@@ -302,7 +303,7 @@ class Assembler {
             throw new AsmError('redefined', `definition of '${name}' in conflict with already defined symbol.`, { symbol: name });
         }
         const v = value instanceof Lin ? value : Lin.of(value);
-        const entry = { v, size, label, redefinable, line, count: (old?.count ?? 0) + 1 };
+        const entry = { v, size, real, label, redefinable, line, count: (old?.count ?? 0) + 1 };
         this.sym.set(full, entry);
         if (label && !name.startsWith('.') && !name.includes('?')) this.scope = full;
         const prev = this.prev.get(full);
@@ -443,6 +444,7 @@ class Assembler {
         const l = new Lin(entry.v.k, { ...entry.v.regs });
         l.sized = entry.size;
         l.unknown = entry.v.unknown;
+        l.real = entry.v.real;
         return l;
     }
 
@@ -669,7 +671,8 @@ class Assembler {
                 return;
             }
             if (sl in DATA || sl in RESERVE) {
-                this.define(word, this.here, { size: DATA[sl] ?? RESERVE[sl], line });
+                const real = /(^|[\s,(-])\d+\.\d/.test(text.replace(/'[^']*'|"[^"]*"/g, '')); // dd 9.8: el tablero lo muestra con coma
+                this.define(word, this.here, { size: DATA[sl] ?? RESERVE[sl], real, line });
                 return this.statement(text.slice(text.indexOf(second.raw, text.indexOf(word) + word.length)), line);
             }
             if (this.structOf(second.v)) return this.structInstance(word, second.v, text.slice(text.indexOf(second.v, text.indexOf(word) + word.length) + second.v.length), line);
@@ -804,6 +807,8 @@ class Assembler {
         let bytes;
         try {
             const ops = parts.map((p) => parseOperand(p, (toks, o) => this.ev(toks, o), this.bits));
+            // mov eax, 9.8: los bytes del número con coma, del tamaño del destino
+            for (const o of ops) if (o.kind === 'imm' && (o.real ?? null) !== null) o.v = BigInt(`0x${floatBytes(o.real, o.size || ops[0].r?.size || ops[0].size || 0).reverse().map((b) => b.toString(16).padStart(2, '0')).join('')}`);
             const encoder = this.bits !== 64 ? encode : isTagged(this.here) || this.pe?.dll ? (a, b, c) => this.encodeTagged(a, b, c) : encode64;
             bytes = encoder(m, ops, {
                 addr: this.here,
@@ -975,6 +980,10 @@ class Assembler {
                 continue;
             }
             const v = this.ev(toks);
+            if (v.real !== null) { // dd 9.8 (D139, fase 7)
+                this.emit(floatBytes(v.real, unit), line);
+                continue;
+            }
             if (!v.isConst) throw new AsmError('invalid-arg', 'invalid argument.');
             const bits = BigInt(unit * 8);
             if (isTagged(v.k) && (unit === 8 || unit === 4)) {
@@ -1636,7 +1645,7 @@ class Assembler {
         const list = [];
         for (const [name, s] of this.sym) {
             if (!s.label || name.includes('?') || !s.v.isConst) continue;
-            list.push({ name, addr: Number(untag(s.v.k)), value: s.v.k, size: s.size, file: s.line?.origin.file });
+            list.push({ name, addr: Number(untag(s.v.k)), value: s.v.k, size: s.size, real: s.real, file: s.line?.origin.file });
         }
         return list;
     }

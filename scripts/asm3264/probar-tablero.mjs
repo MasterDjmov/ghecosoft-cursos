@@ -299,6 +299,39 @@ buf rb 16
     check('la pestaña Bibliotecas muestra la libc y printf', await js(`(${BOARD}).querySelector("[data-test=x86-libraries]").innerText`), /00400000[\s\S]*libc\.so\.6[\s\S]*printf/);
     await shot('13-bibliotecas');
 
+    // 13b. Los registros anchos y el x87 (fase 7): aparecen cuando se usan, con sus casilleros, y se explican de a una orden.
+    check('sin XMM no hay registros anchos', await js(`(${BOARD}).querySelector("[data-test=x86-vectors]").offsetParent !== null`), false);
+    await setCode(`format ELF64 executable 3
+entry inicio
+segment readable writeable
+foto    db 16 dup 230
+luz     db 32 dup 40
+altura  dd 9.8
+raiz    dq 2.0
+segment readable executable
+inicio:
+        movdqu  xmm0, dqword [foto]
+        paddusb xmm0, dqword [luz + 8]
+        movss   xmm1, [altura]
+        vmovdqu ymm2, yword [luz]
+        fld     qword [raiz]
+        fsqrt
+        xor     edi, edi
+        mov     eax, 60
+        syscall
+`);
+    await sleep(300);
+    await click('x86-tab-registers');
+    for (let i = 0; i < 3; i++) { await click('x86-step'); await sleep(250); }
+    check('paddusb no alineado: avisa que hace falta un múltiplo de 16', await data('d.asmEnd'), /múltiplo de 16/);
+    await setCode((await data('d.code')).replace('paddusb xmm0, dqword [luz + 8]', 'movdqu  xmm3, dqword [luz]\n        paddusb xmm0, xmm3'));
+    await sleep(300);
+    for (let i = 0; i < 8; i++) { await click('x86-step'); await sleep(200); }
+    const anchos = await js(`(${BOARD}).querySelector("[data-test=x86-vectors]").innerText.replace(/\\s+/g, ' ')`);
+    check('el tablero muestra los XMM y el YMM', anchos, /XMM0 16 bytes (255 ){16}XMM1 un float .*9\.8 YMM2 32 bytes (40 ){32}XMM3/);
+    check('y la pila del x87', await js(`(${BOARD}).querySelector("[data-test=x86-x87]").innerText.replace(/\\s+/g, ' ')`), /ST0 1\.4142135623730951/);
+    await shot('13b-registros-anchos');
+
     // 14. Las ventanas (fase 6): un botón y el fondo de una ventana de Windows, la ✕, y los puntos que dibuja Xlib.
     const WINDOW = `(${BOARD}).querySelector('[data-test=x86-window] canvas')`;
     const touch = (x, y) => js(`(() => { const c = ${WINDOW}; const b = c.getBoundingClientRect(); const at = { bubbles: true, clientX: b.left + (${x} + 0.5) * b.width / c.width, clientY: b.top + (${y} + 0.5) * b.height / c.height, button: 0 }; c.dispatchEvent(new PointerEvent('pointerup', at)); })()`);

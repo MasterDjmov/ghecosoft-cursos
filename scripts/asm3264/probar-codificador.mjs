@@ -34,6 +34,49 @@ const mem = () => {
 };
 const smem = (s) => `${NAME[s]} ${mem()}`;
 const rm = (s) => (rnd(2) ? pick(REGS[s]) : smem(s));
+// Las de la fase 7: SSE, AVX y el x87
+const XN = [0, 1, 7, 8, 15];
+const X = () => `xmm${pick(XN)}`;
+const Y = () => `ymm${pick(XN)}`;
+const sized = (s, m = mem()) => pick([m, m, `${{ 4: 'dword', 8: 'qword', 16: 'dqword', 32: 'yword', 10: 'tword', 2: 'word' }[pick([s, s, s, 4, 8, 16])]} ${m}`]);
+const xm = (s) => (rnd(2) ? X() : sized(s));
+const INT = ['paddb', 'paddw', 'paddd', 'paddq', 'psubb', 'psubw', 'psubd', 'psubq', 'paddusb', 'paddusw', 'paddsb', 'paddsw', 'psubusb', 'psubusw', 'psubsb', 'psubsw', 'pcmpeqb', 'pcmpeqw', 'pcmpeqd', 'pcmpgtb', 'pcmpgtw', 'pcmpgtd', 'pminub', 'pmaxub', 'pminsw', 'pmaxsw', 'pavgb', 'pavgw', 'pmullw', 'pmulhw', 'pmuludq', 'pand', 'pandn', 'por', 'pxor', 'punpcklbw', 'punpckhbw', 'punpcklwd', 'punpckhwd', 'punpckldq', 'punpckhdq', 'punpcklqdq', 'punpckhqdq', 'packuswb', 'packsswb', 'packssdw', 'pmaddwd', 'psadbw', 'pshufb'];
+const FP = ['add', 'sub', 'mul', 'div', 'min', 'max', 'sqrt'];
+const PS = ['andps', 'andnps', 'orps', 'xorps', 'andpd', 'xorpd', 'unpcklps', 'unpckhps', 'unpcklpd', 'haddps', ...FP.flatMap((f) => [`${f}ps`, `${f}pd`])];
+const SH = ['psllw', 'pslld', 'psllq', 'psrlw', 'psrld', 'psrlq', 'psraw', 'psrad'];
+const IMM8 = ['0', '1', '4', '15', '27', '255', '-1', '300'];
+const ST = () => `st${rnd(8)}`;
+const BIG = ['movaps', 'movups', 'movapd', 'movupd', 'movdqa', 'movdqu'];
+function simdLine() {
+    return pick([
+        () => { const o = pick(BIG); return pick([`${o} ${X()}, ${xm(16)}`, `${o} ${sized(16)}, ${X()}`]); },
+        () => { const o = pick(BIG); return pick([`v${o} ${Y()}, ${pick([Y(), sized(32)])}`, `v${o} ${X()}, ${xm(16)}`, `v${o} ${sized(32)}, ${Y()}`, `v${o} ${Y()}, ${X()}`]); },
+        () => { const [o, s] = pick([['movss', 4], ['movsd', 8]]); return pick([`${o} ${X()}, ${xm(s)}`, `${o} ${sized(s)}, ${X()}`, `v${o} ${X()}, ${sized(s)}`, `v${o} ${X()}, ${X()}, ${X()}`]); },
+        () => `${pick([...INT, ...PS])} ${X()}, ${xm(16)}`,
+        () => `v${pick([...INT, ...PS.filter((p) => !p.startsWith('sqrt'))])} ${pick([`${X()}, ${X()}, ${xm(16)}`, `${Y()}, ${Y()}, ${pick([Y(), sized(32)])}`, `${Y()}, ${X()}, ${Y()}`])}`,
+        () => { const f = pick(FP); const [t, s] = pick([['ss', 4], ['sd', 8]]); return pick([`${f}${t} ${X()}, ${xm(s)}`, `v${f}${t} ${X()}, ${X()}, ${xm(s)}`]); },
+        () => { const [o, s] = pick([['comiss', 4], ['ucomiss', 4], ['comisd', 8], ['ucomisd', 8], ['cvtss2sd', 4], ['cvtsd2ss', 8]]); return `${o} ${X()}, ${xm(s)}`; },
+        () => `${pick(['cvtsi2ss', 'cvtsi2sd'])} ${X()}, ${pick([rm(4), rm(8), mem()])}`,
+        () => { const [o, s] = pick([['cvttss2si', 4], ['cvtss2si', 4], ['cvttsd2si', 8], ['cvtsd2si', 8]]); return `${o} ${pick([...R64, ...R32, 'ax'])}, ${xm(s)}`; },
+        () => `${pick(['cvtdq2ps', 'cvtps2dq', 'cvttps2dq'])} ${X()}, ${xm(16)}`,
+        () => pick([`movd ${X()}, ${rm(4)}`, `movd ${rm(4)}, ${X()}`, `movq ${X()}, ${pick([rm(8), X()])}`, `movq ${rm(8)}, ${X()}`, `movd ${X()}, ${pick(R64)}`, `vmovd ${X()}, ${rm(4)}`, `vmovq ${X()}, ${rm(8)}`]),
+        () => `${pick(['pmovmskb', 'movmskps'])} ${pick([...R32, ...R64])}, ${X()}`,
+        () => `vpmovmskb ${pick(R32)}, ${pick([X(), Y()])}`,
+        () => `${pick(['pshufd', 'pshuflw', 'pshufhw', 'shufps', 'shufpd'])} ${X()}, ${xm(16)}, ${pick(IMM8)}`,
+        () => `${pick(['', 'v'])}pshufd ${pick([X(), Y()])}, ${pick([X(), Y()])}, ${pick(IMM8)}`,
+        () => `${pick(SH)} ${X()}, ${pick([xm(16), pick(IMM8)])}`,
+        () => `v${pick(SH)} ${pick([`${X()}, ${X()}`, `${Y()}, ${Y()}`])}, ${pick([xm(16), pick(IMM8)])}`,
+        () => `${pick(['pslldq', 'psrldq'])} ${X()}, ${pick(IMM8)}`,
+        () => pick([`vpbroadcastb ${pick([X(), Y()])}, ${pick([X(), `byte ${mem()}`, mem()])}`, `vbroadcastss ${pick([X(), Y()])}, ${xm(4)}`, `vextracti128 ${xm(16)}, ${Y()}, ${pick(['0', '1'])}`]),
+        () => pick(['lfence', 'mfence', 'sfence', 'xgetbv', 'vzeroupper', 'vzeroall', 'movsd', 'pause']),
+        () => `popcnt ${pick(R64)}, ${rm(8)}`,
+        () => { const o = pick(['fld', 'fst', 'fstp', 'fild', 'fist', 'fistp', 'fadd', 'fsub', 'fsubr', 'fmul', 'fdiv', 'fdivr']); return `${o} ${sized(pick([4, 8, 10, 2]))}`; },
+        () => pick([`fld ${ST()}`, `fst ${ST()}`, `fstp ${ST()}`, `fxch ${ST()}`, 'fxch', `fcomi ${ST()}`, `fcomip ${ST()}`, `fucomip ${ST()}`]),
+        () => { const o = pick(['fadd', 'fsub', 'fsubr', 'fmul', 'fdiv', 'fdivr']); return pick([`${o} st0, ${ST()}`, `${o} ${ST()}, st0`, `${o}p`, `${o}p ${ST()}, st0`, `${o} st1, st2`]); },
+        () => pick(['fsqrt', 'fabs', 'fchs', 'fld1', 'fldpi', 'fldz', 'fsin', 'fcos', 'frndint', 'finit', 'fninit', 'fwait']),
+        () => { const n = `${rnd(2) ? '-' : ''}${rnd(1000)}.${rnd(100000)}${pick(['', '', 'e5', 'e-7', 'f'])}`; return pick([`dd ${n}`, `dq ${n}`, `dt ${rnd(1000)}.${pick(['0', '5', '25'])}`, `mov eax, ${n}`, `mov dword ${mem()}, ${n}`, `dd ${n} / 3`, `mov r9, ${n}`]); },
+    ])();
+}
 const CC = ['o', 'b', 'ae', 'e', 'ne', 'be', 'a', 's', 'ns', 'l', 'ge', 'le', 'g', 'p'];
 
 function line() {
@@ -67,7 +110,9 @@ const HEAD = 'format binary\nuse64\norg 0x401000\ndato = 0x402010\nlargo = 33\n'
 const ours = new Map();
 // «mov bl, -129»: fasm2 la deja pasar (recorta el byte sin avisar) y el nuestro avisa que no entra, a propósito.
 const BYTE129 = new RegExp(`(byte .*|\\b(${R8.join('|')})), -129$`);
-const lines = [...new Set(Array.from({ length: COUNT }, line))].filter((l) => !BYTE129.test(l));
+// Con AVX y ciertos desplazamientos, fasm2 pasa a la forma de AVX-512 (62h), que
+// casi ninguna PC tiene; el nuestro se queda en AVX. (Y los dt se guardan con la precisión de un double.)
+const lines = [...new Set(Array.from({ length: COUNT }, (_, k) => (k % 2 ? line() : simdLine())))].filter((l) => !BYTE129.test(l) );
 for (const l of lines) {
     try {
         ours.set(l, Buffer.from(assemble(`${HEAD}${l}\n`).image).toString('hex'));
@@ -93,10 +138,30 @@ for (const l of good) {
     const n = bin[at];
     const real = bin.subarray(at + 1, at + 1 + n).toString('hex');
     at += 1 + n;
+    if (ours.get(l) === null && /^cvt\w+2si .*(dqword|dword|qword) \[/.test(l)) continue; // fasm2 no mira el tamaño ahí
     if (ours.get(l) === null) say(`${l}: fasm2 la acepta (${real}) y el nuestro no`);
-    else if (ours.get(l) !== real) say(`${l}: ${ours.get(l)} / fasm2: ${real}`);
+    else if (ours.get(l) !== real && !(l[0] === 'v' && /^(67)?62/.test(real))) say(`${l}: ${ours.get(l)} / fasm2: ${real}`);
 }
 for (const l of rejected) if (ours.get(l) !== null) say(`${l}: fasm2 la rechaza y el nuestro da ${ours.get(l)}`);
+
+// Las órdenes anchas que leen una variable, en un objeto (D139, fase 7): la dirección va en el 2.º, 3.er o 4.º dato.
+for (const format of ['ELF64', 'MS64 COFF']) {
+    const src = `format ${format}\npublic main\nsection '.text' executable\nmain:\n vpaddusb ymm0, ymm0, yword [luz]\n vaddss xmm1, xmm2, [uno]\n vpaddd ymm9, ymm8, yword [luz + 32]\n vpshufd xmm1, dqword [luz], 1\n vmovdqu yword [luz], ymm3\n pshufd xmm9, dqword [luz], 27\n mulss xmm0, [uno]\n fld [uno]\n ret\nsection '.data' writeable\nluz db 64 dup 1\nuno dd 1.5\n`;
+    const d3 = mkdtempSync(join(tmpdir(), 'obj64-'));
+    writeFileSync(join(d3, 'o.asm'), src);
+    const f = spawnSync(FASM2, ['o.asm', 'o.o'], { cwd: d3, encoding: 'utf8' });
+    if (f.status) { console.log(f.stdout + f.stderr); process.exit(1); }
+    const real = readFileSync(join(d3, 'o.o'));
+    rmSync(d3, { recursive: true });
+    try {
+        const mine = Buffer.from(assemble(src).image);
+        // La fecha de un COFF (bytes 4 a 7) es la del momento.
+        if (format !== 'ELF64') { mine.fill(0, 4, 8); real.fill(0, 4, 8); }
+        if (!mine.equals(real)) say(`objeto ${format}: distinto del de fasm2`);
+    } catch (e) {
+        say(`objeto ${format}: ${e.message}`);
+    }
+}
 
 // Las macros de proc64.inc, en un .exe entero (sin y con prolijo.inc).
 const PROLIJO = join(homedir(), 'Programas/Cursos/FullCursos/28-Ensamblador-32-64/2-x86-64-Supernova/grimorio/prolijo.inc');

@@ -61,6 +61,16 @@ const SPANISH = {
     'struct-long': 'Ese texto no entra en el campo de la estructura',
 };
 
+// Los errores de los registros anchos y de los números con coma (D139, fase 7).
+const BYTES = { 4: ['dword', 'un float'], 8: ['qword', 'un double'], 16: ['dqword', 'los 16 de un XMM'], 32: ['yword', 'los 32 de un YMM'] };
+const SIMD = {
+    simd: (d) => `Esta orden mueve ${d.size} bytes${BYTES[d.size] ? ` (${BYTES[d.size][1]})` : ''} y tu etiqueta es de datos más chicos: escribí ${BYTES[d.size]?.[0] ?? 'el tamaño'} antes del corchete`,
+    'xmm-ymm': () => 'Hay registros de anchos distintos: en una misma orden van todos XMM (16 bytes) o todos YMM (32)',
+    movd: (d) => `${d.word} lleva ${d.word.endsWith('q') ? '64 bits: un registro como RAX (con EAX va movd)' : '32 bits: un registro como EAX (con RAX va movq)'}`,
+    x87: () => 'El x87 guarda números de 4 bytes (dword, un float), de 8 (qword, un double) o de 10 (tword): poné uno de esos',
+    simd32: (d) => `«${d.word}» está en la CPU, pero en este curso los registros XMM se usan en 64 bits: poné format ELF64 o format PE64`,
+};
+
 // Lo que dice gcc al enlazar (D139, fase 6), en criollo: casi siempre, el Liche de las Importaciones.
 const LINK = {
     undefined: (i) => (i.lost
@@ -115,6 +125,7 @@ export function describeError(e, main = 'main.asm', text = '') {
     if (e.code === 'pe' && e.detail?.why === 'object-attr') message = `En un objeto, «${e.detail.word}» no va en la section: se puede leer siempre, y solo se dice executable, writeable o align`;
     if (e.code === 'pe' && e.detail?.why === 'pe-later') message = 'Esa sección (los recursos de un .exe) no se arma en el tablero: probala en la compu';
     if (e.detail?.why === 'not-object') message = `«${e.detail.word}» es de los archivos objeto: hace falta format ELF64 (sin executable) en Linux o format MS64 COFF en Windows`;
+    if (e.detail?.why && Object.hasOwn(SIMD, e.detail.why)) message = SIMD[e.detail.why](e.detail);
     if (e.code === 'illegal' && e.detail?.why === 'use16') message = 'El tablero corre código de 32 y de 64 bits: poné use32 o use64 (o un format: ELF executable, ELF64 executable, PE o PE64) antes de las órdenes';
     return { line, message, raw, real: `Error: ${e.message}`, creature: CREATURES[e.code] ?? 'slime', code: e.code, file: inMain ? null : loc.file };
 }
@@ -199,11 +210,14 @@ export function faultMessage(fault) {
         case 'illegal': return `La CPU no entiende esos bytes como una orden${fault.detail ? ` (${fault.detail})` : ''}. ¿El programa siguió de largo después de su última orden, sin un exit? «Illegal instruction».`;
         case 'misaligned': return `El Ogro de la Pila Desalineada: llamaste a ${fault.detail} con RSP en ${hex(fault.addr + 8)}, que no es múltiplo de 16. Al entrar a una función, RSP está corrido 8 (la vuelta que apiló el call): un push rbp, o sub rsp, 8, la alinea. En la compu a veces anda igual y a veces, «Segmentation fault».`;
         case 'api': return `La función ${fault.detail} existe, pero no está en el Linux de mentira. Probala en la compu, o avisale al profe.`;
+        case 'simd-align': return `El Goblin de los dieciséis: ${ALIGN(fault)} «Segmentation fault».`;
         case 'pipe': return 'El programa escribió en una tubería que ya nadie puede leer: Linux lo termina con la señal SIGPIPE (13).';
         case 'trap': return 'Punto de parada (int3): sin un depurador, Linux corta el programa con «Trace/breakpoint trap».';
     }
     return fault.message;
 }
+
+const ALIGN = (fault) => `esa orden toma 16 bytes de una y exige una dirección múltiplo de 16; ${hex(fault.addr)} no lo es (termina en ${hex(fault.addr % 16, 1)}, no en 0). Cargá el dato antes con movdqu (o movups), que acepta cualquier dirección, o poné «align 16» antes de la variable.`;
 
 function windowsFault(fault, at, long) {
     const av = 'Windows corta el programa: «Access violation» (excepción C0000005h, y ese es el código de salida).';
@@ -219,6 +233,7 @@ function windowsFault(fault, at, long) {
         case 'illegal': return `La CPU no entiende esos bytes como una orden${fault.detail ? ` (${fault.detail})` : ''}: «Illegal instruction» (C000001Dh).`;
         case 'trap': return 'Punto de parada (int3): sin un depurador, Windows corta el programa con «Breakpoint» (80000003h).';
         case 'misaligned': return `El Ogro de la Pila Desalineada: llamaste a ${fault.detail} con RSP en ${hex(fault.addr + 8)}, que no es múltiplo de 16, y en 64 bits Windows lo exige en cada call. A la entrada RSP está corrido 8 (la vuelta que apiló el call): restá 8 más (sub rsp, 40: 32 de sombra + 8). ${av}`;
+        case 'simd-align': return `El Goblin de los dieciséis: ${ALIGN(fault)} ${av}`;
         case 'dll-init': return `La DllMain de ${fault.detail} devolvió 0 («no me pude preparar») y Windows cancela la carga. Si está todo bien, DllMain termina con mov eax, 1.`;
         case 'syscall': return 'En Windows no se usa syscall a mano: los números de servicio cambian de una versión a otra. Se llama a una función de KERNEL32 (que adentro hace el syscall que corresponde).';
         case 'api': return `La función ${fault.detail} existe en Windows, pero todavía no está en el Windows de mentira. Probala en la compu, o avisale al profe.`;

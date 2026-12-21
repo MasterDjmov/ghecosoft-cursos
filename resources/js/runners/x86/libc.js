@@ -206,10 +206,18 @@ export function format(proc, fmt, next) {
             s = at ? latin(raw(proc, at, p ?? undefined)) : p !== null && p < 6 && !windows ? '' : '(null)';
             number = false;
         } else if (conv === 'n') continue;
-        else s = (0).toFixed(p ?? 6); // los números con coma viajan en los XMM: llegan en la parte 4
-        if (number && p !== null) s = s.padStart(p, '0');
+        else {
+            const bits = next('f'); // los 8 bytes del double
+            const v = realOf(bits);
+            const low = conv.toLowerCase();
+            sign = bits >> 63n && !(windows && Number.isNaN(v)) ? '-' : flags.includes('+') ? '+' : flags.includes(' ') ? ' ' : '';
+            s = Number.isFinite(v) ? realText(Math.abs(v), low, p ?? 6, flags.includes('#'), windows) : windows ? (Number.isNaN(v) ? '1.#IND' : '1.#INF').padEnd(3 + (p ?? 6), '0').slice(0, Math.max(6, 2 + (p ?? 6))) : Number.isNaN(v) ? 'nan' : 'inf';
+            if (!Number.isFinite(v)) flags = flags.replace('0', '');
+            if (conv !== low) s = s.toUpperCase();
+        }
+        if (number && p !== null && !'eEfFgGaA'.includes(conv)) s = s.padStart(p, '0');
         if (flags.includes('-')) s = (sign + s).padEnd(w);
-        else if (flags.includes('0') && number && p === null) s = sign + s.padStart(w - sign.length, '0');
+        else if (flags.includes('0') && number && (p === null || 'eEfFgG'.includes(conv))) s = sign + s.padStart(w - sign.length, '0');
         else s = (sign + s).padStart(w);
         out += s;
     }
@@ -225,7 +233,7 @@ function scan(proc, fmt, src, next) {
     let done = 0;
     let any = false;
     const skip = () => { while (isSpace(src.peek())) src.next(); };
-    const re = /%(\*)?(\d+)?(hh|h|ll|l|I64|z)?(\[\^?\]?[^\]]*\]|[diuxXcsn%])|\s+|[^%\s]/g;
+    const re = /%(\*)?(\d+)?(hh|h|ll|l|I64|z)?(\[\^?\]?[^\]]*\]|[diuxXcsn%fgeE])|\s+|[^%\s]/g;
     for (const m of f.matchAll(re)) {
         if (!m[4]) {
             if (/^\s/.test(m[0])) { skip(); continue; }
@@ -251,6 +259,16 @@ function scan(proc, fmt, src, next) {
             }
             while (got.length < max && src.peek() >= 0 && set.has(src.peek()) !== not) got.push(src.next());
             if (!got.length) return done;
+        } else if ('fgeE'.includes(conv)) {
+            // un número con coma: %f guarda un float; %lf, un double
+            while (got.length < max && src.peek() >= 0 && /^[-+]?(\d*\.?\d*)?(\d[eE][-+]?\d*)?$/.test(latin([...got, src.peek()]))) got.push(src.next());
+            if (!/\d/.test(latin(got))) return done;
+            if (star) continue;
+            const v = new DataView(new ArrayBuffer(8));
+            const at = next('p');
+            if (len === 'l') { v.setFloat64(0, Number(latin(got))); proc.mem.write(at, 8, v.getBigUint64(0)); } else { v.setFloat32(0, Number(latin(got))); proc.mem.write(at, 4, v.getUint32(0)); }
+            done++;
+            continue;
         } else {
             if ((src.peek() === 43 || src.peek() === 45) && got.length < max) got.push(src.next());
             const hex = conv === 'x' || conv === 'X';
@@ -311,9 +329,69 @@ const upper = (c) => (c >= 97 && c <= 122 ? c - 32 : c);
 const charTest = (test) => ({ s: 'i', r: 'i', leaf: true, f([c]) { return test(c) ? 1 : 0; } });
 const MODES = { r: { read: true }, w: { write: true, create: true, trunc: true }, a: { write: true, create: true, append: true }, 'r+': { read: true, write: true }, 'w+': { read: true, write: true, create: true, trunc: true }, 'a+': { read: true, write: true, create: true, append: true } };
 
+const realOf = (bits) => { const v = new DataView(new ArrayBuffer(8)); v.setBigUint64(0, bits); return v.getFloat64(0); };
+
+/** Las cifras exactas de un double: `digits` detrás de la coma, redondeando al par (Linux) o hacia arriba (MSVCRT). */
+function fixed(v, digits, up) {
+    if (v === 0) return `0${digits ? `.${'0'.repeat(digits)}` : ''}`;
+    const view = new DataView(new ArrayBuffer(8));
+    view.setFloat64(0, v);
+    const bits = view.getBigUint64(0);
+    const e = Number((bits >> 52n) & 0x7ffn);
+    let num = (bits & 0xfffffffffffffn) | (e ? 1n << 52n : 0n);
+    const shift = (e || 1) - 1075;
+    let den = 1n;
+    if (shift > 0) num <<= BigInt(shift); else den <<= BigInt(-shift);
+    num *= 10n ** BigInt(Math.max(digits, 0));
+    if (digits < 0) den *= 10n ** BigInt(-digits);
+    let q = num / den;
+    const rest = (num % den) * 2n;
+    if (rest > den || (rest === den && (up || q % 2n === 1n))) q++;
+    const t = q.toString().padStart(Math.max(digits, 0) + 1, '0');
+    return digits > 0 ? `${t.slice(0, -digits)}.${t.slice(-digits)}` : t;
+}
+
+/** Un número positivo como lo escriben %f, %e y %g. */
+function realText(v, conv, p, alt, windows) {
+    if (conv === 'f') return fixed(v, p, windows) + (alt && !p ? '.' : '');
+    const power = (digits) => { // la mantisa con `digits` cifras después de la coma y su potencia de 10
+        if (v === 0) return [`0${digits ? `.${'0'.repeat(digits)}` : ''}`, 0];
+        let e = Math.floor(Math.log10(v));
+        let t = fixed(v, digits - e, windows).replace('.', '').replace(/^0+/, '');
+        if (t.length > digits + 1) { e++; t = fixed(v, digits - e, windows).replace('.', '').replace(/^0+/, ''); } else if (t.length < digits + 1) { e--; t = fixed(v, digits - e, windows).replace('.', '').replace(/^0+/, ''); }
+        return [digits ? `${t[0]}.${t.slice(1, digits + 1)}` : t[0], e];
+    };
+    const tail = (e) => `e${e < 0 ? '-' : '+'}${String(Math.abs(e)).padStart(windows ? 3 : 2, '0')}`;
+    if (conv === 'e') { const [t, e] = power(p); return t + tail(e); }
+    const digits = Math.max(p, 1);
+    const [t, e] = power(digits - 1);
+    const s = e < -4 || e >= digits ? [t, tail(e)] : [fixed(v, digits - 1 - e, windows), ''];
+    return (alt || !s[0].includes('.') ? s[0] : s[0].replace(/\.?0+$/, '')) + s[1];
+}
+
+/**
+ * Los datos de una función con «...» (printf, scanf), uno por uno. Los números con coma viajan aparte: en Linux, en
+ * XMM0 a XMM7, si AL dice que hay (con AL en 0 printf ni los mira); en Windows, en el registro entero de su posición.
+ */
+function varargs(proc, skip, arg) {
+    const { cpu } = proc;
+    let k = skip;
+    if (proc.bits !== 64) return (kind) => { if (kind !== 'f') return arg(k++, kind); const low = arg(k++, 'r'); return low | (arg(k++, 'r') << 32n); };
+    if (proc.os === 'windows') return (kind) => (kind === 'f' ? arg(k++, 'r') : arg(k++, kind));
+    const many = Number(cpu.q[0] & 0xffn);
+    let reals = 0;
+    let stack = 6;
+    return (kind) => {
+        if (kind !== 'f') return k < 6 ? arg(k++, kind) : arg(stack++, kind);
+        if (reals < 8) return many ? cpu.x.q[4 * reals++] : (reals++, 0n);
+        return arg(stack++, 'r');
+    };
+}
+
 const printTo = (name, skip, pick) => ({ s: 'ppp'.slice(0, skip), r: 'i', f(args, arg) {
     let k = skip;
-    const out = format(this, args[args.length - 1], (kind) => arg(k++, kind));
+    const next = varargs(this, skip, arg);
+    const out = format(this, args[args.length - 1], (kind) => { k++; return next(kind); });
     pick.call(this, args, out);
     this.note(name, [...args.slice(0, -1).map(hex), str(this, args[args.length - 1]), ...(k > skip ? ['…'] : [])], out.length);
     return out.length;
@@ -326,8 +404,7 @@ export const C = {
     fprintf: printTo('fprintf', 2, function ([f], out) { this.c.put(this.c.file(f), out); }),
     sprintf: printTo('sprintf', 2, function ([dst], out) { store(this, dst, out); }),
     snprintf: { s: 'ppp', r: 'i', f([dst, size, fmt], arg) {
-        let k = 3;
-        const out = format(this, fmt, (kind) => arg(k++, kind));
+        const out = format(this, fmt, varargs(this, 3, arg));
         if (size) store(this, dst, out.slice(0, size - 1));
         return this.note('snprintf', [hex(dst), size, str(this, fmt), '…'], out.length);
     } },

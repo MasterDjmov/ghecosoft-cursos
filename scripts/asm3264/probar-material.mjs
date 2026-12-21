@@ -1,7 +1,7 @@
 // Prueba de aceptación del emulador x86 de la Constelación (D139): cada programa (Linux y Windows, 32 y 64 bits) del cap. 28 de
 // FullCursos tiene que dar en el emulador la misma salida y el mismo código de salida que en la PC.
 //
-//   node scripts/asm3264/probar-material.mjs [--parte=1|2|3] [--fasm] [filtro]
+//   node scripts/asm3264/probar-material.mjs [--parte=1|2|3|4] [--fasm] [filtro]
 //
 // Con --fasm corre los binarios que arma el fasm2 real del material (prueba solo la CPU y el Linux);
 // sin --fasm, los arma nuestro ensamblador y además compara los bytes con los de fasm2.
@@ -15,7 +15,7 @@ import { LinuxProcess, Folder } from '../../resources/js/runners/x86/linux.js';
 import { WindowsProcess } from '../../resources/js/runners/x86/windows.js';
 import { assemble } from '../../resources/js/runners/x86/assembler.js';
 import { buildProject } from '../../resources/js/runners/x86/project.js';
-import { parts3, cObjectFrom, projectFiles } from './material3.mjs';
+import { parts3, PART3, PART4, cObjectFrom, projectFiles } from './material3.mjs';
 
 const MATERIAL = join(homedir(), 'Programas/Cursos/FullCursos/28-Ensamblador-32-64');
 const PARTS = { 1: '1-x86-32-La-Forja', 2: '2-x86-64-Supernova', 3: '3-Bibliotecas-Ventanas-Ganchos', 4: '4-SIMD-y-el-Juego' };
@@ -31,8 +31,8 @@ const read = (f) => (existsSync(f) ? readFileSync(f) : null);
 
 // Los de la parte 3 (D139, fase 6) pueden necesitar enlazador, un .c y bibliotecas o programas armados al lado.
 function programs() {
-    if (part === PARTS[3]) {
-        return parts3().filter((p) => p.id.includes(filter)).map((p) => {
+    if (part === PARTS[3] || part === PARTS[4]) {
+        return parts3(part === PARTS[3] ? PART3 : PART4).filter((p) => p.id.includes(filter)).map((p) => {
             const format = /^\s*format\s+([^\n;]*)/im.exec(readFileSync(p.asm, 'utf8'))[1].toLowerCase();
             return { ...p, base: p.asm.slice(0, -4), gui: /\bgui\b/.test(format), project: true };
         });

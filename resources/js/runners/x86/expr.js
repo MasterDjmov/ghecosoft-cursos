@@ -38,6 +38,8 @@ REGS.rip = { name: 'rip', n: 16, size: 8, cls: 'ip' };
 for (const r of ['ah', 'ch', 'dh', 'bh']) REGS[r].high = true;
 ['es', 'cs', 'ss', 'ds', 'fs', 'gs'].forEach((r, n) => (REGS[r] = { name: r, n, size: 2, cls: 'sreg' }));
 
+for (const n of [0, 2, 3, 4]) REGS[`cr${n}`] = { name: `cr${n}`, n, size: 0, cls: 'creg' }; // los de control (D139, fase 8)
+
 export const SIZES = { byte: 1, word: 2, dword: 4, fword: 6, pword: 6, qword: 8, tword: 10, tbyte: 10, dqword: 16, xword: 16, yword: 32 };
 
 // ── Tokens ───────────────────────────────────────────────────────────────────────────────────────────────

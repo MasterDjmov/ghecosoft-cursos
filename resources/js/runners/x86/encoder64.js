@@ -4,7 +4,7 @@
 
 import { AsmError } from './expr.js';
 import { encodeSimd } from './simd.js';
-import { ALU, SHIFT, GROUP3, CONDITIONS, checkImm, fits8, le } from './encoder.js';
+import { ALU, SHIFT, GROUP3, CONDITIONS, SYSTEM, TABLES, checkImm, fits8, le, systemOrder } from './encoder.js';
 
 const SIMPLE64 = {
     nop: [0x90], ret: [0xc3], retn: [0xc3], retq: [0xc3], leave: [0xc9], leaveq: [0xc9], hlt: [0xf4], cmc: [0xf5], clc: [0xf8], stc: [0xf9],
@@ -123,6 +123,8 @@ export function encode64(mnem, ops, ctx) {
 
     const simd = encodeSimd(m, ops, { ins, err, need });
     if (simd) return simd;
+    const sys = system64(m, ops, { ins, err, need });
+    if (sys) return sys;
     if (m in SIMPLE64) {
         if ((m === 'ret' || m === 'retn') && n === 1 && ops[0].kind === 'imm') {
             checkImm(ops[0].v, 2, ops[0].unknown);
@@ -408,8 +410,45 @@ export function encode64(mnem, ops, ctx) {
         const s = sizeOf(acc);
         const w = s === 1 ? 0 : 1;
         const p = s === 2 ? [0x66] : [];
+        if (!gpr(acc) || acc.r.n !== 0 || s === 8) throw err();
+        if (port.kind === 'imm') checkImm(port.v, 1, port.unknown);
+        else if (port.kind !== 'reg' || port.r.name !== 'dx') throw err();
         return port.kind === 'reg' ? [...p, (m === 'in' ? 0xec : 0xee) + w] : [...p, (m === 'in' ? 0xe4 : 0xe6) + w, ...le(port.v, 1)];
     }
 
     throw new AsmError('illegal', 'illegal instruction.');
+}
+
+/** Las del anillo 0 en 64 bits (D139, fase 8): las direcciones van como en cualquier otra orden de 64 bits. */
+function system64(m, ops, { ins, err, need }) {
+    const RET = { iret: [0x48, 0xcf], iretd: [0xcf], iretq: [0x48, 0xcf], iretw: [0x66, 0xcf], retf: [0x48, 0xcb], retfd: [0xcb], retfq: [0x48, 0xcb] };
+    if (m in RET) {
+        need(0);
+        return RET[m];
+    }
+    if ((m === 'jmp' || m === 'call') && ops[0]?.kind === 'far') throw err('far64', 'invalid operand.');
+    if ((m === 'jmp' || m === 'call') && ops[0]?.kind === 'mem' && (ops[0].jump === 'far' || ops[0].size === 6)) {
+        need(1);
+        const s = ops[0].size || 10;
+        if (![6, 10].includes(s)) throw err('invalid-size', 'invalid size of operand.');
+        return ins({ 6: 4, 10: 8 }[s], [0xff], m === 'jmp' ? 5 : 3, ops[0]);
+    }
+    if (m in TABLES && ops[0]?.kind === 'mem') {
+        need(1);
+        return ins(4, [0x0f, TABLES[m][0]], TABLES[m][1], ops[0]);
+    }
+    const other = ops.find((o) => o.kind === 'mem');
+    if (m === 'mov' && other && ops.some((o) => o.kind === 'reg' && o.r.cls === 'sreg')) {
+        const seg = ops.find((o) => o.kind === 'reg').r;
+        if (other.size && other.size !== 2) throw err('invalid-size', 'invalid size of operand.');
+        return ins(4, [ops[0].kind === 'mem' ? 0x8c : 0x8e], { n: seg.n }, other);
+    }
+    if (!(m in SYSTEM) && !(m in TABLES) && m !== 'mov') return null;
+    if (m === 'mov' && ops[0]?.kind === 'reg' && ops[0].r.cls === 'gpr' && ops[1]?.kind === 'reg' && ops[1].r.cls === 'sreg') { // mov rax, ds
+        const { n, size } = ops[0].r;
+        if (size === 1) throw err('invalid-size', 'invalid size of operand.');
+        const rex = (size === 8 ? 0x48 : 0) | (n & 8 ? 0x41 : 0);
+        return [...(size === 2 ? [0x66] : []), ...(rex ? [rex] : []), 0x8c, 0xc0 | (ops[1].r.n << 3) | (n & 7)];
+    }
+    return systemOrder(m, ops, { modrm: (reg, o) => [0xc0 | (reg << 3) | (o.r.n & 7)], segPrefix: () => [], opsz: () => [], natural: 4, err, need, long: true });
 }

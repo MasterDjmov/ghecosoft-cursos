@@ -932,7 +932,7 @@ document.addEventListener('alpine:init', () => {
             const key = (list) => list.map((w) => [w.id, w.title, w.width, w.height].join()).join('|');
             const changed = key(open) !== key(this.asmWindows);
             const fresh = open.find((w) => w.game && ! this.asmWindows.some((o) => o.id === w.id));
-            if (changed) this.asmWindows = open.map(({ id, title, width, height, game }) => ({ id, title, width, height, game }));
+            if (changed) this.asmWindows = open.map(({ id, title, width, height, game, pc }) => ({ id, title, width, height, game, pc }));
             // Un juego arranca con el teclado listo: sin esto, las flechas moverían la página.
             if (fresh) this.$nextTick(() => this.$root.querySelector(`canvas[data-window="${fresh.id}"]`)?.focus());
             const paint = () => open.forEach(({ id, surface }) => {
@@ -977,6 +977,12 @@ document.addEventListener('alpine:init', () => {
             asmSessions.get(this.asmId)?.act({ type: 'close', window: id });
         },
 
+        /** En el celular, el teclado de la pantalla: cada letra va derecho a la PC. */
+        asmLetters(event, id) {
+            [...event.target.value].forEach((ch) => asmSessions.get(this.asmId)?.act({ type: 'char', ch, window: id }));
+            event.target.value = '';
+        },
+
         async asmRun() {
             if (this.running) return;
             const session = this.asmMode === 'stepping' || this.asmMode === 'waiting' ? asmSessions.get(this.asmId) : await this.asmBegin();
@@ -990,7 +996,8 @@ document.addEventListener('alpine:init', () => {
             let later = null;
             let written = null;
             const result = await session.runToEnd((sleeping) => {
-                if (sleeping && this.asmWindows.length) this.status = 'La ventana está abierta: usala acá abajo y cerrala con la ✕';
+                if (sleeping && session.pc) this.status = 'La PC está prendida: tocá su pantalla para escribir y apagala con la ✕';
+                else if (sleeping && this.asmWindows.length) this.status = 'La ventana está abierta: usala acá abajo y cerrala con la ✕';
                 // Con una ventana que se mueve, lo demás del tablero se actualiza unas pocas veces por segundo.
                 clearTimeout(later);
                 // Un juego muestra 60 cuadros por segundo: redibujar los registros y la memoria lo frenaba a 20. Mientras
@@ -1044,7 +1051,9 @@ document.addEventListener('alpine:init', () => {
             }
             if (result === 'sleep') {
                 this.asmMode = 'stepping';
-                this.status = 'El programa duerme hasta que llegue un mensaje: hacé algo en la ventana y tocá «Una orden más»';
+                this.status = session.pc
+                    ? 'La CPU espera una tecla o el próximo latido del reloj: tocá una en la pantalla, o «Una orden más»'
+                    : 'El programa duerme hasta que llegue un mensaje: hacé algo en la ventana y tocá «Una orden más»';
                 return;
             }
             if (result === 'ok') {
@@ -1071,7 +1080,7 @@ document.addEventListener('alpine:init', () => {
             this.asmEnd = end;
             this.error = Boolean(end);
             const code = this.asm?.exitCode;
-            this.status = end ? `${this.asmWho} se detuvo con un problema` : `Listo en ${session.machine.steps} órdenes${code ? ` · terminó con el código ${code}` : ''}`;
+            this.status = end ? `${this.asmWho} se detuvo con un problema` : `${session.pc ? 'La PC quedó quieta: ' : 'Listo en '}${session.machine.steps} órdenes${code ? ` · terminó con el código ${code}` : ''}`;
             if (!end && config.expected) {
                 const { describeDifference } = await import('./runners/compare.js');
                 this.mismatch = this.asmDifference(config.expected, output) ?? describeDifference(config.expected, output);

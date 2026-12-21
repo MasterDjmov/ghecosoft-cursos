@@ -20,6 +20,7 @@ export const FLAG_INFO = {
     of: 'Desborde: se prende si la cuenta con signo se pasó de rango (dos positivos que dan negativo, o al revés).',
     pf: 'Paridad: 1 si el byte bajo del resultado tiene una cantidad par de unos.',
     af: 'Acarreo auxiliar: del bit 3 al 4 (lo usan las cuentas en BCD).',
+    if: 'Interrupciones: 1, la CPU atiende al reloj y al teclado; 0 (después de cli), hace oídos sordos.',
     df: 'Dirección: 0, las órdenes de cadena (movsb, stosb…) avanzan; 1, retroceden.',
 };
 
@@ -31,6 +32,7 @@ const CONDITIONS = [
     ['ZF = 1 o SF ≠ OF', ['zf', 'sf', 'of']], ['ZF = 0 y SF = OF', ['zf', 'sf', 'of']],
 ];
 
+const SEGMENTS = ['ES', 'CS', 'SS', 'DS', 'FS', 'GS'];
 const ANSI = { 30: '#64748b', 31: '#f87171', 32: '#4ade80', 33: '#fde047', 34: '#60a5fa', 35: '#e879f9', 36: '#22d3ee', 37: '#ffffff' };
 const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const nibbles = (v, bits) => v.toString(2).padStart(bits, '0').replace(/(.{4})(?=.)/g, '$1 ');
@@ -70,17 +72,33 @@ export class X86Session {
             return this.error;
         }
         this.windows = this.proc.os === 'windows';
-        this.long = this.proc.bits === 64;
-        this.names = this.long ? REG64 : REG32;
-        this.width = this.long ? 8 : 4; // los bytes de un registro, de una dirección y de cada casillero de la pila
+        this.pc = this.proc.os === 'pc' ? this.proc : null; // sin sistema (D139, fase 8): el ancho cambia mientras corre
         this.loaded = -1;
         this.locate();
         this.toMain();
         return null;
     }
 
+    get long() {
+        return this.proc.bits === 64;
+    }
+
+    get names() {
+        return this.long ? REG64 : REG32;
+    }
+
+    /** Los bytes de un registro y de una dirección. */
+    get width() {
+        return this.long ? 8 : 4;
+    }
+
+    get flagNames() {
+        return this.pc ? [...FLAG_ORDER, 'if'] : FLAG_ORDER;
+    }
+
     /** Lo que está cargado: el programa y las bibliotecas armadas acá, cada una en su dirección. */
     modules() {
+        if (this.pc) return [{ name: 'disco', base: this.pc.base, program: this.program }];
         const own = this.windows ? this.proc.modules : (this.proc.loader?.modules.filter((m) => !m.system) ?? [{ name: this.proc.name, base: 0 }]);
         return own.map((m, k) => ({ ...m, program: k === 0 ? this.program : this.program.built?.get([...(this.program.built?.keys() ?? [])].find((n) => n.toLowerCase() === m.name.toLowerCase())) }));
     }
@@ -159,14 +177,14 @@ export class X86Session {
         this.wake?.();
     }
 
-    /** Si el programa es un juego de SDL2. */
+    /** Si la ventana es de un juego de SDL2 o la pantalla de la PC: se maneja con el teclado. */
     get gaming() {
-        return !!this.proc?.sdl;
+        return !!this.proc?.sdl || !!this.pc;
     }
 
     /** Las ventanas que se ven, con su hoja. */
     openWindows() {
-        return (this.desktop?.visible() ?? []).map((w) => ({ id: w.id, title: w.text ?? w.title ?? '', width: w.surface.width, height: w.surface.height, surface: w.surface, game: this.gaming }));
+        return (this.desktop?.visible() ?? []).map((w) => ({ id: w.id, title: w.text ?? w.title ?? '', width: w.surface.width, height: w.surface.height, surface: w.surface, game: this.gaming, pc: !!this.pc }));
     }
 
     /** Se quedó esperando un mensaje que no puede llegar: no hay ninguna ventana a la vista ni nada pendiente. */
@@ -224,6 +242,10 @@ export class X86Session {
     /** Si la próxima orden es un call, su dirección de vuelta (para «Saltar la rutina»). */
     nextCall() {
         const cpu = this.proc.cpu;
+        if (this.pc) {
+            const e = this.entryAt(cpu.eip);
+            return e && /^\s*(?:[\w.?@]+:\s*)?(?:call|int)\b/i.test(e.text) ? cpu.eip + e.size : null;
+        }
         try {
             let at = cpu.eip;
             if (this.long && (this.proc.mem.read8(at) & 0xf0) === 0x40) at++; // el prefijo REX de call r12
@@ -242,7 +264,7 @@ export class X86Session {
 
     snapshot() {
         const cpu = this.proc.cpu;
-        return { regs: this.names.map((_, n) => cpu.get(n, this.width)), sp: cpu.sp, flags: Object.fromEntries(FLAG_ORDER.map((f) => [f, cpu[f]])), eip: cpu.eip, out: this.proc.output.length, log: this.proc.log.length, x: cpu.x?.u8.slice(), seen: { ...cpu.xSeen }, st: cpu.st ? [...cpu.st] : null };
+        return { regs: this.names.map((_, n) => cpu.get(n, this.width)), sp: cpu.sp, flags: Object.fromEntries(this.flagNames.map((f) => [f, cpu[f]])), bits: this.proc.bits, eip: cpu.eip, out: this.proc.output.length, log: this.proc.log.length, x: cpu.x?.u8.slice(), seen: { ...cpu.xSeen }, st: cpu.st ? [...cpu.st] : null };
     }
 
     /** Una orden. Devuelve 'ok', 'halt' o 'input'. */
@@ -324,14 +346,15 @@ export class X86Session {
         const digits = this.width * 2;
         this.names.forEach((name, n) => {
             const now = cpu.get(n, this.width);
-            if (now !== before.regs[n]) {
+            const was = before.regs[n] ?? 0;
+            if (typeof now === typeof was ? now !== was : BigInt(now) !== BigInt(was)) {
                 this.changed.regs.add(name);
-                regs.push({ name: name.toUpperCase(), from: hex(before.regs[n], digits), to: hex(now, digits) });
+                regs.push({ name: name.toUpperCase(), from: hex(was, digits), to: hex(now, digits) });
             }
         });
         const vectors = this.describeVectors(before);
         const flags = [];
-        for (const f of FLAG_ORDER) {
+        for (const f of this.flagNames) {
             if (cpu[f] !== before.flags[f]) {
                 this.changed.flags.add(f);
                 flags.push(`${f.toUpperCase()} ${before.flags[f]} → ${cpu[f]}`);
@@ -351,10 +374,16 @@ export class X86Session {
         const calls = this.proc.log.slice(before.log).map((l) => logText(l));
         const printed = this.proc.output.length > before.out;
         let flow = null;
-        const text = entry?.text ?? (api ? `(${this.windows ? 'Windows' : libName(api.dll)}: ${api.name})` : this.stubText(before.eip));
+        // Una interrupción de afuera (el reloj, una tecla) se mete entre dos órdenes.
+        const arrived = this.pc?.arrived;
+        if (this.pc) this.pc.arrived = null;
+        const text = arrived ? `(${arrived})` : entry?.text ?? (api ? `(${this.windows ? 'Windows' : libName(api.dll)}: ${api.name})` : this.stubText(before.eip));
         const mnem = (/^\s*(?:[\w.?@]+:\s*)?([a-z]+)/i.exec(text)?.[1] ?? '').toLowerCase();
         const fell = before.eip + (entry?.size ?? 0);
-        if (this.long && mnem === 'syscall' && !over) {
+        if (this.pc) flow = this.machineFlow(mnem, before, fell, arrived, over);
+        if (flow) {
+            // ya está dicho
+        } else if (this.long && mnem === 'syscall' && !over) {
             flow = { jumped: false, text: 'cruzó al sistema con syscall: la CPU guarda la vuelta en RCX y las banderas en R11, así que lo que había ahí se perdió' };
         } else if ((/^j|^loop|^call|^ret|^fastcall|^invoke/.test(mnem) || api) && !over) {
             const jumped = cpu.eip !== fell;
@@ -405,6 +434,18 @@ export class X86Session {
         }
     }
 
+    /** Lo propio de una PC sin sistema: interrupciones, cambios de modo y la CPU que duerme (D139, fase 8). */
+    machineFlow(mnem, before, fell, arrived, over) {
+        const { eip } = this.proc.cpu;
+        const at = this.placeName(eip);
+        if (arrived) return { jumped: true, text: `llegó ${arrived} entre dos órdenes: la CPU guardó por dónde iba (banderas, CS e IP) y fue a ${at}` };
+        if (this.proc.bits !== before.bits) return { jumped: true, text: `el salto lejano cambió el ancho: la CPU pasa de ${before.bits} a ${this.proc.bits} bits y sigue en ${at}` };
+        if (mnem === 'int' && !over) return eip === fell ? { jumped: false, text: 'le pidió un servicio a la BIOS, que hizo lo suyo y volvió acá abajo' } : { jumped: true, text: `la interrupción la atiende ${at}: guardó en la pila banderas, CS e IP` };
+        if (/^iret/.test(mnem) && !over) return { jumped: true, text: `terminó de atender la interrupción y volvió a ${at}` };
+        if (mnem === 'hlt') return { jumped: false, text: 'la CPU se durmió hasta que la despierte una interrupción (el reloj o una tecla)' };
+        return null;
+    }
+
     /** ¿La función a la que se llamó se llevó puesto algún XMM que el programa estaba usando? */
     lostVectors(before) {
         return Object.keys(before.seen).some((n) => !this.proc.cpu.xSeen[n]);
@@ -414,7 +455,7 @@ export class X86Session {
     describeVectors(before) {
         const cpu = this.proc.cpu;
         const out = [];
-        if (!before.x) return out;
+        if (!before.x || !cpu.x) return out;
         for (let n = 0; n < 16; n++) {
             const was = before.x.subarray(n * 32, n * 32 + 32);
             const now = cpu.x.u8.subarray(n * 32, n * 32 + 32);
@@ -505,7 +546,7 @@ export class X86Session {
                 frames = this.proc.sdl.frames;
                 from = this.proc.cpu.ticks;
             }
-            if (this.proc.cpu.ticks - from > LIMIT || this.proc.output.length > MAX_OUTPUT) return 'loop';
+            if ((!this.pc && this.proc.cpu.ticks - from > LIMIT) || (!this.pc && this.proc.output.length > MAX_OUTPUT)) return 'loop'; // una PC prendida puede dar vueltas todo lo que quiera
             onTick();
             await new Promise((r) => setTimeout(r, 0));
             if (this.proc.cpu.ticks === start && !this.proc.family) break;
@@ -584,7 +625,7 @@ export class X86Session {
         const entry = this.entryAt(cpu.eip);
         const api = this.apiAt(cpu.eip);
         registers.push({ name: long ? 'RIP' : 'EIP', value: hex(cpu.eip, width * 2), dec: String(cpu.eip), signed: null, bin: nibbles(cpu.eip, width * 8), changed: false, parts: this.placeName(cpu.eip) });
-        const flags = FLAG_ORDER.map((f) => ({ name: f.toUpperCase(), key: f, value: cpu[f], changed: this.changed.flags.has(f), info: FLAG_INFO[f] }));
+        const flags = this.flagNames.map((f) => ({ name: f.toUpperCase(), key: f, value: cpu[f], changed: this.changed.flags.has(f), info: FLAG_INFO[f] }));
         return {
             registers,
             vectors: this.vectors(),
@@ -608,10 +649,47 @@ export class X86Session {
             exitCode: this.status === 'exit' || this.status === 'fault' ? this.proc.exitCode : null,
             exitHex: this.windows && this.proc.exitCode > 0xffff ? `${hex(this.proc.exitCode)}h` : null,
             ended: this.over,
-            os: this.windows ? 'windows' : 'linux',
+            os: this.proc.os,
+            pc: this.pc ? this.machineView() : null,
             libraries: this.libraries(),
             dialog: this.proc.dialog ?? null,
             dialogs: this.proc.dialogs ?? [],
+        };
+    }
+
+    /** El anillo 0: en qué modo está la CPU, sus registros de control, los segmentos, la GDT y la IDT (D139, fase 8). */
+    machineView() {
+        const pc = this.pc;
+        const bit = (v, n) => (Math.floor(v / 2 ** n) % 2 ? 1 : 0);
+        const rows = [];
+        const guard = (f) => { try { return f(); } catch { return null; } };
+        if (pc.gdtr.base) {
+            for (let k = 0; k * 8 + 7 <= pc.gdtr.limit && k < 8; k++) {
+                const [lo, hi] = [0, 4].map((d) => guard(() => pc.mem.read(pc.gdtr.base + k * 8 + d, 4)) ?? 0);
+                const s = k ? guard(() => pc.descriptor(k * 8)) : null;
+                rows.push({
+                    sel: `${hex(k * 8, 2)}h`,
+                    raw: `${hex(hi)}${hex(lo)}`,
+                    text: !k ? 'la fila nula' : !s ? 'no es de código ni de datos, o no está presente' : `${s.code ? 'código' : `datos${s.writable ? ', se puede escribir' : ''}`}, ${s.long ? '64 bits' : s.big ? '32 bits' : '16 bits'}, desde ${hex(s.base)}h, ${s.limit >= 0xfffff ? `${(s.limit + 1) / 2 ** 20} MB` : `${s.limit + 1} bytes`}`,
+                    used: pc.cr0 & 1 ? SEGMENTS.filter((_, n) => pc.seg[n].sel >> 3 === k && k).join(', ') : '',
+                });
+            }
+        }
+        return {
+            mode: pc.mode,
+            bits: pc.bits,
+            halted: pc.halted,
+            segments: SEGMENTS.map((name, n) => ({ name, sel: `${hex(pc.seg[n].sel, 4)}h`, base: `${hex(pc.seg[n].base)}h` })),
+            controls: [
+                { name: 'CR0', value: hex(pc.cr0), text: `modo protegido (PE, bit 0): ${bit(pc.cr0, 0)} · páginas (PG, bit 31): ${bit(pc.cr0, 31)}` },
+                { name: 'CR3', value: hex(pc.cr3), text: pc.cr3 ? 'dónde empieza el mapa de páginas (la PML4)' : 'sin mapa de páginas' },
+                { name: 'CR4', value: hex(pc.cr4), text: `direcciones largas (PAE, bit 5): ${bit(pc.cr4, 5)}` },
+                { name: 'EFER', value: hex(pc.efer), text: `modo largo pedido (LME, bit 8): ${bit(pc.efer, 8)} · activo (LMA, bit 10): ${bit(pc.efer, 10)}` },
+            ],
+            a20: pc.ram.a20,
+            pic: `IRQ 0 a 7 → interrupciones ${hex(pc.pic.base[0], 2)}h a ${hex(pc.pic.base[0] + 7, 2)}h · tapadas: ${[0, 1, 2, 3, 4, 5, 6, 7].filter((n) => pc.pic.mask[0] & (1 << n)).join(', ') || 'ninguna'}`,
+            gdt: rows.length ? { at: `${hex(pc.gdtr.base)}h`, rows } : null,
+            idt: pc.idt ? `IDT en ${hex(pc.idtr.base)}h, ${pc.idtr.limit + 1} bytes` : pc.cr0 & 1 ? 'todavía sin IDT: ninguna interrupción tiene quien la atienda' : 'modo real: las interrupciones salen de la tabla que está en la dirección 0',
         };
     }
 
@@ -659,7 +737,7 @@ export class X86Session {
                 }
                 lines.push({ addr: hex(a), cells, ascii });
             }
-            out.push({ name: `${s.name ? `sección ${s.name}` : 'segmento de datos'}${s.of ? ` de ${s.of}` : ''} en ${hex(s.vaddr)}`, lines, vars: vars.map((v) => ({ name: v.name, addr: hex(v.addr), size: v.size, value: this.varValue(v) })) });
+            out.push({ name: `${this.pc ? 'lo que vino del disco,' : s.name ? `sección ${s.name}` : 'segmento de datos'}${s.of ? ` de ${s.of}` : ''} en ${hex(s.vaddr)}`, lines, vars: vars.map((v) => ({ name: v.name, addr: hex(v.addr), size: v.size, value: this.varValue(v) })) });
         }
         return out;
     }
@@ -708,20 +786,22 @@ export class X86Session {
         const cpu = this.proc.cpu;
         const out = [];
         for (let k = 0; k < max; k++) {
-            const a = this.long ? cpu.sp + k * 8 : (cpu.sp + k * 4) >>> 0;
+            const step = this.pc ? this.pc.bits / 8 : this.width; // en modo real la pila va de a 2 bytes
+            const a = this.long ? cpu.sp + k * 8 : (cpu.sp + k * step) >>> 0;
             let v;
             try {
-                v = this.proc.mem.read(a, this.width);
+                v = this.proc.mem.read(a, step);
             } catch {
                 break;
             }
-            const code = this.entryAt(Number(v));
+            const target = Number(v) + (this.pc ? this.pc.seg[1].base : 0);
+            const code = this.entryAt(target);
             out.push({
                 addr: hex(a),
-                value: hex(v, this.width * 2),
+                value: hex(v, step * 2),
                 esp: k === 0,
-                ebp: a === Number(cpu.get(5, this.width)),
-                note: code ? `vuelta a ${this.placeName(Number(v))}` : null,
+                ebp: a === (this.pc && !this.long ? this.pc.seg[2].base + cpu.get(5, this.pc.seg[2].big ? 4 : 2) : Number(cpu.get(5, this.width))),
+                note: code ? `vuelta a ${this.placeName(target)}` : null,
             });
         }
         return out;
@@ -763,6 +843,7 @@ function condIndex(mnem) {
 
 /** Un renglón de la bitácora, como lo muestra strace: write(1, "Hola\n", 5) = 5 */
 export function logText(l) {
+    if (l.text) return l.text; // la PC sin sistema ya lo anota en criollo
     const ret = l.ret === null ? '?' : l.ret < 0 ? `${l.ret} (${ERRNO[-l.ret] ?? 'error'})` : String(l.ret);
     return `${l.pid ? `[hijo ${l.pid}] ` : ''}${l.name}(${l.args.join(', ')}) = ${ret}`;
 }

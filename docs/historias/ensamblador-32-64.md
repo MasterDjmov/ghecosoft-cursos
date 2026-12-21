@@ -33,7 +33,9 @@ preparada es lo que hace C cada vez que llamás a una función».
 |---|---|---|
 | **Nova de Cobre** (R00–R01) | Nova con su primer cuerpo. Habla con más seguridad que en el 8086, pero se sigue asombrando: «¡Se prendió la luz de EAX!» | Etapa 2 de [LINEA-DE-TIEMPO.md](LINEA-DE-TIEMPO.md): capa corta y técnica, túnica cerrada sobre calzas, placas de cobre en hombros y pecho con neón cian; el **Guantelete de la Forja** en un brazo, con 8 luces; de él salen sus primeros 2 o 3 nanobots (dronecitos). Pelo dorado que flota, ojos cian, cuello alto |
 | **Supernova** (R02–R04) | Nova después del salto a 64 bits: más grande, más rápida, más tranquila | Etapa 3: abrigo largo con paneles y circuitos de luz, neón blanco azulado, **núcleo** brillante en el pecho, **visor** liviano en los dos ojos y el **anillo orbital** de 16 nanobots en la cintura (RAX…R15); el guantelete mejorado, blanco y con 16 luces |
-| **Nova del Despertar** (R05) | La que enciende una máquina desde cero, sin pedirle permiso a nadie | Etapa 4: a diseñar cuando se escriba R05 («su luz se ve antes que su cuerpo») |
+| **Nova del Despertar** (R05) | La que enciende una máquina desde cero, sin pedirle permiso a nadie | Etapa 4 (propuesta, a aprobar): **su luz se ve antes que su cuerpo**. Traje azul noche, opaco y cerrado hasta el cuello, cruzado por líneas de neón del color del amanecer (de naranja a rosa) con detalles cian; un núcleo cálido en el pecho y el guantelete de siempre. Hasta el N05 está a medio dibujar: primero solo el guantelete y 16 puntitos, después el brazo, las piernas, el pecho y la cara; aparece entera al entrar en 64 bits |
+| **La Portera** (R05) | La BIOS. Abre la puerta todos los días y nadie se acuerda de ella: «siempre la primera en despertarme». Cariñosa, práctica, dice «querida» | Una señora mayor, de bata gris y pantuflas, rodete, anteojos y un manojo de llaves enorme con números (10h, 13h, 16h, 1Ah, 19h) |
+| **El Guardián del Anillo 0** (R05, jefe) | Atiende todo él solo desde hace cuarenta años: no cuida la puerta, está solo | Una armadura colosal sentada, de hierro oscuro, con luz roja en las grietas y la rendija del casco; cuando descansa, la luz se vuelve naranja cálida. Habla en mayúsculas |
 | **Sinapsis** (mentora) | Axón transformado: ya no obedece, **conecta**. Enseña los puentes entre el programa, las bibliotecas y el sistema. Conserva la seriedad de Axón: «Yo no adivino» sigue siendo su lema, y suma «Una orden ya no viaja sola: cruza puentes» | Una figura alta hecha de filamentos de luz cian, como una red de neuronas que se arma en forma de gólem cuando habla; en el centro, un núcleo de bronce chiquito, lo último que queda de Axón. Sin cara: un único ojo redondo de luz, como el de Axón |
 | **Gheco** | El guía de todos los cursos | La hoja oficial (ver la memoria del proyecto: «Gheco siempre el mismo») |
 | **Vex** (visita, R03) | La androide de React: viene al Panel de Nova porque de pantallas sabe ella | Su hoja de React |
@@ -118,6 +120,20 @@ preparada es lo que hace C cada vez que llamás a una función».
 - El final de N09: el guantelete apunta hacia abajo, a una escalera oscura. «Un lugar donde no hay nadie. Ni Linux, ni Windows»: es **R05 · El
   Despertar** (el arranque).
 
+**Lo que ya quedó contado en R05, bloque 1 (N01–N06):**
+
+- Abajo no hay sistema que dibuje a nadie: **la forma de Nova se apaga** y va volviendo de a poco, a medida que aprende. Aparece entera, por
+  primera vez como **Nova del Despertar**, en N05-P6 («Buen día. Soy Nova. Tengo 64 bits»).
+- **Sinapsis** queda reducida a su núcleo de bronce, que lleva Gheco: no hay nada que conectar. Habla en cursiva y con la voz de Axón.
+- **La Portera** le da todas sus llaves al final de N03, y Nova se las devuelve antes de cruzar al modo protegido (N04): «mañana alguien va a
+  prender esta máquina».
+- Lugares, de arriba hacia abajo: el pasillo de las llaves, el depósito de los cajones (los sectores), la puerta sin cerradura, el piso de
+  vidrio (32 bits), la escalera de los mapas (las páginas), la sala del amanecer (64 bits) y la última puerta.
+- **El Guardián del Anillo 0** no se vence: se lo ayuda. La IDT es una **agenda** donde se anota quién atiende cada cosa. Las cartas de la
+  puerta de los errores dicen «Me equivoqué. ¿Me ayudan?». Termina dormido.
+- El final de N06: una puerta moderna de vidrio, con la placa *UEFI*, y abajo del vidrio algo más grande que ronca: el **Dragón del
+  Despertar**, del bloque 2.
+
 ## El bestiario (con los mensajes reales de fasm)
 
 | Criatura | En ensamblador de 32/64 |
@@ -132,6 +148,7 @@ preparada es lo que hace C cada vez que llamás a una función».
 | Gólem | las ventanas: la que no responde, la que no se cierra, el programa que queda vivo sin ventana; y la tubería que espera para siempre |
 | Espectro Intruso | los ganchos: el casillero de la IAT/GOT cambiado por otra función sin tocar el `call`; se lo descubre preguntando dónde vive de verdad cada función |
 | Hidra Vectorial | hacer de a uno lo que se hace de a muchos; el ancho equivocado (`dqword`, `yword`), la suma que da la vuelta, usar AVX2 sin preguntar |
+| Guardián del Anillo 0 | sin sistema: lo que llama y nadie atiende (reloj, tecla, error), y la triple falta |
 | Dragón | los jefes de cada región |
 
 ## La moneda
@@ -151,6 +168,6 @@ preparada es lo que hace C cada vez que llamás a una función».
 
 ## Lo que queda abierto
 
-- El aspecto de Nova en El Despertar (etapa 4).
+- La aprobación del docente para el aspecto de Nova del Despertar (etapa 4), la Portera y el Guardián, antes de dibujarlos.
 - Los nombres de la tabernera y de la jefa del Gremio de la Constelación.
 - Su temporada en las Crónicas en Inglés (ver [ALTA-DE-CURSOS-Y-PERSONAJES.md](../ALTA-DE-CURSOS-Y-PERSONAJES.md)).

@@ -31,6 +31,15 @@ test('el estado esperado de 32 bits se normaliza como lo informa el navegador', 
         ->and(AsmState::normalizeLine('dword [precios + 8] = 40', true))->toBe('dword [precios + 8] = 00000028h')
         ->and(AsmState::normalizeLine('código = 7', true))->toBe('código = 7')
         ->and(AsmState::normalizeLine('Punto 100, 60 = 46a032h', true))->toBe(AsmState::normalizeLine('punto 100 60 = 46A032h', true))
+        // La PC sin sistema (fase 8): registros de control, segmentos, A20 y el modo en bits.
+        ->and(AsmState::normalizeLine('cr0 = 80000011h', true))->toBe('CR0 = 80000011h')
+        ->and(AsmState::normalizeLine('EFER = 500h', true))->toBe('EFER = 00000500h')
+        ->and(AsmState::normalizeLine('CS = 8', true))->toBe('CS = 0008h')
+        ->and(AsmState::normalizeLine('A20 = 1', true))->toBe('A20 = 1')
+        ->and(AsmState::normalizeLine('modo = 64', true))->toBe('modo = 64')
+        ->and(AsmState::normalizeLine('modo = protegido', true))->toBeNull()
+        // La sangría del primer renglón cuenta: un cartel en el medio de la pantalla.
+        ->and(AsmState::expected("\n\n      Hola\n", '', true))->toBe('      Hola')
         ->and(AsmState::normalizeLine('puerto 1 = 2', true))->toBeNull()
         ->and(AsmState::expected("hola\n", 'código = 3', true))->toBe("hola\n── Estado ──\ncódigo = 3")
         ->and(AsmState::invalidLines("EAX = 1\nRAQ = 2", true))->toBe(['RAQ = 2']);

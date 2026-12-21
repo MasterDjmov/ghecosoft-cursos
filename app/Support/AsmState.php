@@ -24,6 +24,8 @@ namespace App\Support;
  *
  *   punto 120 64 = 1F6FEBh → el color RRGGBB de un punto de la ventana (fase 6)
  *
+ *   CR0 = 80000011h · EFER = 500h · CS = 8 · A20 = 1 · modo = 64 → la PC sin sistema (fase 8), «modo» en bits
+ *
  * En 64 bits (D139, fase 5): RAX a R15 con 16 cifras, sus partes (R8D, R8W, R8B, SIL…) y «qword [total] = 5».
  */
 class AsmState
@@ -119,6 +121,19 @@ class AsmState
         if (in_array($lower, self::FLAGS, true)) {
             return strtoupper($name).' = '.($value ? '1' : '0');
         }
+        // La PC sin sistema (D139, fase 8): registros de control, segmentos, la línea A20 y el modo (16, 32 o 64).
+        if (preg_match('/^(?:cr[0234]|efer)$/', $lower)) {
+            return strtoupper($name).' = '.self::hex($value, 32);
+        }
+        if (preg_match('/^[cdefgs]s$/', $lower)) {
+            return strtoupper($name).' = '.self::hex($value, 16);
+        }
+        if ($lower === 'a20') {
+            return 'A20 = '.($value ? '1' : '0');
+        }
+        if ($lower === 'modo') {
+            return "modo = {$value}";
+        }
         if ($lower === 'código' || $lower === 'codigo') {
             return "código = {$value}";
         }
@@ -144,7 +159,8 @@ class AsmState
         $state = $report ? self::HEADER."\n".implode("\n", $report) : '';
         $output = rtrim((string) $output);
 
-        return trim($output !== '' && $state !== '' ? "{$output}\n{$state}" : $output.$state);
+        // Solo los renglones vacíos de las puntas: la sangría del primero cuenta (un cartel en el medio de la pantalla).
+        return trim($output !== '' && $state !== '' ? "{$output}\n{$state}" : $output.$state, "\r\n");
     }
 
     private static function lines(string $checks): array

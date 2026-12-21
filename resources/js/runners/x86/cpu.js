@@ -403,7 +403,11 @@ export class Cpu {
             else if (op === 0xf0 || op === 0x2e || op === 0x36 || op === 0x3e || op === 0x26 || op === 0x64 || op === 0x65) continue;
             else break;
         }
+        return this.exec(op, size);
+    }
 
+    /** La orden, ya leídos los prefijos (la PC sin sistema, ring0.js, los lee a su manera). */
+    exec(op, size) {
         // 00–3F: las ocho operaciones de la ALU en sus seis formas
         if (op < 0x40 && (op & 7) < 6) {
             const alu = op >> 3;
@@ -589,8 +593,17 @@ export class Cpu {
             }
             case 0xff: return this.group5(size);
             case 0x6c: case 0x6d: case 0x6e: case 0x6f: case 0xf4: case 0xfa: case 0xfb: case 0xe4: case 0xe5: case 0xe6: case 0xe7: case 0xec: case 0xed: case 0xee: case 0xef:
-                throw new Fault('SIGSEGV', 'privileged', this.start);
+                return this.privileged(op, size);
         }
+        return this.unknown(op, size);
+    }
+
+    /** Las del anillo 0: en un programa común, el sistema lo corta. */
+    privileged() {
+        throw new Fault('SIGSEGV', 'privileged', this.start);
+    }
+
+    unknown() {
         throw new Fault('SIGILL', 'illegal', this.start);
     }
 

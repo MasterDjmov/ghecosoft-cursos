@@ -156,6 +156,37 @@ una persona de mentira enganchada para las teclas, 29/29 iguales, puntos de colo
 
 El README del 40 (FullCursos) dice que el scancode está en el byte 48 del evento: es el **16** (medido con `offsetof`). El curso usa 16.
 
+**Fase 8 — R05 · El Despertar, en dos bloques.**
+
+**Bloque 1 — la BIOS y los modos de la CPU (2026-12-21), hecho y a probar.** Material 42 a 45. Seis nodos y 45 micro-misiones, en
+`cursos/ensamblador-32-64/05-el-despertar.md`:
+
+| Nodo | Qué | Micro-misiones |
+|---|---|---|
+| N01 · El sector de arranque | la primera letra, la firma, un texto, `org`, los segmentos, `hlt`; Requisitos: QEMU | 7 |
+| N02 · La BIOS | teclado, Enter, contar, color, la memoria de la pantalla, flechas, el reloj, un menú que reinicia | 8 |
+| N03 · Cargar más sectores | `int 13h`, guardar `DL`, `CF`, `SECTORES` calculado, `org` de la etapa 2, tres intentos | 7 |
+| N04 · Modo protegido | A20, la GDT, PE, el salto lejano, selectores, escribir sin BIOS, `cli`, mostrar `CR0` | 8 |
+| N05 · Modo largo | PML4, la página de 2 MB, PAE, `CR3`, EFER, PG, 64 bits de verdad, mapear 1 GB | 8 |
+| N06 · Jefe: el Guardián del Anillo 0 | la IDT, `iretq`, mudar el PIC, EOI, el teclado, la excepción 0, dormir y atender | 7 |
+
+El N06 no está en el material (que llega a 64 bits y se detiene): se sumó porque sin interrupciones propias no hay teclado ni reloj, y el
+bloque 2 los necesita. El motor: `runners/x86/pc.js`, una **PC de mentira** para `format binary` (la BIOS, un disquete de 1,44 MB, la pantalla
+de texto, el teclado, el PIC, el temporizador, A20), y `ring0.js`, la CPU en los tres modos con sus segmentos, su GDT, su IDT y sus páginas.
+Nuestro fasm suma los 16 bits y las órdenes del sistema. **Cuando algo sale mal, el tablero dice por qué**: en una PC de verdad la triple
+falta es una pantalla que parpadea; acá, el selector, la fila o la página que faltó. En el tablero hay una solapa nueva, **Anillo 0** (el modo,
+`CR0`, `CR3`, `CR4`, EFER, la GDT, la IDT). **Para la compu** baja el disco `.img` con un lanzador que lo abre en QEMU, en Linux y en Windows.
+
+Controles: `scripts/asm3264/probar-pc.mjs` corre el mismo disco acá y en QEMU, y compara los bytes con fasm2, la pantalla entera con sus
+colores y los registros de control: 64 programas (los 4 del material, las 45 micro-misiones y 15 propios), todos iguales. **El curso queda en 58
+nodos y 438 micro-misiones.** Faltan las imágenes, con el aspecto de Nova del Despertar a aprobar.
+
+**Pendiente en todo el curso (ALTA-DE-CURSOS-Y-PERSONAJES.md):** la sección `### Referencias` de cada nodo (D127), que ningún nodo tiene todavía; las
+fichas de la Portera, el Guardián y Nova del Despertar en PERSONAJES.md (cuando se apruebe su aspecto) y su temporada de inglés.
+
+**Bloque 2 (pendiente, con el OK del docente):** UEFI, un `/init` propio, el juego que arranca la PC y la guía del pendrive (46 a 49), con el
+Dragón del Despertar.
+
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,
 explicado de forma pedagógica, lineal y clara, y cada prueba fuera del navegador (la DLL, el pendrive que
@@ -278,7 +309,7 @@ borrar otro disco por error y cómo probarlo antes en QEMU). Se cierra con «Con
 | 5 ✓ | La CPU de 64 bits, las dos convenciones con sus fallas reales; R02 | la parte 2 del material (byte a byte), `probar-codificador`, `probar-cpu64`, `probar-curso` + `app:simulate-course` |
 | 6 | Las bibliotecas, las ventanas y los ganchos de mentira (interceptar, inyectar en un proceso propio dentro del emulador, leer un binario); R03 | la parte 3 |
 | 7 ✓ | Bloque 1: CPUID, SSE, AVX2 y números con coma. Bloque 2: el SDL de mentira y el juego; R04 | la parte 4 |
-| 8 | El arranque (modo real con el 8086, modo protegido y modo largo); R05 | la parte 5 (ya escrita en FullCursos: 42 a 49) |
+| 8 (bloque 1 ✓) | El arranque (modo real con el 8086, modo protegido y modo largo); R05 | la parte 5 (ya escrita en FullCursos: 42 a 49) |
 | 9 ✓ | «Para la compu» (el `.zip` con fasm2) | Linux y Wine, como `probar-zip` de Videojuegos |
 | 10 | **Imágenes, con cuota de Stitch:** hojas de Nova de Cobre, Supernova y la mentora; jefes, escenas, mapa, ítems, aspectos con marco y medallón (D137), afiche | la revisión del docente |
 

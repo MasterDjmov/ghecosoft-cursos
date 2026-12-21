@@ -5,7 +5,7 @@
 @php
     $btn = 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-40';
     $tab = '-mb-px border-b-2 px-2.5 py-2 text-xs font-medium whitespace-nowrap transition';
-    $tabs = ['registers' => 'Registros · banderas', 'screen' => 'Consola', 'memory' => 'Memoria', 'stack' => 'Pila', 'system' => 'Sistema', 'libraries' => 'Bibliotecas', 'flow' => 'Camino'];
+    $tabs = ['registers' => 'Registros · banderas', 'screen' => 'Consola', 'memory' => 'Memoria', 'stack' => 'Pila', 'system' => 'Sistema', 'libraries' => 'Bibliotecas', 'machine' => 'Anillo 0', 'flow' => 'Camino'];
 @endphp
 <div {{ $attributes->class('@container flex flex-col bg-[#04070f]') }} data-test="x86-board">
     <div class="flex flex-wrap items-center gap-1.5 border-b border-outline/60 px-2 py-1.5"
@@ -50,7 +50,7 @@
                     <span class="text-ink">Bajar para Linux <span x-show="linux" x-cloak class="text-ink-muted">(esta compu)</span></span>
                     <span class="text-[11px] text-ink-muted">./armar.sh en una terminal</span>
                 </button>
-                <p class="px-2 pt-1 pb-0.5 text-[11px] leading-snug text-ink-muted">Trae fasm2. Un «format ELF…» es de Linux y un «format PE…», de Windows.</p>
+                <p class="px-2 pt-1 pb-0.5 text-[11px] leading-snug text-ink-muted">Trae fasm2. Un «format ELF…» es de Linux y un «format PE…», de Windows; un «format binary» se graba en un disco y se prueba en QEMU, en los dos.</p>
             </div>
         </div>
         <button type="button" x-on:click="asmDockPinned = ! asmDockPinned; asmDockOpen = false" class="{{ $btn }} border border-outline text-ink-muted hover:text-ink"
@@ -91,7 +91,7 @@
         <div x-show="asmDockOpen" x-cloak class="flex min-h-0 flex-1 flex-col">
             <div class="flex items-center gap-1 overflow-x-auto border-b border-outline/60 [scrollbar-width:none]" role="tablist">
                 @foreach ($tabs as $key => $label)
-                    <button type="button" role="tab" @if ($key === 'libraries') x-show="asm?.libraries" x-cloak @endif x-on:click="asmDockPanel = '{{ $key }}'" x-bind:aria-selected="asmDockPanel === '{{ $key }}'" class="{{ $tab }}"
+                    <button type="button" role="tab" @if ($key === 'libraries') x-show="asm?.libraries" x-cloak @elseif ($key === 'machine') x-show="asm?.pc" x-cloak @endif x-on:click="asmDockPanel = '{{ $key }}'" x-bind:aria-selected="asmDockPanel === '{{ $key }}'" class="{{ $tab }}"
                         x-bind:class="asmDockPanel === '{{ $key }}' ? 'border-cyan-300 text-ink' : 'border-transparent text-ink-muted hover:text-ink'">{{ \Illuminate\Support\Str::before($label, ' ·') }}</button>
                 @endforeach
             </div>
@@ -136,7 +136,7 @@
 
     <div class="flex items-center gap-1 overflow-x-auto border-b border-outline/60 px-2 [scrollbar-width:none]" role="tablist">
         @foreach ($tabs as $key => $label)
-            <button type="button" role="tab" @if ($key === 'libraries') x-show="asm?.libraries" x-cloak @endif x-on:click="asmPanel = '{{ $key }}'" x-bind:aria-selected="asmPanel === '{{ $key }}'" class="{{ $tab }}"
+            <button type="button" role="tab" @if ($key === 'libraries') x-show="asm?.libraries" x-cloak @elseif ($key === 'machine') x-show="asm?.pc" x-cloak @endif x-on:click="asmPanel = '{{ $key }}'" x-bind:aria-selected="asmPanel === '{{ $key }}'" class="{{ $tab }}"
                 x-bind:class="asmPanel === '{{ $key }}' ? 'border-cyan-300 text-ink' : 'border-transparent text-ink-muted hover:text-ink'" data-test="x86-tab-{{ $key }}">
                 <span class="relative">{{ $label }}
                     <span class="absolute -end-2 -top-1 flex size-2" x-show="asm?.pulse?.['{{ $key }}'] && asmPanel !== '{{ $key }}'" x-cloak>
@@ -155,7 +155,7 @@
     <div class="p-3">
         <p class="text-xs text-ink-muted" x-show="! asm && ! asmError && output === null">
             Tocá <strong class="text-ink">Ejecutar</strong> para correr todo el programa, o <strong class="text-warning">Paso a paso</strong> para ver
-            cómo cada orden prende las luces del guantelete de Nova (los registros). Corre acá, en un Linux o un Windows de mentira (según el <code>format</code>): lo que escribís también ensambla con fasm en tu compu.
+            cómo cada orden prende las luces del guantelete de Nova (los registros). Corre acá, en un Linux o un Windows de mentira (según el <code>format</code>; con <code>format binary</code>, en una PC sin sistema): lo que escribís también ensambla con fasm en tu compu.
         </p>
 
         <x-x86-board-panels />
@@ -163,7 +163,7 @@
         <div x-show="asmPanel === 'input'" x-cloak>
             <textarea x-model="stdin" rows="3" spellcheck="false" aria-label="Entrada"
                 class="w-full rounded-md border border-outline bg-surface-lowest p-2 font-mono text-sm text-ink focus:ring-2 focus:ring-accent focus:outline-none"></textarea>
-            <p class="text-xs text-ink-muted">Lo que el programa va a leer del teclado (con read en Linux, ReadFile en Windows): una línea por renglón. Si se acaba, Nova te lo pide. Si el programa abre una ventana, acá va lo que hace la persona, un renglón por cosa: <code>clic 120 64</code>, <code>clic Saludar</code>, <code>escribir Nova</code>, <code>tecla Enter</code>, <code>mantener derecha 500</code> (apretada medio segundo), <code>esperar 500</code>, <code>cerrar</code>.</p>
+            <p class="text-xs text-ink-muted">Lo que el programa va a leer del teclado (con read en Linux, ReadFile en Windows): una línea por renglón. Si se acaba, Nova te lo pide. Si el programa abre una ventana, acá va lo que hace la persona, un renglón por cosa: <code>clic 120 64</code>, <code>clic Saludar</code>, <code>escribir Nova</code>, <code>tecla Enter</code>, <code>mantener derecha 500</code> (apretada medio segundo), <code>esperar 500</code>, <code>cerrar</code>. En una PC sin sistema (<code>format binary</code>), las teclas van a la BIOS, y <code>cerrar</code> la apaga.</p>
         </div>
 
         {{-- Las ventanas del programa (D139, fase 6): se usan con el mouse y el teclado, y se cierran con la ✕ --}}
@@ -184,6 +184,8 @@
                                 x-on:pointerdown.prevent="asmHold(w.id, {{ $vk }}, true)" x-on:pointerup="asmHold(w.id, {{ $vk }})" x-on:pointercancel="asmHold(w.id, {{ $vk }})" x-on:pointerleave="asmHold(w.id, {{ $vk }})" x-on:contextmenu.prevent>{{ $arrow }}</button>
                         @endforeach
                     </div>
+                    <input x-show="w.pc && asmMode !== 'done'" x-cloak class="hidden w-full bg-white px-3 py-2 text-sm text-slate-900 pointer-coarse:block" placeholder="Escribí acá: cada letra va al teclado de la PC" aria-label="El teclado de la PC"
+                        autocapitalize="off" autocomplete="off" x-on:input="asmLetters($event, w.id)" x-on:keydown.enter.prevent="asmType($event, w.id)" x-on:keyup.enter="asmType($event, w.id)">
                 </div>
             </div>
         </template>

@@ -1,4 +1,4 @@
-// El codificador de órdenes x86 de 32 bits (D139): elige la misma codificación que fasm (la forma corta del
+// El codificador de órdenes x86 de 32 bits (D139) y, desde la fase 8, de 16 (el modo real en que arranca la PC): elige la misma codificación que fasm (la forma corta del
 // acumulador, el inmediato de 8 bits con signo, el salto corto cuando alcanza…), para que los bytes que ve el
 // alumno en el tablero sean los mismos que arma fasm en su compu.
 
@@ -22,11 +22,21 @@ const SIMPLE = {
     stosb: [0xaa], stosw: [0x66, 0xab], stosd: [0xab], lodsb: [0xac], lodsw: [0x66, 0xad], lodsd: [0xad],
     scasb: [0xae], scasw: [0x66, 0xaf], scasd: [0xaf],
 };
+/** Las del sistema: solo el anillo 0 las puede usar (D139, fase 8). */
+export const SYSTEM = { wrmsr: [0x0f, 0x30], rdmsr: [0x0f, 0x32], clts: [0x0f, 0x06], wbinvd: [0x0f, 0x09], invd: [0x0f, 0x08] };
+export const TABLES = { sgdt: [1, 0], sidt: [1, 1], lgdt: [1, 2], lidt: [1, 3], invlpg: [1, 7], str: [0, 1], ltr: [0, 3] };
+// En 16 bits (o en 32) estas llevan el prefijo 66h cuando el dato no es del tamaño del modo: palabra → bytes sin prefijo y tamaño.
+const SIZED = {
+    cbw: [0x98, 2], cwde: [0x98, 4], cwd: [0x99, 2], cdq: [0x99, 4], pushad: [0x60, 4], popad: [0x61, 4], pushaw: [0x60, 2], popaw: [0x61, 2],
+    pushfd: [0x9c, 4], popfd: [0x9d, 4], pushfw: [0x9c, 2], popfw: [0x9d, 2], iretd: [0xcf, 4], iretw: [0xcf, 2],
+    movsw: [0xa5, 2], movsd: [0xa5, 4], cmpsw: [0xa7, 2], cmpsd: [0xa7, 4], stosw: [0xab, 2], stosd: [0xab, 4],
+    lodsw: [0xad, 2], lodsd: [0xad, 4], scasw: [0xaf, 2], scasd: [0xaf, 4],
+};
 const PREFIXES = { rep: 0xf3, repe: 0xf3, repz: 0xf3, repne: 0xf2, repnz: 0xf2, lock: 0xf0 };
 
 export function isInstruction(name) {
     const n = name.toLowerCase();
-    return n in SIMPLE || ONLY64.has(n) || n in ALU || n in SHIFT || n in GROUP3 || n in PREFIXES || INSTR.has(n)
+    return n in SIMPLE || n in SYSTEM || n in TABLES || n in SIZED || ONLY64.has(n) || n in ALU || n in SHIFT || n in GROUP3 || n in PREFIXES || INSTR.has(n)
         || isSimd(n) || (/^j/.test(n) && n.slice(1) in CONDITIONS) || (/^set/.test(n) && n.slice(3) in CONDITIONS) || (/^cmov/.test(n) && n.slice(4) in CONDITIONS);
 }
 
@@ -34,7 +44,7 @@ export function isInstruction(name) {
 const ONLY64 = new Set(['cqo', 'cdqe', 'movsxd', 'pushfq', 'popfq', 'movsq', 'stosq', 'lodsq', 'scasq', 'cmpsq', 'jrcxz', 'retq', 'leaveq', 'pause', 'popcnt']);
 
 const INSTR = new Set(['mov', 'test', 'xchg', 'inc', 'dec', 'push', 'pop', 'imul', 'lea', 'jmp', 'call', 'loop', 'loope', 'loopz', 'loopne', 'loopnz',
-    'jecxz', 'jcxz', 'int', 'movzx', 'movsx', 'bswap', 'bt', 'bts', 'btr', 'btc', 'bsf', 'bsr', 'xadd', 'cmpxchg', 'shld', 'shrd', 'enter', 'in', 'out']);
+    'jecxz', 'jcxz', 'int', 'movzx', 'movsx', 'bswap', 'bt', 'bts', 'btr', 'btc', 'bsf', 'bsr', 'xadd', 'cmpxchg', 'shld', 'shrd', 'enter', 'in', 'out', 'iret', 'retf', 'iretq', 'retfq']);
 
 // ── Operandos ────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -50,7 +60,11 @@ export function parseOperand(text, ev, bits = 32) {
     let size = 0;
     let jump = null;
     const first = toks[0].t === 'id' ? toks[0].v.toLowerCase() : '';
-    if (first in SIZES && toks.length > 1) {
+    if (first === 'far' && toks[1]?.t === 'id' && toks[1].v.toLowerCase() in SIZES && toks.length > 2) { // jmp far dword [x]
+        jump = 'far';
+        size = SIZES[toks[1].v.toLowerCase()];
+        toks = toks.slice(2);
+    } else if (first in SIZES && toks.length > 1) {
         size = SIZES[first];
         toks = toks.slice(1);
         if (toks[0]?.t === 'id' && toks[0].v.toLowerCase() === 'ptr') toks = toks.slice(1);
@@ -77,13 +91,23 @@ export function parseOperand(text, ev, bits = 32) {
             inner = inner.slice(1);
         }
         const v = ev(inner, { regs: true });
-        return bits === 64 ? memFromLin64(v, size, seg) : memFromLin(v, size, seg);
+        const op = bits === 64 ? memFromLin64(v, size, seg) : memFromLin(v, size, seg, bits);
+        if (jump) op.jump = jump;
+        return op;
     }
     if (toks.length === 1 && toks[0].t === 'id' && REGS[toks[0].v.toLowerCase()]) {
         const r = REGS[toks[0].v.toLowerCase()];
         if (bits !== 64 && (r.size === 8 || r.n > 7 || r.rex)) throw new AsmError('reg64', 'instruction requires long mode.', { register: r.name });
         if (size && size !== r.size) throw new AsmError('sizes', 'operand sizes do not match.');
         return { kind: 'reg', r };
+    }
+    // selector:dirección, el destino de un salto lejano (jmp 8:protegido)
+    const colon = toks.findIndex((t) => t.t === 'op' && t.v === ':');
+    if (colon > 0 && colon < toks.length - 1) {
+        const sel = ev(toks.slice(0, colon), {});
+        const off = ev(toks.slice(colon + 1), {});
+        if (!sel.isConst || !off.isConst) throw new AsmError('invalid-operand', 'invalid operand.');
+        return { kind: 'far', sel: sel.k, v: off.k, size, unknown: sel.unknown || off.unknown };
     }
     const v = ev(toks, { regs: true });
     if (!v.isConst) {
@@ -93,7 +117,16 @@ export function parseOperand(text, ev, bits = 32) {
     return { kind: 'imm', v: v.k, size, unknown: v.unknown, jump, label: v.label, real: v.real };
 }
 
-function memFromLin(v, size, seg) {
+/** Las ocho direcciones del 8086: BX o BP más SI o DI (o uno solo), más un número. */
+const RM16 = { 'bx+si': 0, 'bx+di': 1, 'bp+si': 2, 'bp+di': 3, si: 4, di: 5, bp: 6, bx: 7 };
+
+function memFromLin(v, size, seg, bits = 32) {
+    const names = Object.keys(v.regs);
+    if (names.some((n) => REGS[n].size === 2) || (bits === 16 && !names.length && (v.unknown || (v.k >= -0x8000n && v.k <= 0xffffn)))) {
+        const key = ['bx', 'bp', 'si', 'di'].filter((n) => v.regs[n] !== undefined).join('+');
+        if (names.some((n) => v.regs[n] !== 1n) || (names.length && (RM16[key] === undefined || key.split('+').length !== names.length))) throw new AsmError('invalid-address', 'invalid address.', { why: 'addr16' });
+        return { kind: 'mem', size: size || v.sized || 0, base: null, index: null, scale: 1, disp: v.k, unknown: v.unknown, seg, rm16: names.length ? RM16[key] : -1, flip: bits !== 16 };
+    }
     let base = null;
     let index = null;
     let scale = 1;
@@ -114,7 +147,7 @@ function memFromLin(v, size, seg) {
         if (scale === 1 && base !== 4) [base, index] = [index, base];
         else throw new AsmError('invalid-address', 'invalid address.');
     }
-    return { kind: 'mem', size: size || v.sized || 0, base, index, scale, disp: v.k, unknown: v.unknown, seg };
+    return { kind: 'mem', size: size || v.sized || 0, base, index, scale, disp: v.k, unknown: v.unknown, seg, flip: bits === 16 };
 }
 
 /** Igual, en el modo largo: registros de 64 bits (o de 32, con el prefijo 67h) y [etiqueta] relativa a RIP. */
@@ -171,6 +204,12 @@ export function checkImm(v, size, unknown) {
 /** El byte ModR/M (y SIB y desplazamiento) de un operando r/m. */
 function modrm(reg, op) {
     if (op.kind === 'reg') return [0xc0 | (reg << 3) | op.r.n];
+    if (op.rm16 !== undefined) { // las direcciones de 16 bits no llevan SIB
+        const v = BigInt.asIntN(16, op.disp);
+        if (op.rm16 < 0) return [(reg << 3) | 6, ...le(v, 2)];
+        const mod = op.unknown ? 2 : v === 0n && op.rm16 !== 6 ? 0 : fits8(v) ? 1 : 2;
+        return [(mod << 6) | (reg << 3) | op.rm16, ...(mod === 1 ? le(v, 1) : mod === 2 ? le(v, 2) : [])];
+    }
     const { base, index, scale } = op;
     const d = BigInt.asIntN(32, op.disp);
     const ss = { 1: 0, 2: 1, 4: 2, 8: 3 }[scale];
@@ -187,8 +226,10 @@ function modrm(reg, op) {
 }
 
 function segPrefix(op) {
-    if (op.kind !== 'mem' || !op.seg) return [];
-    return [[0x26, 0x2e, 0x36, 0x3e, 0x64, 0x65][op.seg.n]];
+    if (op.kind !== 'mem') return [];
+    const flip = op.flip ? [0x67] : []; // una dirección que no es del tamaño del modo
+    if (!op.seg) return flip;
+    return [...flip, [0x26, 0x2e, 0x36, 0x3e, 0x64, 0x65][op.seg.n]];
 }
 
 // ── Las órdenes ──────────────────────────────────────────────────────────────────────────────────────────
@@ -201,9 +242,19 @@ function segPrefix(op) {
  * @returns {number[]}
  */
 export function encode(mnem, ops, ctx) {
+    const bytes = encodeOrder(mnem, ops, ctx);
+    // Los prefijos, en el orden de fasm: el segmento, el tamaño de la dirección (67h) y el del dato (66h).
+    let n = 0;
+    while (n < bytes.length && n < 3 && PREFIX_ORDER.has(bytes[n])) n++;
+    return n < 2 ? bytes : [...bytes.slice(0, n).sort((a, b) => PREFIX_ORDER.get(a) - PREFIX_ORDER.get(b)), ...bytes.slice(n)];
+}
+
+const PREFIX_ORDER = new Map([[0x26, 0], [0x2e, 0], [0x36, 0], [0x3e, 0], [0x64, 0], [0x65, 0], [0x67, 1], [0x66, 2]]);
+
+function encodeOrder(mnem, ops, ctx) {
     const m = mnem.toLowerCase();
     const n = ops.length;
-    const err = (code = 'invalid-operand', msg = 'invalid operand.') => new AsmError(code, msg);
+    const err = (code = 'invalid-operand', msg = 'invalid operand.', d) => new AsmError(code, msg, d);
     const need = (k) => { if (n !== k) throw err('invalid-operand', k > n ? 'missing argument.' : 'extra characters on line.'); };
 
     // El tamaño de la operación a partir de los operandos (y el error de fasm si no se sabe o no coinciden).
@@ -217,11 +268,25 @@ export function encode(mnem, ops, ctx) {
         }
         return s;
     };
-    const opsz = (s) => (s === 2 ? [0x66] : []);
+    const real = ctx.bits === 16;
+    const natural = real ? 2 : 4; // el tamaño que no lleva prefijo
+    const opsz = (s) => (s === 6 - natural ? [0x66] : []);
     const rm = (o) => o.kind === 'reg' || o.kind === 'mem';
     const gpr = (o) => o.kind === 'reg' && o.r.cls === 'gpr';
 
+    const sys = systemOrder(m, ops, { modrm, segPrefix, opsz, natural, err, need, sizeOf });
+    if (sys) return sys;
+    if (m in SIZED) {
+        need(0);
+        return [...opsz(SIZED[m][1]), SIZED[m][0]];
+    }
+    if (m === 'iret' || m === 'retf') {
+        if (m === 'retf' && n === 1 && ops[0].kind === 'imm') return [0xca, ...le(ops[0].v, 2)];
+        need(0);
+        return [m === 'iret' ? 0xcf : 0xcb];
+    }
     if (m in SIMPLE) {
+        if (real && m === 'syscall') throw err('illegal', 'illegal instruction.');
         if (m === 'ret' || m === 'retn' || m === 'retd') {
             if (n === 1 && ops[0].kind === 'imm') {
                 checkImm(ops[0].v, 2, ops[0].unknown);
@@ -259,7 +324,6 @@ export function encode(mnem, ops, ctx) {
     if (m === 'mov') {
         need(2);
         const [a, b] = ops;
-        if (a.kind === 'reg' && a.r.cls === 'sreg' || b.kind === 'reg' && b.r.cls === 'sreg') throw err('illegal', 'illegal instruction.');
         if (b.kind === 'imm') {
             const s = sizeOf(a, b);
             if (!s) throw err('no-size', 'operand size not specified.');
@@ -270,11 +334,11 @@ export function encode(mnem, ops, ctx) {
         }
         const s = sizeOf(a, b);
         // la forma corta del acumulador con una dirección fija: A0–A3
-        if (gpr(a) && a.r.n === 0 && b.kind === 'mem' && b.base === null && b.index === null) {
-            return [...opsz(s), ...segPrefix(b), s === 1 ? 0xa0 : 0xa1, ...le(b.disp, 4)];
+        if (gpr(a) && a.r.n === 0 && b.kind === 'mem' && b.base === null && b.index === null && !(b.rm16 >= 0)) {
+            return [...opsz(s), ...segPrefix(b), s === 1 ? 0xa0 : 0xa1, ...le(b.disp, b.rm16 === undefined ? 4 : 2)];
         }
-        if (gpr(b) && b.r.n === 0 && a.kind === 'mem' && a.base === null && a.index === null) {
-            return [...opsz(s), ...segPrefix(a), s === 1 ? 0xa2 : 0xa3, ...le(a.disp, 4)];
+        if (gpr(b) && b.r.n === 0 && a.kind === 'mem' && a.base === null && a.index === null && !(a.rm16 >= 0)) {
+            return [...opsz(s), ...segPrefix(a), s === 1 ? 0xa2 : 0xa3, ...le(a.disp, a.rm16 === undefined ? 4 : 2)];
         }
         if (gpr(b) && rm(a)) return [...opsz(s), ...segPrefix(a), s === 1 ? 0x88 : 0x89, ...modrm(b.r.n, a)];
         if (gpr(a) && b.kind === 'mem') return [...opsz(s), ...segPrefix(b), s === 1 ? 0x8a : 0x8b, ...modrm(a.r.n, b)];
@@ -324,7 +388,7 @@ export function encode(mnem, ops, ctx) {
         const [a] = ops;
         if (a.kind === 'imm') {
             if (m === 'pop') throw err();
-            const s = a.size || 4;
+            const s = a.size || natural;
             const v = BigInt.asIntN(s * 8, a.v);
             checkImm(a.v, s, a.unknown);
             if (fits8(v) && !a.unknown) return [...opsz(s), 0x6a, ...le(v, 1)];
@@ -363,6 +427,7 @@ export function encode(mnem, ops, ctx) {
         need(3);
         const s = sizeOf(a, b);
         if (c.kind !== 'imm') throw err();
+        if (s === 1) throw err('invalid-size', 'invalid size of operand.');
         checkImm(c.v, s, c.unknown);
         const v = BigInt.asIntN(s * 8, c.v);
         if (fits8(v) && !c.unknown) return [...opsz(s), ...segPrefix(b), 0x6b, ...modrm(a.r.n, b), ...le(v, 1)];
@@ -386,7 +451,7 @@ export function encode(mnem, ops, ctx) {
         need(2);
         const [a, b] = ops;
         if (!gpr(a) || b.kind !== 'mem' || a.r.size === 1) throw err();
-        return [...opsz(a.r.size), 0x8d, ...modrm(a.r.n, b)];
+        return [...opsz(a.r.size), ...segPrefix(b), 0x8d, ...modrm(a.r.n, b)];
     }
 
     if (m === 'movzx' || m === 'movsx') {
@@ -418,7 +483,7 @@ export function encode(mnem, ops, ctx) {
     if (m === 'bswap') {
         need(1);
         if (!gpr(ops[0]) || ops[0].r.size !== 4) throw err();
-        return [0x0f, 0xc8 + ops[0].r.n];
+        return [...opsz(4), 0x0f, 0xc8 + ops[0].r.n];
     }
 
     if (m === 'bt' || m === 'bts' || m === 'btr' || m === 'btc') {
@@ -476,11 +541,32 @@ export function encode(mnem, ops, ctx) {
         const [port, acc] = m === 'in' ? [ops[1], ops[0]] : [ops[0], ops[1]];
         const s = sizeOf(acc);
         const w = s === 1 ? 0 : 1;
+        if (!gpr(acc) || acc.r.n !== 0) throw err();
+        if (port.kind === 'imm') checkImm(port.v, 1, port.unknown);
+        else if (port.kind !== 'reg' || port.r.name !== 'dx') throw err();
         if (port.kind === 'reg') return [...opsz(s), (m === 'in' ? 0xec : 0xee) + w];
         return [...opsz(s), (m === 'in' ? 0xe4 : 0xe6) + w, ...le(port.v, 1)];
     }
 
     // ── Saltos ──
+    const isFar = (o) => o.jump === 'far' || o.size === 6 || (real && o.kind === 'mem' && o.size === 4); // en 16 bits, un dword es segmento:dirección
+    const farOrNear = (o) => {
+        if (o.kind === 'mem' && isFar(o)) {
+            if (o.size && o.size !== 4 && o.size !== 6) throw err('invalid-size', 'invalid size of operand.');
+            return o.size ? opsz(o.size - 2) : [];
+        }
+        const s = sizeOf(o);
+        if (s === 1) throw err('invalid-size', 'invalid size of operand.');
+        return s ? opsz(s) : [];
+    };
+    if ((m === 'jmp' || m === 'call') && ops[0]?.kind === 'far') { // selector:dirección, los dos adentro de la orden
+        need(1);
+        const s = ops[0].size ? ops[0].size - 2 : natural; // el tamaño es el del puntero entero: fword = 2 del selector + 4
+        if (s !== 2 && s !== 4) throw err('invalid-size', 'invalid size of operand.');
+        checkImm(ops[0].v, s, ops[0].unknown);
+        checkImm(ops[0].sel, 2, ops[0].unknown);
+        return [...opsz(s), m === 'jmp' ? 0xea : 0x9a, ...le(ops[0].v, s), ...le(ops[0].sel, 2)];
+    }
     const target = () => {
         const t = ops[0];
         if (t.kind !== 'imm') return null;
@@ -491,9 +577,10 @@ export function encode(mnem, ops, ctx) {
         const t = target();
         if (!t) {
             if (!rm(ops[0])) throw err();
-            return [...segPrefix(ops[0]), 0xff, ...modrm(2, ops[0])];
+            return [...farOrNear(ops[0]), ...segPrefix(ops[0]), 0xff, ...modrm(ops[0].kind === 'mem' && isFar(ops[0]) ? 3 : 2, ops[0])];
         }
-        return [0xe8, ...le(t.v - (ctx.addr + 5n), 4)];
+        if (t.jump === 'far') throw err();
+        return [0xe8, ...le(t.v - (ctx.addr + 1n + BigInt(natural)), natural)];
     }
     const isJcc = /^j/.test(m) && m.slice(1) in CONDITIONS;
     if (m === 'jmp' || isJcc) {
@@ -501,7 +588,7 @@ export function encode(mnem, ops, ctx) {
         const t = target();
         if (!t) {
             if (m !== 'jmp' || !rm(ops[0])) throw err();
-            return [...segPrefix(ops[0]), 0xff, ...modrm(4, ops[0])];
+            return [...farOrNear(ops[0]), ...segPrefix(ops[0]), 0xff, ...modrm(ops[0].kind === 'mem' && isFar(ops[0]) ? 5 : 4, ops[0])];
         }
         const rel8 = t.v - (ctx.addr + 2n);
         const short = t.jump === 'short' || (t.jump !== 'near' && !ctx.isLong(ctx.site) && (t.unknown || ctx.shifted || fits8(rel8)));
@@ -510,25 +597,68 @@ export function encode(mnem, ops, ctx) {
             if (!t.unknown && !ctx.shifted && !fits8(rel8)) ctx.setLong(ctx.site);
             else return [m === 'jmp' ? 0xeb : 0x70 + CONDITIONS[m.slice(1)], ...le(rel8, 1)];
         }
-        if (m === 'jmp') return [0xe9, ...le(t.v - (ctx.addr + 5n), 4)];
-        return [0x0f, 0x80 + CONDITIONS[m.slice(1)], ...le(t.v - (ctx.addr + 6n), 4)];
+        if (m === 'jmp') return [0xe9, ...le(t.v - (ctx.addr + 1n + BigInt(natural)), natural)];
+        return [0x0f, 0x80 + CONDITIONS[m.slice(1)], ...le(t.v - (ctx.addr + 2n + BigInt(natural)), natural)];
     }
     const LOOPS = { loop: 0xe2, loope: 0xe1, loopz: 0xe1, loopne: 0xe0, loopnz: 0xe0, jecxz: 0xe3 };
     if (m in LOOPS) {
         need(1);
         const t = target();
         if (!t) throw err();
-        const rel8 = t.v - (ctx.addr + 2n);
+        const flip = m === 'jecxz' && real ? [0x67] : []; // en 16 bits, loop cuenta con CX
+        const rel8 = t.v - (ctx.addr + 2n + BigInt(flip.length));
         if (!t.unknown && !fits8(rel8)) throw err('range', 'relative jump out of range.');
-        return [LOOPS[m], ...le(rel8, 1)];
+        return [...flip, LOOPS[m], ...le(rel8, 1)];
     }
     if (m === 'jcxz') {
         need(1);
         const t = target();
-        return [0x67, 0xe3, ...le(t.v - (ctx.addr + 3n), 1)];
+        const flip = real ? [] : [0x67];
+        const rel8 = t.v - (ctx.addr + 2n + BigInt(flip.length));
+        if (!t.unknown && !fits8(rel8)) throw err('range', 'relative jump out of range.');
+        return [...flip, 0xe3, ...le(rel8, 1)];
     }
 
     throw new AsmError('illegal', 'illegal instruction.', isSimd(m) ? { why: 'simd32', word: m } : undefined);
+}
+
+/**
+ * Las órdenes del sistema (D139, fase 8), iguales en los tres modos: los registros de control y de segmento, las tablas
+ * (GDT, IDT) y los MSR. `tools`: cómo se arma un ModR/M en ese modo. null si la orden es otra.
+ */
+export function systemOrder(m, ops, tools) {
+    const { modrm, segPrefix, opsz, natural, err, need, long = false } = tools;
+    if (m in SYSTEM) {
+        need(0);
+        return SYSTEM[m];
+    }
+    if (m in TABLES) {
+        need(1);
+        const [group, reg] = TABLES[m];
+        const word = group === 0;
+        if (ops[0].kind !== 'mem' && !word) throw err();
+        if (ops[0].kind === 'imm' || (word && ops[0].kind === 'reg' && ops[0].r.size !== 2 && !(m === 'str' && ops[0].r.size === 4))) throw err();
+        const wide = m === 'str' && ops[0].kind === 'reg' && ops[0].r.size === (natural === 2 ? 4 : 2) ? [0x66] : [];
+        return [...wide, ...segPrefix(ops[0]), 0x0f, group, ...modrm(reg, ops[0])];
+    }
+    if (m !== 'mov' || ops.length !== 2) return null;
+    const [a, b] = ops;
+    const cls = (o) => (o.kind === 'reg' ? o.r.cls : '');
+    if (cls(a) === 'creg' || cls(b) === 'creg') {
+        const [cr, gp] = cls(a) === 'creg' ? [a, b] : [b, a];
+        if (cls(gp) !== 'gpr' || gp.r.size !== (long ? 8 : 4)) throw err(gp.kind === 'reg' ? 'sizes' : 'invalid-operand', gp.kind === 'reg' ? 'operand sizes do not match.' : 'invalid operand.');
+        return [...(gp.r.n & 8 ? [0x41] : []), 0x0f, cls(a) === 'creg' ? 0x22 : 0x20, 0xc0 | (cr.r.n << 3) | (gp.r.n & 7)];
+    }
+    if (cls(a) !== 'sreg' && cls(b) !== 'sreg') return null;
+    const store = cls(b) === 'sreg';
+    const [seg, other] = store ? [b, a] : [a, b];
+    if (!store && seg.r.name === 'cs') throw err();
+    if (other.kind === 'imm') throw err('invalid-operand', 'invalid operand.', { why: 'sreg-imm' });
+    if (cls(other) === 'sreg') throw err('invalid-operand', 'invalid operand.', { why: 'sreg-imm' });
+    if (other.kind === 'mem' && other.size && other.size !== 2) throw err('invalid-size', 'invalid size of operand.');
+    if (other.kind === 'reg' && (cls(other) !== 'gpr' || other.r.size === 1)) throw err('invalid-size', 'invalid size of operand.');
+    const size = other.kind === 'reg' && store ? other.r.size : natural;
+    return [...opsz(size), ...segPrefix(other), store ? 0x8c : 0x8e, ...modrm(seg.r.n, other)];
 }
 
 export { le, Lin };

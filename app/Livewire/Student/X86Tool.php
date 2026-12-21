@@ -308,6 +308,59 @@ class X86Tool extends Component
                 section '.note.GNU-stack'
                 ASM,
         ],
+        'arranque' => [
+            'title' => 'Sin sistema: el sector de arranque',
+            'about' => 'Una PC recién encendida: ni Linux ni Windows, solo la BIOS. Son 512 bytes que se cargan en 7C00h. Tocá la pantalla y escribí: cada tecla cambia el color. Mirá la pestaña Anillo 0; con la ✕ se apaga.',
+            'code' => <<<'ASM'
+                ; El sector de arranque: fasm2 main.asm main.img
+                ; y a probarlo:  qemu-system-x86_64 -drive file=main.img,format=raw,if=floppy
+                format binary
+                use16                                   ; la PC arranca en modo real, de 16 bits
+                org 7C00h                               ; la BIOS lo carga aca
+
+                inicio:
+                        xor     ax, ax                  ; nadie preparo los segmentos: lo hacemos nosotros
+                        mov     ds, ax
+                        mov     es, ax
+                        mov     ss, ax
+                        mov     sp, 7C00h
+
+                        mov     ax, 3                   ; pantalla de texto, limpia
+                        int     10h
+                        mov     si, saludo
+                        call    imprimir
+
+                tecla:
+                        xor     ah, ah                  ; esperar una tecla: queda en AL
+                        int     16h
+                        inc     byte [color]
+                        and     byte [color], 15        ; del 0 al 15
+                        mov     ah, 09h                 ; escribir la letra con su color
+                        mov     bh, 0
+                        mov     bl, [color]
+                        mov     cx, 1
+                        int     10h
+                        mov     ah, 0Eh                 ; y avanzar el cursor
+                        int     10h
+                        jmp     tecla
+
+                imprimir:                               ; SI = un texto terminado en 0
+                        lodsb
+                        test    al, al
+                        jz      .fin
+                        mov     ah, 0Eh
+                        mov     bx, 7
+                        int     10h
+                        jmp     imprimir
+                .fin:   ret
+
+                saludo  db 'Aca no hay nadie: ni Linux ni Windows. Escribi:', 13, 10, 13, 10, 0
+                color   db 8
+
+                times 510-($-$$) db 0                   ; rellenar hasta 510
+                dw 0AA55h                               ; la firma que busca la BIOS
+                ASM,
+        ],
         'mensajes' => [
             'title' => 'Ventana y botón (Windows)',
             'about' => 'Una ventana con su cola de mensajes: se abre acá abajo y se usa de verdad. Tocá el botón, hacé clic en el fondo y cerrala con la ✕. En Paso a paso se ve qué mensaje saca GetMessageA de la cola.',

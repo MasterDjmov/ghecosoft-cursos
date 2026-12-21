@@ -1,6 +1,6 @@
 // Prueba en Chrome del tablero de Nova y de La Forja (D139, fase 2), sin ventana y contra la plataforma local:
 //   php artisan serve --port=8123   (con los assets compilados)
-//   node scripts/asm3264/probar-tablero.mjs [carpeta-para-capturas]
+//   node scripts/asm3264/probar-tablero.mjs [carpeta-para-capturas] [--pc]
 // Entra como admin a Herramientas → La Forja, ejecuta los ejemplos, va paso a paso, salta la rutina, mira la memoria,
 // la pila y la bitácora del sistema, le da entrada por teclado y provoca un error de ensamblado y un segfault. En
 // Windows (fase 3): la consola con ReadFile, la bitácora de KERNEL32 y la MessageBox que espera el botón.
@@ -63,6 +63,7 @@ const shot = async (name) => {
     fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from(result.data, 'base64'));
 };
 
+const onlyPc = process.argv.includes('--pc'); // solo la PC sin sistema (rápido)
 let fails = 0;
 const check = (name, got, want = true) => {
     const ok = want instanceof RegExp ? want.test(String(got)) : JSON.stringify(got) === JSON.stringify(want);
@@ -77,6 +78,8 @@ const click = (test) => js(`(${BOARD}).querySelector("[data-test=${test}]").clic
 const idle = async () => { await sleep(200); await until(`!Alpine.$data(${BOARD}).running && ["done", "idle", "waiting", "stepping"].includes(Alpine.$data(${BOARD}).asmMode) && (Alpine.$data(${BOARD}).asm || Alpine.$data(${BOARD}).asmError)`, 30000); };
 const setCode = (code) => js(`(() => { const d = Alpine.$data(${BOARD}); d.editor.setDoc(${JSON.stringify(code)}); })()`);
 
+const WINDOW = `(${BOARD}).querySelector('[data-test=x86-window] canvas')`;
+
 try {
     await go('/login');
     await until('document.querySelector("input[type=password]")');
@@ -85,8 +88,9 @@ try {
 
     await go('/herramientas/la-forja');
     await until(`window.Alpine && ${BOARD}`);
-    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 12);
+    check('La Forja muestra los ejemplos', await js('document.querySelectorAll("[data-test^=x86-example-]").length'), 13);
 
+    if (!onlyPc) {
     // 1. Hola: ejecutar de un tirón.
     await click('x86-run');
     await idle();
@@ -333,7 +337,6 @@ inicio:
     await shot('13b-registros-anchos');
 
     // 14. Las ventanas (fase 6): un botón y el fondo de una ventana de Windows, la ✕, y los puntos que dibuja Xlib.
-    const WINDOW = `(${BOARD}).querySelector('[data-test=x86-window] canvas')`;
     const touch = (x, y) => js(`(() => { const c = ${WINDOW}; const b = c.getBoundingClientRect(); const at = { bubbles: true, clientX: b.left + (${x} + 0.5) * b.width / c.width, clientY: b.top + (${y} + 0.5) * b.height / c.height, button: 0 }; c.dispatchEvent(new PointerEvent('pointerup', at)); })()`);
     const consoleSays = (text) => until(`Alpine.$data(${BOARD}).asm.consoleHtml.includes(${JSON.stringify(text)})`, 5000);
     await js('document.querySelector("[data-test=x86-example-mensajes]").click()');
@@ -413,6 +416,34 @@ inicio:
     for (let i = 0; i < 400 && !(await data('d.status')).includes('duerme'); i++) await click((await data('d.asm?.canStepOver')) ? 'x86-step-over' : 'x86-step').then(() => sleep(15));
     check('paso a paso: llega a SDL_Delay', await data('d.status'), /duerme/);
     await click('x86-stop');
+
+    }
+    // 14c. Una PC sin sistema (fase 8): arranca del disco, toma el teclado y muestra el anillo 0.
+    await js('document.querySelector("[data-test=x86-example-arranque]").click()');
+    await sleep(400);
+    await click('x86-run');
+    await until(`!!${WINDOW}`);
+    await sleep(500);
+    check('la PC sin sistema muestra su pantalla y espera', await data('d.asmMode !== "idle"'), true);
+    await click('x86-tab-machine');
+    check('la solapa Anillo 0 dice el modo', await js(`(${BOARD}).querySelector("[data-test=x86-machine]").textContent`), /real/i);
+    await shot('14c-sin-sistema');
+    await click('x86-window-close');
+    await idle();
+    const despertar = fs.readFileSync(new URL('../../cursos/ensamblador-32-64/05-el-despertar.md', import.meta.url), 'utf8');
+    const largo = despertar.split('### Micro-misión ').find((s) => s.startsWith('R05-N05-P6'));
+    const cut = (title) => largo.split(`#### ${title}\n`)[1];
+    // La Forja no tiene archivos aparte: el include va adentro del programa.
+    const block = (title) => cut(title).split('```asm\n')[1].split('\n```')[0];
+    await setCode(block('Solución').replace("include 'despertar.inc'", () => block('Archivos')));
+    await sleep(300);
+    await click('x86-run');
+    await sleep(1500);
+    check('sin error', await data('d.asmError ? d.asmError.message : null'), null);
+    check('llega a los 64 bits', await js(`(${BOARD}).querySelector("[data-test=x86-machine]").textContent`), /largo/i);
+    await shot('14d-64-bits');
+    await click('x86-window-close');
+    await idle();
 
     if (process.env.NODE_URL) { // el nodo R03-N05 (/cursos/ensamblador-32-64/nodos/N)
         await go(process.env.NODE_URL);

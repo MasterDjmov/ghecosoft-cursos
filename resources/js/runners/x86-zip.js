@@ -35,10 +35,15 @@ function plan(files, mainName, base, windows) {
     };
     const steps = asm.filter((a) => a.output).sort((x, y) => Number(y.library) - Number(x.library)).map((a) => step(a, a.output));
     const main = asm.find((a) => a.name === mainName && !a.output) ?? asm.find((a) => !a.output);
-    const mainOut = windows ? `${base}.exe` : base;
+    const bare = isBare(main?.text ?? '');
+    const mainOut = bare ? `${base}.img` : windows ? `${base}.exe` : base;
     if (main) steps.push({ ...step(main, mainOut), main: true });
-    return { steps, mainOut };
+    return { steps, mainOut, bare };
 }
+
+/** Un disco que arranca solo (D139, fase 8): no es un programa de Linux ni de Windows, se prueba en QEMU. */
+const isBare = (text) => /^\s*format\s+binary\b/im.test(text) && !/^[^;\n]*\bdb\b[^;\n]*'ELF'/im.test(text); // una cabecera ELF a mano es un programa de Linux
+const QEMU_ARGS = (img) => `-drive file=${img},format=raw,if=floppy`;
 
 /** ¿Usa SDL2? En Linux se enlaza con -lSDL2; en Windows se pide SDL2.DLL. */
 const usesSdl2 = (files) => Object.values(files).some((text) => /-lSDL2\b|SDL2\.DLL/i.test(text));
@@ -47,7 +52,7 @@ const FASMG_LINUX = './fasm2/fasmg';
 const FASMG_WIN = 'fasm2\\fasmg.exe';
 
 /** El lanzador de Linux (armar.sh): arma cada archivo con fasmg y corre el principal; abre una terminal si hace falta. */
-function armarSh({ steps, mainOut }) {
+function armarSh({ steps, mainOut, bare }) {
     const needsGcc = steps.some((s) => s.link);
     const tool = steps.find((s) => s.link)?.link.split(/\s+/)[0] ?? 'gcc';
     const lines = [
@@ -96,10 +101,18 @@ function armarSh({ steps, mainOut }) {
         lines.push(`"$FASM" -e100 "-iInclude 'fasm2.inc'" "${s.file}" "${target}" || { echo; echo "No armó ${s.file}: arriba dice en qué línea está el error."; esperar; exit 1; }`);
         if (s.link) lines.push(`${s.link} || { echo; echo "No enlazó ${s.file}."; esperar; exit 1; }`);
     }
+    if (bare) {
+        lines.push(
+            'if ! command -v qemu-system-x86_64 >/dev/null 2>&1; then',
+            '    echo "El disco está listo, pero falta QEMU (la PC de prueba adentro de una ventana). En Ubuntu/Debian: sudo apt install qemu-system-x86"',
+            '    esperar; exit 1',
+            'fi',
+        );
+    }
     lines.push(
-        `chmod +x "${mainOut}" 2>/dev/null`,
-        `echo; echo "Listo. Ejecutando ${mainOut}:"; echo`,
-        `./"${mainOut}" "$@"`,
+        ...(bare
+            ? [`echo; echo "Listo. Arrancando una PC con ${mainOut} (cerrá su ventana para apagarla):"; echo`, `qemu-system-x86_64 ${QEMU_ARGS(mainOut)} "$@"`]
+            : [`chmod +x "${mainOut}" 2>/dev/null`, `echo; echo "Listo. Ejecutando ${mainOut}:"; echo`, `./"${mainOut}" "$@"`]),
         'codigo=$?',
         'echo',
         'if [ "$codigo" -ne 0 ]; then echo "El programa terminó con el código $codigo."; fi',
@@ -111,7 +124,7 @@ function armarSh({ steps, mainOut }) {
 }
 
 /** El lanzador de Windows (Armar.bat): lo mismo con fasmg.exe; el .exe queda en la carpeta. */
-function armarBat({ steps, mainOut }) {
+function armarBat({ steps, mainOut, bare }) {
     const needsGcc = steps.some((s) => s.link);
     const tool = steps.find((s) => s.link)?.link.split(/\s+/)[0] ?? 'gcc';
     const lines = [
@@ -141,11 +154,22 @@ function armarBat({ steps, mainOut }) {
             lines.push(`if errorlevel 1 ( echo. & echo No enlazo ${s.file}. & pause & exit /b 1 )`);
         }
     }
+    if (bare) {
+        lines.push(
+            'set "QEMU=qemu-system-x86_64.exe"',
+            'where qemu-system-x86_64.exe >nul 2>nul',
+            'if errorlevel 1 set "QEMU=%ProgramFiles%\\qemu\\qemu-system-x86_64.exe"',
+            'if not "%QEMU%"=="qemu-system-x86_64.exe" if not exist "%QEMU%" (',
+            '    echo El disco esta listo, pero falta QEMU, la PC de prueba adentro de una ventana. Bajalo de https://qemu.weilnetz.de/w64/',
+            '    pause & exit /b 1',
+            ')',
+        );
+    }
     lines.push(
         'echo.',
-        `echo Listo. Ejecutando ${mainOut}:`,
-        'echo.',
-        `"${mainOut}" %*`,
+        ...(bare
+            ? [`echo Listo. Arrancando una PC con ${mainOut}. Cerra su ventana para apagarla.`, 'echo.', `"%QEMU%" ${QEMU_ARGS(mainOut)} %*`]
+            : [`echo Listo. Ejecutando ${mainOut}:`, 'echo.', `"${mainOut}" %*`]),
         'echo.',
         'pause',
         '',
@@ -220,7 +244,7 @@ function buildLeeme({ files, main, folder, windows, build, samples, sdl2 }) {
             const target = s.link ? s.obj : s.out;
             return s.link ? [`   ${fasm} ${s.file} ${target}`, `   ${s.link}`] : [`   ${fasm} ${s.file} ${s.out}`];
         }),
-        `   ${windows ? build.mainOut : `./${build.mainOut}`}`,
+        `   ${build.bare ? `qemu-system-x86_64 ${QEMU_ARGS(build.mainOut)}` : windows ? build.mainOut : `./${build.mainOut}`}`,
         '',
         ...(needsGcc
             ? [
@@ -234,8 +258,21 @@ function buildLeeme({ files, main, folder, windows, build, samples, sdl2 }) {
         ...(sdl2 && !windows
             ? ['Hace falta SDL2 (la biblioteca de los juegos)', '- Ubuntu, Debian y Mint: sudo apt install libsdl2-dev', '- Fedora: sudo dnf install SDL2-devel', '- Para comprobar: sdl2-config --version', '']
             : []),
-        'Importante: un programa «format ELF…» es de Linux y uno «format PE…» es de Windows.',
-        'Si bajaste el de la computadora equivocada, el programa se arma pero no abre: bajá el del otro sistema.',
+        ...(build.bare
+            ? [
+                  'Hace falta QEMU (una PC de prueba adentro de una ventana)',
+                  windows
+                      ? '- Bajá el instalador de 64 bits de https://qemu.weilnetz.de/w64/ (es el que recomienda qemu.org) y dejá la carpeta que propone.'
+                      : '- Ubuntu, Debian y Mint: sudo apt install qemu-system-x86\n- Fedora: sudo dnf install qemu-system-x86',
+                  '- Para comprobar: qemu-system-x86_64 --version',
+                  '',
+                  `Importante: ${build.mainOut} no es un programa de Linux ni de Windows: es un disco entero, que arranca una PC.`,
+                  'Probalo siempre en QEMU. Grabarlo en un pendrive borra todo lo que tenga: no hace falta para el curso.',
+              ]
+            : [
+                  'Importante: un programa «format ELF…» es de Linux y uno «format PE…» es de Windows.',
+                  'Si bajaste el de la computadora equivocada, el programa se arma pero no abre: bajá el del otro sistema.',
+              ]),
         '',
         'fasm2 (flat assembler g) es de Tomasz Grysztar, licencia BSD (fasm2/license.txt).',
     ].join('\n');

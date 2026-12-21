@@ -137,15 +137,15 @@
 
 {{-- La pila --}}
 <div x-show="asm && {{ $p }} === 'stack'" x-cloak class="font-mono text-xs" data-test="{{ $t }}x86-stack">
-    <p class="mb-2 font-sans text-xs text-ink-muted">Arriba de todo, lo último que se apiló (donde apunta <span x-text="asm?.bits === 64 ? 'RSP' : 'ESP'"></span>). La pila crece hacia las direcciones bajas<span x-show="asm?.bits === 64">, de a 8 bytes</span>.</p>
-    <p class="mb-2 font-sans text-xs" x-show="asm?.bits === 64" x-bind:class="asm?.aligned ? 'text-success' : 'text-warning'" data-test="{{ $t }}x86-aligned"
+    <p class="mb-2 font-sans text-xs text-ink-muted">Arriba de todo, lo último que se apiló (donde apunta <span x-text="asm?.bits === 64 ? 'RSP' : 'ESP'"></span>). La pila crece hacia las direcciones bajas<span x-show="asm?.bits === 64">, de a 8 bytes</span><span x-show="asm?.bits === 16">, de a 2 bytes en modo real</span>.</p>
+    <p class="mb-2 font-sans text-xs" x-show="asm?.bits === 64 && ! asm?.pc" x-bind:class="asm?.aligned ? 'text-success' : 'text-warning'" data-test="{{ $t }}x86-aligned"
         x-text="asm?.aligned ? 'RSP es múltiplo de 16: la pila está alineada para un call.' : 'RSP no es múltiplo de 16 (le sobran 8): así es normal al entrar a una función; antes de un call hay que alinearla.'"></p>
     <template x-for="s in asm?.stack ?? []" :key="s.addr">
         <div class="flex items-center gap-3 rounded px-2 py-0.5" x-bind:class="s.esp ? 'bg-primary/15' : ''">
             <span class="min-w-20 text-ink-muted" x-text="s.addr"></span>
             <span class="text-ink" x-text="s.value"></span>
-            <span class="text-[11px] text-primary-bright" x-show="s.esp" x-text="asm?.bits === 64 ? '← RSP' : '← ESP'"></span>
-            <span class="text-[11px] text-secondary-bright" x-show="s.ebp" x-text="asm?.bits === 64 ? '← RBP' : '← EBP'"></span>
+            <span class="text-[11px] text-primary-bright" x-show="s.esp" x-text="asm?.bits === 64 ? '← RSP' : asm?.bits === 16 ? '← SS:SP' : '← ESP'"></span>
+            <span class="text-[11px] text-secondary-bright" x-show="s.ebp" x-text="asm?.bits === 64 ? '← RBP' : asm?.bits === 16 ? '← SS:BP' : '← EBP'"></span>
             <span class="text-[11px] text-ink-muted" x-show="s.note" x-text="s.note"></span>
         </div>
     </template>
@@ -153,8 +153,9 @@
 
 {{-- La bitácora del sistema: cada pedido que cruzó al anillo 0, como lo muestra strace --}}
 <div x-show="asm && {{ $p }} === 'system'" x-cloak data-test="{{ $t }}x86-system" x-effect="if ({{ $p }} === 'system') asmLogSeen()">
-    <p class="mb-2 text-xs text-ink-muted" x-show="asm?.os !== 'windows'">Cada vez que el programa le pide algo al sistema (<span x-text="asm?.bits === 64 ? 'syscall' : 'int 0x80'"></span>)<span x-show="asm?.libraries"> o a una biblioteca</span>, queda anotado acá: qué pidió y qué le contestó. Es lo que muestra <code>strace</code> en Linux<span x-show="asm?.libraries"> (y <code>ltrace</code>, con las bibliotecas)</span>.</p>
+    <p class="mb-2 text-xs text-ink-muted" x-show="asm?.os === 'linux'">Cada vez que el programa le pide algo al sistema (<span x-text="asm?.bits === 64 ? 'syscall' : 'int 0x80'"></span>)<span x-show="asm?.libraries"> o a una biblioteca</span>, queda anotado acá: qué pidió y qué le contestó. Es lo que muestra <code>strace</code> en Linux<span x-show="asm?.libraries"> (y <code>ltrace</code>, con las bibliotecas)</span>.</p>
     <p class="mb-2 text-xs text-ink-muted" x-show="asm?.os === 'windows'" x-cloak>Cada vez que el programa le pide algo a Windows (una función de KERNEL32.DLL o USER32.DLL, con invoke), queda anotado acá: qué pidió y qué le contestó. Con FALSE, el número del error es el que da GetLastError.</p>
+    <p class="mb-2 text-xs text-ink-muted" x-show="asm?.os === 'pc'" x-cloak>Acá no hay sistema: esto es lo que el programa le pide a la BIOS (con int) y lo que cambia en la PC misma (el modo de la CPU, las tablas, los puertos).</p>
     <ol class="flex flex-col gap-0.5 font-mono text-[11px]">
         <template x-for="(l, i) in asm?.log ?? []" :key="i">
             <li x-bind:class="l.fresh ? 'text-success' : 'text-ink'" x-text="l.text"></li>
@@ -183,6 +184,34 @@
                     <span class="text-secondary-bright" x-text="s.name + (s.of ? ` (en ${s.of})` : '')"></span>
                     <span class="text-ink" x-text="'= ' + s.value"></span>
                     <span class="font-sans" x-bind:class="s.pending ? 'text-warning' : 'text-success'" x-text="s.pending ? 'todavía no se buscó' : '→ ' + s.to"></span>
+                </li>
+            </template>
+        </ul>
+    </div>
+</div>
+
+{{-- El anillo 0 (D139, fase 8): la PC sin sistema por dentro --}}
+<div x-show="asm?.pc && {{ $p }} === 'machine'" x-cloak class="flex flex-col gap-3 text-xs" data-test="{{ $t }}x86-machine">
+    <p class="text-ink">La CPU está en modo <strong class="text-cyan-300" x-text="asm?.pc?.mode"></strong>, con órdenes de <span x-text="asm?.pc?.bits"></span> bits<span x-show="asm?.pc?.halted">, y duerme (hlt)</span>.</p>
+    <ul class="flex flex-col gap-1">
+        <template x-for="c in asm?.pc?.controls ?? []" :key="c.name">
+            <li class="flex flex-wrap gap-x-2"><span class="font-mono"><span class="text-cyan-300" x-text="c.name"></span> = <span class="text-ink" x-text="c.value"></span>h</span><span class="text-ink-muted" x-text="c.text"></span></li>
+        </template>
+        <li><span class="text-ink-muted">Línea A20:</span> <span class="text-ink" x-text="asm?.pc?.a20 ? 'destrabada, se ve toda la memoria' : 'trabada, la memoria da la vuelta en 1 MB'"></span></li>
+        <li class="text-ink-muted" x-text="asm?.pc?.pic"></li>
+        <li class="text-ink-muted" x-text="asm?.pc?.idt"></li>
+    </ul>
+    <div class="grid grid-cols-2 gap-1 font-mono text-[11px] @md:grid-cols-3">
+        <template x-for="s in asm?.pc?.segments ?? []" :key="s.name">
+            <span class="rounded bg-surface-high px-2 py-1 text-ink"><span class="opacity-70" x-text="s.name"></span> <span class="font-semibold" x-text="s.sel"></span> <span class="text-ink-muted" x-text="'→ ' + s.base"></span></span>
+        </template>
+    </div>
+    <div x-show="asm?.pc?.gdt">
+        <p class="mb-1 text-ink-muted">La GDT, en <span class="font-mono" x-text="asm?.pc?.gdt?.at"></span>: una fila de 8 bytes por segmento.</p>
+        <ul class="flex flex-col gap-1">
+            <template x-for="r in asm?.pc?.gdt?.rows ?? []" :key="r.sel">
+                <li class="flex flex-wrap gap-x-2 rounded px-1" x-bind:class="r.used && 'bg-cyan-400/10'">
+                    <span class="font-mono text-cyan-300" x-text="r.sel"></span><span class="font-mono text-ink" x-text="r.raw + 'h'"></span><span class="text-ink-muted" x-text="r.text"></span><span class="text-success" x-show="r.used" x-text="'← ' + r.used"></span>
                 </li>
             </template>
         </ul>

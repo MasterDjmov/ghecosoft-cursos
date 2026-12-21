@@ -227,6 +227,8 @@ class Assembler {
         this.globals = []; // public y extrn, en el orden del archivo
         this.prevFixups = this.fixups ?? [];
         this.fixups = [];
+        this.orgs = []; // cada «org» de un binario: su dirección y dónde empieza en el archivo
+        this.bare = false; // ¿pidió un binario? (sin eso, es que se olvidó el format)
         this.newFormat('binary');
         this.exec(lines);
         const last = lines[lines.length - 1];
@@ -449,7 +451,7 @@ class Assembler {
     }
 
     ev(toks, opts = {}) {
-        return evaluate(toks, (n) => this.lookup(n), { here: this.here, base: this.seg.vaddr, regs: opts.regs });
+        return evaluate(toks, (n) => this.lookup(n), { here: this.here, base: this.seg.org ?? this.seg.vaddr, regs: opts.regs });
     }
 
     num(text) {
@@ -716,11 +718,13 @@ class Assembler {
             return;
         }
         if (low === 'use32') { this.bits = 32; return; }
-        if (low === 'use16') { this.bits = 16; return; }
+        if (low === 'use16') { this.bits = 16; this.bare = true; return; }
         if (low === 'use64') { this.bits = 64; return; }
         if (low === 'org') {
             const v = this.num(rest());
             this.seg.vaddr = v.k - BigInt(this.seg.bytes.length);
+            this.seg.org = v.k; // de acá en más, $$ es esta dirección
+            this.orgs.push({ addr: v.k, at: this.seg.bytes.length });
             return;
         }
         if (low === 'label') {
@@ -757,6 +761,7 @@ class Assembler {
             this.reserve(count * RESERVE[low]);
             return;
         }
+        if (low === 'times') return this.times(rest(), line);
         if (low === 'file') throw new AsmError('illegal', 'illegal instruction.', { why: 'file' });
 
         if (this.bits === 64) {
@@ -778,6 +783,33 @@ class Assembler {
         return this.instruction(low, rest(), line);
     }
 
+    /** times 510-($-$$) db 0: la cuenta termina donde empieza una orden (dos nombres seguidos, sin operador en el medio). */
+    times(text, line) {
+        const toks = tokenize(text);
+        const OPERATORS = new Set(['shl', 'shr', 'mod', 'and', 'or', 'xor', 'not', 'bsf', 'bsr', 'bappend']);
+        let depth = 0;
+        let at = 0;
+        for (let k = 0; k < toks.length; k++) {
+            const { t, v, raw } = toks[k];
+            at = text.indexOf(raw, at);
+            const before = toks[k - 1];
+            const ended = before && (before.t !== 'op' ? !(before.t === 'id' && OPERATORS.has(before.v.toLowerCase())) : before.v === ')');
+            if (!depth && ended && ((t === 'id' && !OPERATORS.has(v.toLowerCase())) || (t === 'op' && v === ':'))) {
+                const n = this.num(text.slice(0, at));
+                if (n.k < 0n && !n.unknown) throw new AsmError('times', 'value out of range.', { over: Number(-n.k) });
+                const count = Number(n.k < 0n ? 0n : n.k);
+                if (count > 64 * 1024 * 1024) throw new AsmError('memory', 'out of memory.');
+                const what = text.slice(at + (v === ':' ? 1 : 0));
+                for (let c = 1; c <= count; c++) this.statement(replaceIdents(what, (id) => (id === '%' ? String(c) : undefined), true), line);
+                return;
+            }
+            if (t === 'op' && v === '(') depth++;
+            if (t === 'op' && v === ')') depth--;
+            at += raw.length;
+        }
+        throw new AsmError('syntax', 'missing instruction.');
+    }
+
     instruction(m, args, line) {
         // prefijos en el mismo renglón: rep movsb, lock xadd…
         const PREF = { rep: 0xf3, repe: 0xf3, repz: 0xf3, repne: 0xf2, repnz: 0xf2, lock: 0xf0 };
@@ -795,7 +827,7 @@ class Assembler {
                 throw e;
             }
         }
-        if (this.bits === 16) throw new AsmError('illegal', 'illegal instruction.', { why: 'use16' });
+        if (this.bits === 16 && !this.bare) throw new AsmError('illegal', 'illegal instruction.', { why: 'use16' });
         let parts = args ? splitArgs(args) : [];
         // push/pop/inc/dec con varios operandos separados por espacios (fasm): push eax ebx
         if ((m === 'push' || m === 'pop') && parts.length === 1 && /^\s*[a-z][a-z0-9]{1,3}(\s+[a-z][a-z0-9]{1,3})+\s*$/i.test(parts[0]) && parts[0].trim().split(/\s+/).every((r) => REGS[r.toLowerCase()])) {
@@ -812,6 +844,7 @@ class Assembler {
             const encoder = this.bits !== 64 ? encode : isTagged(this.here) || this.pe?.dll ? (a, b, c) => this.encodeTagged(a, b, c) : encode64;
             bytes = encoder(m, ops, {
                 addr: this.here,
+                bits: this.bits,
                 site,
                 shifted: this.shifted && !(this.pro && this.pass > 2),
                 // La segunda pasada de fasm2 ve las etiquetas de más abajo «lejos»: en la primera, el código de
@@ -1007,6 +1040,7 @@ class Assembler {
         }
         if (words[0] === 'binary') {
             this.newFormat('binary');
+            this.bare = true;
             return;
         }
         if (words[0] === 'elf64' && words[1] === 'executable') {
@@ -1303,7 +1337,11 @@ class Assembler {
         if (this.format === 'binary') {
             const seg = this.segments[0];
             const image = new Uint8Array(seg.bytes.slice(0, seg.init));
-            return { format: 'binary', image, lineMap: this.lineMap, symbols: this.symbolList(), display: this.displayed ?? '' };
+            // Una cabecera ELF cosida a mano (R01-N15) es un programa de Linux, no un disco.
+            if (image[0] === 0x7f && String.fromCharCode(...image.slice(1, 4)) === 'ELF') return { format: 'binary', image, lineMap: this.lineMap, symbols: this.symbolList(), display: this.displayed ?? '' };
+            const orgs = this.orgs.length ? this.orgs : [{ addr: 0n, at: 0 }];
+            const parts = orgs.map((o, k) => ({ addr: Number(o.addr), at: k ? o.at : 0, size: (orgs[k + 1]?.at ?? image.length) - (k ? o.at : 0) }));
+            return { format: 'binary', bits: 16, image, org: parts[0].addr, parts, lineMap: this.lineMap, symbols: this.symbolList(), segments: parts.map((q, k) => ({ name: parts.length > 1 ? `etapa ${k + 1}` : null, vaddr: q.addr, size: q.size, flags: 7 })), display: this.displayed ?? '' };
         }
         if (this.bits === 64) return this.outputElf64();
         // ELF de 32 bits

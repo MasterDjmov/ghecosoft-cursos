@@ -547,10 +547,10 @@ export class Cpu64 extends Simd(Cpu) {
                 return;
             case 0xff: return this.group5(size);
             case 0x6c: case 0x6d: case 0x6e: case 0x6f: case 0xf4: case 0xfa: case 0xfb: case 0xe4: case 0xe5: case 0xe6: case 0xe7: case 0xec: case 0xed: case 0xee: case 0xef:
-                throw new Fault('SIGSEGV', 'privileged', this.start);
+                return this.privileged(op, size);
             case 0x60: case 0x61: throw new Fault('SIGILL', 'illegal', this.start, 'pushad y popad no existen en 64 bits');
         }
-        throw new Fault('SIGILL', 'illegal', this.start);
+        return this.unknown(op, size);
     }
 
     group3(size) {
@@ -578,7 +578,7 @@ export class Cpu64 extends Simd(Cpu) {
             case 4: this.jump(this.readRM(8)); return;
             case 6: { const w = size === 2 ? 2 : 8; this.push(this.readRM(w), w); return; }
         }
-        throw new Fault('SIGILL', 'illegal', this.start);
+        return this.unknown(0xff, size);
     }
 
     twoByte(size) {

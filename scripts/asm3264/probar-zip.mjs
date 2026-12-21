@@ -34,6 +34,8 @@ const MISSIONS = [
     { id: 'R03-N11-P5', os: 'windows' }, // un programa auxiliar
     { id: 'R04-N07-P3', os: 'linux' }, // con SDL2 (-lSDL2)
     { id: 'R04-N07-P8', os: 'windows' }, // con SDL2.dll, que viene en el .zip
+    { id: 'R05-N05-P6', os: 'linux', disk: true }, // sin sistema: el disco .img y QEMU (acá, uno de mentira que anota cómo lo llaman)
+    { id: 'R05-N01-P2', os: 'windows', disk: true },
 ];
 
 // --- Sacar de los .md la Solución, los archivos, el principal y la salida esperada de cada micro-misión. ---
@@ -129,7 +131,7 @@ try {
         const main = `${m.id.toLowerCase()}.asm`;
         await js(`(() => { const r = ${runner}; r.code = ${JSON.stringify(data.code)}; r.asmFiles = ${JSON.stringify(data.files)}; })()`);
         await js(`${runner}.asmDownload(${JSON.stringify(m.os)}, ${JSON.stringify(main)})`);
-        bajados.push({ name: m.id, os: m.os, zip: await waitFile(`${m.id.toLowerCase()}-${m.os}.zip`), main, expected: data.expected });
+        bajados.push({ name: m.id, os: m.os, zip: await waitFile(`${m.id.toLowerCase()}-${m.os}.zip`), main, expected: data.expected, disk: m.disk, data });
         await until(`!${runner}.asmZipping`);
     }
 } finally {
@@ -159,6 +161,22 @@ async function build(b) {
     check(`${b.name} (${b.os}): trae fasm2/, grimorio/, el lanzador y el LEEME`,
         ['fasm2/fasmg' + (windows ? '.exe' : ''), 'fasm2/include/fasm2.inc', 'grimorio/linux64.inc', windows ? 'Armar.bat' : 'armar.sh', 'LEEME.txt'].every((f) => fs.existsSync(path.join(root, f))));
     if (b.smoke) return check(`${b.name}: armar.sh se puede ejecutar`, (fs.statSync(path.join(root, 'armar.sh')).mode & 0o111) !== 0);
+
+    if (b.disk) {
+        const img = path.join(root, `${b.name.toLowerCase()}.img`);
+        const { build: assemble } = await import('../../resources/js/runners/x86/index.js');
+        const want = Buffer.from(assemble(b.data.code, { files: b.data.files, main: b.main }).image);
+        const bin = path.join(dir, 'bin');
+        fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(bin, 'qemu-system-x86_64'), '#!/bin/sh\necho "QEMU $*"\n', { mode: 0o755 });
+        const run1 = windows
+            ? (wine ? await run('timeout', ['40', 'wine', 'cmd', '/c', 'Armar.bat'], { cwd: root, env: { ...process.env, WINEDEBUG: '-all' } }) : null)
+            : await run('timeout', ['30', './armar.sh'], { cwd: root, env: { ...process.env, NOVA_EN_TERMINAL: '1', PATH: `${bin}:${process.env.PATH}` } });
+        if (!run1) return console.log('  (sin wine: no se arma para Windows)');
+        check(`${b.name} (${b.os}): el disco sale igual que en el tablero`, fs.existsSync(img) && Buffer.compare(fs.readFileSync(img), want) === 0);
+        check(`${b.name} (${b.os}): ${windows ? 'sin QEMU, dice de dónde bajarlo' : 'abre QEMU con el disco'}`, (windows ? /falta QEMU[\s\S]*qemu\.weilnetz\.de/ : /QEMU -drive file=\S+\.img,format=raw,if=floppy/).test(run1.stdout));
+        return;
+    }
 
     // El lanzador tal cual, como lo abriría el alumno.
     let result;

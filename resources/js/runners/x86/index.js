@@ -12,6 +12,7 @@ import { buildProject } from './project.js';
 import { LinkError } from './linker.js';
 import { objectFor } from './c-objetos.js';
 import { desktopOf } from './desktop.js';
+import { BarePC } from './pc.js';
 import { deadlockReason } from './processes.js';
 
 export { assemble, AsmError, LinuxProcess, WindowsProcess, Folder };
@@ -160,6 +161,13 @@ const isWindows = (program) => /^pe/.test(program?.format ?? '');
  */
 export function createProcess(program, opts = {}) {
     const windows = isWindows(program);
+    const fin = program.symbols.find((s) => s.name === 'fin');
+    if (program.format === 'binary' && program.bits === 16) { // sin sistema (fase 8): lo que se armó se graba en el disco de una PC recién encendida
+        const pc = new BarePC(program, { ...opts, stdin: opts.stdin ?? '' });
+        pc.base = 0x7c00 - (program.org ?? 0x7c00);
+        if (fin) pc.snapAt = fin.addr + pc.base;
+        return pc;
+    }
     if (program.dll) throw new Error('only-dll');
     // La entrada es lo que se escribiría con el teclado: el último renglón también termina con su Enter.
     if (typeof opts.stdin === 'string' && opts.stdin !== '' && !opts.stdin.endsWith('\n')) opts = { ...opts, stdin: `${opts.stdin}\n` };
@@ -171,16 +179,16 @@ export function createProcess(program, opts = {}) {
     const proc = windows
         ? new WindowsProcess(program.image, { name: 'main.exe', folder: new Folder(files, '/C/Users/Nova'), ...opts })
         : new LinuxProcess(program.image, { name: './main', folder: new Folder(files), ...opts });
-    const fin = program.symbols.find((s) => s.name === 'fin');
     if (fin) proc.snapAt = fin.addr + (proc.base ?? 0);
     return proc;
 }
 
-const LOAD_ERRORS = new Set(['exec-format', 'dll-missing', 'entry-missing', 'lib-missing', 'symbol-lookup', 'dll-format', 'dll-fixed', 'only-dll']);
+const LOAD_ERRORS = new Set(['exec-format', 'dll-missing', 'entry-missing', 'lib-missing', 'symbol-lookup', 'dll-format', 'dll-fixed', 'only-dll', 'no-boot']);
 
 /** Por qué el sistema no quiso cargar el programa. */
 export function loadMessage(e, program) {
     const os = isWindows(program) ? 'Windows' : 'Linux';
+    if (e.message === 'no-boot') return `La BIOS miró el disco y siguió de largo: «No bootable device». Para que arranque, el primer sector mide 512 bytes y sus dos últimos son 55h y AAh; ${e.detail}. ¿Falta el final «times 510-($-$$) db 0» y «dw 0AA55h»?`;
     if (e.message === 'exec-format') return `${os} no acepta el ejecutable: ${e.detail}.`;
     if (e.message === 'dll-missing') return `El Liche de las Importaciones: el programa necesita ${e.detail} y no está ni en su carpeta ni entre las de Windows. ¿Está bien escrito el nombre? (En la compu: «La ejecución de código no puede continuar porque no se encontró ${e.detail}».)`;
     if (e.message === 'lib-missing') return `El Liche de las Importaciones: ld-linux no encontró ${e.lib ?? 'una biblioteca'} antes de arrancar. ¿Falta el -Wl,-rpath,'$ORIGIN' (buscá al lado del programa)? (En la compu: «error while loading shared libraries: ${e.detail}».)`;
@@ -197,6 +205,7 @@ export function loadMessage(e, program) {
 export function faultMessage(fault) {
     const at = fault.addr !== null && fault.addr !== undefined ? ` (dirección ${hex(fault.addr)})` : '';
     const long = fault.bits === 64;
+    if (fault.os === 'pc') return pcFault(fault);
     if (fault.os === 'windows') return windowsFault(fault, at, long);
     switch (fault.kind) {
         case 'read': return `El Orco de la memoria: se leyó donde no hay nada${at}. Linux corta el programa: «Segmentation fault» (violación de segmento).`;
@@ -213,6 +222,23 @@ export function faultMessage(fault) {
         case 'simd-align': return `El Goblin de los dieciséis: ${ALIGN(fault)} «Segmentation fault».`;
         case 'pipe': return 'El programa escribió en una tubería que ya nadie puede leer: Linux lo termina con la señal SIGPIPE (13).';
         case 'trap': return 'Punto de parada (int3): sin un depurador, Linux corta el programa con «Trace/breakpoint trap».';
+    }
+    return fault.message;
+}
+
+/** Acá no hay un sistema que corte el programa: la CPU se queda sin salida y la PC se reinicia. */
+function pcFault(fault) {
+    switch (fault.why) {
+        case 'triple': return `Triple falta: ${fault.detail}. La CPU avisa con la excepción ${fault.vector}, y no encuentra a nadie que la atienda; una PC de verdad se reinicia sola, una y otra vez. El tablero la frena para que veas por qué.`;
+        case 'real': return fault.vector === 13 ? `La CPU se plantó (excepción 13): ${fault.detail}.` : `La CPU se plantó (excepción ${fault.vector}): ${fault.detail}. ¿El programa siguió de largo después de su última orden y se puso a leer los datos como si fueran órdenes?`;
+        case 'dos': return `Acá no hay DOS: int ${hex(fault.vector, 2)}h es un servicio de ese sistema, y la PC recién arranca. Solo está la BIOS: int 10h (pantalla), int 13h (disco) e int 16h (teclado).`;
+        case 'linux': return 'Acá no hay Linux: int 80h le habla a su kernel, y todavía no hay ninguno. Solo está la BIOS.';
+        case 'no-service': return `La interrupción ${hex(fault.vector, 2)}h no la atiende nadie: la BIOS tiene int 10h (pantalla), 13h (disco), 15h (sistema), 16h (teclado) y 1Ah (hora). ¿Es una tuya y falta poner su dirección en la tabla?`;
+        case 'bios': return `La BIOS del tablero no tiene ${fault.detail}. Probala en QEMU o avisale al profe.`;
+        case 'no-bios': return 'El programa saltó a la memoria de la BIOS en modo protegido: su código es de 16 bits y ahí ya no sirve.';
+        case 'lost': return 'La CPU se perdió: siguió de largo después de la última orden, cruzó toda la memoria vacía y terminó adentro de la BIOS. ¿Falta el final «.colgar: hlt / jmp .colgar»?';
+        case 'paging32': return 'Se prendió la paginación (CR0.PG) sin pedir antes el modo largo: falta prender EFER.LME (bit 8 del MSR C0000080h) con wrmsr. Sin eso, la CPU quiere las tablas de páginas de 32 bits.';
+        case 'reboot': return 'La PC se reinicia una y otra vez: el programa vuelve a pedir el reinicio apenas arranca.';
     }
     return fault.message;
 }
@@ -360,6 +386,7 @@ export function parseStateLine(line) {
     const dot = /^punto\s+(\d+)[\s,]+(\d+)$/.exec(lower);
     if (dot) return { name: `punto ${Number(dot[1])} ${Number(dot[2])}`, kind: 'dot', size: 24, target: [Number(dot[1]), Number(dot[2])], value };
     if (lower in FLAG_BITS) return { name: name.toUpperCase(), kind: 'flag', size: 1, target: lower, value: value ? 1 : 0 };
+    if (CONTROL.test(lower)) return { name: lower === 'modo' ? 'modo' : name.toUpperCase(), kind: 'control', size: lower === 'modo' ? 0 : lower === 'a20' ? 1 : lower.endsWith('s') ? 16 : 32, target: lower, value };
     if (lower === 'código' || lower === 'codigo') return { name: 'código', kind: 'exit', size: 0, target: null, value };
     const mem = /^\[\s*(.+?)\s*\]$/.exec(name);
     if (mem) {
@@ -368,6 +395,9 @@ export function parseStateLine(line) {
     }
     return null;
 }
+
+// La PC sin sistema (fase 8): «CR0 = 11h», «EFER = 500h», «CS = 8», «A20 = 1», «modo = 64».
+const CONTROL = /^(cr[0234]|efer|[cdefgs]s|a20|modo)$/;
 
 function parseValue(text) {
     const str = /^'(.)'$/.exec(text);
@@ -400,8 +430,9 @@ export const readQword = (mem, addr) => (BigInt(mem.read(addr + 4, 4)) << 32n) |
 
 function snapshotCpu(proc) {
     const s = proc.snapshot;
-    const fake = Object.create(Object.getPrototypeOf(proc.cpu));
-    fake.bits = proc.cpu.bits;
+    const from = s.cpu ?? proc.cpu; // en la PC, la CPU pudo cambiar de modo después
+    const fake = Object.create(Object.getPrototypeOf(from));
+    fake.bits = from.bits;
     if (s.q) {
         fake.q = s.q;
         fake.lo = new Uint32Array(s.q.buffer);
@@ -425,6 +456,10 @@ export function stateReport(proc, checks, program) {
             v = readRegister(cpu, p.target);
             if (v === null) { lines.push(`${p.name} = ?`); continue; }
         } else if (p.kind === 'flag') v = cpu[p.target];
+        else if (p.kind === 'control') {
+            if (proc.os !== 'pc') { lines.push(`${p.name} = ?`); continue; }
+            v = proc.snapshot?.control[p.target] ?? proc.control(p.target);
+        }
         else if (p.kind === 'dot') {
             const desktop = desktopOf(proc);
             v = (desktop?.visible().at(-1) ?? desktop?.last)?.surface.get(...p.target) ?? null;

@@ -50,7 +50,7 @@ export function parseEvent(line) {
 }
 
 /** El escritorio de un programa con ventanas (o null): el de SDL2, el de Windows o el del servidor X. */
-export const desktopOf = (proc) => proc.sdl?.desktop ?? proc.ui?.desktop ?? proc.x11?.desktop ?? null;
+export const desktopOf = (proc) => (proc.os === 'pc' ? proc.desktop : null) ?? proc.sdl?.desktop ?? proc.ui?.desktop ?? proc.x11?.desktop ?? null;
 
 export class Desktop {
     /** @param proc  el proceso; @param handler  quien convierte lo que hace la persona en mensajes o eventos: act(event) */

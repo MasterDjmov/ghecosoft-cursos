@@ -16,6 +16,7 @@
             Tu propio servidor, sin instalar nada. Escribís la API, tocás <strong class="text-ink">Encender</strong> y le mandás pedidos. Todo pasa adentro de este
             navegador: el puerto, la base de datos y la red son de mentira, y nadie de afuera puede entrar. Tu proyecto queda acá, por si volvés, y
             no cuenta para el curso. Con <strong class="text-ink">Guardar</strong> queda en <a href="{{ route('student.saved-practices') }}" wire:navigate class="text-primary-bright hover:underline">Mis prácticas</a>.
+            ¿No te acordás qué código va? <strong class="text-ink">Códigos</strong>, arriba del editor, abre los códigos HTTP y los errores que ya viste.
         </x-tool-header>
 
         <nav class="flex flex-wrap gap-2" aria-label="Ejemplos">

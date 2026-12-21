@@ -22,6 +22,11 @@
                     <button type="button" x-on:click="start" x-bind:disabled="running" title="Encender (Ctrl+Enter en el editor)" data-test="node-start" class="{{ $button }} bg-primary/15 text-primary-bright hover:bg-primary/25">
                         <flux:icon name="play" variant="micro" /> <span x-text="running ? 'Encendiendo…' : live ? 'Reiniciar' : 'Encender'">Encender</span>
                     </button>
+                    {{-- D147: los códigos HTTP y los errores de los nodos, en una ventana flotante (adentro de otra ventana, en una pestaña). --}}
+                    <a href="{{ route('student.http', ['curso' => 'node']) }}" target="_blank" data-tool-window="{{ route('student.http', ['curso' => 'node']) }}" data-tool-title="Códigos HTTP y errores" data-tool-limit="2" data-tool-size="560x680"
+                        title="Códigos HTTP y errores" data-test="node-http-codes" class="{{ $button }} text-ink-muted hover:bg-surface-high hover:text-ink">
+                        <flux:icon name="signal" variant="micro" /> <span class="hidden sm:inline">Códigos</span>
+                    </a>
                     {{ $actions ?? '' }}
                 </div>
             </div>

@@ -186,6 +186,8 @@ class PracticeTools
         return [
             ['key' => 'ascii', 'label' => 'Tabla ASCII', 'icon' => 'table-cells', 'url' => route('student.ascii'), 'route' => 'student.ascii', 'size' => '600x640', 'limit' => 3],
             ['key' => 'calculator', 'label' => 'Calculadora', 'icon' => 'calculator', 'url' => route('student.calculator'), 'route' => 'student.calculator', 'size' => '400x740', 'limit' => 3],
+            // D147: los códigos de respuesta y los errores habituales de los nodos abiertos.
+            ['key' => 'http', 'label' => 'Códigos HTTP y errores', 'icon' => 'signal', 'url' => route('student.http'), 'route' => 'student.http', 'size' => '560x680', 'limit' => 2],
         ];
     }
 

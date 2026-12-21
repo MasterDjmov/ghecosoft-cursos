@@ -31,7 +31,13 @@ function save() {
 function isSafe(saved) {
     return saved && typeof saved.url === 'string' && saved.url.startsWith('/herramientas/') && !saved.url.startsWith('//')
         && /^[a-z0-9]+$/i.test(saved.id ?? '') && typeof saved.title === 'string'
-        && ['width', 'height', 'x', 'y'].every((field) => Number.isFinite(saved[field]));
+        && ['width', 'height', 'x', 'y'].every((field) => Number.isFinite(saved[field]))
+        && (saved.query === undefined || isSafeQuery(saved.query));
+}
+
+/** Lo que va después del `?` en el botón (`curso=node`): solo letras, números y `=&-_`. */
+function isSafeQuery(query) {
+    return typeof query === 'string' && /^[a-z0-9=&_-]*$/i.test(query);
 }
 
 function load() {
@@ -187,7 +193,7 @@ function build(win) {
         win.width = Math.max(MIN.width, Math.min(from.width + dx, window.innerWidth - win.x - 8));
         win.height = Math.max(MIN.height, Math.min(from.height + dy, window.innerHeight - win.y - 8));
     });
-    frame.setAttribute('src', `${win.url}?ventana=1&w=${win.id}`);
+    frame.setAttribute('src', `${win.url}?ventana=1&w=${win.id}${win.query ? `&${win.query}` : ''}`);
 }
 
 function showAll() {
@@ -218,7 +224,7 @@ function restore(win) {
     save();
 }
 
-function create(url, title, limit, size) {
+function create(url, title, limit, size, query = '') {
     const same = windows.filter((win) => win.url === url);
     const [wanted, wantedHeight] = (size ?? '760x620').split('x').map(Number);
     const width = Math.min(wanted, window.innerWidth - 32);
@@ -232,6 +238,7 @@ function create(url, title, limit, size) {
     while (used.has(number)) number++;
     const win = {
         id: newId(), url, number, utility: limit > 1,
+        ...(query && isSafeQuery(query) ? { query } : {}),
         title: number > 1 ? `${title} ${number}` : title,
         minimized: false, width, height,
         x: x < 8 ? window.innerWidth - width - 16 : x,
@@ -243,7 +250,8 @@ function create(url, title, limit, size) {
 }
 
 function open(trigger) {
-    const url = new URL(trigger.dataset.toolWindow, window.location.origin).pathname;
+    const target = new URL(trigger.dataset.toolWindow, window.location.origin);
+    const url = target.pathname;
     const limit = Number(trigger.dataset.toolLimit ?? 1);
     const same = windows.filter((win) => win.url === url);
     const wantsAnother = trigger.dataset.toolNew !== undefined;
@@ -251,7 +259,7 @@ function open(trigger) {
         restore(same[same.length - 1]);
         return;
     }
-    create(url, trigger.dataset.toolTitle, limit, trigger.dataset.toolSize);
+    create(url, trigger.dataset.toolTitle, limit, trigger.dataset.toolSize, target.search.slice(1));
 }
 
 function sync() {

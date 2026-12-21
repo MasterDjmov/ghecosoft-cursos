@@ -46,6 +46,7 @@ use App\Livewire\Student\GitTool;
 use App\Livewire\Student\Grimoire;
 use App\Livewire\Student\Hero;
 use App\Livewire\Student\Heroes;
+use App\Livewire\Student\HttpTool;
 use App\Livewire\Student\Inventory as StudentInventory;
 use App\Livewire\Student\JavaRunner as StudentJavaRunner;
 use App\Livewire\Student\JsTool;
@@ -128,6 +129,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     })->name('student.expeditions.home');
     Route::livewire('herramientas/calculadora', CalculatorTool::class)->name('student.calculator');
     Route::livewire('herramientas/tabla-ascii', AsciiTool::class)->name('student.ascii');
+    Route::livewire('herramientas/codigos-http', HttpTool::class)->name('student.http');
     Route::livewire('herramientas/ejecutor-java', StudentJavaRunner::class)->name('student.java-runner');
     Route::livewire('herramientas/golem-8086', AsmTool::class)->name('student.asm-tool');
     Route::livewire('herramientas/la-forja', X86Tool::class)->name('student.x86-tool');

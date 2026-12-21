@@ -6,6 +6,7 @@ import { USES_NATIVE } from './runners/react-config.js';
 import { englishStep, speak } from './runners/english.js';
 import { worldsCarousel } from './worlds-carousel.js';
 import { asciiTool } from './tools/ascii.js';
+import { httpTool } from './tools/http.js';
 import { calculatorTool } from './tools/calculator.js';
 import { gitBoard } from './tools/git-board.js';
 import { nodeBoard } from './tools/node-board.js';
@@ -39,6 +40,7 @@ document.addEventListener('alpine:init', () => {
     // Herramientas (D120): la calculadora y la tabla de caracteres.
     window.Alpine.data('calculatorTool', calculatorTool);
     window.Alpine.data('asciiTool', asciiTool);
+    window.Alpine.data('httpTool', httpTool);
 
     // La Central (D142): un proyecto de Node y Express.
     window.Alpine.data('nodeBoard', nodeBoard);

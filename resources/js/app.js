@@ -297,6 +297,8 @@ document.addEventListener('alpine:init', () => {
         gameSecondStatus: '',
         // «Bajar para la compu» (D126, fase 6): armando el .zip.
         gameZipping: false,
+        // «Para la compu» del ensamblador (D139, fase 9): armando el .zip con fasm2.
+        asmZipping: false,
         asmDock: false,
         // El tablero flotante a mano (botón «Flotante»): se ve mientras este tablero esté en pantalla, aunque los botones se vean.
         asmDockPinned: false,
@@ -517,6 +519,24 @@ document.addEventListener('alpine:init', () => {
                 this.status = e.message;
             } finally {
                 this.gameZipping = false;
+            }
+        },
+
+        // «Para la compu» del ensamblador (D139, fase 9): el .asm del editor y sus archivos, con fasm2 y el grimorio,
+        // en un .zip armado en este navegador (runners/x86-zip.js). `name` es el archivo principal.
+        async asmDownload(os, name) {
+            if (this.asmZipping) return;
+            this.asmZipping = true;
+            const main = name || 'main.asm';
+            const files = { [main]: this.code, ...this.asmFiles };
+            try {
+                const { downloadX86Zip } = await import('./runners/x86-zip.js');
+                const fileName = await downloadX86Zip({ files, main, title: main, os });
+                this.status = `Listo: ${fileName}. Descomprimilo y abrí ${os === 'windows' ? 'Armar.bat' : 'armar.sh'} (el LEEME explica todo).`;
+            } catch (e) {
+                this.status = e.message;
+            } finally {
+                this.asmZipping = false;
             }
         },
 

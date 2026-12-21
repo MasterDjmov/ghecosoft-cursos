@@ -158,7 +158,7 @@
         @elseif ($canRun && $language === 'asm')
             <x-asm-board class="border-t border-outline" />
         @elseif ($canRun && $language === 'x86')
-            <x-x86-board class="border-t border-outline" />
+            <x-x86-board class="border-t border-outline" :name="$x86File ?? $name.'.asm'" />
         @elseif ($canRun)
             <x-code-console class="border-t border-outline" />
         @endif

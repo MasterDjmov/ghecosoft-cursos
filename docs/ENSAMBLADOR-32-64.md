@@ -98,6 +98,17 @@ el Encargo del Gremio (ordenar la lista con burbuja + `strcmp`, Linux y Windows)
 material de `35-Panel-de-Nova` da 4/4. Sin regresiones (parte 1 141/141, parte 2 44/44). `probar-curso.mjs cursos/ensamblador-32-64` =
 **360 bien, 0 mal**. **R03 completo; el curso queda en 43 nodos y 321 micro-misiones.**
 
+**Fase 9 — «Para la compu» (2026-12-20), hecha y a probar.** Se adelantó a las fases 7 y 8, que esperan el material. En el tablero
+de Nova (micro-misiones y *La Forja*), el botón **Para la compu** baja un `.zip` para Windows o Linux, armado en el navegador
+(`resources/js/runners/x86-zip.js`): el programa con sus archivos, fasm2, el grimorio, la capa de plataforma, `muestras/` si el programa
+la usa, un `LEEME.txt` y el lanzador (`Armar.bat` o `armar.sh`), que arma las bibliotecas y los programas auxiliares antes que el
+principal. Va fasm2 y no fasm 1.73, porque las macros del curso solo andan en fasm2. Los proyectos con `; enlazar:` necesitan gcc, y el
+lanzador lo avisa si falta. El kit de fasm2 lo arma `scripts/build-x86-kit.sh` en `public/toolchains/x86-kit/` (unos 300 KB por sistema;
+`deploy.sh` corta si no está). `scripts/asm3264/probar-zip.mjs` baja los `.zip` en Chrome y corre el lanzador tal cual, en Linux y con Wine:
+32 y 64 bits, con C, con bibliotecas propias y con programas auxiliares. Falta la guía de las pruebas fuera del navegador (la DLL desde C#,
+el pendrive), que va con las fases que faltan. Lo que muestra bytes del binario armado (N15, la lupa) puede salir distinto en cada compu:
+cambia con la versión de gcc y con la fecha del `.exe`.
+
 **Para quién (docente, 2026-12-14):** los cursos de Ensamblador los cursan **adultos**: recibidos y
 universitarios; ningún menor. Por eso entra **todo** el contenido del material, ganchos e inyección incluidos,
 explicado de forma pedagógica, lineal y clara, y cada prueba fuera del navegador (la DLL, el pendrive que
@@ -161,7 +172,7 @@ mismo que en D110. Se usa un **ensamblador y un emulador propios en JavaScript**
   Los de Windows se comparan donde tienen salida.
 
 **Lo que el navegador no puede hacer:** una DLL usada desde C#, X11, arrancar una PC desde un pendrive. Eso va
-en **«Para la compu»**, un `.zip` con fasm 1.73 para Windows y Linux, el programa, sus lanzadores y los pasos.
+en **«Para la compu»**, un `.zip` con fasm2 para Windows y Linux, el programa, sus lanzadores y los pasos.
 Es lo mismo que ya hacen Videojuegos y React. En el navegador se ve **lo mismo, simulado**:
 
 - la tabla de importaciones;
@@ -221,7 +232,7 @@ borrar otro disco por error y cómo probarlo antes en QEMU). Se cierra con «Con
 | 6 | Las bibliotecas, las ventanas y los ganchos de mentira (interceptar, inyectar en un proceso propio dentro del emulador, leer un binario); R03 | la parte 3 |
 | 7 | SSE, CPUID y el SDL de mentira; R04 | la parte 4 |
 | 8 | El arranque (modo real con el 8086, modo protegido y modo largo); R05 | la parte 5, cuando esté en FullCursos |
-| 9 | «Para la compu» (el `.zip` con fasm) | Linux y Wine, como `probar-zip` de Videojuegos |
+| 9 ✓ | «Para la compu» (el `.zip` con fasm2) | Linux y Wine, como `probar-zip` de Videojuegos |
 | 10 | **Imágenes, con cuota de Stitch:** hojas de Nova de Cobre, Supernova y la mentora; jefes, escenas, mapa, ítems, aspectos con marco y medallón (D137), afiche | la revisión del docente |
 
 Las partes 4 y 5 del material todavía están planificadas en FullCursos. Las fases 7 y 8 esperan a que estén

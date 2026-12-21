@@ -11619,6 +11619,8 @@ programa **una sola vez** y ensamblarlo para Linux o para Windows.
 #### Requisitos: fasm2 en tu compu
 Acá en el tablero no hay que instalar nada. Pero si practicás en tu compu, **desde este nodo hace falta fasm2**: las macros que vamos a escribir **no andan en fasm 1.73**, que es el que instalaste en la Clase 0. Los dos pueden convivir.
 
+El `.zip` del botón **Para la compu** ya trae fasm2 adentro. Para instalarlo vos:
+
 En <https://flatassembler.net/download.php>, buscá **flat assembler 2** y bajá `fasm2.zip` (el mismo archivo sirve para los dos sistemas).
 
 **En Windows:**

@@ -1,6 +1,7 @@
 {{-- El tablero de Nova (D139): la consola del ensamblador x86 de 32/64 bits. Vive dentro de un x-data="codeRunner(...)"
      y usa el mismo estado que el tablero del Gólem (asm, asmMode, asmError, output, status…): cambia la sesión
      (runners/x86/session.js) y lo que se ve: registros (de 32 o de 64 bits), banderas, consola, memoria, pila y la bitácora del sistema. --}}
+@props(['name' => 'main.asm'])
 @php
     $btn = 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-40';
     $tab = '-mb-px border-b-2 px-2.5 py-2 text-xs font-medium whitespace-nowrap transition';
@@ -27,6 +28,31 @@
             <flux:icon name="stop" variant="micro" /> <span x-text="running ? 'Pausar' : 'Reiniciar'">Reiniciar</span>
         </button>
         <span class="ms-auto truncate ps-2 font-mono text-[11px]" x-bind:class="error ? 'text-danger' : 'text-ink-muted'" x-text="status"></span>
+        {{-- D139, fase 9: «Para la compu», el .zip con fasm2, el grimorio y un lanzador, para armar el programa en la propia
+             compu (Windows o Linux); se marca el sistema de esta compu. --}}
+        <div class="relative" x-data="{ zipMenu: false, linux: /linux|x11/i.test(navigator.userAgentData?.platform ?? navigator.platform) && ! /android/i.test(navigator.userAgent) }"
+            x-on:click.outside="zipMenu = false" x-on:keydown.escape="zipMenu = false">
+            <button type="button" x-on:click="zipMenu = ! zipMenu" x-bind:disabled="asmZipping" data-test="x86-zip"
+                title="Un .zip con tu programa, fasm2 y un lanzador: se arma y se ejecuta en tu compu con doble clic"
+                class="{{ $btn }} border border-outline text-ink-muted hover:text-ink">
+                <flux:icon name="computer-desktop" variant="micro" />
+                <span x-text="asmZipping ? 'Armando el .zip…' : 'Para la compu'">Para la compu</span>
+            </button>
+            <div x-show="zipMenu" x-cloak x-transition.opacity
+                class="absolute end-0 top-full z-20 mt-1 flex w-60 flex-col rounded-md border border-outline bg-surface-low p-1 shadow-lg">
+                <button type="button" x-on:click="zipMenu = false; asmDownload('windows', @js($name))" data-test="x86-zip-windows"
+                    class="flex flex-col rounded px-2 py-1.5 text-start hover:bg-surface-high">
+                    <span class="text-ink">Bajar para Windows <span x-show="! linux" class="text-ink-muted">(esta compu)</span></span>
+                    <span class="text-[11px] text-ink-muted">Doble clic en Armar.bat</span>
+                </button>
+                <button type="button" x-on:click="zipMenu = false; asmDownload('linux', @js($name))" data-test="x86-zip-linux"
+                    class="flex flex-col rounded px-2 py-1.5 text-start hover:bg-surface-high">
+                    <span class="text-ink">Bajar para Linux <span x-show="linux" x-cloak class="text-ink-muted">(esta compu)</span></span>
+                    <span class="text-[11px] text-ink-muted">./armar.sh en una terminal</span>
+                </button>
+                <p class="px-2 pt-1 pb-0.5 text-[11px] leading-snug text-ink-muted">Trae fasm2. Un «format ELF…» es de Linux y un «format PE…», de Windows.</p>
+            </div>
+        </div>
         <button type="button" x-on:click="asmDockPinned = ! asmDockPinned; asmDockOpen = false" class="{{ $btn }} border border-outline text-ink-muted hover:text-ink"
             x-bind:class="asmDockPinned && 'border-primary/60 text-primary-bright'" x-bind:aria-pressed="asmDockPinned" data-test="x86-dock-pin"
             title="Sacar el tablero a una ventana flotante, para ir paso a paso mirando el código">

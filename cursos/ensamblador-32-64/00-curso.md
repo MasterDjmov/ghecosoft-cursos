@@ -101,6 +101,13 @@ Al final vas a haber escrito tu primer programa para los dos sistemas, y vas a s
 #### Requisitos: qué instalar en tu compu
 Para hacer el curso **no hace falta instalar nada**: el tablero de Nova corre en el navegador, con un Linux y un Windows de mentira adentro. Esto es **para practicar también en tu compu**, con las mismas herramientas que usa la gente que programa en ensamblador.
 
+**El camino corto: el botón «Para la compu».** Está arriba de la consola del tablero. Elegís Windows o Linux y baja un `.zip` con tu programa y el ensamblador ya incluido:
+1. Descomprimilo (clic derecho → *Extraer todo*). Desde adentro del `.zip` no anda.
+2. En Windows, doble clic en `Armar.bat`. En Linux, abrí una terminal en esa carpeta y escribí `./armar.sh`.
+3. Tiene que aparecer el mismo texto que en el tablero.
+
+**El camino completo: instalarlo vos.** Sirve para programar en tu compu sin pasar por la página, y es lo que sigue.
+
 **fasm** (*flat assembler*): el ensamblador del curso. Es gratis, ocupa menos de 1 MB y no necesita instalador. La página oficial es <https://flatassembler.net/download.php>.
 
 **En Windows:**
@@ -137,7 +144,7 @@ Para hacer el curso **no hace falta instalar nada**: el tablero de Nova corre en
 
 **Opcional, para ver la CPU de verdad** (lo usamos en el nodo de los depuradores): **x64dbg** en Windows (<https://x64dbg.com>, se descomprime y listo; trae x32dbg para los de 32 bits) y **GDB** en Linux (`sudo apt install gdb`).
 
-> Algunos programas del curso usan el **grimorio** (un archivo con rutinas para mostrar números y leer el teclado) o la **capa de plataforma**. En el tablero vienen incluidos; para tu compu, el profe te pasa la carpeta con esos archivos, que va al lado de tu `.asm`.
+> Algunos programas del curso usan el **grimorio** (un archivo con rutinas para mostrar números y leer el teclado) o la **capa de plataforma**. En el tablero vienen incluidos. Para tu compu, tocá **Para la compu**, arriba de la consola del tablero: baja un `.zip` con tu programa, esos archivos y el ensamblador adentro.
 
 #### Del 8086 a acá: qué cambia
 | | Ensamblador 8086 | Desde ahora |

@@ -200,7 +200,7 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Quirque le da a Nima un cartel en blanco y una palanca. —Cada parada del Expreso se arma con tres cosas —dice—. En el **cartel** se escribe adónde va el pedido: la **ruta**, como `/saludo`. La **palanca** dice qué clase de pedido es: el **verbo**, `get` para pedir algo. Y atrás del cartel se para usted, que es **quien contesta**: esa es la **función**. Las tres juntas forman una ruta de Express.
+Quirque le da a Nima un cartel en blanco y una palanca. —Cada parada del Expreso se arma con tres cosas —dice—. En el **cartel** se escribe adónde va el pedido: la **ruta**, como `/saludo`. La **palanca** dice qué clase de pedido es: el **verbo**, `get` para pedir algo. Y el que **contesta** el pedido es usted: esa es la **función**. Las tres juntas forman una ruta de Express.
 
 #### Gheco sugiere
 **Express** es una biblioteca: código que ya escribieron otros y que se baja con npm. `express()` crea tu **aplicación**, y la guardamos en `app`.

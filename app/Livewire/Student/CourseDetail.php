@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Student;
 
-use App\Enums\RequestType;
 use App\Exceptions\NodeLocked;
 use App\Models\Course;
 use App\Models\Currency;
@@ -51,42 +50,25 @@ class CourseDetail extends Component
             'message' => ['nullable', 'string', 'max:1000'],
         ], ['receipt.required' => 'Adjuntá el comprobante (foto o PDF).'], ['receipt' => 'comprobante', 'message' => 'mensaje']);
 
-        $this->submit($requester, RequestType::Receipt);
-    }
-
-    /** "Contactar al profe": deja la solicitud registrada y abre WhatsApp. */
-    public function contact(EnrollmentRequester $requester): void
-    {
-        $this->validate(['message' => ['nullable', 'string', 'max:1000']]);
-
-        if ($this->submit($requester, RequestType::Contact) && ($url = $requester->whatsappUrl(auth()->user(), $this->course, $requester->pending(auth()->user(), $this->course)->kind))) {
-            $this->js('window.open('.json_encode($url).', "_blank", "noopener")');
-        }
-    }
-
-    private function submit(EnrollmentRequester $requester, RequestType $type): bool
-    {
         $key = 'enrollment-request:'.auth()->id();
         if (RateLimiter::tooManyAttempts($key, 5)) {
             Flux::toast(variant: 'danger', text: 'Demasiados intentos. Probá de nuevo en unos minutos.');
 
-            return false;
+            return;
         }
         RateLimiter::hit($key, 600);
 
         try {
-            $requester->request(auth()->user(), $this->course, $type, $this->receipt, $this->message ?: null, $this->cohortId);
+            $requester->request(auth()->user(), $this->course, $this->receipt, $this->message ?: null, $this->cohortId);
         } catch (DomainException $e) {
             Flux::toast(variant: 'danger', text: $e->getMessage());
 
-            return false;
+            return;
         }
 
         $this->reset('receipt', 'message');
         Flux::modal('request')->close();
         Flux::toast(variant: 'success', text: 'Listo: tu solicitud le llegó al profe. Te avisamos cuando la apruebe.');
-
-        return true;
     }
 
     public function openCourse(NodeUnlocker $unlocker)
@@ -131,7 +113,8 @@ class CourseDetail extends Component
             'cohorts' => $this->course->cohorts()->where('is_open_for_enrollment', true)->get(),
             'history' => EnrollmentRequest::where('user_id', $user->id)->where('course_id', $this->course->id)
                 ->where('status', '!=', 'pending')->latest()->limit(5)->get(),
-            'whatsappAvailable' => $requester->whatsappUrl($user, $this->course, $kind) !== null,
+            // Solo para consultar: escribirle al profe no crea ninguna solicitud (D145).
+            'whatsappUrl' => $requester->whatsappUrl($user, $this->course, $kind),
             'nodeCount' => $this->course->nodes()->where('is_published', true)->count(),
             // D126: los nodos de otros cursos que este pide antes (vacío = nada que cumplir).
             'missingPrerequisites' => $rootOpen ? [] : $access->missingPrerequisites($user, $this->course),

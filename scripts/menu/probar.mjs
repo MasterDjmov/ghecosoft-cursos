@@ -1,6 +1,6 @@
 // Prueba del menú lateral plegable, en Chrome sin ventana y contra la plataforma local:
 //   php artisan serve --port=8123   (con los assets compilados)
-//   node scripts/menu/probar.mjs [carpeta-para-capturas]
+//   node scripts/menu/probar.mjs [carpeta-para-capturas]   (SOLO=cliente o SOLO=admin prueba uno; se pueden correr a la vez)
 // Entra como admin y como alumno (cliente), pliega el menú, revisa que queden los íconos y que se recuerde al recargar.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -79,7 +79,7 @@ const sidebar = 'document.querySelector("ui-sidebar")';
 const visibleItems = `[...${sidebar}.querySelectorAll("[data-flux-sidebar-item]")].filter((e) => e.offsetParent).length`;
 
 try {
-    for (const [user, pass] of [['admin', 'admin123'], ['cliente', 'cliente123']]) {
+    for (const [user, pass] of [['admin', 'admin123'], ['cliente', 'cliente123']].filter(([u]) => !process.env.SOLO || process.env.SOLO === u)) {
         await login(user, pass);
         await go('/');
         await js('localStorage.removeItem("flux-sidebar-collapsed-desktop")');
@@ -88,6 +88,25 @@ try {
         const items = await js(visibleItems);
         check(`${user}: abierto mide 256 px`, open, 256);
         await shot(`${user}-abierto`);
+        // D146: el alumno tiene arriba cómo escribirle al profe, también con el menú desplazado.
+        const contact = `${sidebar}.querySelector('[data-test="contact-icons"]')`;
+        check(`${user}: ${user === 'cliente' ? 've' : 'no ve'} el contacto en el menú`, await js(`!!${contact}`), user === 'cliente');
+        if (user === 'cliente') {
+            await page('Emulation.setDeviceMetricsOverride', { width: 1280, height: 420, deviceScaleFactor: 1, mobile: false });
+            await js(`${sidebar}.scrollTop = 9999`);
+            await sleep(200);
+            check('cliente: el menú se desplazó', await js(`${sidebar}.scrollTop > 0`));
+            check('cliente: el contacto sigue a la vista', await js(`(() => { const r = ${contact}.getBoundingClientRect(); const e = document.elementFromPoint(r.right - 10, r.top + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && ${contact}.contains(e); })()`));
+            check('cliente: no asoma nada por encima del logo', await js(`Math.round(${sidebar}.querySelector('[data-test="sidebar-top"]').getBoundingClientRect().top)`), 0);
+            await shot('cliente-desplazado');
+            await page('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+            await go('/');
+            check('cliente: en el celular el contacto está en la barra de arriba', await js(`[...document.querySelectorAll('[data-test="contact-icons"]')].some((e) => !e.closest('ui-sidebar') && e.offsetParent && e.getBoundingClientRect().bottom < 120 && e.getBoundingClientRect().right <= innerWidth)`));
+            check('cliente: en el celular nada se sale de ancho', await js('document.documentElement.scrollWidth <= innerWidth'));
+            await shot('cliente-celular');
+            await page('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+            await go('/');
+        }
         await js(`${sidebar}.querySelector("[data-flux-sidebar-collapse] button").click()`);
         await sleep(400);
         check(`${user}: plegado mide 56 px`, await js(`${sidebar}.getBoundingClientRect().width`), 56);

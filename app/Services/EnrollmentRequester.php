@@ -17,8 +17,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
 /**
- * El alumno pide entrar a un curso (o renovar el abono): con comprobante o
- * avisando por WhatsApp. El docente la aprueba después con EnrollmentApprover.
+ * El alumno pide entrar a un curso (o renovar el abono), siempre con el
+ * comprobante del pago (D145). El docente la aprueba después con EnrollmentApprover.
  */
 class EnrollmentRequester
 {
@@ -39,7 +39,7 @@ class EnrollmentRequester
             : RequestKind::New;
     }
 
-    public function request(User $user, Course $course, RequestType $type, ?UploadedFile $receipt = null, ?string $message = null, ?int $cohortId = null): EnrollmentRequest
+    public function request(User $user, Course $course, UploadedFile $receipt, ?string $message = null, ?int $cohortId = null): EnrollmentRequest
     {
         if (! $course->is_published) {
             throw new DomainException('El curso no está disponible.');
@@ -52,11 +52,10 @@ class EnrollmentRequester
             && ($missing = app(TreeAccess::class)->missingPrerequisites($user, $course)) !== []) {
             throw new DomainException(UnlockMessages::prerequisites($missing));
         }
-        if ($this->pending($user, $course)) {
+        // Las que quedaron de cuando se podía avisar por WhatsApp, sin comprobante, se completan con él.
+        $pending = $this->pending($user, $course);
+        if ($pending?->receipt_path) {
             throw new DomainException('Ya tenés una solicitud pendiente para este curso.');
-        }
-        if ($type === RequestType::Receipt && ! $receipt) {
-            throw new DomainException('Adjuntá el comprobante.');
         }
 
         $data = [
@@ -64,21 +63,18 @@ class EnrollmentRequester
             'course_id' => $course->id,
             'cohort_id' => $course->cohorts()->whereKey($cohortId)->where('is_open_for_enrollment', true)->value('id'),
             'kind' => $this->kindFor($user, $course),
-            'type' => $type,
+            'type' => RequestType::Receipt,
             'message' => $message ? Str::limit(trim($message), 1000, '') : null,
+            'receipt_path' => $receipt->storeAs('receipts', Str::uuid().'.'.Str::lower($receipt->getClientOriginalExtension()), 'local'),
+            'receipt_original_name' => Str::limit($receipt->getClientOriginalName(), 250, ''),
         ];
 
-        if ($receipt) {
-            $data['receipt_path'] = $receipt->storeAs('receipts', Str::uuid().'.'.Str::lower($receipt->getClientOriginalExtension()), 'local');
-            $data['receipt_original_name'] = Str::limit($receipt->getClientOriginalName(), 250, '');
-        }
-
-        $request = EnrollmentRequest::create($data);
+        $request = $pending ? tap($pending)->update($data) : EnrollmentRequest::create($data);
 
         PlatformNotification::toAdmins(new PlatformNotification(
             'request.new',
             ($request->kind === RequestKind::Renewal ? 'Renovación: ' : 'Nueva inscripción: ').$course->title,
-            $user->fullName().($type === RequestType::Receipt ? ' mandó el comprobante.' : ' te va a escribir por WhatsApp.'),
+            $user->fullName().' mandó el comprobante.',
             route('admin.requests'),
             'inbox-arrow-down',
         ));

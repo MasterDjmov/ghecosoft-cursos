@@ -7,7 +7,9 @@
     // D126: si el curso pide antes otro, la inscripción espera a que lo cumpla (renovar, no).
     // D143: el que viene incluido con cualquier abono no se pide ni se renueva.
     $included = $course->included_with_any;
-    $canRequest = ! $included && ! $pending && (! $subscription || $daysLeft <= 7) && ($isRenewal || $missingPrerequisites === []);
+    // D145: una solicitud vieja sin comprobante todavía lo puede recibir.
+    $needsReceipt = $pending && ! $pending->receipt_path;
+    $canRequest = ! $included && (! $pending || $needsReceipt) && (! $subscription || $daysLeft <= 7) && ($isRenewal || $missingPrerequisites === []);
     // D106: un curso de inglés se recorre como una biblioteca de episodios, sin monedas ni correcciones.
     // D110: el de Ensamblador también se comprueba solo, pero con el árbol de siempre.
     $selfChecked = $course->language->isSelfChecked();
@@ -68,7 +70,7 @@
                 <p class="tech-label text-warning!">Solicitud pendiente</p>
                 <p class="text-ink">
                     Mandaste tu {{ $pending->kind === \App\Enums\RequestKind::Renewal ? 'pedido de renovación' : 'solicitud de inscripción' }}
-                    el {{ $pending->created_at->format('d/m/Y') }}. Cuando el profe la apruebe, vas a poder {{ $pending->kind === \App\Enums\RequestKind::Renewal ? 'seguir avanzando' : 'abrir el curso' }}.
+                    el {{ $pending->created_at->format('d/m/Y') }}. {{ $needsReceipt ? 'Falta el comprobante del pago: subilo acá abajo. ' : '' }}Cuando el profe la apruebe, vas a poder {{ $pending->kind === \App\Enums\RequestKind::Renewal ? 'seguir avanzando' : 'abrir el curso' }}.
                 </p>
             </div>
         @elseif ($included)
@@ -83,7 +85,7 @@
             <div class="flex flex-col gap-1">
                 <p class="tech-label">¿Cómo empiezo?</p>
                 <ol class="list-decimal space-y-1 ps-5 text-ink">
-                    <li>Coordinás con el profe una clase inicial y le mandás el comprobante de pago (o le escribís por WhatsApp).</li>
+                    <li>Pagás y subís el comprobante (foto o PDF) con el botón de acá abajo.{{ $whatsappUrl ? ' Si tenés dudas, antes le escribís al profe.' : '' }}</li>
                     @if ($selfChecked)
                         <li>Cuando lo aprueba, tenés {{ $course->subscription_days }} días de abono.</li>
                         <li>{{ $library ? 'Abrís el primer episodio y después elegís qué leer y practicar.' : 'Abrís la clase 0 y vas resolviendo micro-misiones: cada nodo superado abre los siguientes.' }}</li>
@@ -134,7 +136,7 @@
 
         @if ($pending && $subscription)
             <flux:callout icon="clock" color="amber">
-                <flux:callout.text>Tu pedido de renovación está pendiente de aprobación.</flux:callout.text>
+                <flux:callout.text>Tu pedido de renovación está pendiente de aprobación.{{ $needsReceipt ? ' Falta el comprobante del pago: subilo acá abajo.' : '' }}</flux:callout.text>
             </flux:callout>
         @endif
 
@@ -146,13 +148,14 @@
                 <div class="flex flex-wrap gap-2">
                     <flux:modal.trigger name="request">
                         <flux:button :variant="$subscription || $rootOpen ? 'primary' : 'primary'" icon="document-arrow-up" data-test="request-enrollment">
-                            {{ $isRenewal ? 'Renovar abono' : 'Solicitar inscripción' }}
+                            {{ $needsReceipt ? 'Subir el comprobante' : ($isRenewal ? 'Renovar abono' : 'Solicitar inscripción') }}
                         </flux:button>
                     </flux:modal.trigger>
-                    @if ($whatsappAvailable)
-                        <flux:button icon="chat-bubble-left-right" wire:click="contact">Contactar al profe</flux:button>
+                    @if ($whatsappUrl)
+                        <flux:button icon="chat-bubble-left-right" :href="$whatsappUrl" target="_blank" rel="noopener" data-test="contact-teacher">Consultar al profe</flux:button>
                     @endif
                 </div>
+                <flux:text size="sm">Para {{ $isRenewal ? 'renovar' : 'inscribirte' }} hace falta el comprobante del pago.{{ $whatsappUrl ? ' Escribirle al profe es solo para consultar.' : '' }}</flux:text>
             </div>
         @endif
     </section>

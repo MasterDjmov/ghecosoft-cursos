@@ -55,7 +55,7 @@ Plataforma de cursos de programación **gamificada** de un docente (Python, C, C
 
 1. **Registro:** la cuenta nueva arranca con **0 monedas**.
 2. **Ingreso a un curso:**
-   - el alumno pide inscripción (comprobante de pago jpg/png/pdf ≤ 5 MB, o "Contactar al profe" por WhatsApp);
+   - el alumno pide inscripción (siempre con el comprobante de pago, jpg/png/pdf ≤ 5 MB; "Consultar al profe" abre WhatsApp y no crea solicitud, D145);
    - el docente da la clase inicial y **aprueba**;
    - al aprobar: se acreditan las **monedas del curso** por el precio del raíz (10 por defecto, configurable por curso) y empieza el **abono** (30 días por defecto, configurable por curso);
    - **el alumno abre el raíz él mismo.**
@@ -101,7 +101,7 @@ Estilo: [IDENTIDAD-VISUAL.md](IDENTIDAD-VISUAL.md) (oscuro "DevLevel Obsidian", 
    - **sin abrir:** "Ver curso".
 
    Arriba: saldo de monedas por tipo, nivel y XP.
-3. **Detalle de curso** (sin abrir): descripción, comisiones abiertas, "Solicitar inscripción" (con comprobante) y "Contactar al profe". Muestra el estado de la solicitud pendiente. Con monedas del curso, botón **"Abrir el curso"**.
+3. **Detalle de curso** (sin abrir): descripción, comisiones abiertas, "Solicitar inscripción" (con comprobante, obligatorio) y "Consultar al profe". Muestra el estado de la solicitud pendiente. Con monedas del curso, botón **"Abrir el curso"**.
 4. **Árbol del curso**, con dos vistas:
    - **gráfica** (radial, logo al centro, estados con color, animaciones);
    - **lista por rama**, por defecto en celular.

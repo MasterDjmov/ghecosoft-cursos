@@ -63,20 +63,49 @@ test('el comprobante tiene que ser imagen o PDF de hasta 5 MB', function () {
         ->assertHasErrors('receipt');
 });
 
-test('"Contactar al profe" deja la solicitud y abre WhatsApp con el mensaje', function () {
+test('sin comprobante no hay solicitud', function () {
+    ['course' => $course] = makeCourse();
+    $student = User::factory()->create();
+
+    Livewire::actingAs($student)->test(CourseDetail::class, ['course' => $course])
+        ->set('message', 'Ya pagué')
+        ->call('sendReceipt')
+        ->assertHasErrors('receipt');
+
+    expect(EnrollmentRequest::where('user_id', $student->id)->exists())->toBeFalse();
+});
+
+test('"Consultar al profe" es un enlace a WhatsApp y no crea ninguna solicitud', function () {
     ['course' => $course] = makeCourse(['title' => 'Python desde cero']);
     Setting::put('whatsapp_number', '+54 9 380 412-3456');
     $student = User::factory()->create(['name' => 'Kira', 'last_name' => 'Pérez']);
 
-    Livewire::actingAs($student)->test(CourseDetail::class, ['course' => $course])
-        ->call('contact')
-        ->assertSee('Solicitud pendiente');
-
-    expect(EnrollmentRequest::where('user_id', $student->id)->value('type')->value)->toBe('contact');
-
     $url = app(EnrollmentRequester::class)->whatsappUrl($student, $course, RequestKind::New);
     expect($url)->toStartWith('https://wa.me/5493804123456?text=')
         ->and(rawurldecode($url))->toContain('Kira Pérez')->toContain('Python desde cero');
+
+    Livewire::actingAs($student)->test(CourseDetail::class, ['course' => $course])
+        ->assertSee('Consultar al profe')
+        ->assertSee($url)
+        ->assertDontSee('Solicitud pendiente');
+    expect(EnrollmentRequest::where('user_id', $student->id)->exists())->toBeFalse();
+});
+
+test('una solicitud vieja sin comprobante se completa al subirlo, sin duplicarse', function () {
+    ['course' => $course] = makeCourse();
+    $student = User::factory()->create();
+    $old = EnrollmentRequest::create(['user_id' => $student->id, 'course_id' => $course->id, 'type' => 'contact']);
+
+    Livewire::actingAs($student)->test(CourseDetail::class, ['course' => $course])
+        ->assertSee('Subir el comprobante')
+        ->set('receipt', UploadedFile::fake()->image('pago.jpg'))
+        ->call('sendReceipt')
+        ->assertHasNoErrors()
+        ->assertDontSee('Subir el comprobante');
+
+    expect(EnrollmentRequest::where('user_id', $student->id)->count())->toBe(1)
+        ->and($old->fresh()->type->value)->toBe('receipt')
+        ->and($old->fresh()->receipt_original_name)->toBe('pago.jpg');
 });
 
 test('el comprobante lo ven solo su dueño y el docente', function () {

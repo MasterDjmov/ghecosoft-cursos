@@ -6,10 +6,16 @@
     <body class="min-h-screen" data-tool-windows="{{ auth()->id() }}">
         {{-- En la compu se pliega a una tira de íconos (con zoom o pantalla chica molesta menos); Flux recuerda la elección. --}}
         <flux:sidebar sticky collapsible class="border-e border-outline bg-surface-lowest/95 backdrop-blur-md">
-            <flux:sidebar.header>
-                <x-app-logo href="{{ route('home') }}" wire:navigate class="in-data-flux-sidebar-collapsed-desktop:hidden" />
-                <flux:sidebar.collapse tooltip="Plegar o abrir el menú" data-test="sidebar-collapse" />
-            </flux:sidebar.header>
+            {{-- Fijo arriba aunque el menú se desplace: el logo y, para el alumno, cómo escribirle al profe (D146). --}}
+            <div class="sticky -top-4 z-10 -mx-4 -mt-4 flex flex-col gap-3 bg-surface-lowest px-4 pt-4 pb-2 in-data-flux-sidebar-collapsed-desktop:-mx-2 in-data-flux-sidebar-collapsed-desktop:px-2" data-test="sidebar-top">
+                <flux:sidebar.header>
+                    <x-app-logo href="{{ route('home') }}" wire:navigate class="in-data-flux-sidebar-collapsed-desktop:hidden" />
+                    <flux:sidebar.collapse tooltip="Plegar o abrir el menú" data-test="sidebar-collapse" />
+                </flux:sidebar.header>
+                @unless (auth()->user()->isStaff())
+                    <x-contact-icons label class="in-data-flux-sidebar-collapsed-desktop:flex-col" />
+                @endunless
+            </div>
 
             <flux:sidebar.nav>
                 @if (auth()->user()->isStaff())
@@ -186,6 +192,10 @@
 
             <flux:spacer />
 
+            {{-- En el celular el menú está plegado: el contacto va en la barra de arriba. --}}
+            @unless (auth()->user()->isStaff())
+                <x-contact-icons class="me-2 lg:hidden" />
+            @endunless
             <livewire:notifications-bell />
             <x-desktop-user-menu />
         </flux:header>

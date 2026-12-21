@@ -216,7 +216,8 @@ class StudentAccounts
     public static function contactBody(User $student, User $sender): string
     {
         return "¡Hola, {$student->name}! Soy {$sender->name}, el profe de ".config('app.name').'. Vi que te registraste hace poco. '
-            .'¿Cómo te va con la clase de prueba? Si tenés alguna duda, sobre los cursos, el abono o cómo se usa la plataforma, escribime y te ayudo.';
+            .'¿Cómo te va con la clase de prueba? Si tenés alguna duda, sobre los cursos, el abono o cómo se usa la plataforma, escribime y te ayudo, '
+            .'por la plataforma o al teléfono '.config('legal.contact_phone').'.';
     }
 
     /** Fácil de dictar por WhatsApp: sin letras que se confunden (l, o, i). Ej.: "Kxqa4821". */

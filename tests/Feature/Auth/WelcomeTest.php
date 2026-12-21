@@ -68,3 +68,21 @@ test('D130: el administrador escribe la bienvenida en Configuración', function 
 
     expect(Setting::get('newcomer_welcome'))->toBe('Hola, {nombre}: bienvenida.');
 });
+
+test('el alumno ve cómo escribirle al profe en todas las páginas, y el docente no (D146)', function () {
+    Setting::put('whatsapp_number', '+54 9 380 412-3456');
+    $student = User::factory()->create(['name' => 'Kira', 'last_name' => 'Pérez']);
+
+    $this->actingAs($student)->get(route('student.worlds'))->assertOk()
+        ->assertSee('data-test="contact-icon-whatsapp"', false)
+        ->assertSee('https://wa.me/5493804123456?text=Hola%20profe%2C%20soy%20Kira', false)
+        ->assertSee('mailto:'.config('legal.email'), false);
+
+    Setting::put('whatsapp_number', '');
+    $this->get(route('student.worlds'))
+        ->assertDontSee('data-test="contact-icon-whatsapp"', false)
+        ->assertSee('data-test="contact-icon-email"', false);
+
+    $this->actingAs(User::factory()->admin()->create())->get(route('admin.dashboard'))
+        ->assertDontSee('data-test="contact-icons"', false);
+});

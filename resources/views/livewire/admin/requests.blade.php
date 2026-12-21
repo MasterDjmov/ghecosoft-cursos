@@ -30,7 +30,7 @@
                     <p class="text-sm text-ink-muted">
                         {{ $request->course->title }}@if ($request->cohort) · {{ $request->cohort->name }}@endif
                         · {{ $request->created_at->format('d/m/Y H:i') }}
-                        · {{ match ($request->type) { \App\Enums\RequestType::Receipt => 'con comprobante', \App\Enums\RequestType::Contact => 'avisó por WhatsApp', \App\Enums\RequestType::Admin => 'la cargaste vos' } }}
+                        · {{ match ($request->type) { \App\Enums\RequestType::Receipt => 'con comprobante', \App\Enums\RequestType::Contact => 'sin comprobante (tocó «Contactar al profe»)', \App\Enums\RequestType::Admin => 'la cargaste vos' } }}
                     </p>
                     @if ($request->message)
                         <p class="text-sm text-ink">«{{ $request->message }}»</p>

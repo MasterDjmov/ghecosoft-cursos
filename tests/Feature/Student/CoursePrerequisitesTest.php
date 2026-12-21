@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\CoinReason;
-use App\Enums\RequestType;
 use App\Exceptions\NodeLocked;
 use App\Livewire\Admin\Courses\Form;
 use App\Livewire\Student\CourseDetail;
@@ -17,6 +16,7 @@ use App\Services\Ledger;
 use App\Services\NodeUnlocker;
 use App\Services\TreeAccess;
 use App\Support\UnlockMessages;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 
 /*
@@ -51,7 +51,7 @@ test('sin el requisito no se puede pedir la inscripción, con una frase clara', 
 
     expect(app(TreeAccess::class)->missingPrerequisites($student, $games['course']))->toHaveCount(1);
 
-    expect(fn () => app(EnrollmentRequester::class)->request($student, $games['course'], RequestType::Contact))
+    expect(fn () => app(EnrollmentRequester::class)->request($student, $games['course'], UploadedFile::fake()->image('pago.jpg')))
         ->toThrow(DomainException::class, 'Para avanzar se requiere «Tema 1» del curso «Las Forjas de Hierro».');
     expect(EnrollmentRequest::where('user_id', $student->id)->where('course_id', $games['course']->id)->exists())->toBeFalse();
 });
@@ -78,7 +78,7 @@ test('cumplido el requisito, se pide la inscripción como siempre', function () 
     $student = enrolledStudent($base['course']);
     completeBaseTopic($student, $base);
 
-    $request = app(EnrollmentRequester::class)->request($student, $games['course'], RequestType::Contact);
+    $request = app(EnrollmentRequester::class)->request($student, $games['course'], UploadedFile::fake()->image('pago.jpg'));
     expect($request->course_id)->toBe($games['course']->id);
 });
 
@@ -97,7 +97,7 @@ test('renovar no pide el requisito: ya lo venía cursando', function () {
     $request = EnrollmentRequest::create(['user_id' => $student->id, 'course_id' => $games['course']->id, 'kind' => 'new', 'type' => 'contact']);
     app(EnrollmentApprover::class)->approve($request, User::factory()->admin()->create());
 
-    $renewal = app(EnrollmentRequester::class)->request($student, $games['course'], RequestType::Contact);
+    $renewal = app(EnrollmentRequester::class)->request($student, $games['course'], UploadedFile::fake()->image('pago.jpg'));
     expect($renewal->kind->value)->toBe('renewal');
 });
 

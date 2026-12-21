@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Enums\RequestStatus;
-use App\Enums\RequestType;
 use App\Enums\Role;
 use App\Enums\SubmissionMode;
 use App\Enums\SubmissionStatus;
@@ -71,7 +70,7 @@ class SimulateCourse extends Command
      */
     private const PERSONAS = [
         ['name' => 'Valentina', 'last_name' => 'Ríos', 'username' => 'valen', 'password' => 'Valen2026', 'hero' => 'Valkiria', 'errors' => 0.08, 'optionals' => 1.0, 'pace' => [5, 9], 'skip' => 0.08, 'start' => 0, 'via' => 'receipt', 'renew_delay' => 0],
-        ['name' => 'Tomás', 'last_name' => 'Herrera', 'username' => 'tomi', 'password' => 'Tomi2026', 'hero' => 'Toro', 'errors' => 0.25, 'optionals' => 0.5, 'pace' => [6, 11], 'skip' => 0.15, 'start' => 0, 'via' => 'contact', 'renew_delay' => 1],
+        ['name' => 'Tomás', 'last_name' => 'Herrera', 'username' => 'tomi', 'password' => 'Tomi2026', 'hero' => 'Toro', 'errors' => 0.25, 'optionals' => 0.5, 'pace' => [6, 11], 'skip' => 0.15, 'start' => 0, 'via' => 'receipt', 'renew_delay' => 1],
         ['name' => 'Camila', 'last_name' => 'Sosa', 'username' => 'cami', 'password' => 'Cami2026', 'hero' => 'Cometa', 'errors' => 0.15, 'optionals' => 0.7, 'pace' => [4, 8], 'skip' => 0.1, 'start' => 1, 'via' => 'receipt', 'renew_delay' => 0],
         ['name' => 'Mateo', 'last_name' => 'Quiroga', 'username' => 'mateo', 'password' => 'Mateo2026', 'hero' => 'Martillo', 'errors' => 0.35, 'optionals' => 0.3, 'pace' => [4, 9], 'skip' => 0.25, 'start' => 2, 'via' => 'receipt', 'renew_delay' => 4],
         ['name' => 'Lucía', 'last_name' => 'Fernández', 'username' => 'lu', 'password' => 'Lucia2026', 'hero' => 'Luna', 'errors' => 0.12, 'optionals' => 0.6, 'pace' => [5, 9], 'skip' => 0.1, 'start' => 3, 'via' => 'admin', 'renew_delay' => 0],
@@ -265,8 +264,7 @@ class SimulateCourse extends Command
                     $this->students[$persona['username']]['enrolled_on'] = now();
                     $this->students[$persona['username']]['enrollments']++;
                 } else {
-                    $type = $persona['via'] === 'contact' ? RequestType::Contact : RequestType::Receipt;
-                    app(EnrollmentRequester::class)->request($existente, $this->paidCourse, $type, $type === RequestType::Receipt ? $this->receipt() : null, 'Hola profe, ahora quiero hacer este curso.');
+                    app(EnrollmentRequester::class)->request($existente, $this->paidCourse, $this->receipt(), 'Hola profe, ahora quiero hacer este curso.');
                 }
                 $this->students[$persona['username']]['user'] = $existente;
 
@@ -283,8 +281,7 @@ class SimulateCourse extends Command
                 // El tope de registros por IP es para la web; acá se inscriben todos desde la misma compu.
                 RateLimiter::clear('register:'.request()->ip());
                 $user = app(CreateNewUser::class)->create($data + ['password' => $persona['password'], 'password_confirmation' => $persona['password'], 'terms' => '1', 'birth_date' => '2000-05-10']);
-                $type = $persona['via'] === 'contact' ? RequestType::Contact : RequestType::Receipt;
-                app(EnrollmentRequester::class)->request($user, $this->paidCourse, $type, $type === RequestType::Receipt ? $this->receipt() : null, 'Hola profe, quiero arrancar.');
+                app(EnrollmentRequester::class)->request($user, $this->paidCourse, $this->receipt(), 'Hola profe, quiero arrancar.');
             }
 
             $user->forceFill(['hero_name' => $persona['hero'], 'birth_date' => '2000-05-10', 'cv_public' => true, 'email_verified_at' => now()])->save();
@@ -304,7 +301,7 @@ class SimulateCourse extends Command
         if (! $access->hasActiveSubscription($user, $this->course)) {
             $state['expired_since'] ??= $day;
             if ($day - $state['expired_since'] >= $state['persona']['renew_delay'] && ! app(EnrollmentRequester::class)->pending($user, $this->paidCourse)) {
-                $this->attempt("renovar ({$username})", fn () => app(EnrollmentRequester::class)->request($user, $this->paidCourse, RequestType::Receipt, $this->receipt(), 'Renuevo el abono.'));
+                $this->attempt("renovar ({$username})", fn () => app(EnrollmentRequester::class)->request($user, $this->paidCourse, $this->receipt(), 'Renuevo el abono.'));
             }
 
             return;
@@ -579,7 +576,7 @@ class SimulateCourse extends Command
             if ($user && ! app(TreeAccess::class)->hasActiveSubscription($user, $this->course)) {
                 $this->attempt('renovación final', function () use ($user) {
                     $request = app(EnrollmentRequester::class)->pending($user, $this->paidCourse)
-                        ?? app(EnrollmentRequester::class)->request($user, $this->paidCourse, RequestType::Receipt, $this->receipt(), 'Renuevo para seguir mirando.');
+                        ?? app(EnrollmentRequester::class)->request($user, $this->paidCourse, $this->receipt(), 'Renuevo para seguir mirando.');
                     app(EnrollmentApprover::class)->approve($request, $this->teacher);
                 });
             }

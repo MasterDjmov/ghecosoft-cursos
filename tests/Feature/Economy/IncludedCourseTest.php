@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\RequestType;
 use App\Livewire\Admin\Courses\Form;
 use App\Models\Course;
 use App\Models\CourseSubscription;
@@ -11,6 +10,7 @@ use App\Services\Expeditions;
 use App\Services\NodeUnlocker;
 use App\Services\Ranking;
 use App\Services\TreeAccess;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 
 /*
@@ -64,7 +64,7 @@ test('sin ningún abono no se abre: la ficha dice cómo y no hay nada que pagar'
         ->and(app(TreeAccess::class)->canUnlock($student, $git['root']))->toBeFalse();
     $this->actingAs($student)->get(route('student.course', $git['course']))->assertOk()
         ->assertSee('data-test="included-with-any"', false)->assertDontSee('data-test="request-enrollment"', false);
-    expect(fn () => app(EnrollmentRequester::class)->request($student, $git['course'], RequestType::Contact))
+    expect(fn () => app(EnrollmentRequester::class)->request($student, $git['course'], UploadedFile::fake()->image('pago.jpg')))
         ->toThrow(DomainException::class, 'incluido');
 });
 

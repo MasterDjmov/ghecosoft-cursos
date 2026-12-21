@@ -41,7 +41,7 @@ No es "te activo el curso y ves todo". El alumno **avanza por un árbol de habil
 
 ### Monedas
 - **Una cuenta nueva arranca con 0 monedas** (G13). Si arrancara con 10, cualquiera que se registre tendría un curso gratis.
-- **Flujo de ingreso:** se registra → pide inscripción (comprobante o WhatsApp) → clase virtual inicial → el docente confirma el pago y **le entrega las monedas base** (el precio del raíz) → el alumno abre el raíz.
+- **Flujo de ingreso:** se registra → pide inscripción (con el comprobante, D145) → clase virtual inicial → el docente confirma el pago y **le entrega las monedas base** (el precio del raíz) → el alumno abre el raíz.
 - En ese momento **empieza el abono de 30 días** y el **conteo de días de cursada** (ver abajo).
 - Se ganan con **prácticas aprobadas** por el docente, con un **monto fijo** por práctica.
 - **No hay notas**: solo *Aprobada* o *Rehacer*. El alumno no tiene que sentirse forzado a una nota.
@@ -75,7 +75,7 @@ Las monedas **tienen tipo**, y cada tipo tiene su **ícono**. Referencia: `docs/
 - Si termina todo antes de los 30 días, el curso sigue disponible para repasar: "ya vio todo".
 - El **conteo de días de cursada** (desde el primer pago hasta completar el árbol) se guarda **para todo**: CV, estadísticas del docente, ranking.
 - ⚠️ **Cambia la regla 1 de la especificación** ("el acceso es permanente, sin vencimientos"). Ahora es: **acceso de lectura permanente + abono de 30 días para avanzar**.
-- La renovación usa el **mismo circuito** que la inscripción (comprobante o WhatsApp → el docente aprueba). Sigue sin haber pago online.
+- La renovación usa el **mismo circuito** que la inscripción (con el comprobante, D145 → el docente aprueba). Sigue sin haber pago online.
 - El vencimiento se calcula **en cada request** (`abono_vence_en >= hoy`), sin depender de cron. Un aviso "te quedan 3 días" se muestra al entrar; si hay cron, también se manda por mail.
 
 ### Corrección

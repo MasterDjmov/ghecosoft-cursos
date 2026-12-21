@@ -18,7 +18,7 @@ test('el administrador le escribe a un alumno nuevo: campanita y mail con respue
         ->assertSee('data-test="student-contact"', false)
         ->assertSee('https://wa.me/3804569221?text=', false)
         ->call('openContact')
-        ->assertSet('contactBody', fn ($body) => str_contains($body, '¡Hola, Benja!'))
+        ->assertSet('contactBody', fn ($body) => str_contains($body, '¡Hola, Benja!') && str_contains($body, 'al teléfono 3804533543 (Leo Loyola).'))
         ->set('contactBody', 'Hola Benja, ¿te ayudo con algo de la clase de prueba?')
         ->call('sendContact')
         ->assertHasNoErrors()

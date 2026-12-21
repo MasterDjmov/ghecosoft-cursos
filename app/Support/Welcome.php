@@ -24,13 +24,13 @@ class Welcome
     }
 
     /** El WhatsApp del profe (Configuración), con un mensaje para empezar; null si no hay número. */
-    public static function whatsappUrl(User $user): ?string
+    public static function whatsappUrl(User $user, ?string $message = null): ?string
     {
         $number = preg_replace('/\D+/', '', (string) Setting::get('whatsapp_number'));
         if ($number === '') {
             return null;
         }
 
-        return 'https://wa.me/'.$number.'?text='.rawurlencode('Hola profe, soy '.$user->fullName().' (@'.$user->username.'). Me registré en '.config('app.name').'.');
+        return 'https://wa.me/'.$number.'?text='.rawurlencode($message ?? 'Hola profe, soy '.$user->fullName().' (@'.$user->username.'). Me registré en '.config('app.name').'.');
     }
 }

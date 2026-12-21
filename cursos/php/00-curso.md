@@ -72,7 +72,7 @@ Nilo baja corriendo por el **Sendero de las Cartas Perdidas** (hay sobres viejos
 
 —Todos los días llegan miles así —dice una elefanta enorme, con armadura y un bastón coronado por un sello de lacre—. Soy {mentor}, la Capitana del Puerto. Alguien, en algún lugar del mundo, escribe una dirección en su navegador y nos manda un pedido. Nuestro trabajo es **contestar**, y para eso usamos PHP. Empecemos por lo más simple: contestá *"Sí, acá estamos"*.
 
-Nilo contesta. La campana vuelve a sonar. Nilo la mira, se rasca la gorra y pregunta: —Perdón… ¿y usted quién era?
+Nilo contesta. La campana vuelve a sonar. Nilo la mira, se rasca la gorra y pregunta: —Perdón… ¿y vos quién eras?
 
 ### Objetivos
 
@@ -397,14 +397,14 @@ Hay otras dos formas: `#` funciona igual que `//`, y lo que está entre `/*` y `
 Convertí la nota en un comentario para que el programa ande y muestre solo el recorrido.
 
 #### Pasos
-1. Buscá la línea `Pase por el faro y despues por el sendero`.
+1. Buscá la línea `Pasá por el faro y después por el sendero`.
 2. Escribí `//` al principio: así PHP la ignora.
 3. Tocá **Ejecutar**. Tienen que salir Faro, Sendero y Puerto.
 
 #### Código inicial
 ```php
 <?php
-Pase por el faro y despues por el sendero
+Pasá por el faro y después por el sendero
 echo "Faro\n";
 echo "Sendero\n";
 echo "Puerto\n";
@@ -420,7 +420,7 @@ Puerto
 #### Solución
 ```php
 <?php
-// Pase por el faro y despues por el sendero
+// Pasá por el faro y después por el sendero
 echo "Faro\n";
 echo "Sendero\n";
 echo "Puerto\n";

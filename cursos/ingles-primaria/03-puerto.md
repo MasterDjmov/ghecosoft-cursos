@@ -1550,7 +1550,7 @@ recompensa: xp 10, oro 5
 #### Inglés
 A cart comes fast. Nilo puts the barrier down. "Stop! Wait, please!" The cart stops. Gheco sits on the barrier.
 #### Español
-Un carro viene rápido. Nilo baja la barrera. «¡Pare! ¡Espere, por favor!». El carro frena. Gheco se sienta en la barrera.
+Un carro viene rápido. Nilo baja la barrera. «¡Pará! ¡Esperá, por favor!». El carro frena. Gheco se sienta en la barrera.
 #### Palabras
 - fast = rápido
 - barrier = barrera

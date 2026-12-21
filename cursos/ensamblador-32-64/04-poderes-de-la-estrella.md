@@ -7361,7 +7361,7 @@ import  sdl2, SDL_SetMainReady, 'SDL_SetMainReady', SDL_Init, 'SDL_Init', \
 ```
 
 #### Al superarla
-El portero, una máquina de boletos con sombrero, corta la entrada y la devuelve. —Pase —dice—. Hoy hay alguien durmiendo atrás de la montaña rusa. No haga ruido.
+El portero, una máquina de boletos con sombrero, corta la entrada y la devuelve. —Pasá —dice—. Hoy hay alguien durmiendo atrás de la montaña rusa. No hagas ruido.
 
 #### Imagen
 - Una máquina de boletos con sombrero de portero corta una entrada luminosa en un arco de neón; Supernova y Kira esperan para pasar; atrás, la montaña rusa y un lomo enorme de polvo luminoso, rosa y azul.

@@ -12974,9 +12974,9 @@ usa: juegos.fisica, juegos.colisiones, juegos.estados, juegos.camara
 
 Cuando Latita toca la bandera, la montaña rusa entera tiembla. La bandera se dobla, el piso del final se abre como un
 escenario y sube, con un ruido de engranajes, un robot enorme, gris y prolijo, con los ojos dorados y un bigote de
-tornillos. Se acomoda el moño. —Buenas tardes, señorita —le dice a Kira, con voz de profesor—. Soy **el Robot
-Maestro**. Yo le enseñé a Latita a saltar. Si quiere la cima, tendrá que mostrarme que aprendió: yo salto, yo ruedo
-tuercas de goma, y usted esquiva y apunta. Es el último examen de la Montaña Rusa.
+tornillos. Se acomoda el moño. —Buenas tardes, Kira —le dice, con voz de profesor—. Soy **el Robot
+Maestro**. Yo le enseñé a Latita a saltar. Si querés la cima, vas a tener que mostrarme que aprendiste: yo salto, yo ruedo
+tuercas de goma, y vos esquivás y apuntás. Es el último examen de la Montaña Rusa.
 
 ### Objetivos
 
@@ -17644,7 +17644,7 @@ La última burbuja toca al Maestro, que se queda quieto, se saca el sombrero que
 con sus manos de metal: **EL MAESTRO TE APLAUDE**, dice la máquina, en el medio y en amarillo. Latita salta de
 alegría y el Maestro le revuelve la antena.
 
-—Examen aprobado —dice—. Tenga, señorita: un **Resorte Dorado**. Con esto, Latita saltaba hasta las nubes
+—Examen aprobado —dice—. Tomá, señorita: un **Resorte Dorado**. Con esto, Latita saltaba hasta las nubes
 cuando era chiquita.
 
 En la pantalla aparece **otro pedazo del mapa del Vidriero**: el centro de Ciudad Arcadia, un castillo de

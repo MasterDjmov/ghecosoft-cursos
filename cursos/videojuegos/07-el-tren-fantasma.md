@@ -4195,8 +4195,8 @@ recompensa: xp 10, monedas 4
 ```
 
 #### Escena
-El fantasma rojo se saca el sombrero ante Kira: —Disculpe, señorita, ¿me permite seguirla? Tengo mucha
-curiosidad por su farolito. —Dale —se ríe Kira—, si me alcanzás.
+El fantasma rojo se saca el sombrero ante Kira: —Perdón, señorita, ¿te puedo seguir? Tengo mucha
+curiosidad por tu farolito. —Dale —se ríe Kira—, si me alcanzás.
 
 #### Gheco sugiere
 El rojo es el fantasma 0. En lugar de elegir al azar, prueba cada opción y se queda con la que lo deja **más
@@ -12110,8 +12110,8 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-La fantasma rosa hace una reverencia: —Mi hermano va derecho hacia usted, señorita. Yo prefiero esperarla donde
-va a estar.
+La fantasma rosa hace una reverencia: —Mi hermano va derecho hacia vos, Kira. Yo prefiero esperarte donde
+vas a estar.
 
 #### Gheco sugiere
 Ya está la función `hacia`: elige la opción que deja al fantasma más cerca (o más lejos) de una casilla. El rojo
@@ -15353,8 +15353,8 @@ La última chispa se apaga en la pantalla y el tren entero se enciende, vagón p
 amarillo y en el medio, **LOS FANTASMAS APLAUDEN**. Y aplauden de verdad: los cuatro, con los guantes blancos,
 mientras el tren da una vuelta de honor por el túnel.
 
-El rojo se saca de la galera un boleto que brilla como el oro: el **Boleto Dorado**. —Para que vuelva cuando
-quiera, señorita. Sin hacer la fila.
+El rojo se saca de la galera un boleto que brilla como el oro: el **Boleto Dorado**. —Para que vuelvas cuando
+quieras, señorita. Sin hacer la fila.
 
 En la pantalla aparece **otro pedazo del mapa del Vidriero**: una montaña rusa altísima, con rieles que suben
 hasta las nubes y plataformas flotando en el aire. {mentor} se frota las manos: —La Montaña Rusa. Ahí se salta.

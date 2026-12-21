@@ -2681,13 +2681,13 @@ Leé el nombre de la entrada y saludá a quien escribió.
 #### Pasos
 1. Buscá `$nombre = "cliente";`.
 2. Cambiá `"cliente"` por `trim(fgets(STDIN))`: lee lo que escribieron y saca el Enter.
-3. Tocá **Ejecutar**. Tiene que salir `Hola, Rosaura. Pase.`
+3. Tocá **Ejecutar**. Tiene que salir `Hola, Rosaura. Pasá.`
 
 #### Código inicial
 ```php
 <?php
 $nombre = "cliente";
-echo "Hola, $nombre. Pase.\n";
+echo "Hola, $nombre. Pasá.\n";
 ```
 
 #### Entrada
@@ -2697,14 +2697,14 @@ Rosaura
 
 #### Salida esperada
 ```
-Hola, Rosaura. Pase.
+Hola, Rosaura. Pasá.
 ```
 
 #### Solución
 ```php
 <?php
 $nombre = trim(fgets(STDIN));
-echo "Hola, $nombre. Pase.\n";
+echo "Hola, $nombre. Pasá.\n";
 ```
 
 #### Al superarla

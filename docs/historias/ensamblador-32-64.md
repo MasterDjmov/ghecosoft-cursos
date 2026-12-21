@@ -186,7 +186,7 @@ preparada es lo que hace C cada vez que llamás a una función».
 ## Lo que queda abierto
 
 - Hojas aprobadas el 2026-12-21 (`scripts/escenas/referencias/14791009055505991284/`): Nova de Cobre, Supernova, Nova del Despertar, la Portera
-  y el Dragón del Despertar (escamas azul noche con bordes naranjas, panza cálida). Faltan decidir Sinapsis y el Guardián (el casco), y
-  dibujar la Portera modernizada y las criaturas.
+  el Dragón del Despertar (escamas azul noche con bordes naranjas, panza cálida), Sinapsis (la silueta de Axón hecha de luz cian con
+  venas de neurona) y el Guardián (casco con rendija en T). Faltan la Portera modernizada y las criaturas.
 - Los nombres de la tabernera y de la jefa del Gremio de la Constelación.
 - Su temporada en las Crónicas en Inglés (ver [ALTA-DE-CURSOS-Y-PERSONAJES.md](../ALTA-DE-CURSOS-Y-PERSONAJES.md)).

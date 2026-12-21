@@ -2971,8 +2971,8 @@ Contestá con el cliente de **este** pedido, y borrá la variable compartida.
 
 #### Pasos
 1. Tocá **Ejecutar**: en el tercer pedido, Bruno recibe la cuenta de Tati.
-2. Borrá el renglón `let ultimo = 'nadie';` y el `if` que lo cambia.
-3. En la respuesta, cambiá `${ultimo}` por `${req.headers['cliente']}`.
+2. Borrá el renglón `let ultimo = 'nadie';` y también el `if` entero: son tres renglones, desde `if (req.url === '/presentarse') {` hasta la `}` que lo cierra.
+3. En `res.end`, cambiá `${ultimo}` por `${req.headers['cliente']}`.
 4. Tocá **Ejecutar** otra vez.
 
 #### Pedidos

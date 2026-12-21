@@ -4940,8 +4940,8 @@ Cambian dos cosas: **qué tabla se une** (la que tiene el nombre que querés mos
 Escribí la consulta entera: `nombre` y `turno` de los puesteros de una calle, ordenados por nombre.
 
 #### Pasos
-1. `SELECT p.nombre, pc.turno`.
-2. `FROM puesteros_calles pc`.
+1. Borrá `SELECT ? AS falta`, que está solo para ocupar el lugar, y ahí escribí: `SELECT p.nombre, pc.turno`.
+2. Abajo: `FROM puesteros_calles pc`.
 3. `JOIN puesteros p ON p.id = pc.puestero_id`.
 4. `WHERE pc.calle_id = ?` y, abajo, `ORDER BY p.nombre`.
 5. Tocá **Ejecutar**.

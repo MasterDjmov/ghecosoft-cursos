@@ -217,7 +217,7 @@ Esta vez el archivo es una prueba: `faroles.test.js`. La función que se prueba,
 Asegurate de que, en esa lista, los encendidos sean 2.
 
 #### Pasos
-1. Adentro de la prueba: `assert.equal(encendidos(lista), 2);`.
+1. Adentro de la prueba, cambiá el renglón `assert.ok(false, …)`, que falla siempre, por `assert.equal(encendidos(lista), 2);`.
 2. Tocá **Ejecutar**: ✔.
 3. Probá con un 3, para verla gritar. Después volvé al 2.
 
@@ -378,7 +378,7 @@ Si te da curiosidad el `before`: `listen(0)` pide un puerto libre cualquiera, el
 Escribí la segunda prueba: el farol 99 da 404.
 
 #### Pasos
-1. Adentro de la segunda prueba: ``const respuesta = await fetch(`${url}/faroles/99`);``, con comillas invertidas.
+1. Adentro de la segunda prueba, borrá el renglón `assert.ok(false, …)`, que falla siempre, y escribí: ``const respuesta = await fetch(`${url}/faroles/99`);``, con comillas invertidas.
 2. `assert.equal(respuesta.status, 404);`.
 3. Tocá **Ejecutar**.
 

@@ -2531,9 +2531,10 @@ Las rutas que lo usan ya saben que `req.pan` existe: si no estaba, la cinta se c
 Escribí `cargarFarol`, que deja el farol en `req.farol` o contesta 404 con `No existe ese farol`.
 
 #### Pasos
-1. `req.farol = faroles.find((f) => f.id === Number(req.params.id));`.
-2. `if (!req.farol) return res.status(404).json({ error: 'No existe ese farol' });`.
-3. `next();`. Tocá **Ejecutar**: las dos rutas ya lo estaban esperando.
+1. En el lugar del comentario, escribí: `req.farol = faroles.find((f) => f.id === Number(req.params.id));`.
+2. Abajo: `if (!req.farol) return res.status(404).json({ error: 'No existe ese farol' });`.
+3. El `next();` ya está escrito: dejalo último, abajo de esos dos renglones.
+4. Tocá **Ejecutar**: las dos rutas ya lo estaban esperando.
 
 #### Pedidos
 ```http

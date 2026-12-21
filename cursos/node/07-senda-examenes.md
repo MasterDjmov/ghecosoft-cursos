@@ -2011,8 +2011,8 @@ Intentalo sin mirar. Si te trabás, está en R05-N04. Mirá **un** renglón, cer
 Escribí el login.
 
 #### Pasos
-1. `const usuario = usuarios.find((u) => u.username === username);`.
-2. `const coincide = usuario && await bcrypt.compare(password, usuario.password);`.
+1. Borrá el comentario y el renglón del error 500 (`La hoja sigue en blanco`). Ahí escribí: `const usuario = usuarios.find((u) => u.username === username);`.
+2. Abajo: `const coincide = usuario && await bcrypt.compare(password, usuario.password);`.
 3. `if (!coincide) return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });`.
 4. `const token = jwt.sign({ userId: usuario.id, esAdmin: usuario.esAdmin }, process.env.JWT_SECRET, { expiresIn: '30m' });`.
 5. `res.json({ token });`. Tocá **Ejecutar**.

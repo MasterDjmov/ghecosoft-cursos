@@ -200,7 +200,7 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Quirque le da a Nima un cartel en blanco y una palanca. —El cartel lleva la ruta. La palanca, el verbo. Y usted se para atrás, que es quien atiende.
+Quirque le da a Nima un cartel en blanco y una palanca. —Cada parada del Expreso se arma con tres cosas —dice—. En el **cartel** se escribe adónde va el pedido: la **ruta**, como `/saludo`. La **palanca** dice qué clase de pedido es: el **verbo**, `get` para pedir algo. Y atrás del cartel se para usted, que es **quien contesta**: esa es la **función**. Las tres juntas forman una ruta de Express.
 
 #### Gheco sugiere
 **Express** es una biblioteca: código que ya escribieron otros y que se baja con npm. `express()` crea tu **aplicación**, y la guardamos en `app`.
@@ -213,7 +213,7 @@ app.get('/panes', (req, res) => {
 });
 ```
 
-Se lee: «si llega un GET a `/panes`, contestá esto». **`res.json`** convierte el objeto en JSON, avisa que es JSON y contesta. Los tres trabajos en uno.
+Se lee: «si llega un GET a `/panes`, contestá esto». Son las tres cosas de Quirque: la palanca es `get`, el cartel es `'/panes'` y quien contesta es la función `(req, res) => { … }`. **`res.json`** convierte el objeto en JSON, avisa que es JSON y contesta. Los tres trabajos en uno.
 
 #### Desafío
 Escribí la ruta `GET /saludo`, que conteste `{ mensaje: 'Central, buenas noches' }`.

@@ -786,7 +786,7 @@ Quirque abre una puerta que Nima creía que era un armario. Del otro lado hay v�
 
 —¿Vamos a mudarla?
 
-—A **copiarla**. La misma, en otro lugar. —Saca una valija y la apoya abierta en el andén—. La cuestión, señorita, es qué va adentro de la valija… y qué **no**. Allá el puerto es otro. La clave es otra. Y si algo falla, usted no va a estar para mirar la pantalla.
+—A **copiarla**. La misma, en otro lugar. —Saca una valija y la apoya abierta en el andén—. La cuestión, Nima, es qué va adentro de la valija… y qué **no**. Allá el puerto es otro. La clave es otra. Y si algo falla, vos no vas a estar para mirar la pantalla.
 
 ### Objetivos
 
@@ -1643,7 +1643,7 @@ npm test → node --test
 ```
 
 #### Al superarla
-La señora lee el cartelito, baja la palanca y la plaza entera se enciende. Se queda mirando su propia mano. —¿Lo hice **yo**? —Lo hizo usted —dice Quirque.
+La señora lee el cartelito, baja la palanca y la plaza entera se enciende. Se queda mirando su propia mano. —¿Lo hice **yo**? —Lo hiciste vos —dice Quirque.
 
 #### Imagen
 - La plaza oscura de otra ciudad; una señora con pañuelo baja una palanca de bronce y se prende el primer farol verde.

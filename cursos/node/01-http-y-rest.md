@@ -4039,7 +4039,7 @@ servidor.listen(3000);
 #### Al superarla
 La última luz verde se apaga. Por un segundo no hay nada. Después, en la caja gris, se prende una **de cada color**.
 
-El Contestador mide ahora lo que un velador. Atiende una línea: —Cuatrocientos cuatro —dice, con todo respeto—. Pero, si quiere, le digo cuáles sí hay.
+El Contestador mide ahora lo que un velador. Atiende una línea: —Cuatrocientos cuatro —dice, con todo respeto—. Pero, si querés, te digo cuáles sí hay.
 
 Uno por uno, los pasillos vuelven a encenderse, hasta la calle del este. {mentor} se suena la nariz con tres pañuelos a la vez. —Ahora hay que hacerlo **para cuatro mil faroles** —dice—. Escribiendo todo esto a mano, no terminamos más.
 

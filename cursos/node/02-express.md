@@ -28,7 +28,7 @@ Mira los renglones que Nima escribió para el Contestador: el verbo, la ruta, el
 
 —Muy prolijo —reconoce—. ¿Y va a hacer eso para cuatro mil faroles?
 
-Nima niega con la cabeza. Quirque abre la puerta del vagón. Adentro hay rieles, palancas y una fila de carteles en blanco. —Suba. Usted diga **qué verbo, qué ruta y quién atiende**. Del resto se encarga el tren.
+Nima niega con la cabeza. Quirque abre la puerta del vagón. Adentro hay rieles, palancas y una fila de carteles en blanco. —Subí. Vos decí **qué verbo, qué ruta y quién atiende**. Del resto se encarga el tren.
 
 ### Objetivos
 
@@ -200,7 +200,7 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-Quirque le da a Nima un cartel en blanco y una palanca. —Cada parada del Expreso se arma con tres cosas —dice—. En el **cartel** se escribe adónde va el pedido: la **ruta**, como `/saludo`. La **palanca** dice qué clase de pedido es: el **verbo**, `get` para pedir algo. Y el que **contesta** el pedido es usted: esa es la **función**. Las tres juntas forman una ruta de Express.
+Quirque le da a Nima un cartel en blanco y una palanca. —Cada parada del Expreso se arma con tres cosas —dice—. En el **cartel** se escribe adónde va el pedido: la **ruta**, como `/saludo`. La **palanca** dice qué clase de pedido es: el **verbo**, `get` para pedir algo. Y el que **contesta** el pedido sos vos: esa es la **función**. Las tres juntas forman una ruta de Express.
 
 #### Gheco sugiere
 **Express** es una biblioteca: código que ya escribieron otros y que se baja con npm. `express()` crea tu **aplicación**, y la guardamos en `app`.
@@ -262,7 +262,7 @@ app.listen(3000);
 ```
 
 #### Al superarla
-El tren da un tirón y se mueve un metro. —¿Vio? —dice Quirque, mirando el reloj—. Tres renglones. Antes le llevaba ocho.
+El tren da un tirón y se mueve un metro. —¿Viste? —dice Quirque, mirando el reloj—. Tres renglones. Antes te llevaba ocho.
 
 #### Imagen
 - Una estación subterránea de cobre con un tren de bronce enorme; vapor verde.
@@ -878,7 +878,7 @@ recompensa: xp 10, oro 10
 ```
 
 #### Escena
-—El bolsillo de arriba dice **cuál** —explica Quirque—. Ni más ni menos. Si le pide algo más, ese no es el bolsillo.
+—El bolsillo de arriba dice **cuál** —explica Quirque—. Ni más ni menos. Si le pedís algo más, ese no es el bolsillo.
 
 #### Gheco sugiere
 En la ruta, los dos puntos marcan un **hueco con nombre**:

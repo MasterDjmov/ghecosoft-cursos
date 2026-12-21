@@ -664,7 +664,7 @@ recompensa: xp 15, monedas 4
 ```
 
 #### Escena
-Nicanora aparta un paquete. —Este declara una calle y una potencia. Las trae. Todo en orden. —Vuelve a oler—. Y trae **algo más**. Mire qué bien escondido.
+Nicanora aparta un paquete. —Este declara una calle y una potencia. Las trae. Todo en orden. —Vuelve a oler—. Y trae **algo más**. Mirá qué bien escondido.
 
 #### Gheco sugiere
 En el cuerpo puede venir cualquier cosa, también campos que nadie pidió. Acá mandan `"gratis": true`. No tiene ninguna regla, así que ninguna regla se queja, y con `req.body` se guarda igual.
@@ -2990,7 +2990,7 @@ item: Valija de Cuatro Fondos
 ```
 
 #### Escena
-Queda una sola caja, atada con hilo. Adentro hay cajas. Adentro de una de las cajas… Nicanora cierra los ojos. Respira hondo, que en ella es **muy** hondo. —La segunda —le dice a Nima—. Ábrala usted.
+Queda una sola caja, atada con hilo. Adentro hay cajas. Adentro de una de las cajas… Nicanora cierra los ojos. Respira hondo, que en ella es **muy** hondo. —La segunda —le dice a Nima—. Abrila vos.
 
 #### Gheco sugiere
 Fase 4. Una encomienda trae una **lista** de cosas. Hoy se revisa que haya una lista (`isArray`), pero nadie mira **adentro**: una de las cosas tiene cantidad `-3`.

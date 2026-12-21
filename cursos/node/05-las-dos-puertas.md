@@ -309,7 +309,7 @@ recompensa: xp 15, monedas 3
 ```
 
 #### Escena
-Perpetua sube —es la primera vez en años— con un cuaderno que encontró detrás de un estante. Tinta violeta. De un lado, palabras comunes. Del otro, su confeti, ya calculado. —No rompe la picadora —dice—. La usa **antes** que usted.
+Perpetua sube —es la primera vez en años— con un cuaderno que encontró detrás de un estante. Tinta violeta. De un lado, palabras comunes. Del otro, su confeti, ya calculado. —No rompe la picadora —dice—. La usa **antes** que vos.
 
 #### Gheco sugiere
 Del hash no se vuelve. Pero se puede **adivinar**: picás las claves más usadas (`123456`, `hola1234`…), anotás cada resultado, y después buscás el robado en tu lista. A eso se le dice **ataque de diccionario**. Vamos a hacerlo con una lista nuestra, para ver que SHA-256 solo no alcanza.

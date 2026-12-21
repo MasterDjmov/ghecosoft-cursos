@@ -2280,11 +2280,11 @@ Historia en [node.md](node.md). La ciudad de abajo de la Feria: miles de cables,
 - **Ropa:** gorra azul de maquinista, saco azul abotonado con botones de cobre y pañuelo al cuello.
 - **Objeto:** **dos relojes de bolsillo** (uno se lo regala al Ogro) y la libreta donde anota «el orden».
 - **Color:** azul y bronce.
-- **Personalidad:** puntual, formal, trata de usted a todo el mundo. Se emociona con los enganches.
+- **Personalidad:** puntual y prolijo, muy correcto. Se emociona con los enganches.
 - **Le gusta:** el sonido de un enganche («clanc»).
 - **Defecto o miedo:** que alguien le cambie algo de lugar.
 - **Frase:** «El orden. Siempre es el orden.»
-- **Cómo habla:** de usted, en frases cortas, mirando la hora.
+- **Cómo habla:** de vos, en frases cortas, mirando la hora. Nada de usted: el curso habla de vos (pedido del docente, 2026-12-21).
 - **Primera aparición:** Node y Express, R02-N01.
 
 ### El Ogro de la Cinta Desordenada
@@ -2311,7 +2311,7 @@ Historia en [node.md](node.md). La ciudad de abajo de la Feria: miles de cables,
 - **Le gusta:** la lechuga y el pan con miel de Doña Mirta.
 - **Defecto o miedo:** no llegar a tiempo; perdió el sector oeste por un `DELETE` sin `WHERE`.
 - **Frase:** «Lo que entra acá, queda.»
-- **Cómo habla:** despacio, de usted, con pausas.
+- **Cómo habla:** despacio, de vos, con pausas.
 - **Primera aparición:** Node y Express, R03-N01.
 
 ### El Falsario

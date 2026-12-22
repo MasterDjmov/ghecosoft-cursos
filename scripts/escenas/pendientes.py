@@ -71,6 +71,45 @@ REFS = {
             (r'esqueleto de bronce', 'el esqueleto del vigía', [], 'El esqueleto del vigía es como en su referencia, pero de BRONCE pulido y tranquilo, sentado.'),
         ],
     },
+    'ensamblador-32-64': {
+        # D139, fase 10: escenas con stitch2.py y las hojas de scripts/escenas/referencias/14791009055505991284/.
+        'project': '14791009055505991284',
+        'region': 'La Constelación de Silicio',
+        'ambiente': 'en la Constelación de Silicio, una red de estaciones de cobre y cristal en el espacio, con puentes de luz, circuitos y estrellas',
+        'ambientes': {
+            '00-curso.md': 'en una forja de piedra al pie de un gólem de bronce gigante, con un yunque, brasas naranjas y circuitos cian en las paredes',
+            '01-anillos.md': 'en una estación sobre anillos de luz que giran alrededor de un núcleo brillante, con plataformas de silicio, puentes de luz cian y una taberna de estación',
+            '02-supernova.md': 'en la Estación del Rayo, una estación de cobre y cristal en el espacio, con una taberna, sótanos de cables y luces blanco azuladas',
+            '03-red-de-los-reinos.md': 'en la Red de los Reinos, bibliotecas flotantes unidas por puentes de luz, con estanterías gigantes, libros que vuelan, mostradores y ventanas de luz',
+            '04-poderes-de-la-estrella.md': 'en el Observatorio de los Poderes, una cúpula de cristal con espejos y fotos de vidrio, o en Ciudad Arcadia, una ciudad de máquinas de juegos con neón',
+            '05-el-despertar.md': 'adentro de una máquina que todavía no despertó: pasillos de piedra y metal, cajones, puertas, pisos de vidrio y la primera luz de un amanecer',
+        },
+        'chars': [
+            (r'\bNova\b', 'Nova de Cobre', ['v2'], 'Nova de Cobre es una chica de 15 años (1,60 m), con el guantelete de cobre en el antebrazo derecho; ropa opaca y cerrada.', ['00-curso.md', '01-anillos.md']),
+            (r'Supernova|\bNova\b', 'Supernova', ['v2'], 'Supernova es una chica de 15 años (1,60 m), con el guantelete blanco en el antebrazo derecho y el anillo de dronecitos en la cintura.', ['02-supernova.md', '03-red-de-los-reinos.md', '04-poderes-de-la-estrella.md']),
+            (r'\bNova\b', 'Nova del Despertar', ['v2'], 'Nova del Despertar es una chica de 15 años (1,60 m) con el guantelete blanco de metal en UN solo brazo, el derecho.', ['05-el-despertar.md']),
+            (r'Sinapsis', 'Sinapsis', ['v2'], 'Sinapsis es un gólem de luz de cuatro metros: Nova le llega a la cintura.'),
+            (r'(?<!que )\bKira\b', 'Kira', ['v2'], ''),
+            (r'Gheco|gecko', 'Gheco', ['v2'], ''),
+            (r'Portera', 'la Portera', ['v2'], 'La Portera es una señora bajita: le llega al hombro a Nova.', ['R05-N01', 'R05-N02', 'R05-N03', 'R05-N04', 'R05-N05', 'R05-N06']),
+            (r'Portera', 'la Portera modernizada', ['v2'], 'La Portera es una señora bajita: le llega al hombro a Nova.', ['R05-N07', 'R05-N08', 'R05-N09', 'R05-N10', 'R05-N11', 'R05-N12']),
+            (r'Guardián', 'el Guardián del Anillo 0', ['v2'], 'El Guardián es una armadura colosal: sentado, es el doble de alto que Nova.'),
+            (r'Dragón del Despertar|el Dragón', 'el Dragón del Despertar', ['v2'], '', ['05-el-despertar.md']),
+            (r'[Ss]lime', 'el Slime de los Anillos', ['v2'], ''),
+            (r'[Tt]roll', 'el Troll de la Pila', ['v2'], ''),
+            (r'[Dd]ragón', 'el Dragón de las Dos Caras', ['v2'], '', ['01-anillos.md']),
+            (r'[Oo]gro', 'el Ogro de la Pila', ['v2'], ''),
+            (r'Liche|guante gris', 'el Liche', ['v2'], ''),
+            (r'[Gg]ólem (de hielo|congelado|Congelado)|[Gg]ólem de piedra|el gólem', 'el Gólem Congelado', ['v2'], '', ['03-red-de-los-reinos.md']),
+            (r'[Ee]spectro', 'el Espectro Intruso', ['v2'], ''),
+            (r'Hidra|\bComa\b', 'la Hidra Vectorial', ['v2'], ''),
+            (r'[Dd]ragón', 'el Dragón Supernova', ['v2'], '', ['04-poderes-de-la-estrella.md']),
+            (r'[Gg]oblin', 'un goblin', ['v2'], ''),
+            (r'\b[Oo]rco\b', 'un orco', ['v2'], ''),
+            (r'[Ee]squeleto', 'un esqueleto de luz', ['v2'], ''),
+            (r'Oráculo', 'el Oráculo', ['v2'], ''),
+        ],
+    },
     'cpp': {
         'project': '14674491267148198305',
         'region': 'La Ciudadela de los Artífices',
@@ -651,8 +690,9 @@ def done(folder: Path, sid: str) -> bool:
 
 
 def applies(char: tuple, scene: dict) -> bool:
-    """Un personaje con 5.º elemento solo vale en esos archivos (Vex de React: un aspecto por rama)."""
-    return len(char) < 5 or scene['file'] in char[4]
+    """Un personaje con 5.º elemento solo vale en esos archivos (Vex de React: un aspecto por rama) o en las micro-misiones
+    cuyo ID empieza así (la Portera de R05: la de siempre hasta el N06, la modernizada desde el N07)."""
+    return len(char) < 5 or scene['file'] in char[4] or any(scene['id'].startswith(x) for x in char[4])
 
 
 def missing_refs(course: str, scene: dict) -> list:

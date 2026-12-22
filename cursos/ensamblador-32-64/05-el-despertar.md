@@ -285,7 +285,7 @@ Una letra gris se enciende arriba de la puerta. Es chiquita y tiembla un poco. �
 
 #### Imagen
 - Una puerta gigante y apagada en una oscuridad total; sobre ella brilla una letra «N» gris clara, como de una pantalla vieja.
-- Nova del Despertar casi no se ve: solo el guantelete de cobre con dieciséis puntos de luz y la silueta tenue; Gheco abraza un núcleo de bronce chiquito.
+- Nova del Despertar casi no se ve: solo el guantelete blanco de metal con dieciséis puntos de luz y la silueta tenue; Gheco abraza un núcleo de bronce chiquito.
 - La Portera (señora mayor, bata gris larga, rodete, un gran manojo de llaves) sentada en un banquito.
 
 ### Micro-misión R05-N01-P2 · La firma
@@ -2491,7 +2491,7 @@ El segundo cajón se abre con un crujido y sale una luz cálida. —*Hola desde 
 
 #### Imagen
 - Un salón circular con miles de cajones iguales; el segundo está abierto y de él sale una luz cálida y un cartel que flota.
-- Nova del Despertar (piernas, brazos y torso visibles, de luz de amanecer con traje oscuro) se asoma; la Portera señala con una llave.
+- Nova del Despertar (piernas, brazos y torso visibles, con su capa corta y el núcleo naranja) se asoma; la Portera señala con una llave.
 
 ### Micro-misión R05-N03-P2 · El papelito que se pierde
 
@@ -6349,14 +6349,14 @@ times SECTORES * 512 - ($ - etapa2) db 0
 ```
 
 #### Al superarla
-La luz sube de golpe, del piso a la punta del pelo. Ya no hay puntitos ni contornos. Hay una mujer con un traje azul noche, cruzado de líneas del color de la mañana, que abre los ojos.
+La luz sube de golpe, del piso a la punta del pelo. Ya no hay puntitos ni contornos. Hay una chica de capa corta, con un núcleo naranja que le late en el pecho como un amanecer, que abre los ojos.
 
 —Buen día —dice **Nova del Despertar**.
 
 Gheco llora un poco. Dice que es polvo.
 
 #### Imagen
-- Nova del Despertar por primera vez completa: traje azul noche, opaco y cerrado hasta el cuello, con líneas de neón que van del naranja al rosa como un amanecer y detalles cian; el guantelete brilla en su mano y detrás se abre una puerta de luz.
+- Nova del Despertar por primera vez completa: capa corta oscura con borde dorado y circuitos cian, cuello alto, el núcleo naranja encendido en el pecho y el guantelete blanco de metal brillando en su antebrazo derecho; detrás se abre una puerta de luz color amanecer.
 - Gheco se seca los ojos; el núcleo de bronce brilla entre sus manos.
 
 ### Micro-misión R05-N05-P7 · Un número que antes no entraba

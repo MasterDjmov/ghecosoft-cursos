@@ -212,7 +212,7 @@
   ]
  },
  "ensamblador-32-64": {
-  "proyecto": "6187536254986318649",
+  "proyecto": "5097670895816109625",
   "hojas": {
    "Gheco": "scripts/escenas/referencias/3341349858880405501/gheco.webp",
    "Nova (8086)": "scripts/escenas/referencias/9229721314509917104/nova.webp",
@@ -241,6 +241,6 @@
    "un esqueleto de luz": "scripts/escenas/referencias/14791009055505991284/esqueleto-luz-hoja.webp",
    "el Oráculo": "scripts/escenas/referencias/14791009055505991284/oraculo-hoja.webp"
   },
-  "nota": "Los ogros, orcos, trolls y goblins, si aparecen, son criaturas verdes y simpáticas, vestidas con camisa de mangas largas y overol cerrado."
+  "nota": "Los carteles, letreros, pantallas y fachadas de la escena van SIN palabras, ni en inglés ni en español: solo luces, íconos o figuras. Las únicas letras o números que pueden aparecer son los que el texto de arriba nombra entre comillas o pide escritos. Gheco aparece UNA sola vez, diminuto como en su hoja (cabe en la palma de una mano), nunca en primer plano. Los ogros, orcos, trolls y goblins, si aparecen, son criaturas simpáticas, vestidas con camisa de mangas largas y overol cerrado."
  }
 }

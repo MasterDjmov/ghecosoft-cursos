@@ -24,7 +24,9 @@ CONF = AQUI / 'stitch2.json'; conf = json.loads(CONF.read_text())
 CUENTA = os.environ.get('STITCH_CUENTA', ''); SUF = f'-{CUENTA}' if CUENTA else ''
 CLAVE = (Path.home() / f'.config/ghecosoft/stitch{SUF}.key').read_text().strip()
 
-POR_PROYECTO = 30  # escenas por conversación
+# Escenas por conversación. Con muchas, Stitch deja de mirar las hojas (Ensamblador 32/64, 2026-12-21: a partir de unas 20
+# inventó a Nova y a Gheco): se puede bajar con STITCH_POR_PROYECTO.
+POR_PROYECTO = int(os.environ.get('STITCH_POR_PROYECTO', 30))
 
 
 def call(nombre, args, espera=600):

@@ -94,7 +94,7 @@ REFS = {
             (r'Portera', 'la Portera', ['v2'], 'La Portera es una señora bajita: le llega al hombro a Nova.', ['R05-N01', 'R05-N02', 'R05-N03', 'R05-N04', 'R05-N05', 'R05-N06']),
             (r'Portera', 'la Portera modernizada', ['v2'], 'La Portera es una señora bajita: le llega al hombro a Nova.', ['R05-N07', 'R05-N08', 'R05-N09', 'R05-N10', 'R05-N11', 'R05-N12']),
             (r'Guardián', 'el Guardián del Anillo 0', ['v2'], 'El Guardián es una armadura colosal: sentado, es el doble de alto que Nova.'),
-            (r'Dragón del Despertar|el Dragón', 'el Dragón del Despertar', ['v2'], '', ['05-el-despertar.md']),
+            (r'Dragón del Despertar|[Dd]ragón', 'el Dragón del Despertar', ['v2'], '', ['05-el-despertar.md']),
             (r'[Ss]lime', 'el Slime de los Anillos', ['v2'], ''),
             (r'[Tt]roll', 'el Troll de la Pila', ['v2'], ''),
             (r'[Dd]ragón', 'el Dragón de las Dos Caras', ['v2'], '', ['01-anillos.md']),

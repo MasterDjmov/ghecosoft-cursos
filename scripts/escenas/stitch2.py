@@ -28,6 +28,10 @@ CLAVE = (Path.home() / f'.config/ghecosoft/stitch{SUF}.key').read_text().strip()
 # inventó a Nova y a Gheco): se puede bajar con STITCH_POR_PROYECTO.
 POR_PROYECTO = int(os.environ.get('STITCH_POR_PROYECTO', 30))
 
+# Una escena con hojas que sale en menos de estos segundos se dibujó sin mirarlas (2026-12-24: las buenas tardan 26 a 48 s; un
+# proyecto que nació mal, 18 a 21 s y otra chica en vez de Supernova): se aparta y se rehace en un proyecto limpio.
+MUY_RAPIDA = float(os.environ.get('STITCH_MUY_RAPIDA', 23.5))
+
 
 def call(nombre, args, espera=600):
     q = urllib.request.Request('https://stitch.googleapis.com/mcp/v2', json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': nombre, 'arguments': args}}).encode(),
@@ -75,6 +79,9 @@ def armar(curso, esc):
     cfg, c = pen.REFS[curso], conf[curso]
     quienes = [x for x in cfg['chars'] if pen.applies(x, esc) and re.search(x[0], esc['imagen'])]
     notas = ' '.join(x[3] for x in quienes if x[3])
+    nota = c.get('nota', '')
+    if not any(x[1] == 'Gheco' for x in quienes):  # nombrarlo en una escena sin él trae lagartijas sueltas
+        nota = ' '.join(f for f in re.split(r'(?<=\.) ', nota) if not f.startswith('Gheco'))
     imagen = esc['imagen']
     for busca, pone in c.get('cambios', []):  # palabras que Stitch entiende mal
         imagen = re.sub(busca, pone, imagen)
@@ -85,7 +92,7 @@ Las imágenes adjuntas son las hojas de los personajes de la lección (varios á
 Qué muestra la ilustración ({cfg.get('ambientes', {}).get(esc['file'], cfg['ambiente'])}):
 {imagen}
 
-{'Tamaños y aspecto: ' + notas if notas else ''}{' ' + c['nota'] if c.get('nota') else ''}
+{'Tamaños y aspecto: ' + notas if notas else ''}{' ' + nota if nota else ''}
 
 Estilo de la ilustración: anime/cómic cyber-arcana, de noche, con luz propia, fondo detallado, ropa opaca y cerrada. La ilustración no lleva título ni palabras escritas. {cfg.get('cierre', '')} Los carteles, si hay, son solo figuras geométricas. Cada persona tiene dos brazos y dos piernas.{' Gheco entra en la palma de una mano: va sobre un hombro, un brazo o apoyado bien cerca de un personaje y a su misma distancia, nunca en primer plano, así se ve chiquito.' if any(x[1] == 'Gheco' for x in quienes) else ''}"""
     return texto, [c['hojas'][x[1]] for x in quienes if x[1] in c['hojas']], [x[1] for x in quienes if x[1] not in c['hojas']]
@@ -121,18 +128,24 @@ def generar(curso, ids):
         texto, hojas, sin = armar(curso, escenas[i])
         if sin:
             print(i, 'sin hoja:', ', '.join(sin), flush=True); continue
-        for intento in (1, 2):
-            t0 = time.time()
+        for intento in (1, 2, 3):
             try:
-                if intento == 2 or hechas >= POR_PROYECTO:
+                if intento > 1 or hechas >= POR_PROYECTO:
                     p, nod = estrenar(curso); hechas = 0
+                t0 = time.time()
                 ok = pedir(p, texto, list(dict.fromkeys(nod['uploads/' + Path(h).name] for h in hojas)), fuera / f'{i}.jpg')
-                print(i, 'ok' if ok else 'SIN IMAGEN', f'{time.time() - t0:.0f} s', flush=True)
+                tardo = time.time() - t0
+                if ok and hojas and tardo < MUY_RAPIDA:
+                    aparte = fuera.parent / f'{curso}-sin-hojas'; aparte.mkdir(exist_ok=True)
+                    (fuera / f'{i}.jpg').rename(aparte / f'{i}-{int(t0)}.jpg'); ok = False
+                    print(i, 'SIN HOJAS', f'{tardo:.0f} s', flush=True)
+                else:
+                    print(i, 'ok' if ok else 'SIN IMAGEN', f'{tardo:.0f} s', flush=True)
             except Exception as e:  # la red o un rechazo: se anota y se sigue
                 ok = None; print(i, 'ERROR', str(e)[:200], flush=True)
                 if 'credit' in str(e):
                     print('CORTO: sin créditos', flush=True); return
-            if ok is not False:  # sin imagen: de nuevo, en un proyecto limpio
+            if ok is not False:  # sin imagen o sin mirar las hojas: de nuevo, en un proyecto limpio
                 break
         hechas += 1; seguidas = 0 if ok else seguidas + 1
         if seguidas >= 5:

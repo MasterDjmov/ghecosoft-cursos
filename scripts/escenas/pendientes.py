@@ -99,7 +99,7 @@ REFS = {
             (r'[Tt]roll', 'el Troll de la Pila', ['v2'], ''),
             (r'[Dd]ragón', 'el Dragón de las Dos Caras', ['v2'], '', ['01-anillos.md']),
             (r'[Oo]gro', 'el Ogro de la Pila', ['v2'], ''),
-            (r'Liche|guante gris', 'el Liche', ['v2'], ''),
+            (r'Liche', 'el Liche', ['v2'], ''),
             (r'[Gg]ólem (de hielo|congelado|Congelado)|[Gg]ólem de piedra|[Ee]l gólem', 'el Gólem Congelado', ['v2'], '', ['03-red-de-los-reinos.md']),
             (r'[Ee]spectro', 'el Espectro Intruso', ['v2'], ''),
             (r'Hidra|\bComa\b', 'la Hidra Vectorial', ['v2'], ''),

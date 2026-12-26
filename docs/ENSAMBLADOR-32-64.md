@@ -181,8 +181,7 @@ Controles: `scripts/asm3264/probar-pc.mjs` corre el mismo disco acá y en QEMU, 
 colores y los registros de control: 64 programas (los 4 del material, las 45 micro-misiones y 15 propios), todos iguales. **El curso queda en 58
 nodos y 438 micro-misiones.** Faltan las imágenes, con el aspecto de Nova del Despertar a aprobar.
 
-**Pendiente en todo el curso (ALTA-DE-CURSOS-Y-PERSONAJES.md):** la sección `### Referencias` de cada nodo (D127), que ningún nodo tiene todavía; las
-fichas de la Portera, el Guardián y Nova del Despertar en PERSONAJES.md (cuando se apruebe su aspecto) y su temporada de inglés.
+**Pendiente en todo el curso (ALTA-DE-CURSOS-Y-PERSONAJES.md):** su temporada de inglés y el afiche (las Referencias y las fichas, hechas el 2026-12-25).
 
 **Bloque 2 — UEFI, `/init` y el juego que arranca la PC (2026-12-21), hecho y a probar.** Material 46 a 49. Seis nodos y 40 micro-misiones,
 en el mismo archivo:
@@ -338,7 +337,7 @@ borrar otro disco por error y cómo probarlo antes en QEMU). Se cierra con «Con
 | 7 ✓ | Bloque 1: CPUID, SSE, AVX2 y números con coma. Bloque 2: el SDL de mentira y el juego; R04 | la parte 4 |
 | 8 (bloque 1 ✓) | El arranque (modo real con el 8086, modo protegido y modo largo); R05 | la parte 5 (ya escrita en FullCursos: 42 a 49) |
 | 9 ✓ | «Para la compu» (el `.zip` con fasm2) | Linux y Wine, como `probar-zip` de Videojuegos |
-| 10 | **Imágenes, con cuota de Stitch:** hojas de Nova de Cobre, Supernova y la mentora; jefes, escenas, mapa, ítems, aspectos con marco y medallón (D137), afiche | la revisión del docente |
+| 10 ✓ | **Imágenes y juego (2026-12-25):** las 478 escenas, el logo, el fotón, los 6 aspectos y el medallón de Nova, el medallón de Sinapsis, el fondo y el mapa de la Constelación; la taberna de la Estación (13 ítems, 3 de taller, 4 recetas), 12 premios nuevos de la historia, 12 lugares de expedición; 16 fichas en la Enciclopedia y las Referencias de los 64 nodos. El curso queda **activo**. Faltan el afiche y su temporada de inglés | la revisión del docente |
 
 Las cinco partes del material ya están escritas en FullCursos.
 

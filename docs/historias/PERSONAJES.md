@@ -1138,6 +1138,145 @@ Las criaturas que aparecen en todos los mundos. Cada una es un tipo de error de 
 
 ---
 
+## La Constelación de Silicio (Ensamblador 32/64)
+
+Historia en [ensamblador-32-64.md](ensamblador-32-64.md). Un cielo de máquinas conectadas, donde los datos viajan como luces entre estrellas. Protagonista: **Nova**, en sus etapas 2 a 4. Hojas en `scripts/escenas/referencias/14791009055505991284/`.
+
+### Nova de Cobre
+- **Rol:** Nova con su primer cuerpo propio, y la protagonista del curso ([ensamblador-32-64.md](ensamblador-32-64.md)). Fuera del Gólem una proyección se apaga: el guantelete de Axón la deja pisar el piso.
+- **Edad y sexo:** 15 de aspecto, mujer.
+- **Rasgos:** pelo rubio dorado ondulado que flota, ojos cian.
+- **Ropa:** capa corta verde petróleo cerrada, placas de cobre en hombros y pecho, calzas oscuras y botas.
+- **Objeto:** el **Guantelete de la Forja**, con ocho luces: una por cada registro de 32 bits.
+- **Personalidad:** más segura que adentro del Gólem, y se sigue asombrando con todo.
+- **Frase:** «¡Se prendió la luz de EAX!»
+- **Relaciones:** Sinapsis es su maestra; Gheco viaja en su hombro.
+- **Cómo evoluciona:** Supernova en R02 y Nova del Despertar en R05 ([LINEA-DE-TIEMPO.md](LINEA-DE-TIEMPO.md)).
+- **Primera aparición:** Ensamblador 32/64, Clase 0.
+
+### Sinapsis
+- **Rol:** la mentora del curso. Es **Axón transformado**: al darle a Nova su último bronce dejó de ser un cuerpo, y lo que quedó es una red de luz que toma forma de gólem cuando habla. Ya no obedece: **conecta**.
+- **Altura y contextura:** cuatro metros, maciza, de luz.
+- **Rasgos:** cristal cian translúcido lleno de venas de luz, un único ojo redondo y un disco de bronce en el pecho, lo último que queda de Axón.
+- **Personalidad:** seria y paciente, como Axón, con un poco más de humor.
+- **Le gusta:** un pedido que va y vuelve por el camino justo.
+- **Frase:** «Yo no adivino. Una orden ya no viaja sola: cruza puentes.»
+- **Relaciones:** maestra de Nova. Cuando hace falta recordar el 8086, vuelve a hablar como Axón.
+- **Primera aparición:** Ensamblador 32/64, Clase 0.
+
+### La tabernera de la Estación
+- **Rol:** atiende la **taberna de la Estación del Rayo**, el primer puerto de la Constelación. Vende lo que hace falta para el viaje. (Su nombre propio, a definir por el docente.)
+- **Edad y sexo:** mayor, mujer, hecha de luz cálida.
+- **Rasgos:** brillo ámbar suave, pelo blanco en rodete con una lucecita, ojos dorados.
+- **Ropa:** camisa gris azulada de mangas largas, abotonada, y un delantal de cobre bruñido.
+- **Objeto:** una bandeja con un vaso de jugo de estrella.
+- **Personalidad:** conversadora y atenta. No soporta una mesa torcida.
+- **Frase:** «Acá los precios están en la pizarra y los vasos, derechos.»
+- **Primera aparición:** Ensamblador 32/64, R02-N07.
+
+### La Portera
+- **Rol:** la **BIOS**: abre la puerta todos los días, la primera de todas, y nadie se acuerda de ella. Mentora del arranque en R05.
+- **Edad y sexo:** mayor, mujer.
+- **Rasgos:** rodete blanco, anteojos redondos, sonrisa de abuela.
+- **Ropa:** bata gris abotonada y pantuflas.
+- **Objeto:** un **manojo de llaves con números** (10h, 13h, 16h, 1Ah y 19h) y un farolito.
+- **Personalidad:** cariñosa y práctica.
+- **Frase:** «Siempre la primera en despertarme, querida.»
+- **Cómo habla:** dice «querida».
+- **Primera aparición:** Ensamblador 32/64, R05-N01.
+
+### El Oráculo de la Constelación
+- **Rol:** el muñeco a cuerda que piensa un número y espera que lo adivinen. Es el proyecto que Nova pasa a 64 bits en R02.
+- **Qué explica:** los números al azar con semilla y cómo se lleva un programa de 32 a 64 bits.
+- **Rasgos:** bigote prolijo, sombrero azul con estrellas y una llave de cuerda en la espalda; va sobre un cajoncito de madera con ruedas.
+- **Personalidad:** solemne y preguntón: cuando se queda sin teclado, pregunta sin parar.
+- **Primera aparición:** Ensamblador 32/64, R02-N08.
+
+### El Slime de los Anillos
+- **Rol:** el jefe del primer anillo (R01-N07). Nació de todas las órdenes escritas con apuro al pasar del bronce al cobre.
+- **Qué es:** un slime verde brillante enroscado en la pista de luz.
+- **Qué error representa:** los errores chicos: una orden mal escrita, un corchete olvidado, un programa que no pidió terminar.
+- **Cómo se lo vence:** leyendo el mensaje de fasm y la bitácora del sistema, y arreglando de a uno.
+- **Primera aparición:** Ensamblador 32/64, R01-N07.
+
+### El Troll de la Pila Torcida
+- **Rol:** el jefe de la torre de las llamadas (R01-N13). Se sentó encima de la pila y la torció.
+- **Qué es:** un troll enorme y gris, de overol marrón, con musgo en la cabeza.
+- **Qué error representa:** el `push` sin su `pop`, la rutina que limpia dos veces y la recursión que no sabe cuándo parar.
+- **Cómo se lo vence:** siguiendo ESP paso a paso, piso por piso.
+- **Primera aparición:** Ensamblador 32/64, R01-N13.
+
+### El Dragón de las Dos Caras
+- **Rol:** el jefe del último anillo (R01-N17).
+- **Qué es:** un dragón de dos cabezas, una de piedra gris y otra de cristal cian. Una mira a Linux y la otra, a Windows.
+- **Qué error representa:** contestarle a un sistema en el idioma del otro.
+- **Cómo se lo vence:** jugando: con un juego escrito una sola vez que corre en los dos sistemas.
+- **Primera aparición:** Ensamblador 32/64, R01-N17.
+
+### El Ogro de la Pila Desalineada
+- **Rol:** el jefe de R02 de Ensamblador 32/64 (R02-N09). Vive debajo de las mesas torcidas de la taberna.
+- **Qué es:** un ogro verde de ojos amarillos y overol gris, que camina torcido.
+- **Qué error representa:** la pila corrida ocho bytes: el programa ensambla sin quejas y falla lejos.
+- **Cómo se lo vence:** haciendo la cuenta de la pila en cada llamada. Queda derecho por primera vez, y se va en paz.
+- **Frase:** «Yo no rompo nada. Yo empujo un poquito.»
+- **Primera aparición:** Ensamblador 32/64, R02-N09.
+
+### El Liche de las Importaciones
+- **Rol:** el jefe de la Sala de los Nombres Perdidos (R03-N07). Fue el **bibliotecario** de la Red de los Reinos: perdió el catálogo y guardaba los nombres que nadie reclama.
+- **Qué es:** un esqueleto prolijo, de abrigo oscuro cerrado y guantes grises.
+- **Qué error representa:** los nombres que un programa pide y nadie ofrece: la biblioteca que falta, la equivocada o el orden al enlazar.
+- **Cómo se lo vence:** armándole un catálogo nuevo. Vuelve a atender el mostrador.
+- **Primera aparición:** Ensamblador 32/64, R03-N07.
+
+### El Gólem Congelado de las Ventanas
+- **Rol:** el jefe del Reino de las Ventanas (R03-N12). Atendía un mostrador, le pidieron contar todos los copos de nieve y se congeló con la mano en alto.
+- **Qué es:** un gólem de piedra tibia con musgo en los hombros, cubierto de hielo.
+- **Qué error representa:** la ventana que «no responde»: la que no vuelve a su cola de mensajes.
+- **Cómo se lo vence:** atendiendo de a un mensaje, rápido, y dejando el trabajo largo a una chispa.
+- **Frase:** «Siguiente, por favor.»
+- **Primera aparición:** Ensamblador 32/64, R03-N12.
+
+### El Espectro Intruso
+- **Rol:** la sombra de la Red de los Reinos (R03-N13). No camina: está, y después está en otro lado.
+- **Qué es:** una capa oscura con borde violeta y sin cara.
+- **Qué error representa:** la libreta de direcciones cambiada: el casillero que apunta a otra función sin que nadie tocara el `call`.
+- **Cómo se lo vence:** con el vigía, que mira adónde apunta de verdad cada casillero y pregunta de quién es esa función.
+- **Primera aparición:** Ensamblador 32/64, R03-N13.
+
+### La Hidra Vectorial
+- **Rol:** cuida las fotos de vidrio del Observatorio de los Poderes (R04). No es enemiga: está cansada.
+- **Qué es:** una hidra de cristal azul con dieciséis cabezas simpáticas. La más chica, tímida, se llama **Coma** y se ocupa de los números con coma.
+- **Qué error representa:** hacer de a uno lo que se puede hacer de a muchos, y los casilleros mal contados.
+- **Cómo se lo vence:** enseñándole a contestar una sola orden, todas juntas. Contenta, crece a treinta y dos.
+- **Frase:** «¡CUARENTA!»
+- **Primera aparición:** Ensamblador 32/64, R04-N02.
+
+### El Dragón Supernova
+- **Rol:** el jefe de R04 de Ensamblador 32/64 (R04-N09). Fue una estrella, explotó, y desde entonces se junta de a pedacitos.
+- **Qué es:** un dragón de nebulosa rosa y azul, más grande que Ciudad Arcadia, con tres huecos en el pecho.
+- **Qué error representa:** el programa tan grande que no se sabe por dónde empezar.
+- **Cómo se lo vence:** jugando «Junta las gemas»: se empieza por un pedacito.
+- **Frase:** «Soy enorme. No sé por dónde se empieza.»
+- **Primera aparición:** Ensamblador 32/64, R04-N09.
+
+### El Guardián del Anillo 0
+- **Rol:** el jefe de la última puerta (R05-N06). Atiende todo él solo desde hace cuarenta años: no cuida la puerta, está solo.
+- **Qué es:** una armadura colosal de hierro oscuro, sentada, con luz roja en las grietas; cuando descansa, la luz es naranja.
+- **Qué error representa:** lo que llama y nadie atiende: el reloj, una tecla o un error. Termina en triple falta.
+- **Cómo se lo vence:** no se lo vence: se lo ayuda, anotando en su agenda quién atiende cada cosa. Termina dormido.
+- **Cómo habla:** en mayúsculas.
+- **Primera aparición:** Ensamblador 32/64, R05-N06.
+
+### El Dragón del Despertar
+- **Rol:** el último jefe (R05-N11). Le pidieron encender todas las máquinas de la Constelación a la vez, se quedó sin aliento y se acostó «un ratito».
+- **Qué es:** un dragón de escamas azul noche con bordes naranjas y ojos dorados con un amanecer adentro.
+- **Qué error representa:** la máquina que nadie encendió: un programa sin ningún sistema que lo ayude.
+- **Cómo se lo vence:** no se lo vence: se lo despierta, con un juego y con la luz del amanecer.
+- **Cómo habla:** con voz de estufa, despacio.
+- **Primera aparición:** Ensamblador 32/64, R05-N11.
+
+---
+
 ## La Feria de las Luces (JavaScript y TypeScript)
 
 Historia en [javascript.md](javascript.md). Hasta que el curso se publique, estas fichas no salen en la enciclopedia del alumno.

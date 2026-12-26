@@ -202,6 +202,11 @@ El `write(1, texto, largo)` de C en Linux es **exactamente** este `int 0x80` con
 - ¿Qué es una **manija** en Windows y de dónde sale?
 - ¿Qué calcula `largo = $ - texto`, y por qué no ocupa memoria?
 
+### Referencias
+
+- [`syscalls`](https://man7.org/linux/man-pages/man2/syscalls.2.html) · la lista de todos los pedidos que atiende Linux · el manual de Linux, en inglés
+- [Los encabezados de Windows de fasm](https://flatassembler.net/docs.php?article=win32) · `import`, `proc`, `invoke` y las estructuras · la página oficial, en inglés
+
 ### Micro-misión R01-N01-P1 · El segundo renglón
 
 ```meta
@@ -938,6 +943,11 @@ Error: value out of allowed range.
 - ¿Cuántos bytes baja `ESP` con un `push` de un registro de 32 bits?
 - ¿Por qué un programa no debe tocar `DS`?
 
+### Referencias
+
+- [`mov`](https://www.felixcloutier.com/x86/mov) · todas las formas de copiar un dato · referencia de órdenes x86, en inglés
+- [Complemento a dos](https://es.wikipedia.org/wiki/Complemento_a_dos) · cómo se guardan los números negativos · Wikipedia
+
 ### Micro-misión R01-N02-P1 · La mitad de abajo
 
 ```meta
@@ -1601,6 +1611,13 @@ Como te llamas? Bienvenida a la Constelacion, Kira.
 - ¿Por qué `read` devuelve 5 si escribiste `Kira`? ¿Y `ReadFile`, cuánto?
 - ¿Qué hace `test eax, eax`? ¿Y `js`?
 - En Windows, ¿cómo se averigua por qué falló una función?
+
+### Referencias
+
+- [`write`](https://man7.org/linux/man-pages/man2/write.2.html) · qué devuelve y qué puede salir mal · el manual de Linux, en inglés
+- [`errno`](https://man7.org/linux/man-pages/man3/errno.3.html) · los códigos de error, con su nombre · el manual de Linux, en inglés
+- [`GetStdHandle`](https://learn.microsoft.com/es-es/windows/console/getstdhandle) · las manijas de la consola · Microsoft
+- [Códigos de error de Windows](https://learn.microsoft.com/es-es/windows/win32/debug/system-error-codes) · qué quiere decir cada número · Microsoft
 
 ### Micro-misión R01-N03-P1 · El pedido de leer
 
@@ -2426,6 +2443,11 @@ Agregá `byte`, `word` o `dword`.
 - ¿Qué partes puede tener una dirección de 32 bits? ¿Para qué sirve la escala?
 - ¿Qué diferencia hay entre `mov eax, [x]` y `lea eax, [x]`?
 
+### Referencias
+
+- [Endianness](https://es.wikipedia.org/wiki/Endianness) · por qué los bytes van «al revés» en la memoria · Wikipedia
+- [Manual de fasm](https://flatassembler.net/docs.php?article=manual) · las directivas y los formatos · la página oficial, en inglés
+
 ### Micro-misión R01-N04-P1 · Al revés en la memoria
 
 ```meta
@@ -3063,6 +3085,11 @@ Todo programador profesional usa un depurador todos los días: en Visual Studio,
 - ¿Para qué sirve un punto de parada?
 - ¿Por qué hay que usar `x32dbg` y no `x64dbg` para los programas de esta región?
 
+### Referencias
+
+- [Manual de GDB](https://sourceware.org/gdb/current/onlinedocs/gdb.html/) · el depurador de Linux, en inglés
+- [x64dbg](https://x64dbg.com/) · un depurador gratuito para Windows, con ventanas · la página oficial, en inglés
+
 ### Micro-misión R01-N05-P1 · El cofre
 
 ```meta
@@ -3603,6 +3630,11 @@ En C, `a * b` con `int` es un `imul eax, ebx`, y `a / b` un `cdq` y un `idiv`; c
 - ¿Por qué hay que poner `EDX` en 0 antes de `div`? ¿Qué hace `cdq` y cuándo se usa?
 - ¿Qué diferencia hay entre `movzx` y `movsx`? ¿Y entre `shr` y `sar`?
 - ¿Para qué sirve `adc`?
+
+### Referencias
+
+- [`div`](https://www.felixcloutier.com/x86/div) · qué hay en EDX:EAX antes y después · referencia de órdenes x86, en inglés
+- [Todas las órdenes x86](https://www.felixcloutier.com/x86/) · una ficha por cada orden, con las banderas que cambia, en inglés
 
 ### Micro-misión R01-N06-P1 · La resta con signo
 
@@ -4289,6 +4321,11 @@ Los del bloque entero: el slime de la orden mal escrita, el goblin de los tamañ
 - ¿Qué tiene que tener todo programa de 32 bits para Linux? ¿Y para Windows?
 - Si un programa ensambla pero no muestra nada, ¿dónde mirás primero?
 
+### Referencias
+
+- [Manual de fasm](https://flatassembler.net/docs.php?article=manual) · las directivas y los formatos · la página oficial, en inglés
+- [Todas las órdenes x86](https://www.felixcloutier.com/x86/) · una ficha por cada orden, con las banderas que cambia, en inglés
+
 ### Micro-misión R01-N07-P1 · La primera baba
 
 ```meta
@@ -4617,6 +4654,7 @@ personajes: Nova, Sinapsis, Gheco
 criatura: dragon
 carta: un programa completo | pregunta (write) · lee (read, dec eax) · responde (write) · termina con un código (exit)
 recompensa: xp 30, oro 30, monedas 0
+item: Anillo Despegado
 ```
 
 #### Escena
@@ -5089,6 +5127,11 @@ Con `dec ecx` y `jnz` sí.
 - ¿Qué diferencia hay entre un `while` y un `do-while`? ¿Cuál puede dar cero vueltas?
 - ¿Qué pasa con `loop` si `ECX` vale 0? ¿Cómo se evita?
 - ¿Qué hace `setg dl`? ¿Y `cmovg eax, edx`?
+
+### Referencias
+
+- [Los saltos condicionales](https://www.felixcloutier.com/x86/jcc) · todos los `jcc`, con la bandera que mira cada uno · referencia de órdenes x86, en inglés
+- [Todas las órdenes x86](https://www.felixcloutier.com/x86/) · una ficha por cada orden, con las banderas que cambia, en inglés
 
 ### Micro-misión R01-N08-P1 · La puerta de los iguales
 
@@ -6348,6 +6391,11 @@ el original con lo que haya en el destino.
 - ¿Para qué sirve `DF`? ¿Por qué hay que volver a `cld` enseguida después de `std`?
 - ¿Por qué `repne scasb` con `ECX = −1`, `not` y `dec` da el largo de un texto?
 
+### Referencias
+
+- [`movs`](https://www.felixcloutier.com/x86/movs:movsb:movsw:movsd:movsq) · copiar de a un byte, dos, cuatro u ocho · referencia de órdenes x86, en inglés
+- [`scas`](https://www.felixcloutier.com/x86/scas:scasb:scasw:scasd) · buscar un byte en un texto · referencia de órdenes x86, en inglés
+
 ### Micro-misión R01-N09-P1 · Medir el nombre
 
 ```meta
@@ -7401,6 +7449,11 @@ bucle la pila baja y baja, y un `ret` posterior saca un dato en lugar de la dire
 - ¿Dónde vive una variable local? ¿Por qué no se puede usar después de que la rutina termina?
 - ¿Qué pasa si una recursión no tiene caso base?
 - ¿Qué registros puede pisar una rutina sin guardarlos?
+
+### Referencias
+
+- [`push`](https://www.felixcloutier.com/x86/push) · qué pasa con ESP · referencia de órdenes x86, en inglés
+- [`call`](https://www.felixcloutier.com/x86/call) · qué queda guardado en la pila · referencia de órdenes x86, en inglés
 
 ### Micro-misión R01-N10-P1 · Dar vuelta con la pila
 
@@ -8600,6 +8653,12 @@ la llama Windows (como pasa con las ventanas), el programa se cae en un lugar qu
 - ¿En qué se convierte `stdcall f, 1, 2`? ¿Y `ccall f, 1, 2`?
 - ¿Por qué `invoke` usa `call [MessageBox]`, con corchetes?
 
+### Referencias
+
+- [`__cdecl`](https://learn.microsoft.com/es-es/cpp/cpp/cdecl) · limpia el que llama · Microsoft
+- [`__stdcall`](https://learn.microsoft.com/es-es/cpp/cpp/stdcall) · limpia la función: así son las de Windows de 32 bits · Microsoft
+- [Compiler Explorer](https://godbolt.org/) · escribís C y ves al lado el ensamblador que genera el compilador, en inglés
+
 ### Micro-misión R01-N11-P1 · El mensajero que se paga solo
 
 ```meta
@@ -9747,6 +9806,11 @@ de 32 bits y se pierden los bits de arriba. Se detecta mirando **`OF`** con `jo`
 - ¿Cómo se valida que una letra sea una cifra con **una sola** comparación?
 - ¿Para qué se usa `CF` en `texto_a_numero`? ¿Por qué no se pierde con el `pop`?
 - ¿Qué dos divisiones hacen caer a `idiv`?
+
+### Referencias
+
+- [`read`](https://man7.org/linux/man-pages/man2/read.2.html) · cuántos bytes devuelve, y qué es el 0 · el manual de Linux, en inglés
+- [`ReadConsole`](https://learn.microsoft.com/es-es/windows/console/readconsole) · leer un renglón en Windows · Microsoft
 
 ### Micro-misión R01-N12-P1 · De cifra a letra
 
@@ -10953,6 +11017,11 @@ del registro pisado, del `ja` por `jg` y de la división sin preguntar; y el tro
 - Un bucle con `loop` no termina nunca y adentro hay un `call`. ¿Qué sospechás?
 - ¿Qué tiene que tener toda rutina recursiva?
 
+### Referencias
+
+- [`push`](https://www.felixcloutier.com/x86/push) · qué pasa con ESP · referencia de órdenes x86, en inglés
+- [Manual de GDB](https://sourceware.org/gdb/current/onlinedocs/gdb.html/) · el depurador de Linux, en inglés
+
 ### Micro-misión R01-N13-P1 · El piso de más
 
 ```meta
@@ -11363,6 +11432,7 @@ personajes: Nova, Sinapsis, Gheco
 criatura: dragon
 carta: un programa completo | leer · validar (CF) · stdcall a una rutina que limpia sola · responder · y nadie limpia dos veces
 recompensa: xp 30, oro 30, monedas 0
+item: Nivel del Troll
 ```
 
 #### Escena
@@ -11836,6 +11906,11 @@ Para decidir al ejecutar van `cmp` y un salto.
 - ¿Quién hace las cuentas de un `repeat`: fasm o la CPU?
 - ¿Qué diferencia hay entre el `if` de fasm y un `cmp` con un salto?
 - ¿Qué va en la capa de plataforma y qué va en el programa?
+
+### Referencias
+
+- [Manual de fasm](https://flatassembler.net/docs.php?article=manual) · las directivas y los formatos · la página oficial, en inglés
+- [Los encabezados de Windows de fasm](https://flatassembler.net/docs.php?article=win32) · `import`, `proc`, `invoke` y las estructuras · la página oficial, en inglés
 
 ### Micro-misión R01-N14-P1 · El primer molde
 
@@ -12960,6 +13035,11 @@ include 'grimorio/linux32.inc'
 - ¿Qué quiere decir que una dirección sea relativa a la base?
 - ¿Por qué un `.exe` de fasm siempre pesa un múltiplo de 512 bytes?
 - ¿Qué hace `format binary`? ¿Por qué hace falta `use32`?
+
+### Referencias
+
+- [`elf`](https://man7.org/linux/man-pages/man5/elf.5.html) · el formato de los ejecutables de Linux, campo por campo · el manual de Linux, en inglés
+- [El formato PE](https://learn.microsoft.com/es-es/windows/win32/debug/pe-format) · cómo está armado un `.exe` por dentro · Microsoft
 
 ### Micro-misión R01-N15-P1 · La firma
 
@@ -14360,6 +14440,11 @@ Secciones: 3
 - ¿Por qué el visor comprueba que cada campo esté adentro de los bytes que leyó?
 - ¿Por qué cambian de lugar los campos entre ELF de 32 y de 64 bits?
 
+### Referencias
+
+- [`elf`](https://man7.org/linux/man-pages/man5/elf.5.html) · el formato de los ejecutables de Linux, campo por campo · el manual de Linux, en inglés
+- [El formato PE](https://learn.microsoft.com/es-es/windows/win32/debug/pe-format) · cómo está armado un `.exe` por dentro · Microsoft
+
 ### Micro-misión R01-N16-P1 · Abrir el cofre
 
 ```meta
@@ -15630,6 +15715,12 @@ Hasta la proxima, Nova.
 - ¿Qué partes del juego son iguales en los dos sistemas y cuáles no?
 - ¿Por qué adivinar un número del 1 al 100 nunca necesita más de 7 intentos, si se prueba siempre el medio?
 
+### Referencias
+
+- [Generador lineal congruencial](https://es.wikipedia.org/wiki/Generador_lineal_congruencial) · la cuenta que hace el azar de `azar` · Wikipedia
+- [Los códigos de la consola](https://man7.org/linux/man-pages/man4/console_codes.4.html) · colores y movimientos del cursor · el manual de Linux, en inglés
+- [`SetConsoleTextAttribute`](https://learn.microsoft.com/es-es/windows/console/setconsoletextattribute) · los colores en Windows · Microsoft
+
 ### Micro-misión R01-N17-P1 · El dado del dragón
 
 ```meta
@@ -16180,6 +16271,7 @@ personajes: Nova, Sinapsis, Gheco
 criatura: dragon
 carta: volver a empezar de cero | al empezar otra partida se reinicia TODO lo que cambia: el secreto y los intentos · mov dword [intento], 0
 recompensa: xp 40, oro 40
+item: Moneda de Dos Caras
 ```
 
 #### Escena

@@ -61,7 +61,7 @@ SKIP = {'kira2'}
 # las líderes de cada curso (mentor.name del Diccionario), El Profe y el jugador. Al sumar un curso, sumar su héroe y su líder.
 ROUND = {'mia', 'zed', 'kira', 'kira-arcadia', 'iris', 'nilo', 'bron', 'ceci', 'nima', 'rigel', 'vex', 'nova', 'ada',
          'el-profe', 'ofidia', 'maese-ferrum', 'tesla', 'kaffa', 'elefa', 'tesela', 'axon', 'lumina', 'clave', 'astrea',
-         'arcadia', 'jexa', 'reacta', 'colofon', 'telma', 'la-heroina', 'el-heroe'}
+         'arcadia', 'jexa', 'reacta', 'colofon', 'telma', 'sinapsis', 'nova-de-cobre', 'la-heroina', 'el-heroe'}
 # Los medallones nuevos (moldes-retratos.md): circular_<slug>.jpg|png.
 NEW_MEDALLIONS = ROOT / 'scripts/escenas/referencias/medallones'
 STOP = {'el', 'la', 'los', 'las', 'de', 'del', 'y', 'jefe', 'r01', 'r02', 'r03', 'r04', 'java', 'final'}

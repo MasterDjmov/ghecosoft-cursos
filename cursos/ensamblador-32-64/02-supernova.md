@@ -141,6 +141,12 @@ Todo lo que corre hoy en una PC con Linux (el navegador, Python, un servidor web
 - ¿Qué pasa con la mitad de arriba de `RAX` cuando escribís en `EAX`?
 - ¿Qué avisa el prefijo REX?
 
+### Referencias
+
+- [`syscall`](https://www.felixcloutier.com/x86/syscall) · por qué pisa RCX y R11 · referencia de órdenes x86, en inglés
+- [Las convenciones de los pedidos a Linux](https://man7.org/linux/man-pages/man2/syscall.2.html) · qué registro lleva cada dato, en 32 y en 64 bits · el manual de Linux, en inglés
+- [x86-64](https://es.wikipedia.org/wiki/X86-64) · la historia del salto a 64 bits · Wikipedia
+
 ### Micro-misión R02-N01-P1 · La puerta nueva
 
 ```meta
@@ -947,6 +953,11 @@ Esta convención es la que usan C, C++, C#, Rust y Python cuando le hablan a Win
 - ¿Por qué se resta 40 y no 32?
 - ¿Cuánto ocupa una manija en 64 bits?
 - ¿Por qué con `invoke` alcanza con `sub rsp, 8`?
+
+### Referencias
+
+- [La convención de llamada x64](https://learn.microsoft.com/es-es/cpp/build/x64-calling-convention) · los cuatro registros y la sombra · Microsoft
+- [El uso de la pila en x64](https://learn.microsoft.com/es-es/cpp/build/stack-usage) · la sombra y la alineación, con dibujos · Microsoft
 
 ### Micro-misión R02-N02-P1 · En la mano
 
@@ -2115,6 +2126,11 @@ Con dieciséis registros, un programa casi no necesita ir a la memoria mientras 
 - ¿Cómo se llaman las partes de `R10`?
 - ¿Cuántos bytes guarda un `push`?
 
+### Referencias
+
+- [Los registros en x64](https://learn.microsoft.com/es-es/cpp/build/x64-software-conventions) · cuáles se pueden pisar y cuáles hay que devolver · Microsoft
+- [`mov`](https://www.felixcloutier.com/x86/mov) · qué pasa con la mitad de arriba · referencia de órdenes x86, en inglés
+
 ### Micro-misión R02-N03-P1 · La mitad que se apaga
 
 ```meta
@@ -3065,6 +3081,11 @@ include 'grimorio/linux64.inc'
 - ¿Cómo se suma 100000000h a `RAX`?
 - ¿Qué hace `cqo` y cuándo va?
 - ¿Por qué `CANTIDAD` no hay que cambiarla al agregar un objeto?
+
+### Referencias
+
+- [`lea`](https://www.felixcloutier.com/x86/lea) · calcular una dirección sin leerla · referencia de órdenes x86, en inglés
+- [Manual de fasm](https://flatassembler.net/docs.php?article=manual) · las directivas y los formatos · la página oficial, en inglés
 
 ### Micro-misión R02-N04-P1 · La espada y el escudo mezclados
 
@@ -4080,6 +4101,11 @@ include 'grimorio/linux64.inc'
 - ¿Por qué `RSP` está corrido 8 al entrar a una función?
 - ¿Cuál es el 4.º dato de una función, y cuál el 4.º de un `syscall`?
 
+### Referencias
+
+- [La ABI System V de 64 bits](https://gitlab.com/x86-psABIs/x86-64-ABI) · el documento que fija quién lleva cada dato en Linux, en inglés
+- [Compiler Explorer](https://godbolt.org/) · escribís C y ves al lado el ensamblador que genera el compilador, en inglés
+
 ### Micro-misión R02-N05-P1 · Al revés
 
 ```meta
@@ -4980,6 +5006,11 @@ El mismo código de C, compilado para Windows y para Linux, sale con registros d
 - ¿Cuánto hay que reservar para llamar a una función de 6 datos?
 - ¿Qué ahorra `frame`?
 - ¿Por qué `[n]` puede traer basura adentro de un `proc`?
+
+### Referencias
+
+- [La convención de llamada x64](https://learn.microsoft.com/es-es/cpp/build/x64-calling-convention) · los cuatro registros y la sombra · Microsoft
+- [El uso de la pila en x64](https://learn.microsoft.com/es-es/cpp/build/stack-usage) · la sombra y la alineación, con dibujos · Microsoft
 
 ### Micro-misión R02-N06-P1 · El idioma de allá
 
@@ -5940,6 +5971,11 @@ Las bibliotecas de verdad hacen lo mismo. gcc tiene una opción que arma este mi
 - ¿Qué hace `and rsp, -16`? ¿Por qué hay que anotar `RSP` antes?
 - ¿Qué cambia al pasar un programa de `linux64.inc` a `windows64.inc`?
 - ¿Por qué `azar` cuenta en 32 bits?
+
+### Referencias
+
+- [Manual de fasm](https://flatassembler.net/docs.php?article=manual) · las directivas y los formatos · la página oficial, en inglés
+- [Manual de fasm g](https://flatassembler.net/docs.php?article=fasmg_manual) · el lenguaje de macros que usa fasm2 · la página oficial, en inglés
 
 ### Micro-misión R02-N07-P1 · Lo que roba el sistema
 
@@ -7072,6 +7108,11 @@ Cuando el mundo pasó de 32 a 64 bits, miles de programas hicieron esta misma mu
 - ¿Por qué el juego piensa los mismos números que en 32 bits?
 - ¿Cómo sabe el programa que se terminó la entrada?
 
+### Referencias
+
+- [`read`](https://man7.org/linux/man-pages/man2/read.2.html) · qué quiere decir que devuelva 0 · el manual de Linux, en inglés
+- [La convención de llamada x64](https://learn.microsoft.com/es-es/cpp/build/x64-calling-convention) · los cuatro registros y la sombra · Microsoft
+
 ### Micro-misión R02-N08-P1 · El secreto no entra
 
 ```meta
@@ -7937,6 +7978,12 @@ Los compiladores hacen esta cuenta en cada función, sin equivocarse. Por eso ca
 - ¿Cómo te das cuenta de que una dirección se cortó al medio?
 - ¿Qué tiene que pasar con `RBX` si lo usa tu función?
 
+### Referencias
+
+- [El uso de la pila en x64](https://learn.microsoft.com/es-es/cpp/build/stack-usage) · la sombra y la alineación, con dibujos · Microsoft
+- [La ABI System V de 64 bits](https://gitlab.com/x86-psABIs/x86-64-ABI) · el documento que fija quién lleva cada dato en Linux, en inglés
+- [Manual de GDB](https://sourceware.org/gdb/current/onlinedocs/gdb.html/) · el depurador de Linux, en inglés
+
 ### Micro-misión R02-N09-P1 · Dos bolsos y la mesa torcida
 
 ```meta
@@ -8503,6 +8550,7 @@ personajes: Supernova, Sinapsis, Gheco
 criatura: ogre
 carta: revisar una función | manija en RAX · la cuenta de la pila · sub = add · pop al revés que push
 recompensa: xp 40, oro 40
+item: Plomada del Ogro
 ```
 
 #### Escena

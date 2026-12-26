@@ -765,8 +765,7 @@ return [
             ],
         ],
         // Ensamblador 32/64 (D139, docs/historias/ensamblador-32-64.md): Nova sale del Gólem con el Guantelete de la Forja
-        // (Nova de Cobre) y en R02 pasa a Supernova. La tienda (la taberna de la Estación del Rayo), las expediciones y los
-        // aspectos con sus imágenes llegan en la fase 10 (con cuota de Stitch).
+        // (Nova de Cobre), en R02 pasa a Supernova y en R05, a Nova del Despertar.
         'x86' => [
             'name' => 'Nova',
             'slug' => 'nova-de-cobre',
@@ -780,6 +779,40 @@ return [
                 4 => 'El Anillo de Nanobots',
                 5 => 'Tejedora de Puentes',
                 6 => 'Nova del Despertar',
+            ],
+            // La taberna de la Estación del Rayo (R02-N07): el primer puerto de la Constelación.
+            'shop' => ['name' => 'La taberna de la Estación', 'keeper' => 'La tabernera de la Estación', 'portrait' => 'img/enciclopedia/la-tabernera-de-la-estacion.webp', 'figure' => 'img/enciclopedia/la-tabernera-de-la-estacion-cuerpo.webp',
+                'greeting' => '—¡Pasá, estrellita, que el rayo sale cada dos minutos! Mirá tranquila. Acá los precios están en la pizarra y los vasos, derechos.'],
+            // La Constelación de Silicio: los lugares siguen el recorrido de Nova, de la Forja a la Puerta del Despertar.
+            'expeditions' => [
+                'opens_after' => 'R01-N05',
+                'map' => 'img/mundos/constelacion/mapa.webp',
+                'places' => [
+                    ['code' => 'la-forja', 'name' => 'La Forja', 'node' => 'R00-N01', 'level' => 1, 'creatures' => ['slime'], 'x' => 14, 'y' => 75,
+                        'text' => 'Al pie del Gólem, el yunque donde Axón fundió su bronce. Entre las brasas, algún slime de órdenes mal escritas.'],
+                    ['code' => 'estacion-del-rayo', 'name' => 'La Estación del Rayo', 'node' => 'R01-N01', 'level' => 2, 'creatures' => ['slime', 'goblin'], 'x' => 39, 'y' => 78,
+                        'text' => 'El primer puerto de la Constelación. Los goblins mezclan los paquetes chicos con los grandes.'],
+                    ['code' => 'los-anillos', 'name' => 'Los Anillos', 'node' => 'R01-N07', 'level' => 3, 'creatures' => ['slime', 'goblin'], 'x' => 63, 'y' => 80,
+                        'text' => 'Tres anillos de luz alrededor del Núcleo. Del primero todavía cuelgan gotas verdes.'],
+                    ['code' => 'torre-de-las-llamadas', 'name' => 'La Torre de las Llamadas', 'node' => 'R01-N10', 'level' => 4, 'creatures' => ['goblin', 'esqueleto'], 'x' => 86, 'y' => 80,
+                        'text' => 'Cada piso guarda por dónde volver. Los esqueletos llaman a nombres que no existen.'],
+                    ['code' => 'taberna-del-ultimo-anillo', 'name' => 'La Taberna del Último Anillo', 'node' => 'R01-N17', 'level' => 5, 'creatures' => ['esqueleto', 'orco'], 'x' => 86, 'y' => 47,
+                        'text' => 'Donde se juega con el Dragón de las Dos Caras. De noche, los orcos se sientan en mesas ajenas.'],
+                    ['code' => 'sotano-del-ogro', 'name' => 'El Sótano del Ogro', 'node' => 'R02-N09', 'level' => 6, 'creatures' => ['orco', 'ogro'], 'x' => 62, 'y' => 48,
+                        'text' => 'Las mesas estaban torcidas por ocho bytes. Ahora están derechas, y a los otros ogros no les gusta.'],
+                    ['code' => 'biblioteca-flotante', 'name' => 'La Biblioteca Flotante', 'node' => 'R03-N01', 'level' => 7, 'creatures' => ['esqueleto', 'ogro'], 'x' => 39, 'y' => 47,
+                        'text' => 'Los libros van y vienen con cada pedido. Los esqueletos esconden las fichas.'],
+                    ['code' => 'salon-de-las-ventanas', 'name' => 'El Salón de las Ventanas', 'node' => 'R03-N12', 'level' => 8, 'creatures' => ['troll', 'ogro'], 'x' => 15, 'y' => 47,
+                        'text' => 'El hielo se derritió y la fila avanza. «Siguiente, por favor», aunque el siguiente sea un troll.'],
+                    ['code' => 'observatorio-de-los-poderes', 'name' => 'El Observatorio de los Poderes', 'node' => 'R04-N01', 'level' => 9, 'creatures' => ['ogro', 'troll'], 'x' => 15, 'y' => 22,
+                        'text' => 'Una cúpula de cristal arriba de todo. Las criaturas grandes vienen a ver si el espejo les encuentra un poder.'],
+                    ['code' => 'plaza-de-arcadia', 'name' => 'La Plaza de Arcadia', 'node' => 'R04-N06', 'level' => 10, 'creatures' => ['troll', 'ogro'], 'x' => 39, 'y' => 22,
+                        'text' => 'Neón, música y una pantalla gigante. Los trolls hacen fila dos veces en la misma máquina.'],
+                    ['code' => 'la-ultima-puerta', 'name' => 'La Última Puerta', 'node' => 'R05-N06', 'level' => 11, 'creatures' => ['ogro', 'dragon'], 'x' => 62, 'y' => 22,
+                        'text' => 'Detrás descansa el Guardián. Alguien tiene que cuidar que nadie lo despierte.'],
+                    ['code' => 'puerta-del-despertar', 'name' => 'La Puerta del Despertar', 'node' => 'R05-N12', 'level' => 12, 'creatures' => ['dragon', 'ogro'], 'x' => 84, 'y' => 22,
+                        'text' => 'La máquina que nunca había encendido nadie. Ahora, detrás, siempre está amaneciendo.'],
+                ],
             ],
         ],
         // Crónicas en Inglés (D106): Ada niña en Primaria y Ada de 15 en Secundaria (historias/ingles.md). Va por el
@@ -906,6 +939,11 @@ return [
         ['code' => 'arco-de-cable-dentado', 'gives' => ['arco-de-cable-dentado' => 1], 'needs' => ['arco-de-cable' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],
         ['code' => 'chaleco-forrado', 'gives' => ['chaleco-forrado' => 1], 'needs' => ['chaleco-de-maquinista' => 1, 'musgo-de-troll' => 3, 'baba-de-slime' => 4], 'minutes' => 15, 'min_level' => 6],
         ['code' => 'ballesta-de-garras', 'gives' => ['ballesta-de-garras' => 1], 'needs' => ['ballesta-del-expreso' => 1, 'garra-de-ogro' => 4, 'escama-de-dragon' => 2], 'minutes' => 30, 'min_level' => 10],
+        // La Constelación de Silicio (Ensamblador 32/64): los mismos materiales, con los ítems de la taberna de la Estación.
+        ['code' => 'jugo-doble', 'gives' => ['jugo-de-estrella' => 2], 'needs' => ['baba-de-slime' => 3], 'minutes' => 5, 'min_level' => 1],
+        ['code' => 'punal-dentado-de-chispa', 'gives' => ['punal-dentado-de-chispa' => 1], 'needs' => ['punal-de-chispa' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],
+        ['code' => 'peto-forrado-de-cobre', 'gives' => ['peto-forrado-de-cobre' => 1], 'needs' => ['peto-de-cobre' => 1, 'musgo-de-troll' => 3, 'baba-de-slime' => 4], 'minutes' => 15, 'min_level' => 6],
+        ['code' => 'lanza-de-garras-de-luz', 'gives' => ['lanza-de-garras-de-luz' => 1], 'needs' => ['lanza-de-ocho-luces' => 1, 'garra-de-ogro' => 4, 'escama-de-dragon' => 2], 'minutes' => 30, 'min_level' => 10],
         // El Corazón del Gólem (Ensamblador): los mismos materiales, con los ítems de la taberna del pie.
         ['code' => 'aceite-doble', 'gives' => ['aceite-de-rodilla' => 2], 'needs' => ['baba-de-slime' => 3], 'minutes' => 5, 'min_level' => 1],
         ['code' => 'llave-dentada', 'gives' => ['llave-dentada' => 1], 'needs' => ['llave-de-palanca' => 1, 'diente-de-goblin' => 4, 'hueso-de-esqueleto' => 3], 'minutes' => 15, 'min_level' => 5],

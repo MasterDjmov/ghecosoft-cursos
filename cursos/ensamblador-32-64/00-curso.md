@@ -8,9 +8,9 @@ nivel: intermedio
 descripcion_corta: Ensamblador x86 de 32 y 64 bits con fasm, para Linux y para Windows: lo que pasa de verdad cuando un programa le habla al sistema, con un emulador en tu navegador.
 precio_raiz: 0
 dias_abono: 30
-destacado: no
-proximamente: si
-publicado: no
+destacado: si
+proximamente: no
+publicado: si
 requiere: ensamblador:R04-N04
 ```
 
@@ -297,6 +297,12 @@ Cada sistema tiene su formato de ejecutable. En Linux, los `.exe` se corren con 
 - En Linux, ¿qué va en `EAX` para terminar el programa? ¿Y dónde va el código de salida?
 - ¿Por qué un programa de Windows no usa `int 0x80`? ¿Qué es una DLL?
 - ¿Para qué sirve la sección `.idata`?
+
+### Referencias
+
+- [Descargar fasm](https://flatassembler.net/download.php) · la página oficial, para Linux y para Windows
+- [Manual de fasm](https://flatassembler.net/docs.php?article=manual) · las directivas y los formatos · la página oficial, en inglés
+- [x64dbg](https://x64dbg.com/) · un depurador gratuito para Windows, con ventanas · la página oficial, en inglés
 
 ### Micro-misión R00-N01-P1 · La primera luz del guantelete
 

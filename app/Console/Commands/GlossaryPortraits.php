@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
  * mundo_<líder> (mundo_ofidia, mundo_maese_ferrum…: la región del curso de esa líder, world.region).
  * Con --figuras, los personajes de cuerpo entero (Mis Crónicas, D80): kira, mia, bron, zed, el profe, las
  * criaturas y las líderes por su nombre (ofidia, maese ferrum, tesla…), como segunda imagen del término.
+ * Las criaturas propias de un curso también van por su nombre: liche_de_las_importaciones, hidra_vectorial…
  */
 #[Signature('app:glossary-portraits {path : Carpeta con las imágenes} {--apply : Guardar (sin esto, solo muestra qué haría)} {--figuras : Son personajes de cuerpo entero}')]
 #[Description('Carga los retratos de personajes y criaturas, y los fondos de los mundos, en el Diccionario')]
@@ -68,12 +69,17 @@ class GlossaryPortraits extends Command
         $leaders = GlossaryTerm::where('key', 'mentor.name')->whereNotNull('course_id')->get()
             ->mapWithKeys(fn (GlossaryTerm $mentor) => [Str::slug($mentor->singular, '_') => $mentor->course_id]);
 
+        // Las criaturas propias de un curso, por su nombre (liche_de_las_importaciones): las comunes van por FILES, al General.
+        $beasts = GlossaryTerm::where('key', 'like', 'beast.%')->whereNotNull('course_id')->whereNotIn('key', self::FILES)->get()
+            ->mapWithKeys(fn (GlossaryTerm $beast) => [Str::slug($beast->singular, '_') => [$beast->key, $beast->course_id]]);
+
         $rows = [];
         foreach ($images as $name => $path) {
             // Las líderes por su nombre («maesse ferrum» también vale por «maese ferrum»).
             $leader = $leaders[str_replace('maesse', 'maese', $name)] ?? null;
             [$key, $courseId] = match (true) {
                 $figures && $leader !== null => ['mentor.name', $leader],
+                isset($beasts[$name]) => $beasts[$name],
                 $figures => [self::FIGURES[$name] ?? null, null],
                 $name === 'mundo_codigo' => ['world.name', null],
                 // D110: el retrato redondo de una líder también va por su nombre (axon.jpeg).

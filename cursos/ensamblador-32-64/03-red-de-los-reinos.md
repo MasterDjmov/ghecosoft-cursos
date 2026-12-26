@@ -210,6 +210,11 @@ La última línea, `section '.note.GNU-stack'`, está vacía a propósito: le av
 - ¿Qué pasa la primera vez que se llama a `printf`? ¿Y la segunda?
 - ¿Por qué no conviene terminar con `syscall` un programa que usa `printf`?
 
+### Referencias
+
+- [`printf`](https://man7.org/linux/man-pages/man3/printf.3.html) · todos los formatos · el manual de Linux, en inglés
+- [`ldd`](https://man7.org/linux/man-pages/man1/ldd.1.html) · qué bibliotecas pide un programa · el manual de Linux, en inglés
+
 ### Micro-misión R03-N01-P1 · El nombre en el estante
 
 ```meta
@@ -1452,6 +1457,11 @@ La tabla de importaciones es lo primero que mira un antivirus: dice, sin ejecuta
 - ¿Qué pasa si el nombre del `import` está mal escrito?
 - ¿Qué diferencia hay entre `exit` y `ExitProcess`?
 
+### Referencias
+
+- [`printf` en Windows](https://learn.microsoft.com/es-es/cpp/c-runtime-library/reference/printf-printf-l-wprintf-wprintf-l) · la versión de la biblioteca de C de Microsoft · Microsoft
+- [Los encabezados de Windows de fasm](https://flatassembler.net/docs.php?article=win32) · `import`, `proc`, `invoke` y las estructuras · la página oficial, en inglés
+
 ### Micro-misión R03-N02-P1 · El cartel del otro lado
 
 ```meta
@@ -2444,6 +2454,11 @@ Así se hacen las partes rápidas de los programas grandes: los reproductores de
 - ¿Qué es un *callback*?
 - ¿Por qué usamos `int64_t` y no `long`?
 - ¿Cómo devuelve tres resultados una función?
+
+### Referencias
+
+- [Compiler Explorer](https://godbolt.org/) · escribís C y ves al lado el ensamblador que genera el compilador, en inglés
+- [La ABI System V de 64 bits](https://gitlab.com/x86-psABIs/x86-64-ABI) · el documento que fija quién lleva cada dato en Linux, en inglés
 
 ### Micro-misión R03-N03-P1 · Nadie me ve
 
@@ -3640,6 +3655,13 @@ Para quien analiza programas, un `GetProcAddress` con un nombre que el programa 
 - ¿Por qué `GetProcAddress(user32, "MessageBox")` da 0?
 - ¿Quién avisa si el nombre está mal escrito?
 
+### Referencias
+
+- [`dlopen`](https://man7.org/linux/man-pages/man3/dlopen.3.html) · abrir una biblioteca con el programa andando · el manual de Linux, en inglés
+- [`dlsym`](https://man7.org/linux/man-pages/man3/dlsym.3.html) · buscar una función por su nombre · el manual de Linux, en inglés
+- [`LoadLibraryA`](https://learn.microsoft.com/es-es/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibrarya) · lo mismo, en Windows · Microsoft
+- [`GetProcAddress`](https://learn.microsoft.com/es-es/windows/win32/api/libloaderapi/nf-libloaderapi-getprocaddress) · buscar la función en la DLL · Microsoft
+
 ### Micro-misión R03-N04-P1 · El libro que quizás no está
 
 ```meta
@@ -4818,6 +4840,11 @@ Para ver qué ofrece: `nm -D --defined-only libnova.so`. **En Windows:** `fasm2 
 - ¿Por qué adentro de una biblioteca se usa `lea` y no `mov` para una dirección?
 - ¿Qué tiene que devolver `DllMain`?
 - ¿Qué significa que el nombre es un contrato?
+
+### Referencias
+
+- [`DllMain`](https://learn.microsoft.com/es-es/windows/win32/dlls/dllmain) · la entrada de una DLL · Microsoft
+- [`ld.so`](https://man7.org/linux/man-pages/man8/ld.so.8.html) · dónde busca Linux las bibliotecas · el manual de Linux, en inglés
 
 ### Micro-misión R03-N05-P1 · La primera página
 
@@ -6218,6 +6245,11 @@ Un detalle de C#: no llames «nova» al proyecto. .NET arma su propio `nova.dll`
 - ¿Cuántos bits tiene un `long` en C#? ¿Y en C, en Windows?
 - ¿Por qué conviene una llamada grande y no muchas chiquitas?
 
+### Referencias
+
+- [`ctypes`](https://docs.python.org/es/3/library/ctypes.html) · llamar a tu biblioteca desde Python · la documentación oficial
+- [P/Invoke](https://learn.microsoft.com/es-es/dotnet/standard/native-interop/pinvoke) · llamar a tu biblioteca desde C# · Microsoft
+
 ### Micro-misión R03-N06-P1 · El escriba y sus sellos
 
 ```meta
@@ -7171,6 +7203,11 @@ nova_multiplicar(12, 4) = 48
 - ¿Cuáles son los dos errores que no avisa nadie?
 - ¿Da lo mismo `Nova_sumar` que `nova_sumar`?
 
+### Referencias
+
+- [El orden de búsqueda de las DLL](https://learn.microsoft.com/es-es/windows/win32/dlls/dynamic-link-library-search-order) · en qué carpetas mira Windows, y en qué orden · Microsoft
+- [`ld.so`](https://man7.org/linux/man-pages/man8/ld.so.8.html) · lo mismo, en Linux · el manual de Linux, en inglés
+
 ### Micro-misión R03-N07-P1 · Un nombre mal escrito y un turno perdido
 
 ```meta
@@ -7842,6 +7879,7 @@ personajes: Supernova, Sinapsis
 criatura: lich
 carta: un catálogo | leer un nombre, buscarlo, usarlo si está y anotar los que no
 recompensa: xp 40, oro 40
+item: Ficha del Catálogo
 ```
 
 #### Escena
@@ -8329,6 +8367,12 @@ El bucle de mensajes está en todos lados, aunque no lo veas. `addEventListener`
 - ¿Para qué está `DefWindowProcA`?
 - ¿Por qué cerrar la ventana no termina el programa? ¿Qué lo termina?
 - En Linux, ¿qué pasa si no pedís `WM_DELETE_WINDOW`?
+
+### Referencias
+
+- [Tu primer programa de Windows](https://learn.microsoft.com/es-es/windows/win32/learnwin32/your-first-windows-program) · la ventana mínima, explicada en C++ · Microsoft
+- [Los mensajes de una ventana](https://learn.microsoft.com/es-es/windows/win32/learnwin32/window-messages) · la cola y el bucle · Microsoft
+- [El manual de Xlib](https://tronche.com/gui/x/xlib/) · las ventanas en Linux, en inglés
 
 ### Micro-misión R03-N08-P1 · La ventana que nadie ve
 
@@ -10453,6 +10497,11 @@ Un `Button` de C# crea por dentro una ventana `BUTTON`, y su `Click` es este mis
 - ¿Qué diferencia hay entre `SendMessageA` y `PostMessageA`?
 - ¿Por qué el botón principal conviene que sea el número 1?
 - ¿Por qué en Linux hay que dibujar con cada `Expose`?
+
+### Referencias
+
+- [Botones](https://learn.microsoft.com/es-es/windows/win32/controls/buttons) · estilos y avisos · Microsoft
+- [Cajas de texto](https://learn.microsoft.com/es-es/windows/win32/controls/edit-controls) · el control `EDIT` · Microsoft
 
 ### Micro-misión R03-N09-P1 · Una campana en el mostrador
 
@@ -12701,6 +12750,11 @@ Todo lo que ves en una pantalla termina en esto: puntos con un número de color,
 - ¿Por qué hay que volver a pintar cuando otra ventana tapó la tuya?
 - ¿Por qué `Ellipse` necesita `SelectObject` y `FillRect` no?
 - ¿Qué cuatro pasos hacen falta para que algo se mueva?
+
+### Referencias
+
+- [`WM_PAINT`](https://learn.microsoft.com/es-es/windows/win32/gdi/wm-paint) · cuándo te pide Windows que dibujes · Microsoft
+- [Pintar y dibujar](https://learn.microsoft.com/es-es/windows/win32/gdi/painting-and-drawing) · cómo se dibuja en una ventana · Microsoft
 
 ### Micro-misión R03-N10-P1 · El primer color
 
@@ -15188,6 +15242,13 @@ La terminal hace esto con cada comando que escribís: se copia, se transforma, e
 - ¿Qué puede pasar si no llamás a `fflush` antes de `fork`?
 - ¿Quién tiene que cerrar la punta de escritura, y cuándo?
 
+### Referencias
+
+- [Crear procesos](https://learn.microsoft.com/es-es/windows/win32/procthread/creating-processes) · `CreateProcess` con un ejemplo · Microsoft
+- [Hablar con otro programa](https://learn.microsoft.com/es-es/windows/win32/procthread/creating-a-child-process-with-redirected-input-and-output) · las tuberías en Windows · Microsoft
+- [`fork`](https://man7.org/linux/man-pages/man2/fork.2.html) · cómo se crea un proceso en Linux · el manual de Linux, en inglés
+- [`pipe`](https://man7.org/linux/man-pages/man2/pipe.2.html) · las tuberías en Linux · el manual de Linux, en inglés
+
 ### Micro-misión R03-N11-P1 · La chispa y su copia
 
 ```meta
@@ -17088,6 +17149,11 @@ Es el problema más común de cualquier programa con interfaz, en cualquier leng
 - ¿Qué tres cosas puede devolver `GetMessageA`?
 - No aparece ninguna ventana: ¿qué es lo primero que mirás?
 
+### Referencias
+
+- [Evitar que una ventana se cuelgue](https://learn.microsoft.com/es-es/windows/win32/win7appqual/preventing-hangs-in-windows-applications) · por qué aparece «no responde» · Microsoft
+- [El procedimiento de ventana](https://learn.microsoft.com/es-es/windows/win32/learnwin32/writing-the-window-procedure) · cómo se atiende cada mensaje · Microsoft
+
 ### Micro-misión R03-N12-P1 · El molde sin medida
 
 ```meta
@@ -18144,6 +18210,7 @@ personajes: Supernova, Sinapsis, Gheco
 criatura: golem
 carta: todo junto | la ventana atiende, la chispa trabaja, la tubería trae la respuesta
 recompensa: xp 40, oro 40
+item: Campanita del Mostrador
 ```
 
 #### Escena
@@ -18597,6 +18664,12 @@ La defensa: mirar **adónde apunta** el casillero y preguntarle al sistema **en 
 
 #### Desde afuera: `LD_PRELOAD` (solo Linux)
 `LD_PRELOAD=./libespectro.so ./programa` le pide al cargador que cargue una biblioteca **antes que todas**. Si define una función `puts`, el cargador la encuentra primero. El `puts` del espectro busca la de verdad con `dlsym(RTLD_NEXT, "puts")`: "el siguiente `puts` después de mí". En Windows no hay `LD_PRELOAD`: para meterse desde afuera hay que **inyectar** (el nodo que viene).
+
+### Referencias
+
+- [`LD_PRELOAD`](https://man7.org/linux/man-pages/man8/ld.so.8.html) · cargar una biblioteca antes que las otras · el manual de Linux, en inglés
+- [`dladdr`](https://man7.org/linux/man-pages/man3/dladdr.3.html) · de qué biblioteca es una dirección · el manual de Linux, en inglés
+- [`VirtualProtect`](https://learn.microsoft.com/es-es/windows/win32/api/memoryapi/nf-memoryapi-virtualprotect) · cambiar los permisos de una página · Microsoft
 
 ### Micro-misión R03-N13-P1 · El casillero en la GOT
 
@@ -21249,6 +21322,7 @@ personajes: Supernova, Sinapsis
 criatura: espectro
 carta: RTLD_DEFAULT | el enlace perezoso: pedir la original por nombre, no por el casillero
 recompensa: xp 20, oro 20
+item: Lupa del Vigía
 ```
 
 #### Escena
@@ -21765,6 +21839,13 @@ A veces no hace falta una biblioteca: alcanza con **cambiarle la memoria** a la 
 
 #### Darse cuenta, y no dejar entrar
 Un **guardián** cuenta sus módulos y desconfía de lo nuevo: `dl_iterate_phdr` en Linux, `CreateToolhelp32Snapshot` (Toolhelp) en Windows. Así trabajan los antitrampas y los antivirus. Y una **defensa** mejor todavía: `prctl(PR_SET_DUMPABLE, 0)` le dice al sistema que a este proceso **nadie lo engancha** con `ptrace` — el inyector de Linux rebota antes de empezar.
+
+### Referencias
+
+- [`ptrace`](https://man7.org/linux/man-pages/man2/ptrace.2.html) · cómo un proceso controla a otro: así trabajan los depuradores · el manual de Linux, en inglés
+- [`CreateRemoteThread`](https://learn.microsoft.com/es-es/windows/win32/api/processthreadsapi/nf-processthreadsapi-createremotethread) · un hilo en otro proceso · Microsoft
+- [La biblioteca Toolhelp](https://learn.microsoft.com/es-es/windows/win32/toolhelp/tool-help-library) · ver los procesos y sus módulos · Microsoft
+- [`dl_iterate_phdr`](https://man7.org/linux/man-pages/man3/dl_iterate_phdr.3.html) · qué bibliotecas tiene cargadas un programa · el manual de Linux, en inglés
 
 ### Micro-misión R03-N14-P1 · Windows: el hilo ajeno
 
@@ -26437,6 +26518,11 @@ El tercer sello no usa `strcmp`: **transforma** cada letra —`(letra + i*3) XOR
 #### La moraleja
 Tres sellos, tres técnicas, y una sola lección: **un secreto metido en un programa no es un secreto**. A la vista, cifrado con XOR o escondido en una cuenta, con las herramientas justas se recupera. Las contraseñas de verdad no se guardan nunca así (se guarda un *hash*, otro nodo).
 
+### Referencias
+
+- [`strings`](https://man7.org/linux/man-pages/man1/strings.1.html) · los textos que hay adentro de un archivo · el manual de Linux, en inglés
+- [Cifrado XOR](https://es.wikipedia.org/wiki/Cifrado_XOR) · por qué se deshace con la misma llave · Wikipedia
+
 ### Micro-misión R03-N15-P1 · La lupa: nuestro propio «strings» (Linux)
 
 ```meta
@@ -27747,6 +27833,12 @@ Las dos versiones traen una **demostración automática** (`--prueba`): agrega d
 #### Errores habituales (el bestiario)
 - **El Ogro de la pila desalineada (otra vez).** Las funciones variádicas de glibc (`printf`, `sprintf`) usan instrucciones SSE que **exigen** la pila alineada a 16. Si tu rutina hace `push` **y** `sub rsp, 8` sin que la cuenta cierre, explota adentro de la libc. Al entrar a una función la pila está «corrida 8»; cada `call` tiene que salir **alineado**.
 - **El Troll de la ventana cero (`BadDrawable`, Linux).** Si usás un registro no volátil (`R12`) para la ventana **y** para el índice de un bucle, al entrar al bucle la ventana se pierde y `XDrawString` dibuja en la «ventana 0». Un registro que te prestó quien te llamó es de él: si lo necesitás para otra cosa, guardalo o usá otro lugar.
+
+### Referencias
+
+- [Listas (`LISTBOX`)](https://learn.microsoft.com/es-es/windows/win32/controls/list-boxes) · agregar, elegir y borrar renglones · Microsoft
+- [`EnumChildWindows`](https://learn.microsoft.com/es-es/windows/win32/api/winuser/nf-winuser-enumchildwindows) · recorrer los controles de una ventana · Microsoft
+- [Ordenamiento de burbuja](https://es.wikipedia.org/wiki/Ordenamiento_de_burbuja) · con un dibujo que se mueve · Wikipedia
 
 ### Micro-misión R03-N16-P1 · El LISTBOX: la lista de verdad
 

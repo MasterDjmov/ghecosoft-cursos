@@ -197,6 +197,12 @@ Así arranca toda compu con BIOS, desde 1981. Un antivirus de arranque, un progr
 - ¿Por qué hay que poner los segmentos y la pila a mano?
 - ¿Qué pasa si el programa no termina con `hlt` y `jmp`?
 
+### Referencias
+
+- [La secuencia de arranque](https://wiki.osdev.org/Boot_Sequence) · qué pasa desde que apretás el botón · OSDev, en inglés
+- [El sector de arranque](https://wiki.osdev.org/MBR_%28x86%29) · los 512 bytes, uno por uno · OSDev, en inglés
+- [QEMU](https://www.qemu.org/docs/master/) · una PC de mentira para probar lo tuyo sin reiniciar la de verdad, en inglés
+
 ### Micro-misión R05-N01-P1 · La primera letra
 
 ```meta
@@ -1115,6 +1121,11 @@ El programa de configuración que aparece si apretás F2 o Supr al prender la co
 - ¿Qué colores son `4Fh`?
 - ¿Dónde empieza la memoria de la pantalla de texto, y cuánto ocupa cada letra?
 - ¿Cuántas veces por segundo late el reloj de la BIOS?
+
+### Referencias
+
+- [Lista de servicios de `int 10h`](https://www.ctyme.com/intr/int-10.htm) · la pantalla · la lista de Ralf Brown, en inglés
+- [La BIOS](https://wiki.osdev.org/BIOS) · sus servicios más usados · OSDev, en inglés
 
 ### Micro-misión R05-N02-P1 · Una tecla, una letra
 
@@ -2360,6 +2371,11 @@ Es la forma en que arranca todo lo que se enciende, no solo las PC: una consola,
 - ¿Cómo se sabe si `int 13h` pudo leer?
 - ¿Qué cuenta hace `($ - etapa2 + 511) / 512`?
 
+### Referencias
+
+- [Lista de servicios de `int 13h`](https://www.ctyme.com/intr/int-13.htm) · los discos · la lista de Ralf Brown, en inglés
+- [La secuencia de arranque](https://wiki.osdev.org/Boot_Sequence) · la carga en dos etapas · OSDev, en inglés
+
 ### Micro-misión R05-N03-P1 · El segundo cajón
 
 ```meta
@@ -3574,6 +3590,12 @@ Estos cinco pasos están, casi iguales, en Linux, en Windows y en cualquier sist
 - ¿Qué bit de `CR0` hay que prender?
 - ¿Para qué hace falta el salto lejano?
 - ¿Qué es una triple falta?
+
+### Referencias
+
+- [Modo protegido](https://wiki.osdev.org/Protected_Mode) · los pasos para entrar · OSDev, en inglés
+- [La GDT](https://wiki.osdev.org/Global_Descriptor_Table) · cada bit de un descriptor · OSDev, en inglés
+- [Los anillos de protección](https://es.wikipedia.org/wiki/Anillo_%28seguridad_inform%C3%A1tica%29) · del anillo 3 al 0 · Wikipedia
 
 ### Micro-misión R05-N04-P1 · El cable trabado
 
@@ -5143,6 +5165,11 @@ La paginación es la que hace que cada programa crea que tiene la memoria para �
 - ¿Para qué sirve el bit `80h` en la PD?
 - ¿Qué cuatro cosas hay que prender o cargar antes del salto?
 - ¿Qué guarda `CR2`?
+
+### Referencias
+
+- [Entrar en modo largo](https://wiki.osdev.org/Setting_Up_Long_Mode) · los pasos, uno por uno · OSDev, en inglés
+- [La paginación](https://wiki.osdev.org/Paging) · las tablas de páginas, con dibujos · OSDev, en inglés
 
 ### Micro-misión R05-N05-P1 · El primer mapa
 
@@ -7106,6 +7133,12 @@ Esto es lo que hace un sistema operativo casi todo el tiempo: **dormir y atender
 - ¿Por qué hay que mudar las interrupciones del PIC?
 - ¿Qué es el EOI?
 
+### Referencias
+
+- [La IDT](https://wiki.osdev.org/Interrupt_Descriptor_Table) · quién atiende cada interrupción · OSDev, en inglés
+- [El 8259](https://wiki.osdev.org/8259_PIC) · el que avisa del reloj y del teclado · OSDev, en inglés
+- [`hlt`](https://www.felixcloutier.com/x86/hlt) · dormir hasta la próxima interrupción · referencia de órdenes x86, en inglés
+
 ### Micro-misión R05-N06-P1 · La agenda
 
 ```meta
@@ -8642,6 +8675,7 @@ personajes: Nova del Despertar, Gheco, Sinapsis, el Guardián del Anillo 0
 criatura: guardian
 carta: hlt + interrupciones | un sistema duerme y solo despierta para atender: el reloj, una tecla, un error
 recompensa: xp 50, oro 50
+item: Agenda del Guardián
 ```
 
 #### Escena
@@ -9165,6 +9199,11 @@ Sin sistema operativo.
 - ¿Por qué los textos van con `du`?
 - ¿Por qué se restan 40 de la pila y no 32?
 - ¿Cómo sabés si una función del firmware anduvo?
+
+### Referencias
+
+- [La tabla del sistema](https://uefi.org/specs/UEFI/2.10/04_EFI_System_Table.html) · la tarjeta que entrega la Portera · la especificación oficial, en inglés
+- [UEFI](https://wiki.osdev.org/UEFI) · la primera aplicación · OSDev, en inglés
 
 ### Micro-misión R05-N07-P1 · Una sola llave
 
@@ -10166,6 +10205,11 @@ El logo que ves al prender la compu, la ruedita de carga y el menú del firmware
 - ¿Cómo se calcula la dirección del punto (x, y)?
 - ¿Por qué se usa `pps` y no el ancho?
 - ¿Qué hace `lea rdi, [rdi + rcx*4]`?
+
+### Referencias
+
+- [El GOP](https://wiki.osdev.org/GOP) · la pantalla de puntos en UEFI · OSDev, en inglés
+- [Los protocolos de consola](https://uefi.org/specs/UEFI/2.10/12_Protocols_Console_Support.html) · la pantalla, el texto y el teclado · la especificación oficial, en inglés
 
 ### Micro-misión R05-N08-P1 · Preguntar por su nombre
 
@@ -11724,6 +11768,11 @@ El menú del firmware que dice «apretá F2 para entrar» espera **con estos mis
 - ¿Dónde viene una flecha, y dónde una letra?
 - ¿En qué unidad cuenta `SetTimer`?
 - ¿Qué anota `WaitForEvent` en su tercer dato?
+
+### Referencias
+
+- [Los protocolos de consola](https://uefi.org/specs/UEFI/2.10/12_Protocols_Console_Support.html) · `ReadKeyStroke` y las teclas especiales · la especificación oficial, en inglés
+- [Los servicios que siguen andando](https://uefi.org/specs/UEFI/2.10/08_Services_Runtime_Services.html) · la hora y apagar la máquina · la especificación oficial, en inglés
 
 ### Micro-misión R05-N09-P1 · ¿Hay alguien?
 
@@ -13378,6 +13427,11 @@ Los contenedores de Docker, los routers y los televisores arrancan **así**: un 
 - ¿Para qué sirven los números mágicos de `reboot`?
 - ¿Qué hace una consola, en cuatro pasos?
 
+### Referencias
+
+- [El `initramfs`](https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html) · de dónde sale tu `/init` · la documentación del kernel, en inglés
+- [`reboot`](https://man7.org/linux/man-pages/man2/reboot.2.html) · apagar la máquina desde el primer programa · el manual de Linux, en inglés
+
 ### Micro-misión R05-N10-P1 · El número uno
 
 ```meta
@@ -14794,6 +14848,11 @@ Los primeros juegos de PC se vendían así: metías el disquete, prendías la m�
 - ¿Cómo se sabe si dos cajas se tocan?
 - ¿Por qué se puede comparar la distancia al cuadrado?
 - ¿Qué hace la CPU mientras no pasa nada?
+
+### Referencias
+
+- [El GOP](https://wiki.osdev.org/GOP) · dibujar cuadro por cuadro · OSDev, en inglés
+- [QEMU](https://www.qemu.org/docs/master/) · una PC de mentira para probar lo tuyo sin reiniciar la de verdad, en inglés
 
 ### Micro-misión R05-N11-P1 · El escenario
 
@@ -17972,6 +18031,7 @@ personajes: Nova del Despertar, Gheco, Kira, el núcleo de Sinapsis
 criatura: dragon
 carta: un juego que arranca la PC | sin sistema: solo el firmware y vos
 recompensa: xp 60, oro 60
+item: Escama del Amanecer
 ```
 
 #### Escena
@@ -18994,6 +19054,11 @@ Los pendrives para instalar Windows o Linux, los programas para probar la memori
 - ¿Qué diferencia hay entre `WaitForEvent` y `ReadKeyStroke`?
 - ¿Dónde se puede guardar algo si no hay disco?
 
+### Referencias
+
+- [El gestor de arranque](https://uefi.org/specs/UEFI/2.10/03_Boot_Manager.html) · por qué busca `\EFI\BOOT\BOOTX64.EFI` · la especificación oficial, en inglés
+- [UEFI](https://wiki.osdev.org/UEFI) · probar en una máquina de verdad · OSDev, en inglés
+
 ### Micro-misión R05-N12-P1 · Tocá una tecla para empezar
 
 ```meta
@@ -19602,6 +19667,7 @@ personajes: Nova del Despertar, Gheco, Sinapsis, la Portera, el Dragón del Desp
 criatura: troll
 carta: ResetSystem(2, 0, 0, 0) | 0 reinicia; 2 apaga la PC
 recompensa: xp 45, oro 45
+item: Pendrive del Despertar
 ```
 
 #### Escena

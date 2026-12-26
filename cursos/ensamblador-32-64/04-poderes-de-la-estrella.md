@@ -182,6 +182,11 @@ Un reproductor de video, un juego o una biblioteca como NumPy traen varias versi
 - ¿Por qué hay que guardar `RBX`?
 - ¿Por qué un programa pregunta antes de usar AVX2?
 
+### Referencias
+
+- [`cpuid`](https://www.felixcloutier.com/x86/cpuid) · qué contesta cada pregunta · referencia de órdenes x86, en inglés
+- [Los manuales de Intel](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) · la descripción completa de la CPU, en PDF, en inglés
+
 ### Micro-misión R04-N01-P1 · ¿Quién te hizo?
 
 ```meta
@@ -1544,6 +1549,12 @@ Los filtros de una foto, el volumen de una canción, buscar una letra en un arch
 - ¿Qué deja `pcmpeqb` donde los casilleros son iguales?
 - ¿Qué es una máscara, y qué orden la arma?
 
+### Referencias
+
+- [`paddb`](https://www.felixcloutier.com/x86/paddb:paddw:paddd:paddq) · dieciséis sumas de una vez · referencia de órdenes x86, en inglés
+- [Guía de Intel de SSE y AVX](https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html) · buscador de órdenes vectoriales, con lo que hace cada una, en inglés
+- [SIMD](https://es.wikipedia.org/wiki/SIMD) · la idea de una orden y muchos datos · Wikipedia
+
 ### Micro-misión R04-N02-P1 · Dieciséis de un viaje
 
 ```meta
@@ -2897,6 +2908,12 @@ Medir es lo que separa una mejora de una ilusión. En los programas de verdad se
 - ¿Cuándo se usa `vzeroupper`?
 - ¿Cómo se arma el número entero de `rdtsc`?
 - ¿Por qué AVX2 no fue el doble de rápido que SSE?
+
+### Referencias
+
+- [`rdtsc`](https://www.felixcloutier.com/x86/rdtsc) · el contador de la CPU · referencia de órdenes x86, en inglés
+- [Las guías de Agner Fog](https://www.agner.org/optimize/) · cómo hacer programas más rápidos y cuánto tarda cada orden, en inglés
+- [Guía de Intel de SSE y AVX](https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html) · buscador de órdenes vectoriales, con lo que hace cada una, en inglés
 
 ### Micro-misión R04-N03-P1 · Treinta y dos cabezas
 
@@ -4339,6 +4356,12 @@ Posiciones en un juego, temperaturas, sonido, inteligencia artificial: todo eso 
 - ¿Por qué después de `comiss` va `jb` y no `jl`?
 - ¿Por qué `0.1` no es exacto?
 
+### Referencias
+
+- [0,1 + 0,2](https://0.30000000000000004.com/) · por qué no da 0,3, en cada lenguaje, en inglés
+- [IEEE 754](https://es.wikipedia.org/wiki/IEEE_754) · cómo se guarda un número con coma · Wikipedia
+- [`addsd`](https://www.felixcloutier.com/x86/addsd) · sumar dos `double` · referencia de órdenes x86, en inglés
+
 ### Micro-misión R04-N04-P1 · Dos y medio más un cuarto
 
 ```meta
@@ -5063,6 +5086,7 @@ personajes: Supernova, Gheco
 criatura: troll
 carta: qword [d1] | en Windows, a printf el double le llega por el registro común: invoke lo pone si se lo pasás desde la memoria
 recompensa: xp 30, oro 30
+item: Coma de Cristal
 ```
 
 #### Escena
@@ -5331,6 +5355,11 @@ Es la base de todo lo que se mueve en una pantalla. Los motores de juegos (Unity
 - ¿Por qué el rebote multiplica por −0,8?
 - ¿Por qué no hace falta la raíz para saber si dos cosas se tocan?
 - ¿Qué hacen `fld` y `fstp`?
+
+### Referencias
+
+- [`comiss`](https://www.felixcloutier.com/x86/comiss) · comparar dos números con coma · referencia de órdenes x86, en inglés
+- [`cvtsi2sd`](https://www.felixcloutier.com/x86/cvtsi2sd) · pasar de entero a número con coma · referencia de órdenes x86, en inglés
 
 ### Micro-misión R04-N05-P1 · Cada vez más rápido
 
@@ -6514,6 +6543,12 @@ Este esqueleto es el comienzo de casi todos los juegos hechos con SDL2, en cualq
 - ¿Qué es el *renderer*?
 - ¿Por qué lo dibujado no se ve hasta `SDL_RenderPresent`?
 - ¿Dónde van el 5.º y el 6.º dato en Windows?
+
+### Referencias
+
+- [SDL2](https://wiki.libsdl.org/SDL2/FrontPage) · la portada, con todas las funciones · la documentación de SDL2, en inglés
+- [`SDL_CreateWindow`](https://wiki.libsdl.org/SDL2/SDL_CreateWindow) · abrir la ventana · la documentación de SDL2, en inglés
+- [Tutoriales de SDL2 de Lazy Foo](https://lazyfoo.net/tutorials/SDL/index.php) · paso a paso, en C++, en inglés
 
 ### Micro-misión R04-N06-P1 · Insertá una ficha
 
@@ -7703,6 +7738,11 @@ Unity, Godot y Unreal te esconden este bucle y te dejan escribir solo la parte d
 - ¿Por qué `SDL_PollEvent` se llama en un bucle?
 - ¿Qué pasa si no se limpia la hoja?
 - ¿Qué cambia si se saca el `SDL_Delay`?
+
+### Referencias
+
+- [`SDL_GetTicks`](https://wiki.libsdl.org/SDL2/SDL_GetTicks) · los milisegundos desde que arrancó · la documentación de SDL2, en inglés
+- [Fix Your Timestep!](https://gafferongames.com/post/fix_your_timestep/) · por qué el juego tiene que ir igual en toda compu, en inglés
 
 ### Micro-misión R04-N07-P1 · La X tiene que cerrar
 
@@ -10049,6 +10089,11 @@ Las dos preguntas están en todos los motores. En Unity son `GetKeyDown` («la t
 - ¿Qué es un scancode?
 - ¿Por qué con el estado se puede ir en diagonal?
 - ¿Cuándo se actualiza la tabla de teclas?
+
+### Referencias
+
+- [`SDL_PollEvent`](https://wiki.libsdl.org/SDL2/SDL_PollEvent) · los eventos, de a uno · la documentación de SDL2, en inglés
+- [`SDL_GetKeyboardState`](https://wiki.libsdl.org/SDL2/SDL_GetKeyboardState) · qué teclas están apretadas ahora · la documentación de SDL2, en inglés
 
 ### Micro-misión R04-N08-P1 · ¿Qué tecla fue?
 
@@ -12569,6 +12614,11 @@ Este mismo juego está en otros cursos: en JavaScript, en C, en Python. Allá, u
 - ¿En qué orden se dibuja, y por qué?
 - ¿Qué parte del juego sería igual en C?
 
+### Referencias
+
+- [`SDL_RenderFillRect`](https://wiki.libsdl.org/SDL2/SDL_RenderFillRect) · dibujar un rectángulo lleno · la documentación de SDL2, en inglés
+- [Tutoriales de SDL2 de Lazy Foo](https://lazyfoo.net/tutorials/SDL/index.php) · paso a paso, en C++, en inglés
+
 ### Micro-misión R04-N09-P1 · Tres estrellas en la plaza
 
 ```meta
@@ -14511,6 +14561,7 @@ personajes: Supernova, Kira, Gheco
 criatura: dragon
 carta: el juego completo | en Windows: eventos, mover, chocar, dibujar, esperar, ¿terminó?
 recompensa: xp 60, oro 60
+item: Gema de Dos Puntos
 ```
 
 #### Escena

@@ -40,7 +40,7 @@ Se vienen **JavaScript, C#, React Native y Laravel**: cada uno trae su región, 
 | Ficha | aspecto, edad, rol, frase (manda sobre todo lo demás) | `docs/historias/PERSONAJES.md` |
 | Imágenes en Stitch | cuerpo entero (+ circular si va al diccionario) y **hoja de 8 ángulos** ([ESCENAS.md](ESCENAS.md) § Hojas); su ID en las referencias de escenas | `scripts/escenas/pendientes.py` (`REFS`/`chars`) |
 | Copia del docente | en la carpeta de personajes | `publicidad/logos cursos/personajes/<curso>/` |
-| Diccionario general | retrato | `php artisan app:glossary-portraits carpeta/ --apply` |
+| Diccionario general | retrato (las criaturas propias de un curso, por su nombre: `liche_de_las_importaciones.webp`) | `php artisan app:glossary-portraits carpeta/ --apply` |
 | Enciclopedia | retrato y cuerpo (`<slug>.webp`, `<slug>-cuerpo.webp`), silueta y pista | `public/img/enciclopedia/`, `scripts/enciclopedia/imagenes.py` |
 | Mis Crónicas | figura de cuerpo entero | `app:glossary-portraits --figuras` |
 | Landing | si aparece en la portada | `LandingController::IMAGES`, `public/img/personajes/` |

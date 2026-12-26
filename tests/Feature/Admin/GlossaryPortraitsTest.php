@@ -128,3 +128,20 @@ test('app:glossary-portraits carga mundo_codigo en el General y mundo_<líder> e
         ->and(app(Glossary::class)->scene($course))->toContain('glossary/');
     File::deleteDirectory($dir);
 });
+
+test('app:glossary-portraits reconoce por su nombre a las criaturas propias de un curso', function () {
+    Storage::fake('public');
+    $course = makeCourse()['course'];
+    GlossaryTerm::create(['key' => 'beast.lich', 'course_id' => $course->id, 'singular' => 'Liche de las Importaciones', 'plural' => 'Liches de las Importaciones', 'gender' => 'm']);
+    $dir = storage_path('framework/testing/criaturas-'.uniqid());
+    File::ensureDirectoryExists($dir);
+    file_put_contents("{$dir}/liche_de_las_importaciones.png", base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='));
+
+    $this->artisan('app:glossary-portraits', ['path' => $dir, '--apply' => true])->assertSuccessful();
+    $this->artisan('app:glossary-portraits', ['path' => $dir, '--figuras' => true, '--apply' => true])->assertSuccessful();
+
+    $lich = GlossaryTerm::where('key', 'beast.lich')->where('course_id', $course->id)->first();
+    expect($lich->icon_path)->not->toBeNull()->and($lich->figure_path)->not->toBeNull()
+        ->and(GlossaryTerm::where('key', 'beast.lich')->count())->toBe(1);
+    File::deleteDirectory($dir);
+});

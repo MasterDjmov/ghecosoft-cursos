@@ -173,7 +173,7 @@ preparada es lo que hace C cada vez que llamás a una función».
 **Fotones**: la luz de Nova, que ahora es estrella. Como en todo curso que se comprueba solo, no abren nodos
 (los nodos se abren al completar el anterior).
 
-## Lugares (para la tienda, las expediciones y el mapa, a definir con las imágenes)
+## Lugares (la tienda, las expediciones y el mapa: hechos el 2026-12-25, en `config/game.php`)
 
 - **La Forja**, al pie del Gólem: el yunque donde Axón fundió su bronce.
 - **La Estación del Rayo**: el primer puerto de la Constelación, con su taberna (tabernas y puertos siembran
@@ -188,5 +188,5 @@ preparada es lo que hace C cada vez que llamás a una función».
 - Hojas aprobadas el 2026-12-21 (`scripts/escenas/referencias/14791009055505991284/`): Nova de Cobre, Supernova, Nova del Despertar, la Portera
   el Dragón del Despertar (escamas azul noche con bordes naranjas, panza cálida), Sinapsis (la silueta de Axón hecha de luz cian con
   venas de neurona) y el Guardián (casco con rendija en T). Faltan la Portera modernizada y las criaturas.
-- Los nombres de la tabernera y de la jefa del Gremio de la Constelación.
+- Los nombres de la tabernera (hoy, «La tabernera de la Estación»: una señora de luz ámbar, con delantal de cobre) y de la jefa del Gremio de la Constelación.
 - Su temporada en las Crónicas en Inglés (ver [ALTA-DE-CURSOS-Y-PERSONAJES.md](../ALTA-DE-CURSOS-Y-PERSONAJES.md)).

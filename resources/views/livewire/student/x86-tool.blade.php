@@ -1,6 +1,6 @@
 <div @class(['mx-auto flex w-full max-w-5xl flex-col gap-6', 'p-4 sm:p-8' => ! $inWindow, 'p-3' => $inWindow]) x-data="{ open: 'hola' }">
     @if ($saved)
-        @include('livewire.student.partials.saved-header', ['toolLabel' => 'La Forja · x86'])
+        @include('livewire.student.partials.saved-header', ['toolLabel' => 'Practicar Ensamblador 32/64'])
         <x-code-runner :code="$saved->code" :stdin="(string) $saved->stdin" language="x86" name="main" autocomplete download data-test="x86-tool" wire:key="runner-{{ $saved->id }}">
             <x-slot:actions>
                 @include('livewire.student.partials.saved-actions')
@@ -12,7 +12,7 @@
             @endif
         </x-code-runner>
     @else
-        <x-tool-header title="La Forja: el tablero de Nova" :in-window="$inWindow">
+        <x-tool-header title="Practicar Ensamblador 32/64 · La Forja" :in-window="$inWindow">
             Ensamblador x86 de 32 y de 64 bits con la sintaxis de fasm, para practicar lo que quieras. Corre acá mismo, en tu navegador, en un Linux o un Windows de
             mentira: el mismo programa ensambla con <code>fasm2</code> en tu compu y da los mismos bytes. Lo que escribís queda en este navegador, por si
             volvés, y no cuenta para el curso. Con <strong class="text-ink">Guardar</strong> queda en

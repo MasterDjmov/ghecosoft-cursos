@@ -1,5 +1,5 @@
 <div @class(['mx-auto flex w-full max-w-6xl flex-col gap-6', 'p-4 sm:p-8' => ! $inWindow, 'p-3' => $inWindow]) x-data="{ open: 'empezar' }">
-    <x-tool-header title="La Encuadernadora: la terminal de Git" :in-window="$inWindow">
+    <x-tool-header title="Practicar Git · La Encuadernadora" :in-window="$inWindow">
         Para practicar Git sin miedo a romper nada. Los archivos, la compu de Ada y GitHub son de mentira y viven en este navegador; los comandos y
         lo que contestan son los de verdad. Lo que hiciste queda guardado acá, por si volvés, y no cuenta para el curso.
     </x-tool-header>

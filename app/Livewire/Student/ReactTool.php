@@ -16,7 +16,7 @@ use Livewire\Component;
  * el JSX a JavaScript y la caja de la Feria lo dibuja (sin mismo origen ni red). El staff la usa siempre (para probar
  * antes de que exista el curso); el alumno, con el abono vigente de un curso de React. Se guarda en Mis prácticas (D124).
  */
-#[Title('El Taller de Vex')]
+#[Title('Practicar React')]
 class ReactTool extends Component
 {
     use RendersToolPage, SavesPractices;
@@ -233,6 +233,6 @@ class ReactTool extends Component
             'saved' => $saved,
             'canConsult' => $this->canConsult($saved),
             'course' => Course::where('language', Language::React)->get()->first(fn (Course $course) => auth()->user()->can('useReactTool', $course) && $course->is_published),
-        ])->title($saved ? $saved->title : 'El Taller de Vex');
+        ])->title($saved ? $saved->title : 'Practicar React');
     }
 }

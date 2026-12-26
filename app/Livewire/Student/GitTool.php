@@ -14,7 +14,7 @@ use Livewire\Component;
  * pasa dibujado al lado. Git, los archivos, la compu de Ada y GitHub son de mentira y viven en el navegador
  * (resources/js/runners/git). El staff la usa siempre; el alumno, con el abono que habilita el curso de Git (CoursePolicy::useGitTool).
  */
-#[Title('La Encuadernadora')]
+#[Title('Practicar Git')]
 class GitTool extends Component
 {
     use RendersToolPage;

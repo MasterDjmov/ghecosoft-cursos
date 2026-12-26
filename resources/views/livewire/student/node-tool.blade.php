@@ -1,6 +1,6 @@
 <div @class(['mx-auto flex w-full max-w-7xl flex-col gap-6', 'p-4 sm:p-8' => ! $inWindow, 'p-3' => $inWindow]) x-data="{ open: 'servidor' }">
     @if ($saved)
-        @include('livewire.student.partials.saved-header', ['toolLabel' => 'La Central · Node y Express'])
+        @include('livewire.student.partials.saved-header', ['toolLabel' => 'Practicar Node y Express'])
         <x-node-board :code="$saved->code" wire:key="node-{{ $saved->id }}">
             <x-slot:actions>
                 @include('livewire.student.partials.saved-actions')
@@ -12,7 +12,7 @@
             @endif
         </x-node-board>
     @else
-        <x-tool-header title="La Central: Node y Express" :in-window="$inWindow">
+        <x-tool-header title="Practicar Node y Express · La Central" :in-window="$inWindow">
             Tu propio servidor, sin instalar nada. Escribís la API, tocás <strong class="text-ink">Encender</strong> y le mandás pedidos. Todo pasa adentro de este
             navegador: el puerto, la base de datos y la red son de mentira, y nadie de afuera puede entrar. Tu proyecto queda acá, por si volvés, y
             no cuenta para el curso. Con <strong class="text-ink">Guardar</strong> queda en <a href="{{ route('student.saved-practices') }}" wire:navigate class="text-primary-bright hover:underline">Mis prácticas</a>.

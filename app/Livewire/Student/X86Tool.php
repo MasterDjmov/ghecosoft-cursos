@@ -16,7 +16,7 @@ use Livewire\Component;
  * nunca va al servidor). El staff la usa siempre (para probar antes de que exista el curso); el alumno, con el abono vigente de un
  * curso de Ensamblador x86 (CoursePolicy::useX86Tool). Se guarda en Mis prácticas (D124).
  */
-#[Title('La Forja')]
+#[Title('Practicar Ensamblador 32/64')]
 class X86Tool extends Component
 {
     use RendersToolPage, SavesPractices;
@@ -1010,6 +1010,6 @@ class X86Tool extends Component
             'saved' => $saved,
             'canConsult' => $this->canConsult($saved),
             'course' => Course::where('language', Language::X86)->get()->first(fn (Course $course) => auth()->user()->can('useX86Tool', $course) && $course->is_published),
-        ])->title($saved ? $saved->title : 'La Forja');
+        ])->title($saved ? $saved->title : 'Practicar Ensamblador 32/64');
     }
 }

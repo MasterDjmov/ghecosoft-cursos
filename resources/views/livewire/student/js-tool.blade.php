@@ -1,6 +1,6 @@
 <div @class(['mx-auto flex w-full max-w-5xl flex-col gap-6', 'p-4 sm:p-8' => ! $inWindow, 'p-3' => $inWindow]) x-data="{ open: 'consola' }">
     @if ($saved)
-        @include('livewire.student.partials.saved-header', ['toolLabel' => 'La caja de la Feria · '.$saved->languageLabel()])
+        @include('livewire.student.partials.saved-header', ['toolLabel' => 'Practicar '.$saved->languageLabel()])
         {{-- Una guardada: sola, con su página si la tiene. --}}
         <x-code-runner :code="$saved->code" :stdin="(string) $saved->stdin" :language="$saved->language"
             :name="\Illuminate\Support\Str::beforeLast($saved->fileName(), '.')" autocomplete download
@@ -15,7 +15,7 @@
             @endif
         </x-code-runner>
     @else
-        <x-tool-header title="La caja de la Feria" :in-window="$inWindow">
+        <x-tool-header title="Practicar JavaScript y TypeScript · La caja de la Feria" :in-window="$inWindow">
             JavaScript para practicar lo que quieras. Corre acá mismo, en tu navegador, dentro de una caja: no tiene internet, no ve tu sesión
             y todo lo que toca es de mentira (el reloj, las cookies, el almacenamiento y el Puerto de Elefa), y se borra al terminar.
             Tu código queda en este navegador, por si volvés, y no cuenta para el curso.

@@ -34,7 +34,7 @@ class SavedPractice extends Model
     }
 
     /** Los lenguajes de las herramientas que no son «Practicar»: el Gólem y la caja de la Feria. */
-    public const OTHER_TOOLS = ['asm' => 'Ensamblador 8086', 'x86' => 'Ensamblador x86', 'javascript' => 'JavaScript', 'typescript' => 'TypeScript', 'react' => 'React', 'node' => 'Node y Express'];
+    public const OTHER_TOOLS = ['asm' => 'Ensamblador 8086', 'x86' => 'Ensamblador 32/64', 'javascript' => 'JavaScript', 'typescript' => 'TypeScript', 'react' => 'React', 'node' => 'Node y Express'];
 
     /** «Python», «C#», «Ensamblador 8086»… */
     public function languageLabel(): string

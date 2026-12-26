@@ -14,7 +14,7 @@ use Livewire\Component;
  * micro-misiones. Corre en el navegador del alumno (como las micro-misiones); pide el abono vigente de un curso
  * de Ensamblador (CoursePolicy::useAsmTool). Se baja y se guarda en Mis prácticas (D124).
  */
-#[Title('Gólem 8086')]
+#[Title('Practicar Ensamblador 8086')]
 class AsmTool extends Component
 {
     use RendersToolPage, SavesPractices;
@@ -73,6 +73,6 @@ class AsmTool extends Component
             'starter' => str_replace('Gólem', 'Golem', self::STARTER),
             'saved' => $saved,
             'canConsult' => $this->canConsult($saved),
-        ])->title($saved ? $saved->title : 'Gólem 8086');
+        ])->title($saved ? $saved->title : 'Practicar Ensamblador 8086');
     }
 }

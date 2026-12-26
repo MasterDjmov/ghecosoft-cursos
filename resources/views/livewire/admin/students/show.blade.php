@@ -225,7 +225,7 @@
     <section id="practicas" class="panel flex flex-col gap-3 p-5" data-test="student-saved-practices">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h2 class="font-display font-semibold text-white">Sus prácticas <span class="text-sm font-normal text-ink-muted">({{ $savedPractices->count() }})</span></h2>
-            <p class="text-xs text-ink-muted">Lo que guardó en Practicar, el Gólem 8086 o la caja de la Feria. Tocá una para leer el código.</p>
+            <p class="text-xs text-ink-muted">Lo que guardó en las Herramientas de Practicar. Tocá una para leer el código.</p>
         </div>
         <ul class="divide-y divide-outline text-sm">
             @forelse ($savedPractices as $practice)

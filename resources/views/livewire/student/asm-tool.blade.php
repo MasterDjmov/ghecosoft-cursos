@@ -1,8 +1,8 @@
 <div @class(['mx-auto flex w-full max-w-5xl flex-col gap-6', 'p-4 sm:p-8' => ! $inWindow, 'p-3' => $inWindow])>
     @if ($saved)
-        @include('livewire.student.partials.saved-header', ['toolLabel' => 'Gólem 8086'])
+        @include('livewire.student.partials.saved-header', ['toolLabel' => 'Practicar Ensamblador 8086'])
     @else
-        <x-tool-header title="El tablero del Gólem 8086" :in-window="$inWindow">
+        <x-tool-header title="Practicar Ensamblador 8086 · El tablero del Gólem" :in-window="$inWindow">
             Para practicar lo que quieras fuera de las micro-misiones. Corre acá mismo, en tu navegador, con la misma sintaxis de este curso
             (MASM): lo que escribas también funciona en emu8086. Lo que escribís queda en este navegador, por si volvés, y no cuenta para el curso.
             Con <strong class="text-ink">Guardar</strong> queda en <a href="{{ route('student.saved-practices') }}" wire:navigate class="text-primary-bright hover:underline">Mis prácticas</a>.

@@ -17,7 +17,7 @@ use Livewire\Component;
  * la caja antes de que exista el curso); el alumno, con el abono vigente de un curso de JavaScript o de TypeScript.
  * Cada ejemplo se baja y se guarda en Mis prácticas (D124), con su página si la tiene.
  */
-#[Title('La caja de la Feria')]
+#[Title('Practicar JavaScript y TypeScript')]
 class JsTool extends Component
 {
     use RendersToolPage, SavesPractices;
@@ -228,6 +228,6 @@ class JsTool extends Component
             'saved' => $saved,
             'canConsult' => $this->canConsult($saved),
             'course' => Course::whereIn('language', [Language::JavaScript, Language::TypeScript])->get()->first(fn (Course $course) => auth()->user()->can('useJsTool', $course) && $course->is_published),
-        ])->title($saved ? $saved->title : 'La caja de la Feria');
+        ])->title($saved ? $saved->title : 'Practicar JavaScript y TypeScript');
     }
 }

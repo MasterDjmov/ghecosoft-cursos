@@ -63,7 +63,7 @@ class SavedPractices extends Component
         return view('livewire.student.saved-practices', [
             'practices' => $practices,
             'total' => (clone $all)->count(),
-            'languages' => (clone $all)->distinct()->pluck('language')->mapWithKeys(fn ($key) => [$key => PracticeTools::TOOLS[$key]['label'] ?? $key])->sort(),
+            'languages' => (clone $all)->distinct()->pluck('language')->mapWithKeys(fn ($key) => [$key => PracticeTools::TOOLS[$key]['label'] ?? SavedPractice::OTHER_TOOLS[$key] ?? $key])->sort(),
             // Para arrancar una nueva: los lenguajes con los que puede practicar.
             'tools' => collect(PracticeTools::savable($user)),
             'limit' => SavedPractice::LIMIT,

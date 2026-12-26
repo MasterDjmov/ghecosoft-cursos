@@ -1,6 +1,6 @@
 <div @class(['mx-auto flex w-full max-w-5xl flex-col gap-6', 'p-4 sm:p-8' => ! $inWindow, 'p-3' => $inWindow]) x-data="{ open: 'pieza' }">
     @if ($saved)
-        @include('livewire.student.partials.saved-header', ['toolLabel' => 'El Taller de Vex · React'])
+        @include('livewire.student.partials.saved-header', ['toolLabel' => 'Practicar React'])
         <x-code-runner :code="$saved->code" language="react" name="App" autocomplete download data-test="react-tool" wire:key="runner-{{ $saved->id }}">
             <x-slot:actions>
                 @include('livewire.student.partials.saved-actions')
@@ -12,7 +12,7 @@
             @endif
         </x-code-runner>
     @else
-        <x-tool-header title="El Taller de Vex" :in-window="$inWindow">
+        <x-tool-header title="Practicar React · El Taller de Vex" :in-window="$inWindow">
             React con TypeScript para practicar lo que quieras. Escribí tu componente (con <code>export default</code>) y se dibuja acá mismo, en tu
             navegador, dentro de una caja: no tiene internet, no ve tu sesión y todo lo que toca es de mentira (el reloj, el almacenamiento, el Puerto
             de Elefa y la dirección de la página), y se borra al terminar. Tu código queda en este navegador, por si volvés, y no cuenta para el curso.

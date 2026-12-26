@@ -113,3 +113,16 @@ test('en la ventana flotante la calculadora y la tabla van sueltas', function ()
             ->assertDontSee('data-tool-window', false);
     }
 });
+
+test('en el menú, todo lo que es para practicar se nombra por su lenguaje', function () {
+    $admin = User::factory()->admin()->create();
+    $labels = collect(PracticeTools::menu($admin))->reject(fn ($tool) => $tool['key'] === 'java-runner')->pluck('label');
+
+    expect($labels)->not->toBeEmpty()
+        ->and($labels->reject(fn ($label) => str_starts_with($label, 'Practicar '))->all())->toBe([]);
+
+    $this->actingAs($admin)->get(route('student.worlds'))->assertOk()
+        ->assertSee('data-test="menu-practice-heading"', false)
+        ->assertSee('Ensamblador 32/64')
+        ->assertDontSee('La Forja (x86)');
+});

@@ -69,7 +69,7 @@ test('una práctica de x86 guardada se abre en La Forja', function () {
     $saved = SavedPractice::create(['user_id' => $admin->id, 'language' => 'x86', 'title' => 'Mi hola', 'code' => "format ELF executable 3\nentry inicio"]);
 
     expect($saved->url())->toBe(route('student.x86-tool', ['practica' => $saved->id]))
-        ->and($saved->languageLabel())->toBe('Ensamblador x86')
+        ->and($saved->languageLabel())->toBe('Ensamblador 32/64')
         ->and($saved->fileName())->toBe('mi_hola.asm');
     $this->actingAs($admin)->get($saved->url())->assertOk()->assertSee('Mi hola');
 });

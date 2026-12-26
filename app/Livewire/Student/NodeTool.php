@@ -16,7 +16,7 @@ use Livewire\Component;
  * adentro de la caja, y la base es un MySQL de mentira en memoria. El staff la usa siempre; el alumno, con el abono
  * vigente de un curso de Node (CoursePolicy::useNodeTool).
  */
-#[Title('La Central')]
+#[Title('Practicar Node y Express')]
 class NodeTool extends Component
 {
     use RendersToolPage, SavesPractices;
@@ -69,6 +69,6 @@ class NodeTool extends Component
             'saved' => $saved,
             'canConsult' => $this->canConsult($saved),
             'course' => Course::where('language', Language::Node)->where('is_published', true)->first(),
-        ])->title($saved ? $saved->title : 'La Central');
+        ])->title($saved ? $saved->title : 'Practicar Node y Express');
     }
 }

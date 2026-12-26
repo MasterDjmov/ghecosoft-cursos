@@ -179,15 +179,15 @@ class PracticeTools
      * Las que son para todos los que iniciaron sesión, con o sin abono: son de consulta. Se abren en una ventana, se
      * pueden tener varias a la vez (`limit`) y solo se cierran con la cruz.
      *
-     * @return list<array{key: string, label: string, icon: string, url: string, route: string, size: string, limit: int}>
+     * @return list<array{key: string, label: string, short: string, icon: string, url: string, route: string, size: string, limit: int}>
      */
     public static function utilities(): array
     {
         return [
-            ['key' => 'ascii', 'label' => 'Tabla ASCII', 'icon' => 'table-cells', 'url' => route('student.ascii'), 'route' => 'student.ascii', 'size' => '600x640', 'limit' => 3],
-            ['key' => 'calculator', 'label' => 'Calculadora', 'icon' => 'calculator', 'url' => route('student.calculator'), 'route' => 'student.calculator', 'size' => '400x740', 'limit' => 3],
+            ['key' => 'ascii', 'label' => 'Tabla ASCII', 'short' => 'Tabla ASCII', 'icon' => 'table-cells', 'url' => route('student.ascii'), 'route' => 'student.ascii', 'size' => '600x640', 'limit' => 3],
+            ['key' => 'calculator', 'label' => 'Calculadora', 'short' => 'Calculadora', 'icon' => 'calculator', 'url' => route('student.calculator'), 'route' => 'student.calculator', 'size' => '400x740', 'limit' => 3],
             // D147: los códigos de respuesta y los errores habituales de los nodos abiertos.
-            ['key' => 'http', 'label' => 'Códigos HTTP y errores', 'icon' => 'signal', 'url' => route('student.http'), 'route' => 'student.http', 'size' => '560x680', 'limit' => 2],
+            ['key' => 'http', 'label' => 'Códigos HTTP y errores', 'short' => 'HTTP y errores', 'icon' => 'signal', 'url' => route('student.http'), 'route' => 'student.http', 'size' => '560x680', 'limit' => 2],
         ];
     }
 
@@ -203,60 +203,62 @@ class PracticeTools
     }
 
     /**
-     * D124: las herramientas donde se guarda en Mis prácticas (los Practicar, el Gólem y la caja de la Feria).
+     * D124: las herramientas donde se guarda en Mis prácticas (todas las de Practicar, menos Git y los juegos).
      *
-     * @return list<array{key: string, label: string, icon: string, url: string, route: string, window: bool}>
+     * @return list<array{key: string, label: string, short: string, icon: string, url: string, route: string, window: bool}>
      */
     public static function savable(User $user): array
     {
-        return array_values(array_filter(self::menu($user), fn ($tool) => isset(self::TOOLS[$tool['key']]) || in_array($tool['key'], ['asm-tool', 'js-tool', 'react-tool', 'node-tool'], true)));
+        return array_values(array_filter(self::menu($user), fn ($tool) => isset(self::TOOLS[$tool['key']]) || in_array($tool['key'], ['asm-tool', 'js-tool', 'react-tool', 'node-tool', 'x86-tool'], true)));
     }
 
     /**
-     * Lo que va en la tarjeta de Herramientas de este usuario.
+     * Lo que va en la tarjeta de Herramientas de este usuario. Todo lo que es para practicar se nombra por su lenguaje
+     * («Practicar X»); el nombre de la historia (la Forja, la Central…) queda en el título de su página. `short` es lo
+     * que entra en el menú, bajo el título «Practicar».
      *
-     * @return list<array{key: string, label: string, icon: string, url: string, route: string, window: bool}>
+     * @return list<array{key: string, label: string, short: string, icon: string, url: string, route: string, window: bool}>
      */
     public static function menu(User $user): array
     {
         $tools = [];
         foreach (self::TOOLS as $key => $tool) {
             if (self::allows($user, $key)) {
-                $tools[] = ['key' => $key, 'label' => 'Practicar '.$tool['label'], 'icon' => $tool['icon'], 'url' => route('student.practice-tool', $key), 'route' => "student.practice-tool:{$key}", 'window' => true];
+                $tools[] = ['key' => $key, 'label' => 'Practicar '.$tool['label'], 'short' => $tool['label'], 'icon' => $tool['icon'], 'url' => route('student.practice-tool', $key), 'route' => "student.practice-tool:{$key}", 'window' => true];
             }
         }
         if (JsTool::allowed($user)) {
-            $tools[] = ['key' => 'js-tool', 'label' => 'La caja de la Feria', 'icon' => 'light-bulb', 'url' => route('student.js-tool'), 'route' => 'student.js-tool', 'window' => true];
+            $tools[] = ['key' => 'js-tool', 'label' => 'Practicar JavaScript y TypeScript', 'short' => 'JavaScript y TS', 'icon' => 'light-bulb', 'url' => route('student.js-tool'), 'route' => 'student.js-tool', 'window' => true];
         }
         // D132: React (con el abono de un curso de React; el staff, siempre).
         if (ReactTool::allowed($user)) {
-            $tools[] = ['key' => 'react-tool', 'label' => 'El Taller de Vex', 'icon' => 'sparkles', 'url' => route('student.react-tool'), 'route' => 'student.react-tool', 'window' => true];
+            $tools[] = ['key' => 'react-tool', 'label' => 'Practicar React', 'short' => 'React', 'icon' => 'sparkles', 'url' => route('student.react-tool'), 'route' => 'student.react-tool', 'window' => true];
         }
         // D142: Node y Express (con el abono de un curso de Node; el staff, siempre).
         if (NodeTool::allowed($user)) {
-            $tools[] = ['key' => 'node-tool', 'label' => 'La Central (Node)', 'icon' => 'server-stack', 'url' => route('student.node-tool'), 'route' => 'student.node-tool', 'window' => true];
+            $tools[] = ['key' => 'node-tool', 'label' => 'Practicar Node y Express', 'short' => 'Node y Express', 'icon' => 'server-stack', 'url' => route('student.node-tool'), 'route' => 'student.node-tool', 'window' => true];
         }
         if (Course::where('language', Language::Asm)->get()->contains(fn (Course $course) => $user->can('useAsmTool', $course))) {
-            $tools[] = ['key' => 'asm-tool', 'label' => 'Gólem 8086', 'icon' => 'cpu-chip', 'url' => route('student.asm-tool'), 'route' => 'student.asm-tool', 'window' => true];
+            $tools[] = ['key' => 'asm-tool', 'label' => 'Practicar Ensamblador 8086', 'short' => 'Ensamblador 8086', 'icon' => 'cpu-chip', 'url' => route('student.asm-tool'), 'route' => 'student.asm-tool', 'window' => true];
         }
         // D139: La Forja (x86 de 32/64 bits), con el abono de un curso de Ensamblador x86; el staff, siempre (aunque el curso no exista todavía).
         if (X86Tool::allowed($user)) {
-            $tools[] = ['key' => 'x86-tool', 'label' => 'La Forja (x86)', 'icon' => 'cpu-chip', 'url' => route('student.x86-tool'), 'route' => 'student.x86-tool', 'window' => true];
+            $tools[] = ['key' => 'x86-tool', 'label' => 'Practicar Ensamblador 32/64', 'short' => 'Ensamblador 32/64', 'icon' => 'cpu-chip', 'url' => route('student.x86-tool'), 'route' => 'student.x86-tool', 'window' => true];
         }
         // D143: la terminal de Git, con el abono que habilita el curso de Git (cualquiera); el staff, siempre.
         if (GitTool::allowed($user)) {
-            $tools[] = ['key' => 'git-tool', 'label' => 'La Encuadernadora (Git)', 'icon' => 'command-line', 'url' => route('student.git-tool'), 'route' => 'student.git-tool', 'window' => true];
+            $tools[] = ['key' => 'git-tool', 'label' => 'Practicar Git', 'short' => 'Git', 'icon' => 'command-line', 'url' => route('student.git-tool'), 'route' => 'student.git-tool', 'window' => true];
         }
         // D126, fase 1: el prototipo de los juegos con SDL3 (por ahora, solo el staff).
         if (GameTool::allowed($user)) {
-            $tools[] = ['key' => 'game-tool', 'label' => 'Juegos con SDL3 (prueba)', 'icon' => 'puzzle-piece', 'url' => route('student.game-tool'), 'route' => 'student.game-tool', 'window' => false];
+            $tools[] = ['key' => 'game-tool', 'label' => 'Practicar juegos con SDL3 (prueba)', 'short' => 'Juegos (prueba)', 'icon' => 'puzzle-piece', 'url' => route('student.game-tool'), 'route' => 'student.game-tool', 'window' => false];
         }
         // El ejecutor es para instalar (D85): lo ve también quien pidió el curso y todavía no tiene el abono.
         $java = $user->isStaff() || Course::where('language', Language::Java)
             ->where(fn ($q) => $q->whereHas('subscriptions', fn ($s) => $s->where('user_id', $user->id))->orWhereHas('enrollmentRequests', fn ($r) => $r->where('user_id', $user->id)))
             ->exists();
         if ($java) {
-            $tools[] = ['key' => 'java-runner', 'label' => 'Ejecutor de Java', 'icon' => 'command-line', 'url' => route('student.java-runner'), 'route' => 'student.java-runner', 'window' => false];
+            $tools[] = ['key' => 'java-runner', 'label' => 'Ejecutor de Java', 'short' => 'Ejecutor de Java', 'icon' => 'command-line', 'url' => route('student.java-runner'), 'route' => 'student.java-runner', 'window' => false];
         }
 
         return $tools;

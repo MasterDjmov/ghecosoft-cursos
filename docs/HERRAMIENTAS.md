@@ -9,11 +9,11 @@ Lugares para practicar lo que se quiera sin instalar nada. Es práctica personal
 | Practicar Python, C, C++, C#, PHP, HTML y CSS | En el navegador, con los mismos ejecutores de los cursos | El abono vigente de un curso de ese lenguaje |
 | Practicar SQL | SQLite en el navegador, con la base vacía en cada ejecución | El abono vigente de un curso de PHP o de Java (los que usan SQL) |
 | Practicar Java | En la compu del alumno, con el Ejecutor de Java abierto | El abono vigente de un curso de Java |
-| La caja de la Feria (JavaScript) y Gólem 8086 | En el navegador, como antes | Sus reglas de siempre (`useJsTool`, `useAsmTool`) |
-| El Taller de Vex (React, D132) | En la caja de la Feria, con React, Zustand y React Router; 7 ejemplos | El abono vigente de un curso de React (`useReactTool`); el de JavaScript no alcanza |
-| La Forja (Ensamblador x86 de 32/64, D139) | En el navegador: nuestro fasm, la CPU de 32 y de 64 bits y un Linux o un Windows de mentira (con la MessageBox), con el tablero de Nova; 8 ejemplos | El abono vigente de un curso de Ensamblador x86 (`useX86Tool`); el del 8086 no alcanza |
-| La Encuadernadora (Git, D143) | En el navegador: un Git propio, con archivos, la compu de Ada y un GitHub de mentira, y los tres lugares y el árbol de commits al lado; 4 puntos de partida. No se guarda en Mis prácticas: se recuerda en el navegador | Cualquier abono vigente, con el curso de Git publicado (`useGitTool`) |
-| La Central (Node y Express, D142) | En la caja de JavaScript: un proyecto de varios archivos con su servidor, los pedidos `.http` o armados a mano, y la base a la vista; 5 ejemplos. Se guarda en Mis prácticas como un solo texto (`===== archivo =====`) | El abono vigente de un curso de Node (`useNodeTool`); el staff, siempre |
+| Practicar JavaScript y TypeScript (la caja de la Feria) y Ensamblador 8086 (el Gólem) | En el navegador, como antes | Sus reglas de siempre (`useJsTool`, `useAsmTool`) |
+| Practicar React (el Taller de Vex, D132) | En la caja de la Feria, con React, Zustand y React Router; 7 ejemplos | El abono vigente de un curso de React (`useReactTool`); el de JavaScript no alcanza |
+| Practicar Ensamblador 32/64 (la Forja, D139) | En el navegador: nuestro fasm, la CPU de 32 y de 64 bits y un Linux o un Windows de mentira (con la MessageBox), con el tablero de Nova; 8 ejemplos | El abono vigente de un curso de Ensamblador x86 (`useX86Tool`); el del 8086 no alcanza |
+| Practicar Git (la Encuadernadora, D143) | En el navegador: un Git propio, con archivos, la compu de Ada y un GitHub de mentira, y los tres lugares y el árbol de commits al lado; 4 puntos de partida. No se guarda en Mis prácticas: se recuerda en el navegador | Cualquier abono vigente, con el curso de Git publicado (`useGitTool`) |
+| Practicar Node y Express (la Central, D142) | En la caja de JavaScript: un proyecto de varios archivos con su servidor, los pedidos `.http` o armados a mano, y la base a la vista; 5 ejemplos. Se guarda en Mis prácticas como un solo texto (`===== archivo =====`) | El abono vigente de un curso de Node (`useNodeTool`); el staff, siempre |
 | Calculadora, Tabla ASCII y Códigos HTTP y errores (D147) | En el navegador, sin guardar nada en el servidor | Todos los que iniciaron sesión, con o sin abono |
 | Ejecutor de Java | Es la página para instalarlo | Quien cursa o pidió un curso de Java, aunque el abono no esté vigente (D85) |
 
@@ -21,7 +21,7 @@ El administrador y el docente las tienen todas. Se calcula en cada request; con 
 
 ## Qué hace cada página
 
-- **Tarjeta del menú:** `<x-tools-card>`, con lo que da `App\Support\PracticeTools::menu()`. Si no hay ninguna, no se muestra.
+- **Tarjeta del menú:** `<x-tools-card>`, con lo que da `App\Support\PracticeTools::menu()`. Todo lo que es para practicar va bajo el título «Practicar» y se nombra por su lenguaje; el nombre de la historia queda solo en el título de su página (2026-12-26). Una herramienta nueva sigue esa regla: `label` es «Practicar X» y `short`, el nombre corto que entra en el menú.
 - **Editor:** `<x-code-runner>` con `keep` y `autocomplete`. Solo en las Herramientas: en las clases y las micro-misiones no hay sugerencias, porque ahí se aprende a escribir las palabras.
 - **Lo escrito:** queda en el `localStorage` de ese navegador, por usuario y por lenguaje. «Restaurar» vuelve al ejemplo.
 - **Sugerencias:** `resources/js/editor/completions.js`. Son palabras del lenguaje, estructuras que se completan con Tab y las palabras que ya están en el programa. **No entienden el código:** no saben los métodos de una variable ni marcan errores.

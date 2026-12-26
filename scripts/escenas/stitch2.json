@@ -212,7 +212,7 @@
   ]
  },
  "ensamblador-32-64": {
-  "proyecto": "2646106149077356401",
+  "proyecto": "12805369309486563382",
   "hojas": {
    "Gheco": "scripts/escenas/referencias/3341349858880405501/gheco.webp",
    "Nova (8086)": "scripts/escenas/referencias/9229721314509917104/nova.webp",
@@ -241,6 +241,172 @@
    "un esqueleto de luz": "scripts/escenas/referencias/14791009055505991284/esqueleto-luz-hoja.webp",
    "el Oráculo": "scripts/escenas/referencias/14791009055505991284/oraculo-hoja.webp"
   },
-  "nota": "Los carteles, letreros, pantallas y fachadas de la escena van SIN palabras, ni en inglés ni en español: solo luces, íconos o figuras. Las únicas letras o números que pueden aparecer son los que el texto de arriba nombra entre comillas o pide escritos. Gheco aparece UNA sola vez, diminuto como en su hoja (cabe en la palma de una mano), nunca en primer plano. Los ogros, orcos, trolls y goblins, si aparecen, son criaturas simpáticas, vestidas con camisa de mangas largas y overol cerrado."
+  "nota": "Los carteles, letreros, pantallas y fachadas de la escena van SIN palabras, ni en inglés ni en español: solo luces, íconos o figuras. Las únicas letras o números que pueden aparecer son los que el texto de arriba nombra entre comillas o pide escritos. Gheco aparece UNA sola vez, diminuto como en su hoja (cabe en la palma de una mano), nunca en primer plano. Los ogros, orcos, trolls y goblins, si aparecen, son criaturas simpáticas, vestidas con camisa de mangas largas y overol cerrado.",
+  "cambios": [
+   [
+    "una foto Polaroid con la lista de módulos de la aldea; compara con la anterior y marca con un círculo rojo el renglón nuevo \\(espectro\\.dll\\)",
+    "una foto instantánea donde se ven cuatro renglones de rayitas onduladas, sin título; compara con otra foto igual de tres renglones y marca con un círculo rojo el renglón nuevo"
+   ],
+   [
+    "una partitura de instrucciones \\(el desensamblado\\)",
+    "una partitura de luz larguísima, llena de rayitas y puntitos, sin ninguna palabra,"
+   ],
+   [
+    "una ola de luz recorre a los otros seis, todos cambiando a la misma tipografía; de cuatro de ellos \\(los botones\\) sale un hilo",
+    "una ola de luz recorre otros seis recuadros flotantes de un tablero (botones y casilleros de una pantalla, no personas), que se encienden todos del mismo color; de cuatro botones sale un hilo"
+   ],
+   [
+    "y doce letras de luz",
+    "y una hilera de doce lucecitas cuadradas"
+   ],
+   [
+    "entregan dos hojas selladas",
+    "entregan dos papeles con un sello de cera"
+   ],
+   [
+    "una cabecita sola muy atrás, dieciséis en el medio y treinta y dos llegando a la meta",
+    "una bolita de luz sola muy atrás, un grupo de dieciséis bolitas de luz en el medio y otro de treinta y dos llegando a una línea de meta lisa (son esferas, no hay ninguna persona)"
+   ],
+   [
+    "Vista desde arriba de la cúpula: Coma asomada a la baranda con un frasquito de luz, cien metros de vacío debajo",
+    "Vista en picada desde lo más alto de una torre altísima: la cabeza más chica de la Hidra, asomada por encima de la baranda, sostiene con la boca un frasquito de luz sobre el vacío, con el suelo diminuto muy abajo"
+   ],
+   [
+    "Cuatro cabezas de la Hidra flotan a distintas alturas y suben juntas el mismo tramito; Coma, adelante, dirige con una batuta de luz",
+    "Una sola Hidra Vectorial, igual a la de su hoja (cuerpo redondo como una esfera, patitas cortas, cabezas de carita simpática con ojos grandes), sin ninguna persona. En toda la imagen hay EXACTAMENTE CUATRO flechitas de luz hacia arriba, ni una más: cuatro de sus cabezas están estiradas a distintas alturas y cada una tiene una sola flechita al lado; las otras cabezas están agachadas y sin flecha. Su cabeza más chica, adelante, sostiene con la boca una varita de director de orquesta"
+   ],
+   [
+    "un gólem de altavoces rotos, con tapones en los oídos, no le hace caso; Supernova le quita un tapón",
+    "un robot grandote armado con altavoces rotos, con unas orejeras acolchadas enormes de color rojo, como las de un aeropuerto, no le hace caso; Supernova le levanta una orejera"
+   ],
+   [
+    "la sombra de un ala inmensa cubre media calle",
+    "una sombra plana sobre el asfalto, con forma de ala de dragón (solo la sombra: el dragón no se ve), cubre media calle"
+   ],
+   [
+    "Una pared de récords con nombres y números de neón; Supernova escribe el suyo debajo del de Kira con un dedo de luz",
+    "Una pared oscura con solo dos renglones de neón grandes, sin título ni columnas ni números: arriba dice «KIRA» y abajo Supernova escribe «NOVA» con un dedo de luz"
+   ],
+   [
+    "seis teclas brillan en el aire alrededor",
+    "seis teclas cuadradas de teclado de computadora (cubitos lisos, no llaves) brillan en el aire alrededor"
+   ],
+   [
+    "enroscado como un gato alrededor de Ciudad Arcadia y jugando con la vista en la pantalla gigante; Supernova y Kira festejan en la montaña rusa\\.",
+    "enroscado como un gato alrededor de Ciudad Arcadia, al fondo, junto a una montaña rusa vacía."
+   ],
+   [
+    "El guantelete de Supernova con las dieciséis luces apuntando hacia abajo, hacia una escalera oscura que se abre en el centro de la plaza; Sinapsis, serio, ilumina el primer escalón",
+    "Adelante, en la plaza, Kira y Supernova paradas juntas; Supernova apunta el guantelete luminoso hacia una escalera oscura que se abre en el piso; Sinapsis, uno solo, ilumina el primer escalón"
+   ],
+   [
+    "un corazón de relojería de bronce que late",
+    "un mecanismo de reloj de bronce con forma de corazón simple, como el de una carta de naipes, hecho de engranajes (un juguete mecánico, nada anatómico), que late con luz"
+   ],
+   [
+    "escribe con el dedo sobre un piso de vidrio; las letras brillan blancas sobre azul",
+    "dibuja con el dedo sobre un piso de vidrio una hilera de cuadraditos y circulitos que brillan blancos sobre azul, sin ninguna palabra"
+   ],
+   [
+    "casi vacío, con una sola flecha de luz que señala hacia abajo",
+    "casi vacío, con una sola flecha de luz vertical, con la punta hacia el piso"
+   ],
+   [
+    "Una puerta con teclas incrustadas",
+    "Una puerta cubierta de teclas cuadradas de teclado de computadora (cubitos lisos, no llaves)"
+   ],
+   [
+    "bajo el cual se adivina algo que late",
+    "bajo el cual se ve un resplandor naranja redondo y difuso, solo luz"
+   ],
+   [
+    "un resplandor naranja que se agranda y se achica: un corazón enorme",
+    "un resplandor naranja redondo y difuso, solo luz, que se agranda y se achica"
+   ],
+   [
+    "en la otra brilla una tecla",
+    "en la otra brilla una tecla cuadrada de teclado de computadora (un cubito liso, no una llave)"
+   ],
+   [
+    "mientras Gheco, en la fila, trae disfraces distintos cada vez",
+    "mientras Gheco, uno solo, parado sobre la mesita, lleva un sombrero y un bigote postizo"
+   ],
+   [
+    "Kira llega corriendo con el casco bajo el brazo",
+    "Kira (la chica de pelo negro corto con mechón celeste de su hoja) llega corriendo"
+   ],
+   [
+    "Una fila de teclas de luz esperando turno frente a una ventanilla",
+    "Una fila de cubitos de luz lisos (teclas de teclado de computadora, no llaves) esperando turno frente a una ventanilla"
+   ],
+   [
+    "aprieta una tecla enorme con las dos manos",
+    "chiquito, parado sobre un teclado de computadora de vidrio, aprieta con las dos manos una tecla cuadrada (no una llave)"
+   ],
+   [
+    "apoya un pendrive diminuto en una máquina antigua y oscura, y de ella sale una luz de amanecer que ilumina a",
+    "(una sola, en el centro) apoya un pendrive diminuto en una máquina antigua y oscura, y de ella sube una luz de amanecer que ilumina a los que la rodean:"
+   ],
+   [
+    "Plano desde abajo: el rayo de luz del vitral sube y se pierde entre las estrellas de la Constelación, con todas las máquinas encendidas apuntando al mismo lugar",
+    "El rayo de luz sube desde la máquina y se pierde entre las estrellas"
+   ],
+   [
+    "el mensajero de cuatro brazos las atrapa todas",
+    "un robot mensajero de cuatro brazos las atrapa todas"
+   ],
+   [
+    "muestra cinco dedos",
+    "sin ropa, con sus antiparras puestas como en su hoja, saluda con una pata abierta"
+   ],
+   [
+    "Una mano con guante gris asoma entre dos estantes y se lleva una etiqueta del piso",
+    "Al fondo, del hueco oscuro entre dos estantes asoma solo una mano con guante gris que se lleva una etiqueta del piso; no se ve a nadie más"
+   ],
+   [
+    "Sinapsis y Gheco aplauden desde el muelle",
+    "Atrás, Sinapsis aplaude; el único geco de la imagen, Gheco, está sentado en el hombro de Supernova"
+   ],
+   [
+    "en una late un corazón de luz",
+    "sobre una flota un corazón de luz simple, como el de una carta de naipes (plano, nada anatómico)"
+   ],
+   [
+    "Supernova y Gheco entregan dos papeles con un sello de cera",
+    "Supernova, con Gheco sentado en su hombro (el único geco de la imagen), entrega dos papeles con un sello de cera"
+   ],
+   [
+    "con «CR0 = 00000011» escrito en amarillo",
+    "con «CR0 = 0000 0011» escrito en amarillo (ocho cifras: seis ceros y dos unos)"
+   ],
+   [
+    "el ojo cerrado de un dragón gigante",
+    "la cabeza dormida, con el ojo cerrado, del Dragón del Despertar de su hoja, gigante: escamas lisas azul noche, garganta color ámbar, cuernos marrones y una cresta de bordes naranjas encendidos (no es de cristal ni celeste)"
+   ],
+   [
+    "Cinco estrellas amarillas en el aire",
+    "En el aire, en una sola hilera, EXACTAMENTE CINCO estrellas amarillas del mismo tamaño (cinco, ni seis ni siete)"
+   ],
+   [
+    "Kira levanta tres dedos",
+    "Kira muestra el número tres con una mano: índice, mayor y anular estirados, y el pulgar y el meñique doblados sobre la palma (se ven solo tres dedos)"
+   ],
+   [
+    "Una chispa diminuta con un guantelete cian enorme da órdenes subida a un banquito; Supernova se aguanta la risa",
+    "Una llamita dorada diminuta, con solo dos bracitos, sola arriba de un banquito: abraza contra el pecho, con sus dos bracitos, un guante cian enorme, más grande que ella (en toda la imagen hay un solo guante cian), y grita órdenes con cara de jefa; Supernova, de pie en el piso al lado del banquito, se aguanta la risa. La escena es de tonos azules y cian, no roja"
+   ],
+   [
+    "una sombra oscura con forma de luz",
+    "una llamita negra, apagada, del mismo tamaño y forma que las otras lucecitas (no es una persona)"
+   ],
+   [
+    "Supernova reparte cinco cartas con los ojos cerrados; un robot mensajero de cuatro brazos las atrapa todas",
+    "Supernova, con los ojos cerrados y las manos ya vacías, acaba de lanzar unas cartas; un robot mensajero de cuatro brazos las atrapó: tiene UNA carta en cada una de sus cuatro manos y una quinta carta sostenida contra el pecho. En toda la imagen hay EXACTAMENTE CINCO cartas"
+   ],
+   [
+    "El cartel luminoso con «5050»",
+    "Un único cartel luminoso, arriba del mostrador, con el número 5050 (solo los cuatro dígitos, sin comillas ni flechas; no se repite en otro lado)"
+   ]
+  ]
  }
 }
